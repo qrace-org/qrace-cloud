@@ -1,6 +1,6 @@
 'use client';
 
-import Page, { HeaderBtn, PageHeader } from '@/components/Page';
+import Page, { HeaderBtn, PageHeader, PageMain } from '@/components/Page';
 import { fetcher, post, raise } from '@/service/browser';
 import { API } from '@/types';
 import useSWRImmutable from 'swr/immutable';
@@ -9,7 +9,6 @@ import { MouseEvent, useCallback, useMemo, useState } from 'react';
 import Form, { CustomInputEvent, MultiInput, Input } from '@/components/Form';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
-import PageMain from '@/components/Page/PageMain';
 
 export default function CreateProject() {
 	const { data: user, error: authError } = useSWR('/api/me', fetcher<API.User>);
@@ -32,7 +31,7 @@ export default function CreateProject() {
 		trigger: submit,
 		isMutating,
 		error
-	} = useSWRMutation(swrKey, post<API.ProjectPartial>, {
+	} = useSWRMutation(swrKey, post<API.ProjectPartial, API.Project>, {
 		populateCache: false,
 		revalidate: false
 	});
@@ -69,7 +68,7 @@ export default function CreateProject() {
 			<Form className='w-full h-full'>
 				<PageHeader heading='Projects'>
 					<HeaderBtn
-						type='submit'
+						type='button'
 						text={btnText}
 						onClick={handleSubmit}
 						disabled={isMutating}

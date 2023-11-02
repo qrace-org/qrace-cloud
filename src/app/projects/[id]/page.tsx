@@ -6,15 +6,7 @@ import { API } from '@/types';
 import useSWRImmutable from 'swr/immutable';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
-import PageMain from '@/components/Page/PageMain';
-import { PropsWithChildren } from 'react';
-
-const Section = ({ children, title }: PropsWithChildren<{ title: string }>) => (
-	<div data-cy-project-section={title} className='text-md py-5 px-7'>
-		<p className='font-semibold'>{title}</p>
-		{children}
-	</div>
-);
+import { PageMain, PageSection } from '@/components/Page';
 
 export default function ProjectDetail() {
 	const { id } = useParams();
@@ -43,15 +35,15 @@ export default function ProjectDetail() {
 			<PageMain>
 				{project && (
 					<>
-						<Section title='External ID'>
+						<PageSection title='External ID'>
 							<p>{project.ext_id}</p>
-						</Section>
+						</PageSection>
 
-						<Section title='QPU Seconds'>
+						<PageSection title='QPU Seconds'>
 							<p>{project.qpu_seconds}</p>
-						</Section>
+						</PageSection>
 
-						<Section title='Users'>
+						<PageSection title='Users'>
 							<div>
 								{project.user_emails?.map((email, index) => (
 									<p key={index} className='py-2'>
@@ -59,7 +51,7 @@ export default function ProjectDetail() {
 									</p>
 								))}
 							</div>
-						</Section>
+						</PageSection>
 					</>
 				)}
 			</PageMain>
