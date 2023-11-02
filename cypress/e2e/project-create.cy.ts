@@ -154,7 +154,7 @@ meResponses.forEach((resp) => {
 						.should('contain.text', 'Saving...')
 						.should('be.disabled');
 
-					cy.url().should('match', /http\:\/\/localhost\:3000\/projects\/\d+/);
+					cy.url().should('match', /^http\:\/\/localhost\:3000\/projects\/\d+$/);
 
 					cy.get('[data-cy-project-section="External ID"]').within(() => {
 						cy.get('p').eq(1).should('have.text', project.ext_id);
