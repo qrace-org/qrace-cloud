@@ -14,7 +14,7 @@ import {
 import { type MouseEventHandler } from "react";
 import { type ExtendedAppToken } from "types";
 
-export function DeleteDialog({ token, onDelete, isDisabled }: Props) {
+export function TokenDeleteDialog({ token, onDelete, isDisabled }: Props) {
   return (
     <Dialog>
       <DialogTrigger asChild>

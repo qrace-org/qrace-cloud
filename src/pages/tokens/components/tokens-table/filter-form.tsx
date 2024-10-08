@@ -38,8 +38,8 @@ export const filterFormProps: DataTableFormConfig = {
     ),
   },
   is_expired: {
-    validation: z.boolean(),
-    defaultValue: false,
+    validation: z.boolean().optional(),
+    defaultValue: undefined,
     label: "Status",
     getFormElement: ({ ref, value, ...props }: DataTableFilterField) => (
       <Select
