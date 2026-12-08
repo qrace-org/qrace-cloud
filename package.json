@@ -9,7 +9,7 @@
     "build": "tsc && vite build",
     "test": "vitest ",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "generate:api": "uv run --directory .. --extra dev python -m dev.openapi.export && openapi-typescript ../dev/openapi/openapi.json -o src/lib/api/schema.d.ts",
+    "generate:api": "uv run --directory .. --dev python -m dev.openapi.export && openapi-typescript ../dev/openapi/openapi.json -o src/lib/api/schema.d.ts",
     "check:api": "openapi-typescript ../dev/openapi/openapi.json -o src/lib/api/schema.d.ts --check",
     "preview": "vite preview",
     "e2e": "bash ../dev/e2e_native_test.sh",
