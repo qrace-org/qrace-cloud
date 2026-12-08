@@ -312,11 +312,9 @@ of at runtime.
 | e2e | Playwright against MSS serving the test build, with the backends, seeded from `fixtures/` | `playwright/*.spec.ts`, one spec per page |
 | Visual | Playwright's `toHaveScreenshot` inside the e2e run | baselines in `playwright/*-snapshots/`, one set per platform |
 
-```bash
-npm run test    # component tests
-npm run e2e     # with BACKEND_PATH set: dev/e2e_native_test.sh starts the stack and runs playwright
-npm run visual-e2e   # same, in playwright's UI mode
-```
+- `npm run test -- --run` runs the component tests once; `npm run test` watches.
+- `BACKEND_PATH=../../tergite-backend npm run e2e` runs `dev/e2e_native_test.sh`, which starts
+  the stack and runs Playwright; `npm run visual-e2e` does the same in Playwright's UI mode.
 
 [dev/e2e_native_test.sh](../dev/e2e_native_test.sh) starts MongoDB, seeded from `fixtures/`
 by `dev/seed.py`, the backends, and MSS serving this dashboard's test build at `/ui`; it sets
