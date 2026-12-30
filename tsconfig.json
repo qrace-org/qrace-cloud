@@ -30,6 +30,5 @@
     /* vitest */
     "types": ["vite/client", "vitest/globals", "node"]
   },
-  "include": ["src"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": ["src", "playwright", "*.config.ts"]
 }

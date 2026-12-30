@@ -1,6 +1,7 @@
 import path from "path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { CLOUD_URL } from "./playwright/cloud/addresses";
 
 // Node 25 onwards has a localStorage of its own, which shadows happy-dom's in the tests, and
 // is unusable without a file; Node before 22.4 has no such flag, and refuses one it lacks
@@ -18,14 +19,18 @@ export default defineConfig({
     include: ["src/**/__tests__/*"],
     environment: "happy-dom",
     setupFiles: "src/setupTests.ts",
-    poolOptions: {
-      forks: { execArgv: testExecArgv },
-      threads: { execArgv: testExecArgv },
-    },
+    execArgv: testExecArgv,
   },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+  },
+  // a cloud lets its pages load files alone, and no data: addresses
+  build: { assetsInlineLimit: 0 },
+  server: {
+    host: "127.0.0.1",
+    strictPort: true,
+    proxy: { "/api": CLOUD_URL },
   },
 });
