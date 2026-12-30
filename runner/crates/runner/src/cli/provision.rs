@@ -25,7 +25,7 @@ const SCRIPT: &str = "share/qrace-runner/provision.sh";
 /// Creates an instance. The script takes this process's place, so it returns only an error
 pub fn run(args: &ProvisionArgs) -> Result<ExitCode, String> {
     let script = find_script().ok_or(
-        "share/qrace-runner is missing: install a package, or run `pkg/share.sh target/share/qrace-runner` in a checkout",
+        "share/qrace-runner is missing: install a package, or run `pkg/share.sh target/debug/share/qrace-runner` in a checkout",
     )?;
     let error = Command::new(&script).args(list_arguments(args)).exec();
     Err(format!("cannot run {}: {error}", script.display()))

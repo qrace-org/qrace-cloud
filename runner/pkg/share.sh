@@ -13,7 +13,7 @@
 
 # Gathers what provisioning copies into an instance, and the script that does it, in a folder: from
 # `runner`, `pkg/share.sh <folder>`. The package installs it as share/qrace-runner, and a
-# checkout's `target/share/qrace-runner` is found by what cargo builds.
+# checkout's `target/debug/share/qrace-runner` is found by what cargo builds.
 
 set -e
 
