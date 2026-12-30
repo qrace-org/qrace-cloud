@@ -61,7 +61,8 @@ or `<style>` with content in it. The development server does not say so, so look
 
 Radix keeps a page still behind a dialog or a menu with the package `react-style-singleton`, which adds a `<style>`. The build
 puts `lib/style-singleton.ts` in its place, which makes a style sheet from the script, as the policy allows. Its select adds
-another `<style>`, which `vite.config.ts` takes out.
+another `<style>`, which `vite.config.ts` takes out. Zod would make functions from text, so schemas import it from `lib/zod.ts`,
+which has it do without.
 
 `QasmEditor` and `EventCalendar` still add a `<style>` of their own, and look broken in a cloud. That has to be solved before a
 page uses them.
