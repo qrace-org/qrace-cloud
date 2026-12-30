@@ -80,15 +80,17 @@ export function getMeasuredProperties(qubits: Qubit[]): Property[] {
 export function calculateMedian(
   qubits: Qubit[],
   property: Property,
-): Point | undefined {
-  const points = getPoints(qubits, property);
+): Pick<Point, "value" | "unit"> | undefined {
+  const measured = getPoints(qubits, property).find(
+    ({ value }) => value !== undefined,
+  );
+  if (!measured) return undefined;
   const values = getValues(qubits, property).sort((a, b) => a - b);
-  if (values.length === 0) return undefined;
 
   const middle = values.length / 2;
   const value =
     (values[Math.ceil(middle) - 1] + values[Math.floor(middle)]) / 2;
-  return { ...points.find((point) => point.value !== undefined)!, value };
+  return { value, unit: measured.unit };
 }
 
 /** Writes a value with its unit, as "4.512 GHz". */
