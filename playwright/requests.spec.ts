@@ -49,7 +49,7 @@ test("asks for a project, not for the same twice, and cancels it", async ({ page
   await expect(page.getByRole("alert")).toHaveText("you have asked for that already");
   await page.getByRole("button", { name: "Close" }).click();
 
-  await page.getByRole("row", { name: "Project for Kevlar" }).click();
+  await page.getByRole("row", { name: "New project for Kevlar" }).click();
   await page.getByRole("button", { name: "Cancel request" }).click();
 
   await expect(page.getByRole("dialog").getByText("cancelled")).toBeVisible();
@@ -64,7 +64,7 @@ test("asks for pulses of your own in a project", async ({ page }) => {
 
   await page.getByRole("button", { name: "Submit" }).click();
 
-  await expect(page.getByRole("row", { name: "Pulses for donna@example.com" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Pulse access for donna@example.com" })).toBeVisible();
 });
 
 /** Fills in the form for a new project, from the page of the projects. */

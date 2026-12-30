@@ -16,7 +16,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getRequestStatus, type Request } from "@/lib/api/requests";
-import { formatAmount, WISHES } from "@/lib/wishes";
+import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
 
 /** Shows in a panel at the side what is asked for and why, and what was answered, as each of its parties sees it. */
 export function RequestDetails({ request, isUserShown }: Props) {
@@ -25,7 +25,7 @@ export function RequestDetails({ request, isUserShown }: Props) {
 
   return (
     <>
-      <SheetTitle className="pr-6">{WISHES[wish.kind]}</SheetTitle>
+      <SheetTitle className="pr-6">{REQUEST_TITLES[wish.kind]}</SheetTitle>
       <dl className="grid gap-3 text-sm">
         <DetailItem label="Status">
           <StatusBadge status={getRequestStatus(request)} />

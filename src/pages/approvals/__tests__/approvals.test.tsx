@@ -72,7 +72,7 @@ it("lists what is pending, the oldest first, and what is resolved", async () => 
 
   const pending = (await screen.findAllByRole("row")).slice(1);
   expect(pending).toHaveLength(2);
-  expect(pending[0]).toHaveTextContent(/Pulses.*Chemistry–hedy@example.com/);
+  expect(pending[0]).toHaveTextContent(/Pulse access.*Chemistry–hedy@example.com/);
   expect(pending[1]).toHaveTextContent(/Time.*Chemistry1 hgrace@example.com/);
 
   await userEvent.click(screen.getByRole("tab", { name: "Resolved" }));

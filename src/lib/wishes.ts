@@ -14,12 +14,20 @@
 import type { Request, WishKind } from "@/lib/api/requests";
 import { formatSeconds } from "@/lib/time";
 
-/** What people can ask for. */
+/** What people can ask for, as a type in a list. */
 export const WISHES: Record<WishKind, string> = {
   time: "Time",
-  "new-project": "Project",
-  membership: "Access",
-  pulses: "Pulses",
+  "new-project": "New project",
+  membership: "Project access",
+  pulses: "Pulse access",
+};
+
+/** What a request for it is called, where it stands alone. */
+export const REQUEST_TITLES: Record<WishKind, string> = {
+  time: "Time request",
+  "new-project": "Project creation request",
+  membership: "Project access request",
+  pulses: "Pulse access request",
 };
 
 /** Writes how much chip time is asked for, as "2 h", or nothing if it is about something else. */

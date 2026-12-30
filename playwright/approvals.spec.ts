@@ -42,7 +42,7 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
 
   await panel.getByRole("button", { name: "Next" }).click();
   await expect(panel.getByText("I am curious.")).toBeVisible();
-  await expect(panel.getByRole("heading", { name: "Access" })).toBeFocused();
+  await expect(panel.getByRole("heading", { name: "Project access request" })).toBeFocused();
   await panel.getByLabel("Comment").fill("Ask again next year.");
   await panel.getByRole("button", { name: "Reject" }).click();
   await panel.getByRole("button", { name: "Close" }).first().click();
@@ -59,7 +59,7 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
   await first.goto("/projects");
   await expect(first.getByRole("row", { name: "Parity" })).toContainText("Member");
   await second.goto("/requests");
-  await second.getByRole("row", { name: "Access for Parity" }).click();
+  await second.getByRole("row", { name: "Project access for Parity" }).click();
   await expect(second.getByText("Ask again next year.")).toBeVisible();
   await first.context().close();
   await second.context().close();
@@ -72,7 +72,7 @@ test("an administrator decides on a new project", async ({ page, browser }) => {
 
   const wish = { kind: "new-project", name: "Spinning tops", qpu_seconds: 3600 };
   await ask(asker, wish, "It needs its own time.");
-  await page.getByRole("row", { name: "Project for Spinning tops" }).click();
+  await page.getByRole("row", { name: "New project for Spinning tops" }).click();
   await expect(page.getByRole("dialog")).toContainText("Amount1 h");
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("approved");
@@ -88,7 +88,7 @@ test("says that somebody was faster", async ({ page, browser }) => {
   const id = await ask(asker, wish, "To cut them.");
   await logIn(page, ADMINISTRATOR);
   await page.goto("/approvals");
-  await page.getByRole("row", { name: "Project for Cones" }).click();
+  await page.getByRole("row", { name: "New project for Cones" }).click();
   await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
 
   await page.getByRole("button", { name: "Approve" }).click();
