@@ -29,7 +29,7 @@ export function CloudPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>qrace-cloud</CardTitle>
-          <CardDescription>Shares quantum computers</CardDescription>
+          <CardDescription>Many chips behind one interface</CardDescription>
         </CardHeader>
         <CardContent>
           {health && <p>Version {health.version}</p>}

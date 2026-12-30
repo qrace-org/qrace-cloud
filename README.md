@@ -1,7 +1,7 @@
 # qrace-ui
 
-The web pages of [qrace-cloud](https://github.com/qrace-org/qrace), which shares quantum computers over the internet. They use
-nothing but its public API, so you can write pages of your own in their place.
+The web pages of [qrace-cloud](https://github.com/qrace-org/qrace), which puts many quantum chips behind one
+interface. They use nothing but its public API, so you can write pages of your own in their place.
 
 They began as the dashboard of [tergite-frontend](https://github.com/tergite/tergite-frontend), and move to `qrace-cloud` one
 page at a time. Today there is one page, which shows the version of the cloud. The pages that have not moved yet are in
