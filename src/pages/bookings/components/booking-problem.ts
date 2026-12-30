@@ -14,6 +14,9 @@
 import { DateTime, Duration, Interval } from "luxon";
 import type { Booking, BookingRules } from "@/lib/api/bookings";
 
+/** How the browser's field for a day and a time writes them, where the reader is. */
+export const FIELD_FORMAT = "yyyy-MM-dd'T'HH:mm";
+
 /** What a chip would refuse in a booking, and which field of the form it is about. */
 interface Problem {
   field: "start" | "minutes";
@@ -23,21 +26,27 @@ interface Problem {
 /**
  * Finds why a chip would refuse a booking, as far as its rules and its other bookings tell.
  *
- * @param start - when it is to start
+ * @param text - when it is to start, as the browser's field has it
  * @param minutes - how long it is to last
  * @param others - the bookings that the chip has
  * @param userId - who is to have it
  */
 export function findProblem(
-  start: DateTime,
+  text: string,
   minutes: number,
   rules: BookingRules,
   others: Booking[],
   userId: string,
 ): Problem | undefined {
   const { max_days_ahead, max_per_day, min_length, max_length } = rules;
+  const start = DateTime.fromISO(text);
   if (!start.isValid) {
     return { field: "start", message: "Give a day and a time." };
+  }
+  // luxon moves an hour that is not there to the next
+  if (!text.startsWith(start.toFormat(FIELD_FORMAT))) {
+    const message = "The clocks skip this time on that day. Choose another.";
+    return { field: "start", message };
   }
   if (start < DateTime.now()) {
     return { field: "start", message: "This time has passed." };

@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import { DateTime, Settings } from "luxon";
+import { Settings } from "luxon";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Booking } from "@/lib/api/bookings";
 import { findProblem } from "../components/booking-problem";
@@ -46,6 +46,18 @@ it.each([
   expect(findBookingProblem(start, minutes)).toEqual({ field, message });
 });
 
+it("refuses an hour that the clocks skip, and not one that they repeat", () => {
+  vi.setSystemTime("2027-03-20T10:00:00Z");
+  expect(findBookingProblem("2027-03-28T02:30", 60)).toEqual({
+    field: "start",
+    message: "The clocks skip this time on that day. Choose another.",
+  });
+  expect(findBookingProblem("2027-03-28T03:00", 60)).toBeUndefined();
+
+  vi.setSystemTime("2027-10-20T10:00:00Z");
+  expect(findBookingProblem("2027-10-31T02:30", 60)).toBeUndefined();
+});
+
 it("refuses a time that is taken, and says until when", () => {
   const others = [makeBooking("2027-01-05T10:00:00Z", "2027-01-05T12:00:00Z")];
 
@@ -67,7 +79,7 @@ it("counts one's own bookings of a day in UTC", () => {
 });
 
 function findBookingProblem(start: string, minutes: number, others: Booking[] = []) {
-  return findProblem(DateTime.fromISO(start), minutes, RULES, others, "grace");
+  return findProblem(start, minutes, RULES, others, "grace");
 }
 
 function makeBooking(starts_at: string, ends_at: string, user_id?: string): Booking {

@@ -36,13 +36,13 @@ import {
 } from "@/lib/api/bookings";
 import { z } from "@/lib/zod";
 import {
+  FIELD_FORMAT,
   findProblem,
   formatLength,
   formatLengths,
   formatTimes,
 } from "./booking-problem";
 
-const INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
 const QUARTER_MINUTES = 15;
 const DEFAULT_MINUTES = 60;
 
@@ -72,8 +72,7 @@ export function NewBookingForm({
       minutes: z.coerce.number<number>("Give a number of minutes."),
     })
     .superRefine(({ start, minutes }, context) => {
-      const startsAt = DateTime.fromISO(start);
-      const problem = findProblem(startsAt, minutes, rules, others, me.id);
+      const problem = findProblem(start, minutes, rules, others, me.id);
       if (!problem) return;
       const { field, message } = problem;
       context.addIssue({ code: "custom", path: [field], message });
@@ -81,7 +80,7 @@ export function NewBookingForm({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      start: (start ?? getNextQuarter()).toFormat(INPUT_FORMAT),
+      start: (start ?? getNextQuarter()).toFormat(FIELD_FORMAT),
       minutes: Math.min(
         Math.max(minutes, Math.ceil(rules.min_length / 60)),
         Math.floor(rules.max_length / 60),
@@ -91,14 +90,15 @@ export function NewBookingForm({
   const [startText, length] = form.watch(["start", "minutes"]);
   const { mutate, isPending, error } = useMutation({
     mutationFn: async ({ start, minutes }: z.output<typeof schema>) => {
-      const startsAt = DateTime.fromISO(start);
-      const time = Interval.after(startsAt, { minutes }) as Interval<true>;
+      const time = Interval.after(DateTime.fromISO(start), {
+        minutes,
+      }) as Interval<true>;
       try {
         return await createBooking(deviceName, time);
       } catch (error) {
         // the chip has its own words for it, with times in UTC
         const others = await queryClient.fetchQuery(othersQuery);
-        const problem = findProblem(startsAt, minutes, rules, others, me.id);
+        const problem = findProblem(start, minutes, rules, others, me.id);
         throw problem ? new Error(problem.message) : error;
       }
     },
