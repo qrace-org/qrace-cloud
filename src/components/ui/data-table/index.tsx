@@ -141,7 +141,12 @@ export function DataTable<TData, TValue>({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+      <div
+        // a panel gives the focus to it if what opened the panel is gone
+        data-list
+        tabIndex={-1}
+        className="overflow-hidden rounded-lg border border-border/80 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

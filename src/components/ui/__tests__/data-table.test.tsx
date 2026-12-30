@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import userEvent from "@testing-library/user-event";
 import { ColumnDef } from "@tanstack/react-table";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DataTable } from "../data-table";
 import { SheetTitle } from "../sheet";
 import { findSelectedRow } from "../data-table/selection";
@@ -56,6 +56,9 @@ describe("the panel", () => {
 
     rerender(table([{ id: "b", name: "Bravo" }]));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(screen.getByRole("table").closest("[data-list]")).toHaveFocus(),
+    );
   });
 
   it.each(["{Enter}", "[Space]"])("opens and closes with %s", async (key) => {
@@ -68,6 +71,9 @@ describe("the panel", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Alpha" })).toHaveFocus(),
+    );
   });
 });
 
