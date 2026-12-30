@@ -35,6 +35,7 @@ const ANSWERS: Record<string, unknown> = {
     ],
   },
   "/requests": { data: [] },
+  "/projects/42/name": { id: "42", name: "Physics" },
 };
 const sent: unknown[] = [];
 
@@ -71,10 +72,16 @@ it("chooses no other project for one that cannot be chosen", async () => {
   expect(sent).toEqual([]);
 });
 
-it("asks for access to the project of a link", async () => {
+it("asks for access to the project of an invite, by its name", async () => {
   renderAt("/requests?new=membership&project=42");
 
-  expect(await screen.findByLabelText("Project ID")).toHaveValue("42");
+  expect(await screen.findByLabelText("Project")).toHaveValue("Physics");
+  await userEvent.type(screen.getByLabelText("Reason"), "We share a chip");
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+  await vi.waitFor(() =>
+    expect(sent).toMatchObject([{ wish: { kind: "membership", project_id: "42" } }]),
+  );
 });
 
 it("sends nothing until it has all that a new project needs", async () => {

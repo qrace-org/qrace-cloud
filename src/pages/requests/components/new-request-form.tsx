@@ -12,13 +12,14 @@
 
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { SelectInput } from "@/components/ui/select-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +30,8 @@ import {
   requestsQuery,
   type WishKind,
 } from "@/lib/api/requests";
+import { isMissing } from "@/lib/api/client";
+import { getProjectNameQuery } from "@/lib/api/projects";
 import { EXPLANATIONS } from "@/lib/explanations";
 import { WISHES } from "@/lib/wishes";
 import { z } from "@/lib/zod";
@@ -71,17 +74,22 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
   const isMine = projects.some(({ id }) => id === projectId);
   // another project in its place would get what was meant for this one
   const isLost = !!projectId && !isMine && firstKind !== "membership";
+  const isInvited = !!projectId && firstKind === "membership";
   const form = useForm({
     resolver: zodResolver(SCHEMA),
     defaultValues: {
       kind: firstKind,
       project: isMine ? projectId : isLost ? "" : (project?.id ?? ""),
-      projectId: isMine ? "" : (projectId ?? ""),
+      projectId: isMine && !isInvited ? "" : (projectId ?? ""),
       name: "",
       description: "",
       minutes: 60,
       reason: "",
     },
+  });
+  const invite = useQuery({
+    ...getProjectNameQuery(projectId ?? ""),
+    enabled: isInvited,
   });
   const [kind, chosen] = form.watch(["kind", "project"]);
   const { mutate, isPending, error } = useMutation({
@@ -123,15 +131,26 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             {isLost && !chosen && <ErrorText error={NOT_FOUND} />}
           </div>
         )}
-        {kind === "membership" && (
-          <FormRow
-            control={form.control}
-            name="projectId"
-            label="Project ID"
-            info="The last part of an invite"
-          >
-            {(field) => <Input {...field} />}
-          </FormRow>
+        {kind === "membership" && invite.data && (
+          <Label className="grid gap-2">
+            Project
+            <Input readOnly value={invite.data} />
+          </Label>
+        )}
+        {kind === "membership" && !invite.data && !invite.isLoading && (
+          <div className="grid gap-2">
+            <FormRow
+              control={form.control}
+              name="projectId"
+              label="Project ID"
+              info="The last part of an invite"
+            >
+              {(field) => <Input {...field} />}
+            </FormRow>
+            <ErrorText
+              error={isMissing(invite.error) ? NOT_FOUND : invite.error}
+            />
+          </div>
         )}
         {kind === "new-project" && (
           <>

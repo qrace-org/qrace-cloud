@@ -75,6 +75,7 @@ test("somebody joins a project with a link, and is taken out of it", async ({
   await other.getByRole("link", { name: "Continue with Test" }).click();
   await other.getByLabel("Email").fill("rita@example.com");
   await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(other.getByRole("textbox", { name: "Project" })).toHaveValue("Error correction");
   await other.getByLabel("Reason").fill("We measure the same chip.");
   await other.getByRole("button", { name: "Submit" }).click();
   const request = other.getByRole("row", { name: "Project access for Error correction" });

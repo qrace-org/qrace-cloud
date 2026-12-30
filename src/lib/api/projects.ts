@@ -50,6 +50,19 @@ export function getMembersQuery(projectId: string) {
   });
 }
 
+/** The name of a project that one was invited to. */
+export function getProjectNameQuery(id: string) {
+  return queryOptions({
+    queryKey: ["projects", id, "name"],
+    queryFn: async () => {
+      const { data } = await client.GET("/projects/{id}/name", {
+        params: { path: { id } },
+      });
+      return data!.name;
+    },
+  });
+}
+
 /** Adds somebody to a project, who has signed in to the cloud before. */
 export async function addMember(projectId: string, email: string) {
   await client.POST("/projects/{id}/members", {
