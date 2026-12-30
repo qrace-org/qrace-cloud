@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The command line of the program `qrace-cloud`, which `qrace cloud` runs.
+//! The command line of the program `qrace-cloud`.
 
 use std::ffi::OsString;
 use std::io::stdout;
@@ -36,7 +36,7 @@ struct Arguments {
 #[derive(Subcommand)]
 enum Command {
     /// Start a cloud, and serve it until it is told to stop.
-    #[command(after_help = "Example:\n  qrace cloud start --config /etc/qrace-cloud/cloud.toml")]
+    #[command(after_help = "Example:\n  qrace-cloud start --config /etc/qrace-cloud/cloud.toml")]
     Start {
         /// The file that configures it.
         #[arg(long, default_value = "cloud.toml", env = "QRACE_CLOUD_CONFIG")]
@@ -46,7 +46,7 @@ enum Command {
     ///
     /// It is for whoever runs the cloud, and needs no login. Someone whom the cloud does not know becomes a user, and may
     /// sign in later with a provider that has checked the same email.
-    #[command(after_help = "Example:\n  qrace cloud token ada@example.com --days 7")]
+    #[command(after_help = "Example:\n  qrace-cloud token ada@example.com --days 7")]
     Token {
         /// The email of the user.
         email: String,
@@ -64,7 +64,7 @@ enum Command {
     ///
     /// It is for trying the cloud's pages on one's own computer, without a provider to sign in with. It works only for a cloud
     /// that nothing but its own machine reaches. Someone whom the cloud does not know becomes a user.
-    #[command(after_help = "Example:\n  qrace cloud sign-in ada@example.com")]
+    #[command(after_help = "Example:\n  qrace-cloud sign-in ada@example.com")]
     SignIn {
         /// The email of the user.
         email: String,
@@ -73,7 +73,7 @@ enum Command {
         config: PathBuf,
     },
     /// Print the OpenAPI description of the API.
-    #[command(after_help = "Example:\n  qrace cloud openapi > openapi.json")]
+    #[command(after_help = "Example:\n  qrace-cloud openapi > openapi.json")]
     Openapi,
     /// Print what lets a shell complete these commands as they are typed.
     #[command(after_help = "Example:\n  source <(qrace-cloud completions zsh)")]

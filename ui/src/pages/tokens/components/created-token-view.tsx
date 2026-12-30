@@ -23,11 +23,22 @@ export function CreatedTokenView({ token, onCopy, onDone }: Props) {
         Copy it now. It is shown only once.
       </p>
       <CopyableCode label="Token" code={token.secret} onCopy={onCopy} />
-      <CopyableCode
-        label="Install"
-        code={`pip install ${token.project_id ? "qrace" : '"qrace[cloud]"'}`}
-      />
-      <CopyableCode label="Python" code={writeExample(token)} onCopy={onCopy} />
+      {token.project_id ? (
+        <>
+          <CopyableCode label="Install" code="pip install qrace" />
+          <CopyableCode
+            label="Python"
+            code={writePython(token)}
+            onCopy={onCopy}
+          />
+        </>
+      ) : (
+        <CopyableCode
+          label="Shell"
+          code={writeRequest(token)}
+          onCopy={onCopy}
+        />
+      )}
       <Button onClick={onDone}>Done</Button>
     </>
   );
@@ -39,20 +50,18 @@ interface Props {
   onDone: () => void;
 }
 
-/** Writes the first lines of a program: one that runs jobs, if the token has a project for them. */
-function writeExample({ project_id, secret }: CreatedToken): string {
-  const { origin } = window.location;
-  return project_id
-    ? `from qrace import Provider
+/** Writes the first lines of a program that runs jobs for the token's project. */
+function writePython({ secret }: CreatedToken): string {
+  return `from qrace import Provider
 
 provider = Provider(
-    "${origin}/api/v1",
-    "${secret}",
-)`
-    : `from qrace.cloud import Cloud
-
-cloud = Cloud(
-    "${origin}",
+    "${window.location.origin}/api/v1",
     "${secret}",
 )`;
+}
+
+/** Writes a request to the API, for a token of no project, which runs no jobs. */
+function writeRequest({ secret }: CreatedToken): string {
+  return `curl ${window.location.origin}/api/v1/projects \\
+  --header "Authorization: Bearer ${secret}"`;
 }
