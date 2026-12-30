@@ -1,86 +1,117 @@
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
-import { HealthStatus } from "@/components/ui/health-status";
-import { deleteMyProject, refreshMyProjectsQueries } from "@/lib/api/projects";
-import { cn } from "@/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Project } from "@/lib/api/types";
-import { DeleteProjectDialog } from "./delete-dialog";
-import { useMemo } from "react";
-import { DateTime, Duration } from "luxon";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { SheetTitle } from "@/components/ui/sheet";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  deleteProject,
+  getProjectStatus,
+  type Project,
+  removeMember,
+} from "@/lib/api/projects";
+import { formatSeconds } from "@/lib/time";
+import { makeRequestAddress } from "@/lib/wishes";
+import { ProjectMembers } from "./project-members";
 
-export function ProjectSummary({
-  project,
-  className = "",
-  onDelete,
-  isDeletable,
-}: Props) {
+/** Shows a project in the panel at the side, with its members, and what one may do with it. */
+export function ProjectSummary({ project, myId }: Props) {
   const queryClient = useQueryClient();
-  const projectDeletion = useMutation({
-    mutationFn: deleteMyProject,
-    onSuccess: async () => {
-      // before the refresh, or it would clear a row picked meanwhile
-      onDelete(project.id);
-      await refreshMyProjectsQueries(queryClient);
-    },
-    throwOnError: true,
-  });
+  const isOwner = project.owner_id === myId;
 
-  const createdAt = useMemo(
-    () => DateTime.fromISO(project.created_at).toRelative(),
-    [project]
-  );
+  async function handleLeave() {
+    await removeMember(project.id, myId);
+    // tokens and requests go with it
+    await queryClient.invalidateQueries();
+  }
 
-  const qpuTime = useMemo(
-    () => Duration.fromObject({ seconds: project.qpu_seconds }).toHuman(),
-    [project]
-  );
+  async function handleDelete() {
+    await deleteProject(project.id);
+    await queryClient.invalidateQueries();
+  }
 
   return (
-    <Card id="project-summary" className={cn("overflow-hidden", className)}>
-      <CardHeader className="flex flex-row items-start bg-muted/50 justify-between">
-        <div className="grid gap-0.5">
-          <CardTitle className="group flex items-center gap-2 text-lg">
-            {project.name}
-          </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="p-6 text-sm">
-        <div className="grid gap-3">
-          <div className="font-semibold">Details</div>
-          <ul className="grid gap-3">
-            <DetailItem label="ID">{project.id}</DetailItem>
-            <DetailItem label="Description">{project.description}</DetailItem>
-            <DetailItem label="Status">
-              <HealthStatus isHealthy={project.is_active} />
-            </DetailItem>
-            <DetailItem label="Available QPU time">{qpuTime}</DetailItem>
-            <DetailItem label="Created at">{createdAt}</DetailItem>
-          </ul>
-        </div>
-      </CardContent>
-      {isDeletable && (
-        <CardFooter className="flex flex-row items-center border-t bg-muted/50 px-6 py-3">
-          <DeleteProjectDialog
-            project={project}
-            onDelete={() => projectDeletion.mutate(project.id)}
-            isDisabled={projectDeletion.isPending}
-          />
-        </CardFooter>
+    <div className="grid gap-6">
+      <header className="grid gap-2">
+        <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
+          {project.name}
+        </SheetTitle>
+        {project.description && (
+          <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {project.description}
+          </p>
+        )}
+      </header>
+      <dl className="grid gap-3 text-sm">
+        <DetailItem label="State">
+          <StatusBadge status={getProjectStatus(project)} />
+        </DetailItem>
+        <DetailItem label="Chip time left">
+          {formatSeconds(project.qpu_seconds)}
+        </DetailItem>
+        <DetailItem label="Your own pulses">
+          {project.is_pulse_allowed ? "Allowed" : "Not allowed"}
+        </DetailItem>
+        <DetailItem label="Created">
+          <RelativeTime time={project.created_at} />
+        </DetailItem>
+      </dl>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="outline" size="sm" asChild>
+          <Link to={makeRequestAddress("time", project.id)}>
+            Ask for more time
+          </Link>
+        </Button>
+        {!project.is_pulse_allowed && (
+          <Button variant="outline" size="sm" asChild>
+            <Link to={makeRequestAddress("pulses", project.id)}>
+              Ask for your own pulses
+            </Link>
+          </Button>
+        )}
+      </div>
+      {!project.is_personal && (
+        <>
+          <ProjectMembers project={project} isOwner={isOwner} />
+          {isOwner ? (
+            <ConfirmDialog
+              trigger={<Button variant="outline">Delete project</Button>}
+              title={`Delete “${project.name}”?`}
+              description="Its members can run no more jobs for it, its tokens end at once, and the time that it has left is lost."
+              confirmText="Delete"
+              onConfirm={handleDelete}
+            />
+          ) : (
+            <ConfirmDialog
+              trigger={<Button variant="outline">Leave project</Button>}
+              title={`Leave “${project.name}”?`}
+              description="Your tokens for it end at once, and only its owner can let you in again."
+              confirmText="Leave"
+              onConfirm={handleLeave}
+            />
+          )}
+        </>
       )}
-    </Card>
+    </div>
   );
 }
 
 interface Props {
   project: Project;
-  isDeletable: boolean;
-  className?: string;
-  onDelete: (id: string) => void;
+  myId: string;
 }

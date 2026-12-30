@@ -19,6 +19,7 @@ import type { components } from "./schema";
 const LIMIT = 200;
 
 export type Project = components["schemas"]["Project"];
+export type Member = components["schemas"]["Member"];
 
 /** One's own projects, by name. */
 export const projectsQuery = queryOptions({
@@ -30,3 +31,48 @@ export const projectsQuery = queryOptions({
     return data!.data;
   },
 });
+
+/** The members of a project, by email. */
+export function getMembersQuery(projectId: string) {
+  return queryOptions({
+    queryKey: ["projects", projectId, "members"],
+    queryFn: async () => {
+      const { data } = await client.GET("/projects/{id}/members", {
+        params: { path: { id: projectId } },
+      });
+      return data!;
+    },
+  });
+}
+
+/** Adds somebody to a project, who has signed in to the cloud before. */
+export async function addMember(projectId: string, email: string) {
+  await client.POST("/projects/{id}/members", {
+    params: { path: { id: projectId } },
+    body: { email },
+  });
+}
+
+/** Takes somebody out of a project, or oneself, with their tokens for it. */
+export async function removeMember(projectId: string, userId: string) {
+  await client.DELETE("/projects/{id}/members/{user_id}", {
+    params: { path: { id: projectId, user_id: userId } },
+  });
+}
+
+/** Gives a project to another owner. */
+export async function setOwner(projectId: string, userId: string) {
+  await client.PATCH("/projects/{id}", {
+    params: { path: { id: projectId } },
+    body: { owner_id: userId },
+  });
+}
+
+/** Deletes a project, with its tokens and the time that it has left. */
+export async function deleteProject(id: string) {
+  await client.DELETE("/projects/{id}", { params: { path: { id } } });
+}
+
+export function getProjectStatus({ is_active }: Project) {
+  return is_active ? "active" : "inactive";
+}

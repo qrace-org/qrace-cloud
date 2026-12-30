@@ -11,9 +11,9 @@
 // that they have been altered from the originals.
 
 
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { ADMINISTRATOR, CLOUD_URL } from "./cloud/addresses";
+import { expect, type Page, test } from "@playwright/test";
 import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
 test("chooses a project, which stays after a reload", async ({
   page,
@@ -103,23 +103,11 @@ test("needs nothing that the cloud's policy refuses", async ({ page }) => {
   await expectStill(page);
   await closeOpen(page);
   await page.getByRole("button", { name: "Make the menu narrow" }).click();
-  await page.getByRole("button", { name: /Chip time left/ }).hover();
+  await page.getByRole("link", { name: /Chip time left/ }).hover();
   await expect(page.getByRole("tooltip")).toBeVisible();
 
   expect(errors).toEqual([]);
 });
-
-/** Has the administrator make a project with two hours for its owner. */
-async function createProject(browser: Browser, name: string, owner: string) {
-  const context = await browser.newContext();
-  await logIn(await context.newPage(), ADMINISTRATOR);
-  const response = await context.request.post("/api/v1/projects", {
-    headers: { Origin: CLOUD_URL },
-    data: { name, owner_email: owner, qpu_seconds: 7200 },
-  });
-  expect(response.status(), await response.text()).toBe(201);
-  await context.close();
-}
 
 /** Checks that the page behind an open list or menu does not scroll. */
 async function expectStill(page: Page) {

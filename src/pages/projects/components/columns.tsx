@@ -1,75 +1,45 @@
-import { SortHeader } from "@/components/ui/data-table";
-import { HealthStatus } from "@/components/ui/health-status";
-import { ColumnDef } from "@tanstack/table-core";
-import type { UserRequest, User, Project } from "@/lib/api/types";
-import { PulseAccessRequestDialog } from "./pulse-access-request-dialog";
-import { QpuTimeRequestDialog } from "./qpu-time-request-dialog";
-import { Duration } from "luxon";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function getColumns({
-  currentUser,
-  requests,
-}: {
-  currentUser: User;
-  requests: UserRequest[];
-}): ColumnDef<Project>[] {
-  return [
-    {
-      accessorKey: "name",
-      header: ({ column }) => <SortHeader label="Name" column={column} />,
-      cell: ({ row }) => (
-        <div className="font-medium">{row.getValue("name")}</div>
-      ),
-    },
-    {
-      accessorKey: "id",
-      header: ({ column }) => <SortHeader label="ID" column={column} />,
-    },
-    {
-      accessorKey: "is_active",
-      header: "Status",
-      cell: ({ row }) => (
-        <HealthStatus
-          className="ml-auto lg:ml-0"
-          isHealthy={row.original.is_active}
-        />
-      ),
-    },
-    {
-      id: "qpu_seconds",
-      accessorFn: (row) =>
-        Duration.fromObject({ seconds: row.qpu_seconds }).toHuman(),
-      header: ({ column }) => (
-        <SortHeader label="Available QPU time" column={column} />
-      ),
-    },
-    {
-      id: "requests",
-      accessorFn: (row) => row.id,
-      header: "Requests",
-      cell: ({ row }) =>
-        row.original.admin_id === currentUser.id ? (
-          <QpuTimeRequestDialog
-            requests={requests}
-            project={row.original}
-          />
-        ) : (
-          <div>N/A</div>
-        ),
-    },
-    {
-      id: "is_pulse_allowed",
-      accessorFn: (row) => row.is_pulse_allowed,
-      header: "Pulse-level jobs",
-      cell: ({ row }) =>
-        row.original.is_pulse_allowed ? (
-          <div>Allowed</div>
-        ) : (
-          <PulseAccessRequestDialog
-            requests={requests}
-            project={row.original}
-          />
-        ),
-    },
-  ];
-}
+
+import type { ColumnDef } from "@tanstack/react-table";
+import { SortHeader } from "@/components/ui/data-table";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { getProjectStatus, type Project } from "@/lib/api/projects";
+import { formatSeconds } from "@/lib/time";
+
+/** A project, with what one is in it. */
+type ProjectRow = Project & { role: string };
+
+export const COLUMNS: ColumnDef<ProjectRow>[] = [
+  {
+    accessorKey: "name",
+    header: ({ column }) => <SortHeader label="Name" column={column} />,
+    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+  },
+  {
+    accessorKey: "qpu_seconds",
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader label="Chip time left" column={column} />,
+    cell: ({ row }) => formatSeconds(row.original.qpu_seconds),
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <SortHeader label="You are" column={column} />,
+  },
+  {
+    id: "status",
+    accessorFn: getProjectStatus,
+    header: ({ column }) => <SortHeader label="State" column={column} />,
+    cell: ({ row }) => <StatusBadge status={getProjectStatus(row.original)} />,
+  },
+];

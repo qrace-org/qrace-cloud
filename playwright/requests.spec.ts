@@ -1,59 +1,91 @@
-import { expect, readFixture, test, waitForApi } from "./fixtures";
-import { getUserRequestDetails } from "../src/lib/user-requests";
-import type { User, UserRequest } from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-const users = readFixture<User[]>("users");
-const requests = readFixture<UserRequest[]>("user-requests");
 
-// the fixture hangs almost every request off one requester; iterating users with no
-// requests would only assert the empty table over and over
-const requesters = users.filter((user) => requests.some((v) => v.requester_id === user.id));
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { ADMINISTRATOR, CLOUD_URL } from "./cloud/addresses";
+import { logIn } from "./utils/login";
 
-for (const user of requesters) {
-  const own = requests.filter((v) => v.requester_id === user.id);
+test("asks for more time, and hears that it is granted", async ({ page, browser }) => {
+  await logIn(page, "mae@example.com");
+  await page.getByRole("link", { name: "Ask for more" }).click();
+  await expect(page.getByLabel("What do you need?")).toHaveText("More chip time");
+  await expect(page.getByLabel("Project", { exact: true }).last()).toHaveText("mae@example.com");
 
-  test.describe(`my requests page for ${user.id}`, () => {
-    test.beforeEach(async ({ page, loginAs }) => {
-      await page.setViewportSize({ width: 1728, height: 1000 });
-      await Promise.all([waitForApi(page, "GET", "/me/requests/"), loginAs(user, "requests")]);
-    });
+  await page.getByLabel("Minutes on the chips").fill("120");
+  await expect(page.getByText("That is 2.0 h.")).toBeVisible();
+  await page.getByLabel("Why?").fill("The course begins on Monday.");
+  await page.getByRole("button", { name: "Send request" }).click();
 
-    test("is reachable from the Access group in the sidebar", async ({ page }) => {
-      await page.goto("./");
-      await page.locator("[data-testid='sidebar'] a[href='/ui/requests']").click();
-      await expect(page).toHaveURL(/\/requests$/);
-    });
+  const request = page.getByRole("row", { name: "2.0 h more for mae@example.com" });
+  await expect(request).toContainText("pending");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    test("lists every request this user made", async ({ page }) => {
-      await expect(page.locator("tbody tr")).toHaveCount(own.length);
-    });
+  await decide(browser, "mae@example.com", { is_granted: true, answer: "Good luck!" });
 
-    test("shows the placeholder until a row is picked", async ({ page }) => {
-      await expect(page.locator("#sidebar-placeholder")).toBeVisible();
-      await expect(page.locator("#request-summary")).toHaveCount(0);
-    });
+  await expect(request).toContainText("granted");
+  await expect(page.getByRole("complementary").getByText("2.0 h")).toBeVisible();
+  await request.click();
+  await expect(page.getByText("The course begins on Monday.")).toBeVisible();
+  await expect(page.getByText("Good luck!")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take back" })).toHaveCount(0);
+});
 
-    test("shows what was asked for, and the outcome, when a row is picked", async ({ page }) => {
-      // newest first, matching the API's sort
-      const newest = [...own].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+test("asks for a project, not for the same twice, and takes it back", async ({ page }) => {
+  await logIn(page, "stephanie@example.com");
+  await page.goto("/projects");
+  await askForProject(page);
+  await page.goto("/projects");
+  await askForProject(page);
+  await expect(page.getByRole("alert")).toHaveText("you have asked for that already");
+  await page.getByRole("button", { name: "Close" }).click();
 
-      await page.locator("tbody tr").first().click();
-      const summary = page.locator("#request-summary");
-      await expect(summary.getByText(newest.status).first()).toBeVisible();
-      for (const [key, value] of Object.entries(getUserRequestDetails(newest))) {
-        const label = new RegExp(key.replace(/_/g, " "), "i");
-        // DetailItem capitalises the label, so match without regard to case
-        await expect(summary.getByText(label).first()).toBeAttached();
-        await expect(
-          summary.getByText(Array.isArray(value) ? value.join(", ") : `${value}`).first(),
-        ).toBeAttached();
-      }
-    });
+  await page.getByRole("row", { name: "New project Kevlar" }).click();
+  await page.getByRole("button", { name: "Take back" }).click();
 
-    test("offers no approve or reject controls on your own request", async ({ page }) => {
-      await page.locator("tbody tr").first().click();
-      await expect(page.locator("[data-cy-approve]")).toHaveCount(0);
-      await expect(page.locator("[data-cy-reject]")).toHaveCount(0);
-    });
+  await expect(page.getByRole("dialog").getByText("withdrawn")).toBeVisible();
+});
+
+test("asks for pulses of your own in a project", async ({ page }) => {
+  await logIn(page, "donna@example.com");
+  await page.goto("/projects");
+  await page.getByRole("row", { name: "donna@example.com" }).click();
+  await page.getByRole("link", { name: "Ask for your own pulses" }).click();
+  await page.getByLabel("Why?").fill("I shape them by hand.");
+
+  await page.getByRole("button", { name: "Send request" }).click();
+
+  await expect(page.getByRole("row", { name: "Your own pulses in donna@example.com" })).toBeVisible();
+});
+
+/** Fills in the form for a new project, from the page of the projects. */
+async function askForProject(page: Page) {
+  await page.getByRole("link", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Kevlar");
+  await page.getByLabel("Why?").fill("It needs its own time.");
+  await page.getByRole("button", { name: "Send request" }).click();
+}
+
+/** Has the administrator decide on what somebody asked for. */
+async function decide(browser: Browser, email: string, decision: object) {
+  const context = await browser.newContext();
+  await logIn(await context.newPage(), ADMINISTRATOR);
+  const requests = await context.request.get("/api/v1/requests?to_decide=true&status=pending");
+  const { data } = await requests.json();
+  const { id } = data.find((request: { email: string }) => request.email === email);
+  const response = await context.request.post(`/api/v1/requests/${id}/decision`, {
+    headers: { Origin: CLOUD_URL },
+    data: decision,
   });
+  expect(response.ok()).toBe(true);
+  await context.close();
 }

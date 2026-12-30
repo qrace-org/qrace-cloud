@@ -19,6 +19,8 @@ import { DevicesPage } from "./pages/devices";
 import { ErrorAlert } from "./pages/error-alert";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
+import { ProjectsPage } from "./pages/projects";
+import { RequestsPage } from "./pages/requests";
 import { TokensPage } from "./pages/tokens";
 
 export const routes = createRoutesFromElements(
@@ -28,6 +30,8 @@ export const routes = createRoutesFromElements(
         <Route index element={<CloudPage />} />
         <Route path="devices" element={<DevicesPage />} />
         <Route path="devices/:name" element={<DeviceDetailPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="requests" element={<RequestsPage />} />
         <Route path="tokens" element={<TokensPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
