@@ -70,7 +70,7 @@ pub(crate) enum SignInError {
 pub(crate) enum AddError {
     #[error(transparent)]
     Device(#[from] DeviceError),
-    #[error("the key of the cloud: {0}")]
+    #[error("the key of the cloud, which it makes as it first starts: {0}")]
     Key(#[from] KeyError),
     #[error(transparent)]
     Database(#[from] DbError),
@@ -133,9 +133,9 @@ pub(crate) async fn create_sign_in(config: &Config, email: &str) -> Result<Url, 
 ///
 /// # Errors
 ///
-/// Fails if the name does not fit or is taken, or if the database or the key of the cloud cannot be used.
+/// Fails if the name does not fit or is taken, if the cloud never started, or if its database or key cannot be used.
 pub(crate) async fn add_device(config: &Config, name: &str) -> Result<String, AddError> {
-    let fingerprint = CloudKey::read_or_make(&config.server.folder.join(KEY_FILE))?.fingerprint();
+    let fingerprint = CloudKey::read(&config.server.folder.join(KEY_FILE))?.fingerprint();
     let db = Db::connect(&config.database.url).await?;
     let token = Devices::new(db.clone()).offer_new(name, None).await?;
     note(&db, "add-device", name).await?;

@@ -6,8 +6,6 @@ CREATE TABLE devices (
     public_key TEXT NOT NULL,
     -- When that key was registered.
     registered_at BIGINT NOT NULL,
-    -- The administrator who added the device. Empty for the operator, and once the user is gone.
-    added_by TEXT REFERENCES users (id) ON DELETE SET NULL,
     -- JSON. Empty until the runner has told it.
     properties TEXT,
     -- JSON.
@@ -17,10 +15,11 @@ CREATE TABLE devices (
     last_online_at BIGINT
 );
 
--- The tokens with which a computer becomes the runner of a device, once. Only their hashes are kept.
+-- The last token of each device with which a computer becomes its runner, once. Only its hash is kept.
 CREATE TABLE registration_tokens (
-    hash TEXT PRIMARY KEY,
-    device TEXT NOT NULL,
+    device TEXT PRIMARY KEY,
+    hash TEXT NOT NULL,
+    -- An administrator, or nobody if the operator made it on the server.
     made_by TEXT REFERENCES users (id) ON DELETE CASCADE,
     expires_at BIGINT NOT NULL
 );

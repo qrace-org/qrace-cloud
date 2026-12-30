@@ -55,6 +55,7 @@ impl Shared {
                 tracing::error!("the user {user_id} is not forgotten yet: {error}");
             }
         }
+        self.leave_deleted_devices().await?;
         self.forget_at_devices().await;
         self.forget_unused_accounts().await?;
         let retention = &self.config.retention;
@@ -79,6 +80,12 @@ impl Shared {
                 .map_err(qrace_cloud_db::DbError::from)?;
         }
         Ok(())
+    }
+
+    /// Waits for nothing more of devices that were deleted: their open jobs fail, and they are not told whom to forget.
+    pub(super) async fn leave_deleted_devices(&self) -> Result<(), ApiError> {
+        self.jobs.leave_deleted_devices().await?;
+        Ok(self.erasures.leave_deleted_devices().await?)
     }
 
     /// Deletes the jobs of a user, and then the user.

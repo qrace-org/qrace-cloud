@@ -34,7 +34,7 @@ pub enum JobStatus {
 pub enum Delivery {
     /// Its program has yet to send it.
     Awaited,
-    /// The cloud has it, and the device never got it or refused it. Such a job has ended.
+    /// The cloud alone has it: the device never got it, refused it or was deleted. Such a job has ended.
     Kept,
     /// It was sent, and the device has yet to say that it has it.
     Sent,
@@ -51,7 +51,7 @@ pub enum Data {
     Remote,
     /// The cloud has it.
     Kept,
-    /// The runner had it no more, or it is longer than what is kept.
+    /// The runner had it no more or its device was deleted, or it is longer than what is kept.
     Missing,
 }
 

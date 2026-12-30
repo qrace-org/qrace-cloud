@@ -122,9 +122,9 @@ pub async fn delete_device(
     Path(name): Path<String>,
 ) -> Result<StatusCode, ApiError> {
     shared.devices.delete(&name).await?;
+    // What fails from here on is done within an hour, as the cloud cleans up.
+    shared.leave_deleted_devices().await?;
     shared.note(&user, "delete-device", &name).await?;
-    let reason = format!("{name} is no longer there");
-    shared.jobs.end_all(&name, &reason).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

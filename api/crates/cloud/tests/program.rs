@@ -18,6 +18,7 @@ use std::path::Path;
 use std::process::{Child, Command, Output};
 use std::time::Duration;
 
+use qrace_cloud_devices::CloudKey;
 use reqwest::header::{COOKIE, LOCATION, SET_COOKIE};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Response, StatusCode};
@@ -46,6 +47,12 @@ fn configure(folder: &Path, server: &str) {
 fn sign_in(folder: &Path) -> Output {
     let mut command = Command::new(PROGRAM);
     command.args(["sign-in", "ada@example.com"]);
+    command.current_dir(folder).output().unwrap()
+}
+
+fn new_chip(folder: &Path, name: &str) -> Output {
+    let mut command = Command::new(PROGRAM);
+    command.args(["new-chip", name]);
     command.current_dir(folder).output().unwrap()
 }
 
@@ -140,18 +147,15 @@ fn nobody_is_signed_in_so_on_a_cloud_that_others_reach() {
 fn an_operator_gets_the_command_that_registers_a_runner() {
     let folder = tempfile::tempdir().unwrap();
     configure(folder.path(), "url = \"https://cloud.example.com\"");
-    let add = |name| {
-        let mut command = Command::new(PROGRAM);
-        command.args(["new-chip", name]).current_dir(folder.path());
-        command.output().unwrap()
-    };
-
-    let printed = String::from_utf8(add("loke").stdout).unwrap();
-    let refused = String::from_utf8(add("lo/ke").stderr).unwrap();
+    let too_early = String::from_utf8(new_chip(folder.path(), "loke").stderr).unwrap();
+    CloudKey::read_or_make(&folder.path().join("private-key.pem")).unwrap();
+    let printed = String::from_utf8(new_chip(folder.path(), "loke").stdout).unwrap();
+    let refused = String::from_utf8(new_chip(folder.path(), "lo/ke").stderr).unwrap();
 
     let start =
         "sudo qrace-runner register --url https://cloud.example.com --token qrace_reg_loke.";
     assert!(printed.starts_with(start), "{printed}");
     assert!(printed.contains(" --fingerprint "), "{printed}");
     assert!(refused.contains("a name has up to 64"), "{refused}");
+    assert!(too_early.contains("as it first starts"), "{too_early}");
 }

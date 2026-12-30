@@ -55,21 +55,35 @@ pub struct CloudKey {
 pub struct DeviceKey(RsaPublicKey);
 
 impl CloudKey {
+    /// Reads the key of a PEM file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read, or holds no good key.
+    pub fn read(file: &Path) -> Result<Self, KeyError> {
+        let pem =
+            fs::read_to_string(file).map_err(|error| KeyError::File(file.to_owned(), error))?;
+        let key = RsaPrivateKey::from_pkcs8_pem(&pem).map_err(|error| error.to_string());
+        let private =
+            check_size(key).map_err(|reason| KeyError::Unreadable(file.to_owned(), reason))?;
+        Self::from_private(private)
+    }
+
     /// Reads the key of a PEM file, or makes one and writes it there if there is no such file.
     ///
     /// # Errors
     ///
     /// Fails if the file cannot be read or written, or holds no good key.
     pub fn read_or_make(file: &Path) -> Result<Self, KeyError> {
-        let private = match fs::read_to_string(file) {
-            Ok(pem) => {
-                let key = RsaPrivateKey::from_pkcs8_pem(&pem);
-                check_size(key.map_err(|error| error.to_string()))
-                    .map_err(|reason| KeyError::Unreadable(file.to_owned(), reason))?
+        match Self::read(file) {
+            Err(KeyError::File(_, error)) if error.kind() == io::ErrorKind::NotFound => {
+                Self::from_private(make_key(file)?)
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => make_key(file)?,
-            Err(error) => return Err(KeyError::File(file.to_owned(), error)),
-        };
+            key => key,
+        }
+    }
+
+    fn from_private(private: RsaPrivateKey) -> Result<Self, KeyError> {
         let public_pem = private
             .to_public_key()
             .to_public_key_pem(LineEnding::LF)

@@ -156,14 +156,15 @@ impl Asked {
 
 /// Signs a message as the runner does.
 pub fn sign(message: &str) -> String {
+    sign_as("loke", message)
+}
+
+/// Signs a message with the key of a name.
+pub fn sign_as(name: &str, message: &str) -> String {
     // A key of a cloud signs as one of a runner does.
-    let file = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/api/fixtures/loke-key.pem"
-    );
-    CloudKey::read_or_make(Path::new(file))
-        .unwrap()
-        .sign(message)
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/api/fixtures");
+    let key = CloudKey::read(&folder.join(format!("{name}-key.pem"))).unwrap();
+    key.sign(message)
 }
 
 /// Encrypts a token for the cloud, as only a runner does.

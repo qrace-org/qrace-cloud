@@ -33,6 +33,8 @@ use crate::error::{ApiError, ErrorBody};
 
 /// How many bookings are asked of a runner at once.
 const PAGE_LENGTH: usize = 200;
+/// How many bookings are asked of a runner at most, which could otherwise fill the memory with them.
+const MAX_OWN_BOOKINGS: usize = 100_000;
 
 /// A time in which a device runs the jobs of one user.
 #[derive(Debug, Serialize, ToSchema)]
@@ -290,8 +292,8 @@ impl Shared {
             mine: true,
         };
         let mut bookings = Vec::new();
-        for skip in (0..).step_by(PAGE_LENGTH) {
-            let limit = PAGE_LENGTH as i64;
+        for skip in (0..MAX_OWN_BOOKINGS).step_by(PAGE_LENGTH) {
+            let (skip, limit) = (skip as i64, PAGE_LENGTH as i64);
             let query = write_query(&own, Part { skip, limit }, asker);
             let request = Request::new("GET", format!("/bookings?{query}"));
             let answer = self.ask_device(device, asker, request).await?;

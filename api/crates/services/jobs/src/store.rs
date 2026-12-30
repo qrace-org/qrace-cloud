@@ -314,14 +314,32 @@ impl Jobs {
         Ok(())
     }
 
-    /// Fails the jobs of a device that is there no more, but for those that have ended.
+    /// Fails the open jobs of devices that were deleted. All jobs of these are only here from then on, with what is here of them.
     ///
     /// # Errors
     ///
     /// Fails if the database does.
-    pub async fn end_all(&self, device: &str, reason: &str) -> Result<(), JobError> {
-        for id in self.find_ids(device, "1 = 1", true, Utc::now()).await? {
-            self.end(&id, JobStatus::Failed, reason).await?;
+    pub async fn leave_deleted_devices(&self) -> Result<(), JobError> {
+        let is_orphan = "device NOT IN (SELECT name FROM devices)";
+        let mut transaction = self.db.begin().await?;
+        let end = format!(
+            "UPDATE jobs SET status = 'failed', reason = 'the device was deleted', updated_at = $1 \
+             WHERE {is_orphan} AND {HAS_NOT_ENDED} RETURNING id, user_id"
+        );
+        let failed = sqlx::query(sqlx::AssertSqlSafe(end))
+            .bind(to_millis(Utc::now()))
+            .fetch_all(&mut *transaction)
+            .await?;
+        let leave = format!(
+            "UPDATE jobs SET delivery = 'kept', data = CASE WHEN data = 'remote' THEN 'missing' ELSE data END \
+             WHERE {is_orphan} AND (delivery <> 'kept' OR data = 'remote')"
+        );
+        sqlx::query(sqlx::AssertSqlSafe(leave))
+            .execute(&mut *transaction)
+            .await?;
+        transaction.commit().await?;
+        for row in failed {
+            self.tell_of(row.try_get("id")?, row.try_get("user_id")?);
         }
         Ok(())
     }

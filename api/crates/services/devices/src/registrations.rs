@@ -16,7 +16,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use qrace_cloud_accounts::{generate_secret, hash_secret};
 use qrace_cloud_db::time::to_millis;
 use serde::Deserialize;
-use sqlx::{Any, Row, Transaction};
+use sqlx::{Any, Transaction};
 use utoipa::ToSchema;
 
 use crate::error::DeviceError;
@@ -27,6 +27,8 @@ const TOKEN_LIFETIME: TimeDelta = TimeDelta::minutes(30);
 /// What every token begins with. The name of the device follows, a dot and the secret.
 const TOKEN_PREFIX: &str = "qrace_reg_";
 const MAX_NAME_LENGTH: usize = 64;
+/// Where devices connect, below the address of all devices.
+const RESERVED_NAMES: [&str; 2] = ["links", "ws"];
 
 /// A token with which a computer may become the runner of a device, once.
 #[derive(Debug, Clone)]
@@ -89,7 +91,12 @@ impl Devices {
         made_by: &str,
     ) -> Result<RegistrationToken, DeviceError> {
         let mut transaction = self.db().begin().await?;
-        if !has_device(&mut transaction, name).await? {
+        // Changes nothing, but whoever deletes the device waits until the token is there to be deleted too.
+        let locked = sqlx::query("UPDATE devices SET name = name WHERE name = $1")
+            .bind(name)
+            .execute(&mut *transaction)
+            .await?;
+        if locked.rows_affected() == 0 {
             return Err(DeviceError::NotFound("device"));
         }
         let token = keep_new_token(&mut transaction, name, Some(made_by)).await?;
@@ -110,8 +117,8 @@ impl Devices {
     ) -> Result<String, DeviceError> {
         let key = verify_key(registration, cloud_fingerprint)?;
         let mut transaction = self.db().begin().await?;
-        let (name, made_by) = use_token(&mut transaction, &registration.token).await?;
-        keep_key(&mut transaction, &name, &key, made_by).await?;
+        let name = use_token(&mut transaction, &registration.token).await?;
+        keep_key(&mut transaction, &name, &key).await?;
         transaction.commit().await?;
         self.revoke(&name);
         self.tell_of(&name);
@@ -132,16 +139,10 @@ impl Devices {
         if deleted.rows_affected() == 0 {
             return Err(DeviceError::NotFound("device"));
         }
-        for statement in [
-            "DELETE FROM registration_tokens WHERE device = $1",
-            // It has nobody left to forget them.
-            "DELETE FROM device_erasures WHERE device = $1",
-        ] {
-            sqlx::query(statement)
-                .bind(name)
-                .execute(&mut *transaction)
-                .await?;
-        }
+        sqlx::query("DELETE FROM registration_tokens WHERE device = $1")
+            .bind(name)
+            .execute(&mut *transaction)
+            .await?;
         transaction.commit().await?;
         self.revoke(name);
         self.tell_of(name);
@@ -151,6 +152,11 @@ impl Devices {
 
 /// Refuses a name that does not fit into an address, or into the name of a service.
 fn check_name(name: &str) -> Result<(), DeviceError> {
+    if RESERVED_NAMES.contains(&name) {
+        return Err(DeviceError::Invalid(format!(
+            "{name} is no name for a device"
+        )));
+    }
     let is_plain = |letter: char| letter.is_ascii_alphanumeric() || "-_".contains(letter);
     if (1..=MAX_NAME_LENGTH).contains(&name.len()) && name.chars().all(is_plain) {
         return Ok(());
@@ -188,13 +194,14 @@ async fn keep_new_token(
         secret: format!("{TOKEN_PREFIX}{device}.{}", generate_secret()),
         expires_at: now + TOKEN_LIFETIME,
     };
-    sqlx::query("DELETE FROM registration_tokens WHERE device = $1 OR expires_at <= $2")
-        .bind(device)
+    sqlx::query("DELETE FROM registration_tokens WHERE expires_at <= $1")
         .bind(to_millis(now))
         .execute(&mut **transaction)
         .await?;
     sqlx::query(
-        "INSERT INTO registration_tokens (hash, device, made_by, expires_at) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO registration_tokens (hash, device, made_by, expires_at) VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (device) DO UPDATE \
+         SET hash = excluded.hash, made_by = excluded.made_by, expires_at = excluded.expires_at",
     )
     .bind(hash_secret(&token.secret))
     .bind(device)
@@ -222,20 +229,21 @@ fn verify_key(
     Ok(key)
 }
 
-/// Takes a token out of the database, and gives its device and who made it.
+/// Takes a token out of the database, and gives its device. It is of no use once its maker is no administrator any more.
 async fn use_token(
     transaction: &mut Transaction<'static, Any>,
     token: &str,
-) -> Result<(String, Option<String>), DeviceError> {
-    let row = sqlx::query(
-        "DELETE FROM registration_tokens WHERE hash = $1 AND expires_at > $2 RETURNING device, made_by",
+) -> Result<String, DeviceError> {
+    sqlx::query_scalar(
+        "DELETE FROM registration_tokens WHERE hash = $1 AND expires_at > $2 \
+         AND (made_by IS NULL OR made_by IN (SELECT id FROM users WHERE is_admin = 1 AND is_active = 1)) \
+         RETURNING device",
     )
     .bind(hash_secret(token))
     .bind(to_millis(Utc::now()))
     .fetch_optional(&mut **transaction)
     .await?
-    .ok_or(DeviceError::TokenRefused)?;
-    Ok((row.try_get("device")?, row.try_get("made_by")?))
+    .ok_or(DeviceError::TokenRefused)
 }
 
 /// Keeps the key of a device's runner, in place of the one before it. The device is new if there was none.
@@ -243,16 +251,14 @@ async fn keep_key(
     transaction: &mut Transaction<'static, Any>,
     name: &str,
     key: &DeviceKey,
-    added_by: Option<String>,
 ) -> Result<(), DeviceError> {
     sqlx::query(
-        "INSERT INTO devices (name, public_key, registered_at, added_by) VALUES ($1, $2, $3, $4) \
+        "INSERT INTO devices (name, public_key, registered_at) VALUES ($1, $2, $3) \
          ON CONFLICT (name) DO UPDATE SET public_key = excluded.public_key, registered_at = excluded.registered_at",
     )
     .bind(name)
     .bind(key.to_pem())
     .bind(to_millis(Utc::now()))
-    .bind(added_by)
     .execute(&mut **transaction)
     .await?;
     Ok(())

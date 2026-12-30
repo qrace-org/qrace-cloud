@@ -17,21 +17,28 @@ use qrace_cloud_devices::DeviceKey;
 use serde_json::{Value, json};
 
 use crate::utils::browser::{Browser, SharedCloud};
-use crate::utils::runner::{PUBLIC_KEY, Socket, describe_device, sign};
+use crate::utils::runner::{PUBLIC_KEY, Socket, describe_device, sign_as};
 
 const POST: Method = Method::POST;
 const DEVICES: &str = "/api/v1/devices";
 const LOKE: &str = "/api/v1/devices/loke";
+/// A key other than that of the runners here.
+const ANOTHER_KEY: &str = include_str!("fixtures/cloud.pem");
 
 /// What a runner sends to register with what an administrator was given.
 fn write_registration(created: &Value) -> Value {
+    write_registration_as("loke", PUBLIC_KEY, created)
+}
+
+/// What the runner with the key of a name sends.
+fn write_registration_as(name: &str, public_key: &str, created: &Value) -> Value {
     let token = created["token"].as_str().unwrap();
-    let runner = DeviceKey::parse(PUBLIC_KEY).unwrap().fingerprint();
+    let runner = DeviceKey::parse(public_key).unwrap().fingerprint();
     let cloud = created["fingerprint"].as_str().unwrap();
     json!({
         "token": token,
-        "public_key": PUBLIC_KEY,
-        "signature": sign(&format!("register|{token}|{runner}|{cloud}")),
+        "public_key": public_key,
+        "signature": sign_as(name, &format!("register|{token}|{runner}|{cloud}")),
     })
 }
 
@@ -109,7 +116,7 @@ async fn a_signature_is_of_one_token_one_key_and_one_cloud() {
         "token": created["token"], "fingerprint": "0".repeat(64),
     }));
     let mut with_another_key = good.clone();
-    with_another_key["public_key"] = json!(include_str!("fixtures/cloud.pem"));
+    with_another_key["public_key"] = json!(ANOTHER_KEY);
     let mut with_no_key = good.clone();
     with_no_key["public_key"] = json!("no key");
 
@@ -135,13 +142,47 @@ async fn a_new_runner_takes_the_place_of_the_old_one_when_it_registers() {
     let path = format!("{LOKE}/token");
     let created = root.change(POST, &path, &json!({})).await.json();
     let meanwhile = root.get(LOKE).await.json();
-    register(&shared, &write_registration(&created)).await;
+    register(
+        &shared,
+        &write_registration_as("cloud", ANOTHER_KEY, &created),
+    )
+    .await;
 
     assert_eq!(meanwhile["is_online"], true);
     let device = root.wait_for_loke(false).await;
     assert_ne!(device["registered_at"], meanwhile["registered_at"]);
     assert_eq!(device["number_of_qubits"], 2, "what is known of it stays");
     assert!(events.is_closed().await);
+    let old = Socket::open(address, "links", "loke").await;
+    assert!(old.is_err(), "the key before is of no use");
+}
+
+#[tokio::test]
+async fn of_two_runners_with_one_token_one_registers() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let registration = write_registration(&add(&root, "loke").await);
+
+    let answers = tokio::join!(
+        register(&shared, &registration),
+        register(&shared, &registration)
+    );
+
+    let mut statuses = [answers.0.0, answers.1.0];
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::OK, StatusCode::FORBIDDEN]);
+}
+
+#[tokio::test]
+async fn a_token_is_of_no_use_once_its_maker_is_no_administrator() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let created = add(&root, "loke").await;
+    shared.cloud.run_sql("UPDATE users SET is_admin = 0").await;
+
+    let (status, _) = register(&shared, &write_registration(&created)).await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
@@ -179,6 +220,7 @@ async fn a_name_that_does_not_fit_or_is_taken_is_refused() {
         ("", StatusCode::UNPROCESSABLE_ENTITY),
         ("a/b", StatusCode::UNPROCESSABLE_ENTITY),
         ("a.b", StatusCode::UNPROCESSABLE_ENTITY),
+        ("links", StatusCode::UNPROCESSABLE_ENTITY),
         (&long, StatusCode::UNPROCESSABLE_ENTITY),
     ] {
         let answer = root.change(POST, DEVICES, &json!({"name": name})).await;
