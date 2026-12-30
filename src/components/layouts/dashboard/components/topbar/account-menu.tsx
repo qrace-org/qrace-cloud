@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 import {
@@ -22,17 +22,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logOut, meQuery } from "@/lib/api/auth";
+import { useSignOut } from "@/hooks/use-sign-out";
+import { meQuery } from "@/lib/api/auth";
 
 /** Says who is signed in, and signs them out. */
 export function AccountMenu() {
   const { data: me } = useSuspenseQuery(meQuery);
-  const { mutate: signOut } = useMutation({
-    mutationFn: logOut,
-    // a page that is loaded anew has forgotten all that it knew of the person
-    onSuccess: () => window.location.assign("/login"),
-    throwOnError: true,
-  });
+  const { mutate: signOut, error } = useSignOut();
+  if (error) throw error;
 
   return (
     <DropdownMenu>

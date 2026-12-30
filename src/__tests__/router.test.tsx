@@ -140,6 +140,15 @@ it("says why an answer failed", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("/projects failed");
 });
 
+it("lets one sign out from an error, and says if that fails too", async () => {
+  answer({ ...ANSWERS, "/projects": 500, "/auth/logout": 503 });
+  renderAt("/");
+
+  (await screen.findByRole("button", { name: "Sign out" })).click();
+
+  expect(await screen.findByText("Not signed out: /auth/logout failed")).toBeVisible();
+});
+
 /** Has the cloud give each answer, or fail with its status if it is a number. */
 function answer(answers: Record<string, unknown>) {
   fetch.mockImplementation(async (request) => {

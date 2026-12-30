@@ -20,12 +20,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { isSignedOut } from "@/lib/api/client";
 
 /** Says in place of a page why it cannot be shown. Whoever is not signed in is sent to do so, and then comes back. */
 export function ErrorAlert() {
   const error = useRouteError();
   const { pathname, search } = useLocation();
+  const { mutate: signOut, error: signOutError } = useSignOut();
 
   if (isSignedOut(error)) {
     const query = new URLSearchParams({ return_to: pathname + search });
@@ -39,10 +41,14 @@ export function ErrorAlert() {
           <CardTitle>Something went wrong</CardTitle>
         </CardHeader>
         <CardContent className="text-destructive">
-          {error instanceof Error ? error.message : String(error)}
+          <p>{error instanceof Error ? error.message : String(error)}</p>
+          {signOutError && <p>Not signed out: {signOutError.message}</p>}
         </CardContent>
-        <CardFooter>
+        <CardFooter className="gap-3">
           <Button onClick={() => window.location.reload()}>Try again</Button>
+          <Button variant="outline" onClick={() => signOut()}>
+            Sign out
+          </Button>
         </CardFooter>
       </Card>
     </main>
