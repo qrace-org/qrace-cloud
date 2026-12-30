@@ -1853,7 +1853,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "axum",
  "base64",
@@ -1899,7 +1899,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-access"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "base64",
  "chrono",
@@ -1919,7 +1919,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-bookings"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "qrace-runner-config",
@@ -1932,7 +1932,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-calibrator"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "qrace-control",
  "qrace-runner-circuits",
@@ -1947,7 +1947,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-circuits"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "indexmap",
  "qrace-control",
@@ -1963,7 +1963,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-config"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "indexmap",
@@ -1977,7 +1977,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-db"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "indexmap",
@@ -1991,7 +1991,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-devices"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "qrace-runner-circuits",
  "qrace-runner-config",
@@ -2007,7 +2007,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-executor"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "indexmap",
@@ -2030,7 +2030,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-jobs"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "indexmap",
@@ -2057,7 +2057,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-mss"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "aes",
  "base64",
@@ -2086,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-recalibration"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "qrace-runner-circuits",
@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-results"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "indexmap",
  "num-complex",
@@ -2118,7 +2118,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-scheduler"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "rustix",
  "tempfile",
@@ -2128,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-supervisor"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "qrace-runner-scheduler",
  "rustix",
@@ -2138,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-runner-validation"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "indexmap",

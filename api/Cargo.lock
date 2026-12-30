@@ -2200,7 +2200,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2239,7 +2239,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-accounts"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -2263,7 +2263,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-db"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "qrace-cloud-test-db",
@@ -2274,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-devices"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2298,7 +2298,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-jobs"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "qrace-cloud-accounts",
@@ -2318,7 +2318,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-notices"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "chrono",
  "lettre",
@@ -2335,7 +2335,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-test-db"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "sqlx",
  "tempfile",
@@ -2343,7 +2343,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud-test-login"
-version = "2027.1.0-rc.5"
+version = "2027.1.0-rc.1"
 dependencies = [
  "axum",
  "base64 0.22.1",

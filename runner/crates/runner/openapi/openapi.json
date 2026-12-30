@@ -2695,7 +2695,7 @@
   "info": {
     "description": "Interfaces Quantum processor via REST API",
     "title": "qrace-runner",
-    "version": "v2027.1.0-rc.5"
+    "version": "v2027.1.0-rc.1"
   },
   "openapi": "3.1.0",
   "paths": {
