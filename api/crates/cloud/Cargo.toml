@@ -5,9 +5,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+publish.workspace = true
 repository.workspace = true
-# They need crates that are not published.
-exclude = ["tests/"]
 
 [dependencies]
 axum = { workspace = true, features = ["multipart", "ws"] }

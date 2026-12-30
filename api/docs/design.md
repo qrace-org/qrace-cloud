@@ -214,10 +214,6 @@ Without `server.pages`, the answer is an error like that of every other route.
 | Folder | Crate | What it does |
 | --- | --- | --- |
 | `crates/cloud` | `qrace-cloud` | The library and the program: configuration, limits, the API |
-| `crates/client` | `qrace-cloud-client` | What a program calls to use a cloud: every operation of the API by its name |
-| `crates/interface/c` | `qrace-cloud-ffi` | The C interface, from which the wrappers of the other languages are generated |
-| `bindings/python` | `qrace-cloud-python` | The Python package, which has the program too |
-| `bindings/javascript` and the others | | The packages of the other languages, each with its generated layer |
 | `pkg` | | The package for Debian and Ubuntu, with the service |
 | `crates/services/accounts` | `qrace-cloud-accounts` | Users, logins, projects and tokens |
 | `crates/services/devices` | `qrace-cloud-devices` | Devices, calibrations and the links to their backends |

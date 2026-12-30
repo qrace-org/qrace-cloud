@@ -20,13 +20,6 @@ The tests run on SQLite. The last command runs them again on PostgreSQL, in a co
 QRACE_UPDATE_OPENAPI=1 cargo test -p qrace-cloud --test api openapi
 ```
 
-When the C interface changes, write its header, and then the low layers of the wrappers:
-
-```shell
-QRACE_CLOUD_UPDATE_HEADER=1 cargo test -p qrace-cloud-ffi --test header
-QRACE_CLOUD_UPDATE_BINDINGS=1 cargo test -p qrace-cloud-ffi --test bindings
-```
-
 ## The database
 
 - A change to the tables is a new file in `crates/libs/db/migrations`. One that has been released is never changed.

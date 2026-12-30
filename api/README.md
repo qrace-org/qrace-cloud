@@ -1,7 +1,7 @@
 # qrace-cloud
 
 A server that puts many chips behind one interface, to which people send jobs over the internet. They sign in to it, and send
-their circuits from [`qrace-sdk`](../qrace-sdk), or from any program through [its API](./docs/languages.md).
+their circuits from the toolkit [qrace](https://github.com/qrace-org/qrace), or from any program through [its API](./openapi/openapi.json).
 
 Each chip has a [`qrace-backend`](../qrace-backend) that runs its jobs. A chip with its backend is a **device** in these pages.
 The backends connect to the cloud, and it never connects to them, so they open no port.
@@ -10,7 +10,6 @@ The backends connect to the cloud, and it never connects to them, so they open n
 - [Deployment](./docs/deployment.md): on the internet, as a service
 - [Configuration](./docs/configuration.md)
 - [Design](./docs/design.md): what it does, and how its parts fit
-- [In each language](./docs/languages.md)
 - [How to contribute](./CONTRIBUTING.md)
 
 [Installing](../docs/src/installing.md) says how to get it. With Rust, this builds the program `qrace-cloud`:
