@@ -1,7 +1,7 @@
 /**
  * OpenQASM 3 for the code editor: highlighting, and completion of what a circuit is made of.
  *
- * Highlighting is a small stream tokenizer, enough for colour; MSS parses the circuit for real
+ * Highlighting is a small stream tokenizer, enough for colour; the cloud parses the circuit for real
  * when it is run, and its errors are shown in the editor.
  */
 import {

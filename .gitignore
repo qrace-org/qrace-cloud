@@ -25,8 +25,6 @@ dist-ssr
 
 
 .npm/
-# lighthouse ci working folder, from dev/perf/record.sh
-.lighthouseci/
 
 # playwright
 playwright-report/
