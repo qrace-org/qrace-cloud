@@ -13,6 +13,7 @@
 
 import { createRoutesFromElements, Route } from "react-router-dom";
 import { Dashboard } from "./components/layouts/dashboard";
+import { BookingsPage } from "./pages/bookings";
 import { CloudPage } from "./pages/cloud";
 import { DecidePage } from "./pages/decide";
 import { DeviceDetailPage } from "./pages/device-detail";
@@ -31,6 +32,7 @@ export const routes = createRoutesFromElements(
         <Route index element={<CloudPage />} />
         <Route path="devices" element={<DevicesPage />} />
         <Route path="devices/:name" element={<DeviceDetailPage />} />
+        <Route path="devices/:name/bookings" element={<BookingsPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="requests" element={<RequestsPage />} />
         <Route path="decide" element={<DecidePage />} />

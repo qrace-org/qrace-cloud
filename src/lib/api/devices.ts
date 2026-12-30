@@ -17,13 +17,11 @@ import type { components } from "./schema";
 
 // the most that the cloud gives at once
 const LIMIT = 200;
-const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 export type Device = components["schemas"]["Device"] & {
   /** The chip's names for its qubits, in the order in which circuits count them. The API passes them on untyped. */
   qubit_ids?: string[];
 };
-export type Booking = components["schemas"]["Booking"];
 
 /** Something that a calibration measured. */
 export interface Measurement {
@@ -80,22 +78,6 @@ export function getCalibrationQuery(name: string) {
         if (isMissing(error)) return null;
         throw error;
       }
-    },
-  });
-}
-
-/** The bookings of a chip that are not over, by when they start. The chip has to be online to tell. */
-export function getNextBookingsQuery(name: string) {
-  return queryOptions({
-    queryKey: ["devices", name, "bookings"],
-    queryFn: async () => {
-      const now = Date.now();
-      // the cloud picks them by when they start, and one that has started may still last
-      const since = new Date(now - DAY_MILLISECONDS).toISOString();
-      const { data } = await client.GET("/devices/{name}/bookings", {
-        params: { path: { name }, query: { since, limit: LIMIT } },
-      });
-      return data!.data.filter(({ ends_at }) => Date.parse(ends_at) > now);
     },
   });
 }

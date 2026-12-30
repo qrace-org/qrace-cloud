@@ -18,6 +18,8 @@ All notable changes to qrace-ui are listed here. The format follows
 - Requests for chip time, a new project, a place in a project or your own pulses, with the answer to each.
 - A page for owners and administrators to grant or decline what others ask for, and to look up what was decided. The menu says how
   many requests wait.
+- The bookings of a chip, on a calendar or on a phone as a list, to book it and to cancel. What the chip would refuse is said
+  before it is asked.
 
 ### Changed
 

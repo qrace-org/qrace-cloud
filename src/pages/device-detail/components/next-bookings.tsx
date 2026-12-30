@@ -12,7 +12,9 @@
 
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { DateTime, Interval } from "luxon";
+import { Link } from "react-router-dom";
+import { BookingTimes } from "@/components/booking-times";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -21,12 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { meQuery } from "@/lib/api/auth";
-import {
-  type Booking,
-  type Device,
-  getDeviceStatus,
-  getNextBookingsQuery,
-} from "@/lib/api/devices";
+import { getNextBookingsQuery } from "@/lib/api/bookings";
+import { type Device, getDeviceStatus } from "@/lib/api/devices";
 
 const MAX_SHOWN = 5;
 
@@ -64,6 +62,9 @@ export function NextBookings({ device }: Props) {
             </li>
           ))}
         </ul>
+        <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
+          <Link to="bookings">All bookings</Link>
+        </Button>
       </CardContent>
     </Card>
   );
@@ -71,21 +72,4 @@ export function NextBookings({ device }: Props) {
 
 interface Props {
   device: Device;
-}
-
-/** Shows the day of a booking, or its days, and the hours below. */
-function BookingTimes({ booking }: { booking: Booking }) {
-  const start = DateTime.fromISO(booking.starts_at);
-  const end = DateTime.fromISO(booking.ends_at);
-  const days = Interval.fromDateTimes(start, end);
-
-  return (
-    <div>
-      <p>{days.toLocaleString(DateTime.DATE_MED)}</p>
-      <p className="whitespace-nowrap text-muted-foreground">
-        {start.toLocaleString(DateTime.TIME_SIMPLE)} –{" "}
-        {end.toLocaleString(DateTime.TIME_SIMPLE)}
-      </p>
-    </div>
-  );
 }

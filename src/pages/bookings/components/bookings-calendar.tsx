@@ -1,355 +1,130 @@
-import { EventCalendar } from "@/components/ui/event-calendar";
-import type {
-  CalendarOptions,
-  DayCellContentArg,
-  DayHeaderContentArg,
-  EventContentArg,
-  EventDropArg,
-  EventSourceInput,
-} from "@fullcalendar/core";
-import { DateTime } from "luxon";
-import { useCallback, useMemo, useState } from "react";
-import { IconButton } from "@/components/ui/button";
-import type {
-  Booking,
-  BookingsConfig,
-  GeneralMessage,
-  User,
-} from "@/lib/api/types";
-import type { ErrorInfo } from "@/lib/api/client";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import interactionPlugin, { DateClickArg } from "@fullcalendar/interaction";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import type { EventInput } from "@fullcalendar/react";
+import interactionPlugin from "@fullcalendar/react/interaction";
+import listPlugin from "@fullcalendar/react/list";
+import timeGridPlugin from "@fullcalendar/react/timegrid";
 import {
-  getBookingsOfBackendQuery,
-  cancelBooking,
-  createNewBooking,
-  refreshBookingsQueries,
-  updateBooking,
+  keepPreviousData,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { DateTime, Interval } from "luxon";
+import { useMemo, useState } from "react";
+import { ErrorText } from "@/components/ui/error-text";
+import { EventCalendar } from "@/components/ui/event-calendar";
+import { useIsPhone } from "@/hooks/use-is-phone";
+import { meQuery } from "@/lib/api/auth";
+import {
+  type Booking,
+  type BookingRules,
+  getBookingsQuery,
 } from "@/lib/api/bookings";
-import { BookingForm } from "./booking-form";
-import { BookingEventContent } from "./event-content";
-import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertTitle } from "@/components/ui/alert";
-import { AlertCircleIcon, XIcon } from "lucide-react";
+import { useBookers } from "./use-bookers";
 
-const CALENDAR_OPTIONS: CalendarOptions = {
-  plugins: [timeGridPlugin, dayGridPlugin, interactionPlugin],
-  initialView: "timeGridWeek",
-  views: { timeGridPlugin: {} },
-  eventClassNames: getEventClassNames,
-  dayCellClassNames: getDayCellClassNames,
-  slotLabelFormat: { hour12: false, hour: "2-digit" },
-  slotLabelClassNames: "text-xs text-muted-foreground",
-  dayHeaderFormat: { weekday: "short", day: "numeric" },
-  dayHeaderContent: getDayHeaderContent,
-  nowIndicator: true,
-  allDaySlot: false,
-  businessHours: { start: "09:00", end: "17:00", daysOfWeek: [1, 2, 3, 4, 5] },
-  slotLaneClassNames: "!h-10",
-  firstDay: 1,
-  headerToolbar: {
-    start: "title",
-    center: "",
-    end: "today,timeGridWeek,dayGridMonth prev,next",
-  },
-  slotMinTime: "00:00:00",
-  slotMaxTime: "24:00:00",
-  scrollTime: "09:00:00",
-  contentHeight: "60vh",
-  editable: true,
-};
+const PLUGINS = [timeGridPlugin, listPlugin, interactionPlugin];
+const REFETCH_MILLISECONDS = 60_000;
 
-/** The calendar for viewing and making bookings */
+/** Shows the bookings of a chip week by week: on a grid of hours, or on a phone as a list. */
 export function BookingsCalendar({
-  bookingsMetadata,
-  bookingsConfig,
-  backend,
-  currentUser,
-  isAdmin,
+  deviceName,
+  rules,
+  onOpen,
+  onChoose,
 }: Props) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
-  const [errMessage, setErrMessage] = useState<string>();
-  const [isEditFormOpen, setIsEditFormOpen] = useState(false);
-  const [currentBooking, setCurrentBooking] = useState<Booking>();
-  const [defaultStartTimestamp, setDefaultStartTimestamp] = useState<string>();
-  const currentUserId = currentUser.id;
-  const { data: bookings = [] } = useQuery(
-    getBookingsOfBackendQuery(bookingsMetadata)
-  );
-  const calendarEvents = useMemo(
-    (): EventSourceInput =>
-      bookings.map((v) => ({
-        title: v.username ?? undefined,
-        start: v.start_utc,
-        end: v.end_utc,
-        extendedProps: {
-          ...v,
-        },
-      })),
-    [bookings]
-  );
-
-  /**
-   * Shows the error message to the user
-   */
-  const showErrorMsg = useCallback(
-    (err: ErrorInfo | Error) => {
-      setErrMessage(err.message);
-      console.error(err);
-    },
-    [setErrMessage]
-  );
-
-  /**
-   * Mutation hook for handling booking cancellation
-   */
-  const bookingCancellation = useMutation({
-    mutationFn: useCallback(
-      async ({ id }: Booking) => {
-        return await cancelBooking(backend, id);
-      },
-      [backend]
+  const isPhone = useIsPhone();
+  const { data: me } = useSuspenseQuery(meQuery);
+  const bookers = useBookers();
+  const [week, setWeek] = useState(() => getWeek(DateTime.now()));
+  const { data: bookings, error } = useQuery({
+    ...getBookingsQuery(
+      deviceName,
+      // one that started before the week may last into it
+      week.set({
+        start: week.start.minus({ seconds: rules.max_length }),
+      }) as Interval<true>,
     ),
-    onSuccess: useCallback(
-      async (response: GeneralMessage) => {
-        await refreshBookingsQueries(queryClient, backend);
-        toast({ description: response.detail });
-      },
-      [backend, queryClient, toast]
-    ),
-    onError: showErrorMsg,
+    placeholderData: keepPreviousData,
+    // the cloud does not tell when others book
+    refetchInterval: REFETCH_MILLISECONDS,
   });
-
-  /**
-   * Handler for when editing a booking is initiated
-   */
-  const handleBookingEdit = useCallback(
-    (booking: Booking) => {
-      // clear error message
-      setErrMessage(undefined);
-      setCurrentBooking(booking);
-      setIsEditFormOpen(true);
-    },
-    [setCurrentBooking, setIsEditFormOpen, setErrMessage]
-  );
-
-  /**
-   * Handler for when canceling a booking is initiated
-   */
-  const handleBookingCancel = useCallback(
-    (booking: Booking) => {
-      // clear error message
-      setErrMessage(undefined);
-      return bookingCancellation.mutate(booking);
-    },
-    [bookingCancellation, setErrMessage]
-  );
-
-  const renderEventContent = useCallback(
-    (eventInfo: EventContentArg) => (
-      <BookingEventContent
-        eventInfo={eventInfo}
-        isEditable={isBookingEditable(
-          eventInfo.event.extendedProps as Booking,
-          currentUserId,
-          isAdmin
-        )}
-        onEdit={handleBookingEdit}
-        onCancel={handleBookingCancel}
-      />
-    ),
-    [isAdmin, currentUserId, handleBookingEdit, handleBookingCancel]
-  );
-
-  /**
-   * Handler to handle clicking empty slots in the calendar
-   */
-  const handleDateClick = useCallback(
-    (info: DateClickArg) => {
-      // clear error message
-      setErrMessage(undefined);
-      setDefaultStartTimestamp(info.dateStr);
-      setIsCreateFormOpen(true);
-    },
-    [setDefaultStartTimestamp, setIsCreateFormOpen, setErrMessage]
-  );
-
-  /**
-   * Handler to handle drag and drop of events
-   */
-  const bookingMove = useMutation({
-    mutationFn: useCallback(
-      async (arg: EventDropArg) => {
-        // clear error message
-        setErrMessage(undefined);
-
-        const movedBooking = {
-          ...(arg.event.extendedProps as Booking),
-          start_utc: arg.event.startStr,
+  const events = useMemo(
+    () =>
+      bookings?.map((booking): EventInput => {
+        const isMine = booking.user_id === me.id;
+        const name = booking.user_id && bookers.get(booking.user_id);
+        return {
+          id: booking.id,
+          title: isMine ? "Yours" : (name ?? "Taken"),
+          start: booking.starts_at,
+          end: booking.ends_at,
+          extendedProps: { booking },
+          ...(!isMine && {
+            color: "hsl(var(--muted-foreground))",
+            contrastColor: "hsl(var(--background))",
+          }),
         };
-        if (!isBookingEditable(movedBooking, currentUserId, isAdmin)) {
-          return arg.revert();
-        }
-        const bookingId = arg.event.extendedProps.id;
-        const newInfo = {
-          start_utc: arg.event.start?.toISOString() as string,
-          end_utc: arg.event.end?.toISOString() as string,
-        };
-
-        await updateBooking(backend, bookingId, newInfo);
-      },
-      [backend, isAdmin, currentUserId, setErrMessage]
-    ),
-    onSuccess: useCallback(async () => {
-      await refreshBookingsQueries(queryClient, backend);
-    }, [backend, queryClient]),
-    onError: showErrorMsg,
-  });
-
-  /**
-   * Handles the click on the alert close button
-   */
-  const handleAlertClose = useCallback(() => {
-    setErrMessage(undefined);
-  }, [setErrMessage]);
-
-  /**
-   * Handles errors when they occur while creating boking
-   */
-  const handleBookingCreateError = useCallback(
-    (err: ErrorInfo | Error) => {
-      showErrorMsg(err);
-      setIsCreateFormOpen(false);
-    },
-    [showErrorMsg, setIsCreateFormOpen]
-  );
-
-  /**
-   * Handles errors when they occur while editing boking
-   */
-  const handleBookingEditError = useCallback(
-    (err: ErrorInfo | Error) => {
-      showErrorMsg(err);
-      setIsEditFormOpen(false);
-    },
-    [showErrorMsg, setIsEditFormOpen]
+      }),
+    [bookings, bookers, me.id],
   );
 
   return (
-    <>
-      {errMessage && (
-        <Alert variant="destructive" className="mb-2">
-          <div className="flex gap-2 items-start">
-            <AlertCircleIcon />
-            <AlertTitle className="mt-1">{errMessage}</AlertTitle>
-            <IconButton
-              variant="outline"
-              Icon={XIcon}
-              className="ml-auto h-5 w-5"
-              iconClassName="h-3 w-3"
-              onClick={handleAlertClose}
-            />
-          </div>
-        </Alert>
-      )}
+    <section className="grid gap-3" aria-label="Calendar">
+      <ErrorText error={error} />
       <EventCalendar
-        {...CALENDAR_OPTIONS}
-        events={calendarEvents}
-        eventContent={renderEventContent}
-        dateClick={handleDateClick}
-        eventDrop={bookingMove.mutate}
+        // a calendar takes its first view only once
+        key={String(isPhone)}
+        plugins={PLUGINS}
+        initialView={isPhone ? "listWeek" : "timeGridWeek"}
+        initialDate={week.start.toJSDate()}
+        headerToolbar={{ start: "title", end: "today prev,next" }}
+        height={isPhone ? "auto" : "70vh"}
+        firstDay={1}
+        allDaySlot={false}
+        nowIndicator
+        scrollTime="07:00:00"
+        noEventsContent="No bookings this week"
+        events={events}
+        eventInteractive
+        eventClick={({ event }) => onOpen(event.extendedProps.booking)}
+        datesSet={({ start }) => setWeek(getWeek(DateTime.fromJSDate(start)))}
+        selectable
+        selectMirror
+        selectOverlap={false}
+        selectAllow={({ start }) => start.getTime() > Date.now()}
+        select={({ start, end }) =>
+          onChoose({
+            start: DateTime.fromJSDate(start),
+            minutes: (end.getTime() - start.getTime()) / 60_000,
+          })
+        }
       />
-      <BookingForm
-        dialogTitle="Create new booking"
-        open={isCreateFormOpen}
-        onOpenChange={setIsCreateFormOpen}
-        backend={backend}
-        bookingsConfig={bookingsConfig}
-        defaultStartTimestamp={defaultStartTimestamp}
-        mutate={(backend, newInfo) => createNewBooking(backend, newInfo)}
-        onError={handleBookingCreateError}
-      />
-      {currentBooking && (
-        <BookingForm
-          dialogTitle="Edit booking"
-          open={isEditFormOpen}
-          onOpenChange={setIsEditFormOpen}
-          backend={backend}
-          bookingsConfig={bookingsConfig}
-          initialBooking={currentBooking}
-          mutate={(backend, newInfo, original) =>
-            updateBooking(backend, original?.id as string, newInfo)
-          }
-          onSuccess={setCurrentBooking}
-          onError={handleBookingEditError}
-        />
-      )}
-    </>
+    </section>
   );
-}
-
-/**
- * Gets the day header component for display
- *
- * @param arg - the object containing the information about the day header cell
- * @returns - the deay header cell component
- */
-function getDayHeaderContent(arg: DayHeaderContentArg) {
-  // Customize the header cell content
-  const date = arg.date;
-  const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
-  const dayNumber = date.getDate();
-  return (
-    <div className="flex flex-col items-center justify-center py-2">
-      <span className="text-xs font-light">{dayName}</span>
-      <span className="text-sm font-semibold">{dayNumber}</span>
-    </div>
-  );
-}
-
-/**
- * Generates the class names for the day cells
- *
- * @param arg - the object with information about the day cell
- */
-function getDayCellClassNames(arg: DayCellContentArg) {
-  return arg.isToday ? ["!bg-muted"] : [];
-}
-
-function getEventClassNames(eventInfo: EventContentArg) {
-  const isPast = DateTime.fromISO(eventInfo.event.startStr) < DateTime.now();
-  return isPast
-    ? "border border-muted-foreground bg-muted-foreground hover:bg-muted"
-    : "border border-foreground bg-[black] hover:bg-secondary";
-}
-
-/** A booking is editable by its owner or an admin, until it starts */
-function isBookingEditable(
-  booking: Booking,
-  userId: string,
-  isAdmin: boolean
-): boolean {
-  const isPast = DateTime.fromISO(booking.start_utc) < DateTime.now();
-  return !isPast && (booking.user_id === userId || isAdmin);
 }
 
 interface Props {
-  bookingsMetadata: BookingsMetadata;
-  bookingsConfig: BookingsConfig;
-  backend: string;
-  currentUser: User;
-  isAdmin: boolean;
+  deviceName: string;
+  rules: BookingRules;
+  /** Called with a booking that is clicked. */
+  onOpen: (booking: Booking) => void;
+  /** Called with a time that is clicked or drawn on the grid. */
+  onChoose: (time: { start: DateTime; minutes: number }) => void;
 }
 
-export interface BookingsMetadata {
-  backend: string;
-  user_id?: string;
-  min_start_utc?: string;
-  max_start_utc?: string;
-  skip?: number;
-  limit?: number;
+/** Finds the week that a time is in, from Monday on. */
+function getWeek(time: DateTime): Interval<true> {
+  const start = time.startOf("week");
+  return Interval.fromDateTimes(start, start.plus({ weeks: 1 })) as Interval<true>;
 }

@@ -22,6 +22,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { NAV_LINKS } from "../nav-items";
 
+/** What the parts of an address are called that no menu leads to. */
+const PARTS: Record<string, string> = { bookings: "Bookings" };
+
 /** Shows where one is, with a link to each page above. */
 export function TopbarBreadcrumb() {
   const { pathname } = useLocation();
@@ -29,7 +32,7 @@ export function TopbarBreadcrumb() {
   const pages = parts.map((part, index) => {
     const address = `/${parts.slice(0, index + 1).join("/")}`;
     const link = NAV_LINKS.find(({ to }) => to === address);
-    return { address, text: link?.text ?? part };
+    return { address, text: link?.text ?? PARTS[part] ?? part };
   });
 
   return (

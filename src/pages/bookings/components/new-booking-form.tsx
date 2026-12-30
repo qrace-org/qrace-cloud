@@ -1,286 +1,164 @@
-import { cn } from "@/lib/utils";
-import { mergeDatetime, convertToInputDuration } from "@/lib/time";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { BookingsConfig, NewBookingInfo } from "@/lib/api/types";
-import type { ErrorInfo } from "@/lib/api/client";
-import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { refreshBookingsQueries } from "@/lib/api/bookings";
-import { DateTime, Duration } from "luxon";
-
-import type { Booking } from "@/lib/api/types";
-import { DurationInput } from "@/components/ui/duration-input";
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { DateTime, Interval } from "luxon";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/error-text";
+import { Form } from "@/components/ui/form";
+import { FormRow } from "@/components/ui/form-row";
+import { Input } from "@/components/ui/input";
+import { SheetTitle } from "@/components/ui/sheet";
+import { meQuery } from "@/lib/api/auth";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { DateTimeInput } from "@/components/ui/datetime-input";
+  type Booking,
+  type BookingRules,
+  createBooking,
+  getBookingsKey,
+  getBookingsQuery,
+} from "@/lib/api/bookings";
+import { z } from "@/lib/zod";
+import {
+  findProblem,
+  formatLength,
+  formatLengths,
+  formatTimes,
+} from "./booking-problem";
 
-export function BookingForm({
-  className = "",
-  dialogTitle,
-  backend,
-  initialBooking,
-  onSuccess = () => {},
-  onCancel = () => {},
-  onError = () => {},
-  bookingsConfig,
-  defaultStartTimestamp,
-  open,
-  onOpenChange,
-  mutate,
+const INPUT_FORMAT = "yyyy-MM-dd'T'HH:mm";
+const QUARTER_MINUTES = 15;
+const DEFAULT_MINUTES = 60;
+
+/** Asks when to book a chip and for how long, and says what the chip would refuse before it is sent. */
+export function NewBookingForm({
+  deviceName,
+  rules,
+  start,
+  minutes = DEFAULT_MINUTES,
+  onCreated,
 }: Props) {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const now = DateTime.now();
-  const yesterday = now.minus({ day: 1 }).toJSDate();
-  const isEdit = !!initialBooking;
-  const startUtc =
-    initialBooking?.start_utc ?? defaultStartTimestamp ?? now.toISO();
-  const initialStartTimestamp = DateTime.fromISO(startUtc);
-  const initialEndTimestamp =
-    initialBooking?.end_utc && DateTime.fromISO(initialBooking.end_utc);
-
-  const minDuration = convertToInputDuration(
-    {
-      seconds: bookingsConfig.min_time_slot_length,
-    },
-    { maxUnit: "hours", minUnit: "seconds" }
-  );
-  const maxDuration = convertToInputDuration(
-    {
-      seconds: bookingsConfig.max_time_slot_length,
-    },
-    { maxUnit: "hours", minUnit: "seconds" }
-  );
-  const initialDuration = initialEndTimestamp
-    ? convertToInputDuration(initialEndTimestamp.diff(initialStartTimestamp), {
-        maxUnit: "hours",
-        minUnit: "seconds",
-      })
-    : minDuration;
-  // TODO: Limit the possibility of creating a new slot for a given day
-  //    if slots for that day are maxed out
-  // const maxSlotsPerDay = bookingsConfig.max_slots_per_day;
-
-  const formSchema = z.object({
-        startDate: z
-          .object({
-            date: z.date(),
-            time: z.object({
-              hour: z.number().int(),
-              minute: z.number().int(),
-              second: z.number().int(),
-              millisecond: z.number().int().optional().default(0),
-            }),
-          })
-          .transform(mergeDatetime)
-          .refine((dt) => dt.isValid, { message: "invalid date" })
-          .refine((dt) => dt >= now, {
-            message: "date must be in future",
-          }),
-        duration: z
-          .object({
-            hours: z.number().int(),
-            minutes: z.number().int(),
-            seconds: z.number().int(),
-          })
-          .transform(Duration.fromDurationLike)
-          .refine((dt) => dt.isValid, { message: "invalid duration" })
-          .refine((dt) => dt >= minDuration && dt <= maxDuration, {
-            message: `duration must be between ${minDuration.toISOTime()} and ${maxDuration.toISOTime()}`,
-          }),
-      });
-  type FormInput = z.input<typeof formSchema>;
-  type FormOutput = z.output<typeof formSchema>;
-
-  const formObj = useForm<FormInput, unknown, FormOutput>({
-    resolver: zodResolver(formSchema),
-    values: {
-      startDate: {
-        date: initialStartTimestamp.toJSDate(),
-        time: initialStartTimestamp,
-      },
-      duration: {
-        hours: initialDuration.hours,
-        minutes: initialDuration.minutes,
-        seconds: initialDuration.seconds,
-      },
-    },
-  });
-
-  const handleCancel = useCallback(async () => {
-    formObj.reset();
-    onCancel();
-  }, [formObj, onCancel]);
-
-  const handleOpenChange = useCallback(
-    async (value: boolean) => {
-      if (!value) {
-        formObj.reset();
-      }
-      onOpenChange(value);
-    },
-    [formObj, onOpenChange]
-  );
-
-  const bookingUpdate = useMutation({
-    mutationFn: async ({ startDate, duration }: FormOutput) => {
-        const start_utc = startDate.toUTC().toISO();
-        if (start_utc == null) {
-          throw new Error("invalid start date");
-        }
-
-        const durationObj = Duration.fromDurationLike(duration);
-        if (durationObj < minDuration) {
-          throw new Error(
-            `duration is less than minimum ${minDuration.toHuman()}`
-          );
-        } else if (durationObj > maxDuration) {
-          throw new Error(
-            `duration is more than maximum ${maxDuration.toHuman()}`
-          );
-        }
-
-        const end_utc = startDate.plus(duration).toUTC().toISO();
-        if (end_utc == null) {
-          throw new Error("invalid duration");
-        }
-
-        return await mutate(backend, { start_utc, end_utc }, initialBooking);
-      },
-    onSuccess: useCallback(
-      async (booking: Booking) => {
-        await refreshBookingsQueries(queryClient, backend);
-        const startTime = DateTime.fromISO(booking.start_utc).toLocaleString(
-          DateTime.DATETIME_SHORT
-        );
-        toast({ description: `Booking at ${startTime} saved` });
-        onSuccess(booking);
-        handleOpenChange(false);
-      },
-      [backend, queryClient, handleOpenChange, onSuccess, toast]
+  const { data: me } = useSuspenseQuery(meQuery);
+  const today = DateTime.utc().startOf("day");
+  const { data: others = [] } = useQuery(
+    // one of yesterday may last until today, and one that is over still counts for its day
+    getBookingsQuery(
+      deviceName,
+      Interval.fromDateTimes(
+        today.minus({ days: 1 }),
+        today.plus({ days: rules.max_days_ahead + 1 }),
+      ) as Interval<true>,
     ),
-    onError,
+  );
+  const schema = z
+    .object({
+      start: z.string(),
+      minutes: z.coerce.number<number>("Give a number of minutes."),
+    })
+    .superRefine(({ start, minutes }, context) => {
+      const startsAt = DateTime.fromISO(start);
+      const problem = findProblem(startsAt, minutes, rules, others, me.id);
+      if (!problem) return;
+      const { field, message } = problem;
+      context.addIssue({ code: "custom", path: [field], message });
+    });
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      start: (start ?? getNextQuarter()).toFormat(INPUT_FORMAT),
+      minutes: Math.min(
+        Math.max(minutes, Math.ceil(rules.min_length / 60)),
+        Math.floor(rules.max_length / 60),
+      ),
+    },
   });
-
-  const isFormDirty = Object.keys(formObj.formState.dirtyFields).length > 0;
+  const [startText, length] = form.watch(["start", "minutes"]);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: ({ start, minutes }: z.output<typeof schema>) =>
+      createBooking(
+        deviceName,
+        Interval.after(DateTime.fromISO(start), { minutes }) as Interval<true>,
+      ),
+    onSuccess: onCreated,
+    // somebody else may have been faster, so also if it fails
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: getBookingsKey(deviceName) }),
+  });
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent id="booking-form-dialog">
-        <DialogHeader>
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription className="py-5">
-            Book a time slot on {backend} to avoid being interrupted by other
-            users.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...formObj}>
-          <form
-            data-cy-booking-form
-            onSubmit={formObj.handleSubmit((values) =>
-              bookingUpdate.mutate(values),
-            )}
-            onReset={handleCancel}
-            className={cn("grid gap-4 w-full", className)}
-          >
-            <FormField
-              control={formObj.control}
-              name="startDate"
-              render={({ field }) => (
-                <FormItem className="grid gap-2">
-                  <FormLabel>Starts</FormLabel>
-                  <DateTimeInput
-                    disabled={bookingUpdate.isPending}
-                    value={field.value}
-                    onChange={field.onChange}
-                    minDate={yesterday}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={formObj.control}
-              name="duration"
-              render={({ field }) => (
-                <FormItem className="">
-                  <FormControl>
-                    <div className="">
-                      <Label
-                        className="text-muted-foreground"
-                        htmlFor="duration"
-                      >
-                        Duration (HH:mm:ss)
-                      </Label>
-                      <DurationInput id="duration" {...field} />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
-              <Button
-                disabled={bookingUpdate.isPending || (isEdit && !isFormDirty)}
-                type="submit"
-                variant="default"
-              >
-                Save
-              </Button>
-
-              <DialogClose asChild>
-                <Button
-                  type="reset"
-                  disabled={bookingUpdate.isPending}
-                  variant="secondary"
-                  className="border"
-                >
-                  Cancel
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutate(values))}
+        className="grid gap-6"
+      >
+        <SheetTitle>New booking</SheetTitle>
+        <FormRow control={form.control} name="start" label="Starts">
+          {(field) => <Input {...field} type="datetime-local" />}
+        </FormRow>
+        <FormRow
+          control={form.control}
+          name="minutes"
+          label="Minutes"
+          hint={formatEnd(startText, length)}
+        >
+          {(field) => <Input {...field} type="number" min={0} step="any" />}
+        </FormRow>
+        <ul className="grid list-disc gap-1 pl-4 text-sm text-muted-foreground">
+          <li>
+            {formatLengths(rules)}, and starts within {rules.max_days_ahead}{" "}
+            days.
+          </li>
+          <li>You may book {formatTimes(rules.max_per_day)}.</li>
+          <li>
+            If you run nothing for {formatLength(rules.max_idle_time)}, the
+            jobs of others run meanwhile.
+          </li>
+        </ul>
+        <ErrorText error={error} />
+        <Button type="submit" disabled={isPending}>
+          Book
+        </Button>
+      </form>
+    </Form>
   );
 }
 
 interface Props {
-  className?: string;
-  dialogTitle: string;
-  backend: string;
-  initialBooking?: Booking;
-  defaultStartTimestamp?: string;
-  onSuccess?: (booking: Booking) => void;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  bookingsConfig: BookingsConfig;
-  onCancel?: () => void;
-  onError?: (err: ErrorInfo | Error) => void;
-  mutate: (
-    backend: string,
-    newInfo: NewBookingInfo,
-    original?: Booking
-  ) => Promise<Booking>;
+  deviceName: string;
+  rules: BookingRules;
+  /** When it is to start, unless as soon as it can. */
+  start?: DateTime;
+  minutes?: number;
+  onCreated: (booking: Booking) => void;
+}
+
+/** Finds the next time that a clock shows a full quarter of an hour. */
+function getNextQuarter(): DateTime {
+  const hour = DateTime.now().startOf("hour");
+  const passed = DateTime.now().diff(hour).as("minutes");
+  const quarters = Math.floor(passed / QUARTER_MINUTES) + 1;
+  return hour.plus({ minutes: quarters * QUARTER_MINUTES });
+}
+
+function formatEnd(start: string, minutes: number): string | undefined {
+  const end = DateTime.fromISO(start).plus({ minutes: Number(minutes) });
+  if (!end.isValid) return undefined;
+  return `Until ${end.toLocaleString(DateTime.DATETIME_MED)}.`;
 }
