@@ -16,8 +16,8 @@
  *
  *   node playwright/cloud/start.ts [address that people type, if it is not the cloud's own]
  *
- * It needs the program `qrace` with its backend and cloud, from the `PATH`, or from the folders that `QRACE_PROGRAMS` names
- * as `PATH` does.
+ * It needs the programs `qrace-cloud` and `qrace-runner`, from the `PATH`, or from the folders that `QRACE_PROGRAMS` names as
+ * `PATH` does.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -73,10 +73,10 @@ try {
 async function start(url: string) {
   const client = { id: "the-cloud", secret: randomUUID() };
   await startSignIn(SIGN_IN_URL, client);
-  runQrace("backend", "provision", DEVICE, "--device", DEVICE, "--folder", ".");
+  runToEnd("qrace-runner", "provision", DEVICE, "--device", DEVICE, "--folder", ".");
   writeFileSync(join(folder, "cloud.toml"), configureCloud(url, client));
 
-  startQrace("cloud", "start");
+  startProgram("qrace-cloud", "start");
   await waitFor(`${API}/health`, () => true);
   await connectBackend();
   startControl(await startBackend());
@@ -88,11 +88,12 @@ async function start(url: string) {
 
 /** Starts the backend, and waits until the cloud knows. */
 async function startBackend(): Promise<ChildProcess> {
-  const backend = startQrace(
-    ...["backend", "start", "--host", "127.0.0.1"],
+  const backend = startProgram(
+    "qrace-runner",
+    ...["start", "--host", "127.0.0.1"],
     ...["--port", `${BACKEND_PORT}`, "--env-file", `${DEVICE}/runner.env`],
   );
-  const token = runQrace("cloud", "token", WATCHER).trim();
+  const token = runToEnd("qrace-cloud", "token", WATCHER).trim();
   await waitFor(
     `${API}/devices/${DEVICE}`,
     (device) => device.is_online === true,
@@ -154,14 +155,14 @@ async function connectBackend() {
   );
 }
 
-/** Runs `qrace` to its end, and gives what it printed. */
-function runQrace(...words: string[]): string {
-  return execFileSync("qrace", words, { ...options, encoding: "utf-8" });
+/** Runs a program to its end, and gives what it printed. */
+function runToEnd(name: string, ...words: string[]): string {
+  return execFileSync(name, words, { ...options, encoding: "utf-8" });
 }
 
-/** Starts `qrace` and leaves it running. If it ends by itself, everything stops. */
-function startQrace(...words: string[]): ChildProcess {
-  const program = spawn("qrace", words, {
+/** Starts a program and leaves it running. If it ends by itself, everything stops. */
+function startProgram(name: string, ...words: string[]): ChildProcess {
+  const program = spawn(name, words, {
     ...options,
     stdio: ["ignore", "inherit", "inherit"],
   });
