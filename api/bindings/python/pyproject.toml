@@ -1,0 +1,54 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "qrace-cloud"
+description = "Shares quantum devices over the internet, and uses those that others share"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "Chalmers Next Labs AB" }]
+dynamic = ["version"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.scripts]
+qrace-cloud = "qrace.cloud._program:main"
+
+[project.urls]
+Documentation = "https://qrace-org.github.io/qrace/"
+Source = "https://github.com/qrace-org/qrace"
+Issues = "https://github.com/qrace-org/qrace/issues"
+Changelog = "https://github.com/qrace-org/qrace/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.maturin]
+module-name = "qrace.cloud._native"
+python-source = "python"
+
+# Rebuild the extension when Rust sources change, not only when this file does.
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "src/**/*.rs" },
+    { file = "../../Cargo.lock" },
+    { file = "../../crates/**/*.rs" },
+    { file = "../../openapi/openapi.json" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+# It would name the folders of whoever builds the wheel.
+[tool.maturin.sbom]
+rust = false

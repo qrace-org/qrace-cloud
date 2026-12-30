@@ -1,0 +1,60 @@
+# This code is part of qrace.
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+
+[Unit]
+Description=qrace-cloud, which shares quantum devices over the internet
+Documentation=https://qrace-org.github.io/qrace/
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/etc/qrace-cloud/cloud.toml
+
+[Service]
+Type=exec
+User=qrace-cloud
+Group=qrace-cloud
+ExecStart=/usr/bin/qrace-cloud start --config /etc/qrace-cloud/cloud.toml
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+StateDirectory=qrace-cloud
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/qrace-cloud
+UMask=0077
+
+# Whoever breaks into the cloud gets no further: it sees its own files, and has none of root's rights.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

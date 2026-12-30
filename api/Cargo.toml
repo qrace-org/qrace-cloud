@@ -1,0 +1,65 @@
+[workspace]
+resolver = "3"
+members = [
+    "bindings/javascript/generated/*/addon",
+    "bindings/python",
+    "crates/client",
+    "crates/cloud",
+    "crates/interface/*",
+    "crates/libs/*",
+    "crates/services/*",
+]
+
+[workspace.package]
+version = "2027.1.0-rc.5"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/qrace-org/qrace"
+rust-version = "1.94"
+
+[workspace.dependencies]
+axum = { version = "0.8", default-features = false, features = ["form", "http1", "http2", "json", "query", "tokio"] }
+cbindgen = { version = "0.29", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+# Node-API, with the BigInt of its version 6: the generated addon for JavaScript.
+napi = { version = "3", features = ["napi6"] }
+napi-build = "2"
+napi-derive = "3"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+pyo3-build-config = "0.30"
+qrace-cloud = { path = "crates/cloud", version = "2027.1.0-rc.5" }
+qrace-cloud-accounts = { path = "crates/services/accounts", version = "2027.1.0-rc.5" }
+qrace-cloud-client = { path = "crates/client", version = "2027.1.0-rc.5" }
+qrace-cloud-devices = { path = "crates/services/devices", version = "2027.1.0-rc.5" }
+qrace-cloud-db = { path = "crates/libs/db", version = "2027.1.0-rc.5" }
+# The C interface, which the generated addon for JavaScript links.
+qrace-cloud-ffi = { path = "crates/interface/c", version = "2027.1.0-rc.5" }
+qrace-cloud-jobs = { path = "crates/services/jobs", version = "2027.1.0-rc.5" }
+qrace-cloud-notices = { path = "crates/services/notices", version = "2027.1.0-rc.5" }
+# Tests only. Without a version, a published crate leaves them out.
+qrace-cloud-test-db = { path = "crates/libs/test-db" }
+qrace-cloud-test-login = { path = "crates/libs/test-login" }
+# It writes the low layer of a wrapper from the C interface, and is no part of the library.
+qrace-control-bindgen = { path = "../qrace-control/crates/tools/bindgen", version = "2027.1.0-rc.5" }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: what a device measured is given to the last digit.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# Any: one set of statements for SQLite and PostgreSQL.
+sqlx = { version = "0.9", default-features = false, features = ["any", "macros", "migrate", "postgres", "runtime-tokio", "sqlite", "tls-rustls-ring-native-roots"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tracing = "0.1"
+url = { version = "2", features = ["serde"] }
+utoipa = { version = "6", features = ["chrono"] }
+uuid = { version = "1", features = ["v4"] }
+
+# Without it, a test that makes a key takes most of a minute.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

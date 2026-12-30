@@ -1,0 +1,60 @@
+# This code is part of qrace.
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+
+name: qrace-cloud
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: science
+maintainer: Chalmers Next Labs AB <contact@quantum.chalmersnextlabs.se>
+vendor: Chalmers Next Labs AB
+homepage: https://github.com/qrace-org/qrace
+license: Apache-2.0
+description: Shares quantum devices over the internet, among people who sign in.
+
+scripts:
+  preinstall: pkg/preinstall.sh
+  postinstall: pkg/postinstall.sh
+  preremove: pkg/preremove.sh
+  postremove: pkg/postremove.sh
+
+overrides:
+  deb:
+    # pkg/package.sh writes the glibc that the program needs. Logins and mail need the certificates.
+    depends:
+      - ca-certificates
+      - libc6 (>= @glibc@)
+
+contents:
+  - src: build/qrace-cloud
+    dst: /usr/bin/qrace-cloud
+  - src: pkg/qrace-cloud.service
+    dst: /lib/systemd/system/qrace-cloud.service
+  - src: examples/cloud.toml
+    dst: /usr/share/qrace-cloud/cloud.toml
+  - src: build/manual/
+    dst: /usr/share/man/man1/
+    type: tree
+  - src: build/completions/bash
+    dst: /usr/share/bash-completion/completions/qrace-cloud
+  - src: build/completions/zsh
+    dst: /usr/share/zsh/vendor-completions/_qrace-cloud
+  - src: build/completions/fish
+    dst: /usr/share/fish/vendor_completions.d/qrace-cloud.fish
+  - src: build/LICENSE
+    dst: /usr/share/doc/qrace-cloud/LICENSE
+  - src: build/NOTICE
+    dst: /usr/share/doc/qrace-cloud/NOTICE
+  - dst: /etc/qrace-cloud
+    type: dir
+    file_info:
+      mode: 0750

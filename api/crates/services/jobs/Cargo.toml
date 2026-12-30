@@ -1,0 +1,30 @@
+[package]
+name = "qrace-cloud-jobs"
+description = "The jobs of a cloud: their files, their way to a device and back, and the time they take"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono.workspace = true
+qrace-cloud-accounts.workspace = true
+qrace-cloud-db.workspace = true
+qrace-cloud-devices.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+sqlx.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util"] }
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+qrace-cloud-test-db.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
