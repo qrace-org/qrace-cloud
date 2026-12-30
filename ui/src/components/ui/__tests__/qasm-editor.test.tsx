@@ -93,6 +93,6 @@ function renderEditor(props: Partial<Parameters<typeof QasmEditor>[0]>) {
 }
 
 function findView(container: HTMLElement): EditorView {
-  const editor = container.querySelector<HTMLElement>(".cm-editor");
-  return EditorView.findFromDOM(editor!)!;
+  const { shadowRoot } = container.firstElementChild!;
+  return EditorView.findFromDOM(shadowRoot!.querySelector(".cm-editor")!)!;
 }

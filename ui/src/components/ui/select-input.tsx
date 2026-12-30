@@ -41,6 +41,7 @@ export const SelectInput = forwardRef<HTMLButtonElement, Props>(
 );
 
 interface Props {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;

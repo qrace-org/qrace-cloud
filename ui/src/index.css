@@ -83,37 +83,7 @@
   }
 }
 
-/* CodeMirror's base theme beats EditorView.theme, so the editor is dressed here */
 @layer components {
-  .qasm-editor .cm-editor {
-    @apply h-full bg-transparent text-[13px];
-  }
-  .qasm-editor .cm-editor.cm-focused {
-    @apply outline-none;
-  }
-  .qasm-editor .cm-scroller {
-    @apply font-mono leading-relaxed;
-  }
-  .qasm-editor .cm-gutters {
-    @apply border-r border-border bg-transparent text-muted-foreground;
-  }
-  .qasm-editor .cm-activeLine,
-  .qasm-editor .cm-activeLineGutter {
-    @apply bg-muted/40;
-  }
-  .qasm-editor .cm-cursor {
-    @apply border-l-foreground;
-  }
-  .qasm-editor .cm-tooltip {
-    @apply rounded-md border border-border bg-popover text-popover-foreground shadow-md;
-  }
-  .qasm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
-    @apply bg-accent text-accent-foreground;
-  }
-  .qasm-editor .cm-lintRange-error {
-    @apply bg-none underline decoration-destructive decoration-wavy;
-  }
-
   .quantum-grid {
     background-image:
       linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
