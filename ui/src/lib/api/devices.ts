@@ -19,6 +19,8 @@ import type { components } from "./schema";
 const LIMIT = 200;
 
 export type Device = components["schemas"]["Device"];
+/** What makes a computer the runner of a chip, once. */
+export type Registration = components["schemas"]["CreatedRegistration"];
 export type Measurement = components["schemas"]["CalibratedValue"];
 
 /** What a calibration found of a qubit, by the names that the chip has for it. The type in the schema cannot be written. */
@@ -73,6 +75,25 @@ export function getCalibrationQuery(name: string) {
       }
     },
   });
+}
+
+/** Adds a chip, which is there once a runner has registered with the token. */
+export async function addDevice(name: string): Promise<Registration> {
+  const { data } = await client.POST("/devices", { body: { name } });
+  return data!;
+}
+
+/** Lets another computer become the runner of a chip. The one before it goes on until then. */
+export async function createRegistration(name: string): Promise<Registration> {
+  const { data } = await client.POST("/devices/{name}/token", {
+    params: { path: { name } },
+  });
+  return data!;
+}
+
+/** Deletes a chip, whose runner gets in no more. */
+export async function deleteDevice(name: string) {
+  await client.DELETE("/devices/{name}", { params: { path: { name } } });
 }
 
 export function getDeviceStatus(device: Device) {

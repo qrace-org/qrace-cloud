@@ -25,7 +25,7 @@ import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/utils";
 
 type Schemas = components["schemas"];
-/** The states of chips, of projects, of tokens, of jobs and of requests. */
+/** The states of chips and their runners, of projects, of tokens, of jobs and of requests. */
 export type Status =
   | "online"
   | "offline"
@@ -34,6 +34,7 @@ export type Status =
   | "expired"
   | "approved"
   | "rejected"
+  | "registered"
   | Schemas["JobStatus"];
 
 const GOOD = "text-success";
@@ -54,6 +55,7 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   cancelled: [CircleSlash, NEUTRAL],
   approved: [CircleCheck, GOOD],
   rejected: [CircleX, BAD],
+  registered: [CircleCheck, GOOD],
 };
 
 /** Shows the state of something, on every page in the same way. */

@@ -39,6 +39,8 @@ tergite-backend.
 - **Pages**: they show what changes in the cloud without a reload.
 - **Pages**: the chips of the cloud, and a page for each with its state, the jobs that wait, its qubits, its parameters and its next
   bookings.
+- **Pages**: administrators add a chip, move it to another computer and delete it. The page shows the command for its runner, and when it
+  was run.
 - **Pages**: tokens for programs, each with an expiry and the lines of Python that use it.
 - **Pages**: projects, with the time that they have left. Their owner adds and removes members, transfers the project or deletes it, and
   a member can leave.
