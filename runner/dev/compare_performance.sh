@@ -32,7 +32,7 @@ trap 'git worktree remove --force "$work_dir/checkout"; rm -rf "$work_dir"' EXIT
 
 echo "Building qrace-runner of $(git log -1 --format='%h %s' "$commit")"
 git worktree add --quiet --detach "$work_dir/checkout" "$commit"
-(cd "$work_dir/checkout/runner" && CARGO_TARGET_DIR="$other_target_dir" cargo build --release --locked -p qrace-runner --bin qrace-runner)
+(cd "$work_dir/checkout/runner" && CARGO_TARGET_DIR="$other_target_dir" cargo build --release --locked)
 
 echo "Measuring it in turn with this checkout"
-QRACE_RUNNER_PERF_AGAINST="$other_target_dir/release/qrace-runner" cargo test --release --locked -p qrace-runner --test performance -- --ignored --nocapture
+QRACE_RUNNER_PERF_AGAINST="$other_target_dir/release/qrace-runner" cargo test --release --locked interface::performance -- --ignored --nocapture

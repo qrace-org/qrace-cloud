@@ -2,7 +2,7 @@
 
 What the runner does to a circuit, beyond the gates it names, that can change the counts or IQ points a job
 returns. A change to any of these changes users' results, so it is recorded here and in the changelog.
-`crates/libs/circuits/tests/schedule_snapshots.rs` checks the schedules of random circuits against those the runner compiled
+`tests/libs/circuits/schedule_snapshots.rs` checks the schedules of random circuits against those the runner compiled
 before its refactor of v2026.11, qubit by qubit.
 
 ## Each shot starts after 500 µs

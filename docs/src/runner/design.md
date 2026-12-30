@@ -13,9 +13,9 @@ devices through a [cloud](cloud.md). The paths are those of the folder `runner`.
 
 | Part | Path | Role |
 | --- | --- | --- |
-| **API** | `crates/runner/src/http/` | The REST API that the cloud and registered clients call: jobs, bookings, users, device properties, recalibration, switch. It reads each uploaded job's circuits with qrace-control, to refuse what the device cannot run. |
-| **Workers** | `crates/runner/src/cli/worker/` | Run each job's stages and the recalibrations, taking them from the SQL database. |
-| **Executor** | `crates/libs/executor/` | Compiles OpenQASM 3 circuits to the device's native programs and runs them, and recalibrates the device with its calibrator. |
+| **API** | `src/http/` | The REST API that the cloud and registered clients call: jobs, bookings, users, device properties, recalibration, switch. It reads each uploaded job's circuits with qrace-control, to refuse what the device cannot run. |
+| **Workers** | `src/cli/worker/` | Run each job's stages and the recalibrations, taking them from the SQL database. |
+| **Executor** | `src/libs/executor/` | Compiles OpenQASM 3 circuits to the device's native programs and runs them, and recalibrates the device with its calibrator. |
 
 It is one Rust binary, `qrace-runner`, with qrace-control and qrace-tuner linked into it.
 
@@ -48,22 +48,19 @@ How the stages, the booking rules, wake-ups and timeouts work:
 
 The code is in three parts, so that a request can be followed down the tree:
 
-- **Interface**, `crates/runner`: every way a user reaches the runner, its HTTP routes and its
-  commands.
-- **Services**, `crates/services`: what the runner is for, a crate each, each owning its
+- **Interface**, `src/http` and `src/cli`: every way a user reaches the runner, its HTTP routes
+  and its commands.
+- **Services**, `src/services`: what the runner is for, a folder for each topic, each owning its
   tables.
-- **Libs**, `crates/libs`: what the services use but are not about.
+- **Libs**, `src/libs`: what the services use but are not about.
 
 ```
 .
-├── crates/
-│   ├── runner/                 # the interface
-│   │   ├── openapi/            # the OpenAPI schema and its pages
-│   │   └── src/
-│   │       ├── http/           # the API: server, router, middleware, request, reply
-│   │       │   └── routes/     # a file a resource, each opening with its table of routes
-│   │       └── cli/            # the commands: start, serve, worker, provision and others
-│   │           └── worker/     # the dispatcher, which hands the services to the scheduler
+├── src/
+│   ├── http/                   # the API: server, router, middleware, request, reply
+│   │   └── routes/             # a file a resource, each opening with its table of routes
+│   ├── cli/                    # the commands: start, serve, worker, provision and others
+│   │   └── worker/             # the dispatcher, which hands the services to the scheduler
 │   ├── services/
 │   │   ├── access/             # users, request signatures and nonces, job tokens, registered clients
 │   │   ├── bookings/           # bookings and their rules
@@ -81,8 +78,11 @@ The code is in three parts, so that a request can be followed down the tree:
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files
 │       └── validation/         # checking JSON bodies and values as the Python API did
+├── openapi/                    # the OpenAPI schema and its pages
 ├── examples/                   # example configs, which the packages install
-├── tests/fixtures/             # the simulated devices' configs, shared by the tests
+├── tests/                      # a folder for each of the parts above, and what several share
+│   ├── interface/              # the API and the commands
+│   └── fixtures/               # the simulated devices' configs
 ├── pkg/                        # the service, provisioning, the package's scripts
 └── dev/                        # start_runner.sh
 ```
@@ -177,7 +177,7 @@ several: [deployment.md](./deployment.md#serve-several-devices-from-one-process)
 
 The API and the heavy workers migrate it as they start, recording the revision in
 `alembic_version`.
-`crates/libs/db/tests/migrations.rs` checks the resulting schema. On SQLite the database runs in WAL mode, so it wants a local disk.
+`tests/libs/db/migrations.rs` checks the resulting schema. On SQLite the database runs in WAL mode, so it wants a local disk.
 
 **Files**, under `<QRACE_RUNNER_STORAGE_ROOT>/<device>/`: each job's upload, preprocessed experiments,
 [results file](./executors.md#the-results-file) and experiment folder in the executor's data, kept until the job is deleted

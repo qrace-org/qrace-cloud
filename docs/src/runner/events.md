@@ -1,7 +1,7 @@
 # Events to the cloud
 
 A runner tells its [cloud](cloud.md) what happens, with events over a websocket of the cloud's, `/devices/ws/{device}`. The
-code is in `crates/libs/cloud`. A runner without a cloud sends no events and keeps none.
+code is in `src/libs/cloud`. A runner without a cloud sends no events and keeps none.
 
 The cloud keeps users, projects, chip time and the job's record. The runner keeps the bookings, its own
 copy of the users who have booked or submitted, the jobs it runs and the device's parameters.
@@ -88,7 +88,7 @@ SOCKS proxies are not supported.
 ## When the cloud cannot be reached
 
 Neither a job nor a worker depends on the cloud answering (`send_event`, in
-`crates/libs/cloud/src/events.rs`):
+`src/libs/cloud/events.rs`):
 
 - An event that runs out of time or attempts is **kept** as a row of the `cloud_event` table,
   and the worker carries on.
@@ -107,7 +107,7 @@ Neither a job nor a worker depends on the cloud answering (`send_event`, in
 
 ## Changing an event's schema
 
-`crates/runner/openapi/openapi.json` publishes the events (`DeviceEvent`, with what each one carries)
+`openapi/openapi.json` publishes the events (`DeviceEvent`, with what each one carries)
 and the cloud's `EventResponse`. The cloud may be of an older or a newer version than the runner, so they are a contract:
 
 - **Nothing undeclared is sent.** The device, calibration and job models declare every field

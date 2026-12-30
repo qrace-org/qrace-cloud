@@ -84,9 +84,9 @@ api:
   script:
     - cd api
     - cargo fmt --all --check
-    - cargo clippy --workspace --all-targets --locked -- -D warnings
-    - cargo test --workspace --locked
-    - QRACE_CLOUD_TEST_POSTGRES=postgresql://postgres@postgres:5432 cargo test --workspace --locked
+    - cargo clippy --all-targets --locked -- -D warnings
+    - cargo test --locked
+    - QRACE_CLOUD_TEST_POSTGRES=postgresql://postgres@postgres:5432 cargo test --locked
   rules:
     - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"
     - changes: ["api/{src,tests,migrations,examples,openapi}/**/*", "api/{build.rs,Cargo.*}"]
@@ -97,11 +97,11 @@ runner:
   script:
     - cd runner
     - cargo fmt --all --check
-    - cargo clippy --workspace --all-targets --locked -- -D warnings
-    - cargo test --workspace --locked
+    - cargo clippy --all-targets --locked -- -D warnings
+    - cargo test --locked
   rules:
     - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"
-    - changes: ["runner/{crates,examples,tests,.cargo}/**/*", "runner/Cargo.*"]
+    - changes: ["runner/{src,tests,examples,openapi,.cargo}/**/*", "runner/Cargo.*"]
 
 # A chip of two qubits, calibrated from rough guesses through every node.
 recalibration:
@@ -109,7 +109,7 @@ recalibration:
   stage: test
   script:
     - cd runner
-    - cargo test --release --locked -p qrace-runner-executor --test recalibration -- --ignored
+    - cargo test --release --locked executor::recalibration -- --ignored
   rules:
     - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"
 
@@ -132,8 +132,8 @@ programs:
   extends: .rust
   stage: test
   script:
-    - (cd api && cargo build --locked --package qrace-cloud)
-    - (cd runner && cargo build --locked --package qrace-runner)
+    - (cd api && cargo build --locked)
+    - (cd runner && cargo build --locked)
     - runner/pkg/share.sh "$CI_PROJECT_DIR/programs/share/qrace-runner"
     - install -D --target-directory programs/bin api/target/debug/qrace-cloud runner/target/debug/qrace-runner
   artifacts:

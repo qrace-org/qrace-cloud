@@ -30,4 +30,4 @@ if [ -f "$env_file" ] && grep -q "sops_hc_vault__" "$env_file"; then
 	export QRACE_RUNNER_ENV_FILE=/dev/null
 fi
 
-exec cargo run --release --locked -p qrace-runner -- start "$@"
+exec cargo run --release --locked -- start "$@"

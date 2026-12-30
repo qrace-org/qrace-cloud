@@ -21,7 +21,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 # What tells its own version, the first with the others compared to it. Each Cargo.lock has it from Cargo.
-files="api/Cargo.toml runner/Cargo.toml api/openapi/openapi.json runner/crates/runner/openapi/openapi.json
+files="api/Cargo.toml runner/Cargo.toml api/openapi/openapi.json runner/openapi/openapi.json
 ui/package.json ui/package-lock.json"
 
 # A line with a version, up to the version itself. Other packages have such lines too, but of other versions.

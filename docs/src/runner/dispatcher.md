@@ -2,9 +2,9 @@
 
 This page is for contributors who change how jobs are scheduled. The booking rules as users
 see them are in [booking_and_queuing.md](booking_and_queuing.md). A worker's loop is the
-scheduler lib, `crates/libs/scheduler`; what it runs for each device, and in what order, is
-`crates/runner/src/cli/worker/dispatcher.rs`; the steps themselves and the queries that claim
-jobs are in the jobs service, `crates/services/jobs/src/steps.rs` and `queue.rs`.
+scheduler lib, `src/libs/scheduler`; what it runs for each device, and in what order, is
+`src/cli/worker/dispatcher.rs`; the steps themselves and the queries that claim
+jobs are in the jobs service, `src/services/jobs/steps.rs` and `queue.rs`.
 
 The runner has no queue. Each job is a row in the SQL `job` table. When a worker is free, it queries
 that table to decide what to run next, with the booking rules written into the query. A
@@ -90,7 +90,7 @@ failed, oldest first. Every one of them has an `estimated_duration` from preproc
 
 ## Waking the workers
 
-A worker with nothing to do waits (`crates/libs/scheduler/src/wakeups.rs`) on a UDP
+A worker with nothing to do waits (`src/libs/scheduler/wakeups.rs`) on a UDP
 socket bound to a free loopback port. The worker writes that port to
 `<storage root>/<device>/wakeups/<kind>-<pid>.port`. Whoever adds work reads the port files
 and sends each worker an empty datagram, always after committing the change. The worker
@@ -112,7 +112,7 @@ Cancelling a job wakes no one, because it adds no work.
 ### The wait's timeout
 
 Nothing sends a datagram when time passes, so each worker computes its own timeout
-(`crates/runner/src/cli/worker/dispatcher.rs`):
+(`src/cli/worker/dispatcher.rs`):
 
 - A **light worker** waits at most `QRACE_RUNNER_MAX_WORKER_WAIT_TIME` (5 s by default).
 - A **heavy worker** with a job in `EXEC_Q` wakes at the next moment the booking rule could
@@ -141,7 +141,7 @@ its timeout.
 ### Worker deadlines
 
 Each worker sends `qrace-runner start` its deadline over its standard input, a socket
-(`crates/libs/scheduler/src/deadline.rs`), and `qrace-runner start` checks it every 5 s. The worker moves its deadline as it
+(`src/libs/scheduler/deadline.rs`), and `qrace-runner start` checks it every 5 s. The worker moves its deadline as it
 goes:
 
 - before a stage: the stage's time limit, plus `QRACE_RUNNER_CLOUD_RESPONSE_TIMEOUT` to tell the cloud, plus a
@@ -157,7 +157,7 @@ run. `qrace-runner start` then restarts it alone, as it does a worker that stopp
 minutes. The
 killed worker's job is later failed as overdue.
 
-`qrace-runner start` notifies systemd's watchdog (`WATCHDOG=1`, in `crates/libs/supervisor/src/systemd.rs`) on every check
+`qrace-runner start` notifies systemd's watchdog (`WATCHDOG=1`, in `src/libs/supervisor/systemd.rs`) on every check
 that finds the API running, a worker waiting to restart or not, so the watchdog restarts the
 runner only when `qrace-runner start` itself hangs. A worker run alone as a unit's main process
 notifies the watchdog itself, from a thread, while its deadline holds.

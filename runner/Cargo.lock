@@ -1971,295 +1971,47 @@ dependencies = [
 name = "qrace-runner"
 version = "2027.1.0-rc.1"
 dependencies = [
+ "aes",
  "axum",
  "base64 0.22.1",
+ "cbc",
  "chrono",
  "clap",
  "clap_complete",
  "clap_mangen",
- "futures-util",
- "httpdate",
- "indexmap",
- "md-5 0.10.6",
- "num-complex",
- "qrace-runner-access",
- "qrace-runner-bookings",
- "qrace-runner-circuits",
- "qrace-runner-cloud",
- "qrace-runner-config",
- "qrace-runner-db",
- "qrace-runner-devices",
- "qrace-runner-executor",
- "qrace-runner-jobs",
- "qrace-runner-recalibration",
- "qrace-runner-results",
- "qrace-runner-scheduler",
- "qrace-runner-supervisor",
- "qrace-runner-validation",
- "rand 0.8.8",
- "rsa",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sqlx",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-tungstenite",
- "toml 1.2.3+spec-1.1.0",
- "tower",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-access"
-version = "2027.1.0-rc.1"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "hmac 0.12.1",
- "ipnet",
- "qrace-runner-cloud",
- "qrace-runner-db",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror",
- "tokio",
- "toml 1.2.3+spec-1.1.0",
- "tracing",
-]
-
-[[package]]
-name = "qrace-runner-bookings"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "qrace-runner-config",
- "qrace-runner-db",
- "qrace-runner-validation",
- "serde",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-calibrator"
-version = "2027.1.0-rc.1"
-dependencies = [
- "qrace-control",
- "qrace-runner-circuits",
- "qrace-runner-config",
- "qrace-tuner",
- "serde_json",
- "tempfile",
- "thiserror",
- "toml 1.2.3+spec-1.1.0",
- "tracing",
-]
-
-[[package]]
-name = "qrace-runner-circuits"
-version = "2027.1.0-rc.1"
-dependencies = [
- "indexmap",
- "qrace-control",
- "qrace-runner-config",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "toml 1.2.3+spec-1.1.0",
-]
-
-[[package]]
-name = "qrace-runner-cloud"
-version = "2027.1.0-rc.1"
-dependencies = [
- "aes",
- "base64 0.22.1",
- "cbc",
- "chrono",
  "des",
  "futures-util",
+ "hmac 0.12.1",
+ "httpdate",
+ "indexmap",
+ "ipnet",
  "md-5 0.10.6",
+ "num-complex",
  "pkcs8",
- "qrace-runner-config",
- "qrace-runner-db",
+ "qrace-control",
+ "qrace-tuner",
+ "qrace-twin",
  "rand 0.8.8",
+ "regex",
  "rsa",
+ "rustix",
  "rustls-native-certs",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "sha2 0.10.9",
+ "sqlx",
  "tempfile",
  "thiserror",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",
+ "toml 1.2.3+spec-1.1.0",
+ "tower",
  "tracing",
+ "tracing-subscriber",
  "ureq",
  "uuid",
-]
-
-[[package]]
-name = "qrace-runner-config"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "indexmap",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "tempfile",
- "thiserror",
- "toml 1.2.3+spec-1.1.0",
-]
-
-[[package]]
-name = "qrace-runner-db"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "indexmap",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "qrace-runner-devices"
-version = "2027.1.0-rc.1"
-dependencies = [
- "qrace-runner-circuits",
- "qrace-runner-cloud",
- "qrace-runner-config",
- "qrace-runner-db",
- "qrace-runner-executor",
- "qrace-runner-results",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "qrace-runner-executor"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "indexmap",
- "num-complex",
- "qrace-control",
- "qrace-runner-calibrator",
- "qrace-runner-circuits",
- "qrace-runner-config",
- "qrace-runner-results",
- "qrace-twin",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "toml 1.2.3+spec-1.1.0",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-jobs"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "indexmap",
- "qrace-runner-access",
- "qrace-runner-bookings",
- "qrace-runner-circuits",
- "qrace-runner-cloud",
- "qrace-runner-config",
- "qrace-runner-db",
- "qrace-runner-devices",
- "qrace-runner-executor",
- "qrace-runner-results",
- "qrace-runner-scheduler",
- "qrace-runner-validation",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-recalibration"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "qrace-runner-circuits",
- "qrace-runner-config",
- "qrace-runner-db",
- "qrace-runner-devices",
- "qrace-runner-executor",
- "qrace-runner-scheduler",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-results"
-version = "2027.1.0-rc.1"
-dependencies = [
- "indexmap",
- "num-complex",
- "qrace-control",
- "qrace-runner-circuits",
- "qrace-runner-config",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "qrace-runner-scheduler"
-version = "2027.1.0-rc.1"
-dependencies = [
- "rustix",
- "tempfile",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "qrace-runner-supervisor"
-version = "2027.1.0-rc.1"
-dependencies = [
- "qrace-runner-scheduler",
- "rustix",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "qrace-runner-validation"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "indexmap",
- "serde",
 ]
 
 [[package]]
