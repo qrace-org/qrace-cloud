@@ -19,7 +19,7 @@ it.each<[string, Request["wish"]]>([
   ["1.5 h more for Chemistry", { kind: "time", project_id: "1", qpu_seconds: 5400 }],
   ["New project Chemistry", { kind: "new-project", name: "Chemistry", qpu_seconds: 60 }],
   ["A place in Chemistry", { kind: "membership", project_id: "1" }],
-  ["Your own pulses in Chemistry", { kind: "pulses", project_id: "1" }],
+  ["Pulses for Chemistry", { kind: "pulses", project_id: "1" }],
 ])("says %s", (text, wish) => {
   expect(formatWish({ wish, project_name: "Chemistry" } as Request)).toBe(text);
 });

@@ -23,7 +23,7 @@ const SKIPPED_DIRS = new Set(["__tests__", "node_modules"]);
 const VERBS = new Set([
   "accept", "add", "apply", "approve", "authenticate", "build", "calculate",
   "cancel", "check", "choose", "clear", "close", "collect", "compare",
-  "compute", "confirm", "connect", "convert", "copy", "count", "create",
+  "compute", "confirm", "connect", "convert", "copy", "count", "create", "decide",
   "decode", "delete", "derive", "disconnect", "dismiss", "edit", "emit", "encode", "ensure", "erase",
   "extend", "extract", "fetch", "filter", "find", "format", "forward",
   "generate", "get", "group", "handle", "hide", "init", "insert", "is",

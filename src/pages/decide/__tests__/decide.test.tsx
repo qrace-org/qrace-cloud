@@ -1,0 +1,118 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
+import { useNavLinks } from "@/components/layouts/dashboard/components/nav-items";
+import { DecidePage } from "..";
+
+// the client takes `fetch` when it is imported
+const fetch = vi.hoisted(() => {
+  const fetch = vi.fn<(request: Request) => Promise<Response>>();
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+});
+
+const TIME = {
+  id: "1",
+  email: "grace@example.com",
+  wish: { kind: "time", project_id: "9", qpu_seconds: 3600 },
+  project_name: "Chemistry",
+  reason: "A course",
+  status: "pending",
+  created_at: "2027-01-02T00:00:00Z",
+};
+const PULSES = {
+  ...TIME,
+  id: "2",
+  email: "hedy@example.com",
+  wish: { kind: "pulses", project_id: "9" },
+  created_at: "2027-01-01T00:00:00Z",
+};
+const WITHDRAWN = { ...TIME, id: "3", status: "withdrawn" };
+const DECLINED = { ...PULSES, id: "4", status: "declined" };
+const OWN = { id: "9", owner_id: "me", is_personal: false };
+
+let me: object;
+let projects: object[];
+
+beforeEach(() => {
+  me = { id: "me", is_admin: false };
+  projects = [];
+  fetch.mockImplementation(async ({ url }) => {
+    const { pathname, searchParams } = new URL(url);
+    const isWaiting = searchParams.get("status") === "pending";
+    const answers: Record<string, unknown> = {
+      "/api/v1/me": me,
+      "/api/v1/projects": { data: projects },
+      "/api/v1/requests": {
+        data: isWaiting ? [TIME, PULSES] : [TIME, PULSES, WITHDRAWN, DECLINED],
+      },
+    };
+    return new Response(JSON.stringify(answers[pathname]));
+  });
+});
+
+it("lists what waits, the longest first, and what was decided", async () => {
+  renderAlone(<DecidePage />);
+
+  const waiting = (await screen.findAllByRole("row")).slice(1);
+  expect(waiting).toHaveLength(2);
+  expect(waiting[0]).toHaveTextContent("Pulses for Chemistryhedy@example.com");
+  expect(waiting[1]).toHaveTextContent("1.0 h more for Chemistrygrace@example.com");
+
+  await userEvent.click(screen.getByRole("tab", { name: "Decided" }));
+  await screen.findByRole("columnheader", { name: "State" });
+  const decided = screen.getAllByRole("row").slice(1);
+  expect(decided).toHaveLength(1);
+  expect(decided[0]).toHaveTextContent("declined");
+});
+
+it.each([
+  ["one who owns no project", { id: "me", is_admin: false }, [], undefined],
+  ["one with only their own project", { id: "me", is_admin: false }, [{ ...OWN, is_personal: true }], undefined],
+  ["an owner", { id: "me", is_admin: false }, [OWN], "To decide 2"],
+  ["an administrator", { id: "me", is_admin: true }, [], "To decide 2"],
+])("shows %s how much waits, if anything can", async (_, person, owned, text) => {
+  me = person;
+  projects = owned;
+
+  renderAlone(<Links />);
+
+  expect(await screen.findByText(/^Home/)).toBeVisible();
+  if (text) expect(await screen.findByText(text)).toBeVisible();
+  else expect(screen.queryByText(/^To decide/)).not.toBeInTheDocument();
+});
+
+function Links() {
+  const links = useNavLinks();
+  return links.map(({ to, text, count }) => (
+    <p key={to}>
+      {text} {count}
+    </p>
+  ));
+}
+
+function renderAlone(element: React.ReactElement) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Suspense>{element}</Suspense>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}

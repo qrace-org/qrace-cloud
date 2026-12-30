@@ -12,7 +12,6 @@
 
 
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { CLOUD_URL } from "./cloud/addresses";
 import { logIn } from "./utils/login";
 import { createProject } from "./utils/projects";
 
@@ -76,15 +75,16 @@ test("somebody joins a project with a link, and is taken out of it", async ({
   const request = other.getByRole("row", { name: "A place in Error correction" });
   await expect(request).toContainText("pending");
 
-  await grantOnlyRequest(owner);
+  await owner.goto("/decide");
+  await owner.getByRole("row", { name: "rita@example.com" }).click();
+  await owner.getByRole("button", { name: "Grant" }).click();
 
   await expect(request).toContainText("granted");
   await other.getByRole("combobox", { name: "Project" }).click();
   await expect(other.getByRole("option", { name: "Error correction" })).toBeVisible();
 
   const member = owner.getByRole("listitem").filter({ hasText: "rita@example.com" });
-  await owner.reload();
-  await owner.getByRole("row", { name: "Error correction" }).click();
+  await openProject(owner, "Error correction");
   await member.getByRole("button", { name: "Remove" }).click();
   await expect(owner.getByText("their tokens for it end at once")).toBeVisible();
   await owner.getByRole("dialog").last().getByRole("button", { name: "Remove" }).click();
@@ -128,18 +128,4 @@ async function openProjects(browser: Browser, email: string): Promise<Page> {
 async function openProject(page: Page, name: string) {
   await page.goto("/projects");
   await page.getByRole("row", { name }).click();
-}
-
-/** Grants the one request that waits for the owner of a project. */
-async function grantOnlyRequest(owner: Page) {
-  const requests = await owner.request.get(
-    "/api/v1/requests?to_decide=true&status=pending",
-  );
-  const { data } = await requests.json();
-  expect(data).toHaveLength(1);
-  const decision = await owner.request.post(`/api/v1/requests/${data[0].id}/decision`, {
-    headers: { Origin: CLOUD_URL },
-    data: { is_granted: true },
-  });
-  expect(decision.ok()).toBe(true);
 }

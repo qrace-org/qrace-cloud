@@ -15,8 +15,12 @@ import { type Browser, expect } from "@playwright/test";
 import { ADMINISTRATOR, CLOUD_URL } from "../cloud/addresses";
 import { logIn } from "./login";
 
-/** Has the administrator make a project with two hours for its owner. */
-export async function createProject(browser: Browser, name: string, owner: string) {
+/** Has the administrator make a project with two hours for its owner, and gives its id. */
+export async function createProject(
+  browser: Browser,
+  name: string,
+  owner: string,
+): Promise<string> {
   const context = await browser.newContext();
   await logIn(await context.newPage(), ADMINISTRATOR);
   const response = await context.request.post("/api/v1/projects", {
@@ -24,5 +28,7 @@ export async function createProject(browser: Browser, name: string, owner: strin
     data: { name, owner_email: owner, qpu_seconds: 7200 },
   });
   expect(response.status(), await response.text()).toBe(201);
+  const { id } = await response.json();
   await context.close();
+  return id;
 }

@@ -19,12 +19,13 @@ import { Logo } from "@/components/ui/logo";
 import { NavItem } from "@/components/ui/nav-item";
 import { healthQuery } from "@/lib/api/health";
 import { cn } from "@/lib/utils";
-import { NAV_LINKS } from "./nav-items";
+import { useNavLinks } from "./nav-items";
 import { QpuMeter } from "./qpu-meter";
 
 /** The menu at the side, with the version of the cloud and the time one has left. It can be made narrow. */
 export function Sidebar({ isExpanded, onToggle }: Props) {
   const { data: health } = useSuspenseQuery(healthQuery);
+  const links = useNavLinks();
 
   return (
     <aside
@@ -40,7 +41,7 @@ export function Sidebar({ isExpanded, onToggle }: Props) {
         <Logo isNameShown={isExpanded} />
       </Link>
       <nav className="flex flex-col gap-1 overflow-y-auto px-4 py-6">
-        {NAV_LINKS.map((link) => (
+        {links.map((link) => (
           <NavItem key={link.to} {...link} isTextShown={isExpanded} />
         ))}
       </nav>

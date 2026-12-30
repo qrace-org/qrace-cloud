@@ -11,26 +11,54 @@
 // that they have been altered from the originals.
 
 
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Cpu,
   FolderOpen,
+  Gavel,
   Home,
   KeyRound,
   type LucideIcon,
   MailQuestion,
 } from "lucide-react";
+import { meQuery } from "@/lib/api/auth";
+import { projectsQuery } from "@/lib/api/projects";
+import { waitingRequestsQuery } from "@/lib/api/requests";
 
-/** The pages in the menu, which the sidebar and the menu of a small screen both show. */
+const DECIDE = "/decide";
+
+/** All pages that a menu may have. */
 export const NAV_LINKS: NavLink[] = [
   { to: "/", text: "Home", Icon: Home },
   { to: "/devices", text: "Chips", Icon: Cpu },
   { to: "/projects", text: "Projects", Icon: FolderOpen },
   { to: "/requests", text: "My requests", Icon: MailQuestion },
+  { to: DECIDE, text: "To decide", Icon: Gavel },
   { to: "/tokens", text: "Tokens", Icon: KeyRound },
 ];
+
+/** Finds the pages that the menu has for the one who is signed in, with how much waits for them on each. */
+export function useNavLinks(): NavLink[] {
+  const { data: me } = useSuspenseQuery(meQuery);
+  const { data: projects } = useSuspenseQuery(projectsQuery);
+  const isDecider =
+    me.is_admin ||
+    projects.some((project) => !project.is_personal && project.owner_id === me.id);
+  const { data: waiting } = useQuery({
+    ...waitingRequestsQuery,
+    enabled: isDecider,
+  });
+
+  if (!isDecider) return NAV_LINKS.filter(({ to }) => to !== DECIDE);
+  return NAV_LINKS.map((link) =>
+    link.to === DECIDE ? { ...link, count: waiting?.length } : link,
+  );
+}
 
 interface NavLink {
   to: string;
   text: string;
   Icon: LucideIcon;
+  /** How much waits for one there. */
+  count?: number;
 }

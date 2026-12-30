@@ -22,12 +22,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { NAV_LINKS } from "../nav-items";
+import { useNavLinks } from "../nav-items";
 import { QpuMeter } from "../qpu-meter";
 
 /** The menu on a small screen, which has no room for the sidebar. */
 export function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
+  const links = useNavLinks();
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -52,7 +53,7 @@ export function MobileMenu() {
           className="grid gap-1 overflow-y-auto px-4 py-6"
           onClick={() => setIsOpen(false)}
         >
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <NavItem key={link.to} {...link} />
           ))}
         </nav>

@@ -33,6 +33,30 @@ export const requestsQuery = queryOptions({
   },
 });
 
+/** The requests that wait for one's word, those that have waited longest first. */
+export const waitingRequestsQuery = queryOptions({
+  queryKey: ["requests", "waiting"],
+  queryFn: async () => {
+    const { data } = await client.GET("/requests", {
+      params: { query: { to_decide: true, status: "pending", limit: LIMIT } },
+    });
+    return data!.data.reverse();
+  },
+});
+
+/** The requests that one might have decided on and that are decided, by oneself or by others, the newest first. */
+export const decidedRequestsQuery = queryOptions({
+  queryKey: ["requests", "decided"],
+  queryFn: async () => {
+    const { data } = await client.GET("/requests", {
+      params: { query: { to_decide: true, limit: LIMIT } },
+    });
+    return data!.data.filter(
+      ({ status }) => status === "granted" || status === "declined",
+    );
+  },
+});
+
 /** Asks for something. Those who decide are told. */
 export async function createRequest(request: NewRequest) {
   await client.POST("/requests", { body: request });
@@ -41,4 +65,16 @@ export async function createRequest(request: NewRequest) {
 /** Takes back a request that is not decided yet. */
 export async function withdrawRequest(id: string) {
   await client.DELETE("/requests/{id}", { params: { path: { id } } });
+}
+
+/** Grants a request, which gives at once what it asks for, or declines it. The one who asked gets the answer. */
+export async function decideRequest(
+  id: string,
+  decision: components["schemas"]["Decision"],
+): Promise<Request> {
+  const { data } = await client.POST("/requests/{id}/decision", {
+    params: { path: { id } },
+    body: decision,
+  });
+  return data!;
 }

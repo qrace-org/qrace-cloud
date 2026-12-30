@@ -16,14 +16,14 @@ import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 /** A link of the menu, which shows whether one is there. Without its text it is named by a hint. */
-export function NavItem({ to, text, Icon, isTextShown = true }: Props) {
+export function NavItem({ to, text, Icon, count, isTextShown = true }: Props) {
   return (
     <NavLink
       to={to}
       title={isTextShown ? undefined : text}
       className={({ isActive }) =>
         cn(
-          "flex h-10 items-center gap-2 rounded-lg px-3 text-sm transition-all hover:bg-sidebar-highlight/[0.06] hover:text-sidebar-highlight",
+          "relative flex h-10 items-center gap-2 rounded-lg px-3 text-sm transition-all hover:bg-sidebar-highlight/[0.06] hover:text-sidebar-highlight",
           isActive
             ? "bg-sidebar-highlight/[0.1] text-sidebar-highlight shadow-nav-active"
             : "text-sidebar-muted",
@@ -32,6 +32,17 @@ export function NavItem({ to, text, Icon, isTextShown = true }: Props) {
     >
       <Icon className="h-4 w-4 shrink-0" />
       <span className={cn(!isTextShown && "sr-only")}>{text}</span>
+      {!!count && (
+        <span
+          className={cn(
+            "rounded-full bg-sidebar-signal px-1.5 text-xs font-semibold leading-5 text-sidebar",
+            isTextShown ? "ml-auto" : "absolute right-0 top-0",
+          )}
+        >
+          {count}
+          <span className="sr-only"> waiting</span>
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -40,5 +51,7 @@ interface Props {
   to: string;
   text: string;
   Icon: LucideIcon;
+  /** How much waits for one there. */
+  count?: number;
   isTextShown?: boolean;
 }

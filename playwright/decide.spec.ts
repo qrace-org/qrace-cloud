@@ -1,73 +1,114 @@
-import { expect, readFixture, test, waitForApi } from "./fixtures";
-import { UserRole, type User, type UserRequest } from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-const users = readFixture<User[]>("users");
-const requests = readFixture<UserRequest[]>("user-requests");
 
-// a project admin, not a superuser, so only the requests on their own projects reach them
-const approvers = users.filter(
-  (user) =>
-    !user.roles.includes(UserRole.ADMIN) &&
-    requests.some((v) => v.target_user_ids.includes(user.id)),
-);
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { ADMINISTRATOR, CLOUD_URL } from "./cloud/addresses";
+import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
-for (const user of approvers) {
-  const awaiting = requests.filter((v) => v.target_user_ids.includes(user.id));
-  const pending = awaiting.filter((v) => v.status === "pending");
+test("an owner decides who joins, one after the other", async ({ page, browser }) => {
+  const first = await logInElsewhere(browser, "wu.first@example.com");
+  const second = await logInElsewhere(browser, "wu.second@example.com");
+  await logIn(page, "wu.owner@example.com");
+  await expect(page.getByRole("link", { name: "To decide" })).toHaveCount(0);
+  const project_id = await createProject(browser, "Parity", "wu.owner@example.com");
+  await page.reload();
+  const entry = page
+    .getByRole("complementary")
+    .getByRole("link", { name: "To decide" });
+  await expect(entry).toHaveText("To decide");
 
-  test.describe(`approvals page for ${user.id}`, () => {
-    test.beforeEach(async ({ page, loginAs }) => {
-      await page.setViewportSize({ width: 1728, height: 1000 });
-      await Promise.all([waitForApi(page, "GET", "/me/requests/"), loginAs(user, "approvals")]);
-    });
+  await ask(first, { kind: "membership", project_id }, "We work together.");
+  await expect(entry).toHaveText("To decide1 waiting");
+  await ask(second, { kind: "membership", project_id }, "I am curious.");
+  await expect(entry).toHaveText("To decide2 waiting");
 
-    test("is reachable from the pending count on the projects page", async ({ page }) => {
-      await page.goto("projects");
-      const link = page.locator("[data-cy-approvals-link]");
-      await expect(link).toContainText(`${pending.length} awaiting your approval`);
-      await link.click();
-      await expect(page).toHaveURL(/\/approvals$/);
-    });
+  await entry.click();
+  const panel = page.getByRole("dialog");
+  await page.getByRole("row", { name: "wu.first@example.com" }).click();
+  await expect(panel.getByText("We work together.")).toBeVisible();
+  await panel.getByRole("button", { name: "Grant" }).click();
+  await expect(panel.getByText("wu.first@example.com gets your answer.")).toBeVisible();
 
-    test("lists every request awaiting this user", async ({ page }) => {
-      await expect(page.locator("tbody tr")).toHaveCount(awaiting.length);
-    });
+  await panel.getByRole("button", { name: "Next request" }).click();
+  await expect(panel.getByText("I am curious.")).toBeVisible();
+  await panel.getByLabel("Your answer").fill("Ask again next year.");
+  await panel.getByRole("button", { name: "Decline" }).click();
+  await panel.getByRole("button", { name: "Close" }).first().click();
 
-    test("shows the placeholder until a row is picked", async ({ page }) => {
-      await expect(page.locator("#sidebar-placeholder")).toBeVisible();
-      await expect(page.locator("#approval-summary")).toHaveCount(0);
-    });
+  await expect(page.getByText("Nothing waits for you.")).toBeVisible();
+  await expect(entry).toHaveText("To decide");
+  await page.getByRole("tab", { name: "Decided" }).click();
+  const row = page.getByRole("row", { name: "wu.second@example.com" });
+  await expect(row).toContainText("declined");
+  await row.click();
+  await expect(panel.getByText("Ask again next year.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Grant" })).toHaveCount(0);
 
-    test("shows who asked when a row is picked", async ({ page }) => {
-      await page.locator("tbody tr").first().click();
-      const summary = page.locator("#approval-summary");
-      await expect(summary.getByText(pending[0].requester_name!).first()).toBeVisible();
-      await expect(summary.getByText("pending").first()).toBeVisible();
-    });
+  await first.goto("/projects");
+  await expect(first.getByRole("row", { name: "Parity" })).toContainText("Member");
+  await second.goto("/requests");
+  await second.getByRole("row", { name: "A place in Parity" }).click();
+  await expect(second.getByText("Ask again next year.")).toBeVisible();
+  await first.context().close();
+  await second.context().close();
+});
 
-    test("approving a request marks it approved and clears the pending count", async ({
-      page,
-    }) => {
-      await page.locator("tbody tr").first().click();
-      await Promise.all([
-        waitForApi(page, "PUT", "/me/requests/"),
-        page.locator("[data-cy-approve]").click(),
-      ]);
+test("an administrator decides on a new project", async ({ page, browser }) => {
+  const asker = await logInElsewhere(browser, "sofia@example.com");
+  await logIn(page, ADMINISTRATOR);
+  await page.getByRole("link", { name: "To decide" }).click();
 
-      await expect(page.locator("#sidebar-placeholder")).toBeVisible();
-      await expect(page.locator("tbody tr").first()).toContainText("approved");
-      await page.goto("projects");
-      await expect(page.locator("[data-cy-approvals-link]")).toHaveCount(0);
-    });
+  const wish = { kind: "new-project", name: "Spinning tops", qpu_seconds: 3600 };
+  await ask(asker, wish, "It needs its own time.");
+  await page.getByRole("row", { name: "New project Spinning tops" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Chip time1.0 h");
+  await page.getByRole("button", { name: "Grant" }).click();
+  await expect(page.getByText("sofia@example.com gets your answer.")).toBeVisible();
 
-    test("rejecting a request marks it rejected", async ({ page }) => {
-      await page.locator("tbody tr").first().click();
-      await Promise.all([
-        waitForApi(page, "PUT", "/me/requests/"),
-        page.locator("[data-cy-reject]").click(),
-      ]);
+  await asker.goto("/projects");
+  await expect(asker.getByRole("row", { name: "Spinning tops" })).toContainText("Owner");
+  await asker.context().close();
+});
 
-      await expect(page.locator("tbody tr").first()).toContainText("rejected");
-    });
+test("says that somebody was faster", async ({ page, browser }) => {
+  const asker = await logInElsewhere(browser, "hypatia@example.com");
+  const wish = { kind: "new-project", name: "Cones", qpu_seconds: 60 };
+  const id = await ask(asker, wish, "To cut them.");
+  await logIn(page, ADMINISTRATOR);
+  await page.goto("/decide");
+  await page.getByRole("row", { name: "New project Cones" }).click();
+  await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
+
+  await page.getByRole("button", { name: "Grant" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("was taken back");
+  await asker.context().close();
+});
+
+/** Signs somebody in in a browser of their own. */
+async function logInElsewhere(browser: Browser, email: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await logIn(page, email);
+  return page;
+}
+
+/** Asks for something as the one who is signed in on a page, and gives the id of the request. */
+async function ask(page: Page, wish: object, reason: string): Promise<string> {
+  const response = await page.request.post("/api/v1/requests", {
+    headers: { Origin: CLOUD_URL },
+    data: { wish, reason },
   });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()).id;
 }

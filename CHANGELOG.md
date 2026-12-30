@@ -16,6 +16,8 @@ All notable changes to qrace-ui are listed here. The format follows
 - Projects, with the time that they have left. Their owner adds and removes members, gives the project away or deletes it, and
   a member can leave.
 - Requests for chip time, a new project, a place in a project or your own pulses, with the answer to each.
+- A page for owners and administrators to grant or decline what others ask for, and to look up what was decided. The menu says how
+  many requests wait.
 
 ### Changed
 

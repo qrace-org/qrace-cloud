@@ -32,7 +32,7 @@ export function formatWish({ wish, project_name }: Request): string {
     case "membership":
       return `A place in ${project_name}`;
     case "pulses":
-      return `Your own pulses in ${project_name}`;
+      return `Pulses for ${project_name}`;
   }
 }
 

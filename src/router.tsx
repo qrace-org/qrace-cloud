@@ -14,6 +14,7 @@
 import { createRoutesFromElements, Route } from "react-router-dom";
 import { Dashboard } from "./components/layouts/dashboard";
 import { CloudPage } from "./pages/cloud";
+import { DecidePage } from "./pages/decide";
 import { DeviceDetailPage } from "./pages/device-detail";
 import { DevicesPage } from "./pages/devices";
 import { ErrorAlert } from "./pages/error-alert";
@@ -32,6 +33,7 @@ export const routes = createRoutesFromElements(
         <Route path="devices/:name" element={<DeviceDetailPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="requests" element={<RequestsPage />} />
+        <Route path="decide" element={<DecidePage />} />
         <Route path="tokens" element={<TokensPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

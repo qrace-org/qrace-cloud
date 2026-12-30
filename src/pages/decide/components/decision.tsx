@@ -1,117 +1,118 @@
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { DetailItem } from "@/components/ui/detail-item";
-import { ProgressStatus } from "@/components/ui/progress-status";
-import { Separator } from "@/components/ui/separator";
-import {
-  approveMyRequest,
-  refreshDecisionQueries,
-  rejectMyRequest,
-} from "@/lib/api/requests";
-import { cn } from "@/lib/utils";
-import { getUserRequestTitle } from "@/lib/user-requests";
-import { RequestDetails } from "@/components/ui/request-details";
-import { ReloadIcon } from "@radix-ui/react-icons";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DateTime } from "luxon";
-import { useMemo } from "react";
-import type { UserRequest } from "@/lib/api/types";
+import { useForm } from "react-hook-form";
+import { RequestDetails } from "@/components/request-details";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/error-text";
+import { Form } from "@/components/ui/form";
+import { FormRow } from "@/components/ui/form-row";
+import { SheetClose } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  decideRequest,
+  type Request,
+  requestsQuery,
+  type WishKind,
+} from "@/lib/api/requests";
+import { projectsQuery } from "@/lib/api/projects";
 
-export function ApprovalSummary({
-  request,
-  className = "",
-  onReaction,
-}: Props) {
+const MAX_ANSWER = 2000;
+/** What happens if one grants a request. */
+const EFFECTS: Record<WishKind, string> = {
+  time: "If you grant it, the project gets the time at once.",
+  "new-project": "If you grant it, they get the project and its time at once.",
+  membership:
+    "If you grant it, they are in the project at once, and their jobs use its time.",
+  pulses:
+    "If you grant it, jobs of the project may have their own pulses at once.",
+};
+
+/** Shows a request in the panel at the side, takes the answer if it waits for one, and leads to the next. */
+export function Decision({ request, next, onNext }: Props) {
   const queryClient = useQueryClient();
-  const handleSuccess = async () => {
-    // before the refresh, or it would clear a row picked meanwhile
-    onReaction();
-    await refreshDecisionQueries(queryClient);
-  };
-  const approval = useMutation({
-    mutationFn: approveMyRequest,
-    onSuccess: handleSuccess,
-    throwOnError: true,
+  const form = useForm({ defaultValues: { answer: "" } });
+  const { mutate, data, isPending, error } = useMutation({
+    mutationFn: (is_granted: boolean) =>
+      decideRequest(request.id, { is_granted, ...form.getValues() }),
+    // someone else may have decided meanwhile, so also if it fails
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries(requestsQuery),
+        queryClient.invalidateQueries(projectsQuery),
+      ]),
   });
 
-  const rejection = useMutation({
-    mutationFn: rejectMyRequest,
-    onSuccess: handleSuccess,
-    throwOnError: true,
-  });
-
-  const title = useMemo(() => getUserRequestTitle(request), [request]);
-  const isPending = approval.isPending || rejection.isPending;
-  const isDecided = request.status !== "pending";
-
-  return (
-    <Card id="approval-summary" className={cn("overflow-hidden", className)}>
-      <CardHeader className="flex flex-row items-start bg-muted/50 justify-between">
-        <CardTitle className="text-lg">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="p-6 text-sm">
-        <RequestDetails request={request} />
-        <Separator className="my-4" />
-        <ul className="grid gap-3">
-          <DetailItem label="From">{request.requester_name}</DetailItem>
-          <DetailItem label="Status">
-            <ProgressStatus
-              status={request.status}
-              pendingValue="pending"
-              successValue="approved"
-              failureValue="rejected"
-            />
-          </DetailItem>
-          {request.rejection_reason && (
-            <DetailItem label="Reason">{request.rejection_reason}</DetailItem>
-          )}
-          <DetailItem label="Created">
-            {DateTime.fromISO(request.created_at).toRelative()}
-          </DetailItem>
-        </ul>
-      </CardContent>
-      {!isDecided && (
-        <CardFooter className="flex flex-row items-center border-t bg-muted/50 px-6 py-3">
-          <div className="grid grid-cols-2 gap-2 w-full">
-            <Button
-              type="button"
-              data-cy-approve
-              onClick={() => approval.mutate(request.id)}
-              disabled={isPending}
-            >
-              {approval.isPending && (
-                <ReloadIcon className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Approve
+  if (data) {
+    return (
+      <div className="grid gap-6">
+        <RequestDetails request={data} isAskerShown />
+        <p role="status" className="text-sm">
+          {data.email} gets your answer.
+        </p>
+        {next ? (
+          <Button autoFocus onClick={() => onNext(next)}>
+            Next request
+          </Button>
+        ) : (
+          <SheetClose asChild>
+            <Button autoFocus variant="outline">
+              Close
             </Button>
+          </SheetClose>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-6">
+      <RequestDetails request={request} isAskerShown />
+      {request.status === "pending" && (
+        <Form {...form}>
+          <FormRow
+            control={form.control}
+            name="answer"
+            label="Your answer"
+            hint="They read it with your decision. You may leave it empty."
+          >
+            {(field) => <Textarea {...field} maxLength={MAX_ANSWER} />}
+          </FormRow>
+          <p className="text-sm text-muted-foreground">
+            {EFFECTS[request.wish.kind]} A decision cannot be changed.
+          </p>
+          <ErrorText error={error} />
+          <div className="grid grid-cols-2 gap-3">
             <Button
-              type="button"
               variant="outline"
-              data-cy-reject
-              className="text-destructive border-destructive"
-              onClick={() => rejection.mutate({ id: request.id })}
               disabled={isPending}
+              onClick={() => mutate(false)}
             >
-              {rejection.isPending && (
-                <ReloadIcon className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Reject
+              Decline
+            </Button>
+            <Button disabled={isPending} onClick={() => mutate(true)}>
+              Grant
             </Button>
           </div>
-        </CardFooter>
+        </Form>
       )}
-    </Card>
+    </div>
   );
 }
 
 interface Props {
-  request: UserRequest;
-  className?: string;
-  onReaction: () => void;
+  request: Request;
+  /** Another that waits, if there is one. */
+  next?: Request;
+  onNext: (request: Request) => void;
 }

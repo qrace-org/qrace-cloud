@@ -64,7 +64,7 @@ test("asks for pulses of your own in a project", async ({ page }) => {
 
   await page.getByRole("button", { name: "Send request" }).click();
 
-  await expect(page.getByRole("row", { name: "Your own pulses in donna@example.com" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Pulses for donna@example.com" })).toBeVisible();
 });
 
 /** Fills in the form for a new project, from the page of the projects. */
