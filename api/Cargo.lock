@@ -2208,19 +2208,19 @@ dependencies = [
  "clap",
  "clap_complete",
  "clap_mangen",
+ "ed25519-dalek 2.2.0",
  "futures-util",
+ "getrandom 0.3.4",
+ "http",
  "http-body-util",
- "qrace-cloud-accounts",
- "qrace-cloud-db",
- "qrace-cloud-devices",
- "qrace-cloud-jobs",
- "qrace-cloud-notices",
- "qrace-cloud-test-db",
- "qrace-cloud-test-login",
+ "lettre",
+ "openidconnect",
+ "rand 0.8.8",
  "reqwest",
  "rsa 0.9.10",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "sqlx",
  "tempfile",
  "thiserror 2.0.27",
@@ -2235,126 +2235,6 @@ dependencies = [
  "utoipa",
  "utoipa-axum",
  "uuid",
-]
-
-[[package]]
-name = "qrace-cloud-accounts"
-version = "2027.1.0-rc.1"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "getrandom 0.3.4",
- "http",
- "openidconnect",
- "qrace-cloud-db",
- "qrace-cloud-test-db",
- "qrace-cloud-test-login",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sqlx",
- "thiserror 2.0.27",
- "tokio",
- "tracing",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "qrace-cloud-db"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "qrace-cloud-test-db",
- "sqlx",
- "thiserror 2.0.27",
- "tokio",
-]
-
-[[package]]
-name = "qrace-cloud-devices"
-version = "2027.1.0-rc.1"
-dependencies = [
- "axum",
- "base64 0.22.1",
- "chrono",
- "futures-util",
- "qrace-cloud-accounts",
- "qrace-cloud-db",
- "qrace-cloud-test-db",
- "rand 0.8.8",
- "rsa 0.9.10",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror 2.0.27",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "utoipa",
- "uuid",
-]
-
-[[package]]
-name = "qrace-cloud-jobs"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "qrace-cloud-accounts",
- "qrace-cloud-db",
- "qrace-cloud-devices",
- "qrace-cloud-test-db",
- "serde",
- "serde_json",
- "sqlx",
- "tempfile",
- "thiserror 2.0.27",
- "tokio",
- "tracing",
- "utoipa",
- "uuid",
-]
-
-[[package]]
-name = "qrace-cloud-notices"
-version = "2027.1.0-rc.1"
-dependencies = [
- "chrono",
- "lettre",
- "qrace-cloud-accounts",
- "qrace-cloud-db",
- "qrace-cloud-test-db",
- "serde",
- "sqlx",
- "thiserror 2.0.27",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qrace-cloud-test-db"
-version = "2027.1.0-rc.1"
-dependencies = [
- "sqlx",
- "tempfile",
-]
-
-[[package]]
-name = "qrace-cloud-test-login"
-version = "2027.1.0-rc.1"
-dependencies = [
- "axum",
- "base64 0.22.1",
- "chrono",
- "ed25519-dalek 2.2.0",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "url",
 ]
 
 [[package]]

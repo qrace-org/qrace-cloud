@@ -77,7 +77,7 @@ cargo install --locked \
 qrace-runner start --env-file runner.env
 ```
 
-`cargo uninstall qrace-runner` removes it. In a checkout, `cargo build --release -p qrace-runner` builds
+`cargo uninstall qrace-runner` removes it. In a checkout, `cargo build --release` builds
 `target/release/qrace-runner`.
 
 Installed outside a checkout, the default paths of the other files do not exist, so the env

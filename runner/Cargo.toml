@@ -1,46 +1,64 @@
-[workspace]
-resolver = "3"
-members = ["crates/runner", "crates/libs/*", "crates/services/*"]
-
-[workspace.package]
+[package]
+name = "qrace-runner"
+description = "The runner of qrace: its REST API and its commands"
 version = "2027.1.0-rc.1"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/qrace-org/qrace-cloud"
 rust-version = "1.94"
 publish = false
+# One program for all tests but those that need a process to themselves.
+autotests = false
 
-[workspace.dependencies]
-qrace-runner-access = { path = "crates/services/access" }
-qrace-runner-bookings = { path = "crates/services/bookings" }
-qrace-runner-calibrator = { path = "crates/libs/calibrator" }
-qrace-runner-circuits = { path = "crates/libs/circuits" }
-qrace-runner-config = { path = "crates/libs/config" }
-qrace-runner-db = { path = "crates/libs/db" }
-qrace-runner-devices = { path = "crates/services/devices" }
-qrace-runner-executor = { path = "crates/libs/executor" }
-qrace-runner-jobs = { path = "crates/services/jobs" }
-qrace-runner-cloud = { path = "crates/libs/cloud" }
-qrace-runner-recalibration = { path = "crates/services/recalibration" }
-qrace-runner-results = { path = "crates/libs/results" }
-qrace-runner-scheduler = { path = "crates/libs/scheduler" }
-qrace-runner-supervisor = { path = "crates/libs/supervisor" }
-qrace-runner-validation = { path = "crates/libs/validation" }
-chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+[[test]]
+name = "tests"
+path = "tests/main.rs"
+
+[[test]]
+name = "descriptors"
+
+[dependencies]
+aes = "0.8"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+cbc = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 clap = { version = "4.6", features = ["derive"] }
+clap_complete = "4"
+clap_mangen = "0.3"
+des = "0.8"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+hmac = "0.12"
+httpdate = "1"
 indexmap = { version = "2", features = ["serde"] }
-regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
+ipnet = { version = "2", features = ["serde"] }
+md-5 = "0.10"
+num-complex = "0.4"
+pkcs8 = { version = "0.10", features = ["3des", "encryption", "pem", "sha1-insecure"] }
 qrace-control = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
 qrace-tuner = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
 qrace-twin = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
+rand = "0.8"
+regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
+rsa = { version = "0.9", features = ["pem", "sha2"] }
+rustix = { version = "1", features = ["net", "process"] }
+rustls-native-certs = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 serde_yaml_ng = "0.10"
-sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "sqlite", "postgres"] }
+sha2 = "0.10"
+sqlx = { version = "0.9", default-features = false, features = ["chrono", "postgres", "runtime-tokio", "sqlite", "tls-rustls-ring-native-roots"] }
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
 toml = { version = "1", features = ["preserve_order"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "std"] }
+ureq = { version = "3.6", default-features = false, features = ["json", "platform-verifier", "rustls-no-provider"] }
+uuid = { version = "1", features = ["serde", "v4"] }
 
 [profile.release]
 strip = "symbols"
@@ -70,8 +88,8 @@ opt-level = 3
 [profile.dev.package.rand]
 opt-level = 3
 
-[workspace.lints.rust]
+[lints.rust]
 unsafe_code = "forbid"
 
-[workspace.lints.clippy]
+[lints.clippy]
 all = { level = "warn", priority = -1 }

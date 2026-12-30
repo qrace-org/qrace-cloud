@@ -38,8 +38,8 @@ and for the packages. This builds all three, and starts them with a simulated ch
 
 ```shell
 (cd ui && npm ci && npm run build)
-(cd api && cargo build --package qrace-cloud)
-(cd runner && cargo build --package qrace-runner && pkg/share.sh target/debug/share/qrace-runner)
+(cd api && cargo build)
+(cd runner && cargo build && pkg/share.sh target/debug/share/qrace-runner)
 cd ui
 QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run cloud
 ```
@@ -49,16 +49,17 @@ deletes what it kept. The first build of the runner takes a few minutes.
 
 ## Tests
 
-Run those of what you change: one crate after a change in it, one package after a change to its scripts. Everything runs once,
-before a branch is merged into `main`. GitLab and GitHub do the same: a push runs the tests of the folders that it touches, and a
-pipeline that is started by hand, or by a tag, runs everything. Nothing runs on a schedule.
+Run those of what you change, such as `cargo test jobs` after a change to the jobs, and one package after a change to
+its scripts. Everything runs once, before a branch is merged into `main`. GitLab and GitHub do the same: a push runs the tests
+of the folders that it touches, and a pipeline that is started by hand, or by a tag, runs everything. Nothing runs on a
+schedule.
 
 | Folder | Commands |
 | --- | --- |
 | `ui` | `npm run lint`, `npm run check:api`, `npm run build`, `npm test -- --run` |
-| `api`, `runner` | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked` |
+| `api`, `runner` | `cargo fmt --all --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` |
 | `api`, if a statement of SQL changes | `scripts/test-postgres.sh`, which runs the tests again on PostgreSQL, in a container |
-| `runner`, if the executor changes | `cargo test --release --locked -p qrace-runner-executor --test recalibration -- --ignored`, a calibration through every node |
+| `runner`, if the executor changes | `cargo test --release --locked executor::recalibration -- --ignored`, a calibration through every node |
 | `docs` | `docs/build.sh`, which also checks the links and the drawings |
 
 **The pages in a browser** are tested against a cloud and a runner, which the tests start:
@@ -120,8 +121,8 @@ If a page lacks something in the API, add it there. Do not work around it in the
 - An error is `{"detail": "..."}`, with the status that fits.
 - It is on the open internet: a new route gets a test that a stranger, and a user of another project, are refused.
 - `openapi/openapi.json` describes the API. A test fails when it is out of date; write it again with
-  `QRACE_UPDATE_OPENAPI=1 cargo test -p qrace-cloud --test api openapi`, and look at what changed.
-- A change to the tables is a new file in `crates/libs/db/migrations`. One that has been released is never changed.
+  `QRACE_UPDATE_OPENAPI=1 cargo test --test tests openapi`, and look at what changed.
+- A change to the tables is a new file in `migrations`. One that has been released is never changed.
 - The same statements run on SQLite and PostgreSQL, so a column is `TEXT`, `BIGINT` or `DOUBLE PRECISION`. A time is a `BIGINT`
   of milliseconds since 1970, and yes or no a `BIGINT` of 1 or 0.
 - What reads and then writes does so in one transaction of `Db::begin`.
@@ -136,11 +137,11 @@ together.
 
 | Task | Where |
 | --- | --- |
-| New endpoint | a route in `crates/runner/src/http/routes/`, its entry in `crates/runner/openapi/openapi.json`, which is written by hand, and a test in `crates/runner/tests/` |
-| New setting | a field of `DeviceSettings` in `crates/libs/config/src/settings.rs`, and its line in `examples/env.example`, with what it does |
-| New table | the queries in the service that owns it, `crates/services/<service>/src/`, and a new revision in `crates/libs/db/src/migrations.rs` with its SQL for both databases |
-| New event | `crates/libs/cloud/src/events.rs`; see [the events](./docs/src/runner/events.md#changing-an-events-schema) |
-| New job stage or scheduling rule | `crates/services/jobs/src/steps.rs` and `queue.rs`, and the order a worker takes them in, `crates/runner/src/cli/worker/dispatcher.rs`; see [the dispatcher](./docs/src/runner/dispatcher.md) |
+| New endpoint | a route in `src/http/routes/`, its entry in `openapi/openapi.json`, which is written by hand, and a test in `tests/interface/` |
+| New setting | a field of `DeviceSettings` in `src/libs/config/settings.rs`, and its line in `examples/env.example`, with what it does |
+| New table | the queries in the service that owns it, `src/services/<service>/`, and a new revision in `src/libs/db/migrations.rs` with its SQL for both databases |
+| New event | `src/libs/cloud/events.rs`; see [the events](./docs/src/runner/events.md#changing-an-events-schema) |
+| New job stage or scheduling rule | `src/services/jobs/steps.rs` and `queue.rs`, and the order a worker takes them in, `src/cli/worker/dispatcher.rs`; see [the dispatcher](./docs/src/runner/dispatcher.md) |
 | New executor | [Executors](./docs/src/runner/executors.md#adding-an-executor) |
 
 A change to how circuits play is also written down in [How circuits run](./docs/src/runner/how_circuits_run.md).
@@ -152,9 +153,9 @@ first.
 
 **Layout**
 
-1. **Three parts.** `crates/cloud` and `crates/runner` are the interface: every way a user reaches the program, its routes and its
-   commands. `crates/services` holds what the program is for, a crate for each topic. `crates/libs` holds what the services use but
-   are not about.
+1. **Three parts.** The interface is every way a user reaches the program: its routes, `src/http`, and its commands, `src/cli`
+   of the runner and `src/program.rs` of the cloud. `src/services` holds what the program is for, a folder for each topic.
+   `src/libs` holds what the services use but are not about.
 2. **Inward only.** The interface calls services and libs; services call libs, and other services without a cycle; libs call
    neither. A lib that needs a service's behaviour takes it as an argument.
 3. **A service owns its data.** The queries of its tables are in its folder.
