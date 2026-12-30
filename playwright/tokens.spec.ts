@@ -46,7 +46,7 @@ test("makes a token, which works and is shown this once", async ({
 
   await row.click();
   await page.getByRole("button", { name: "Delete" }).click();
-  const question = page.getByRole("dialog", { name: /^Delete “/ });
+  const question = page.getByRole("dialog", { name: /^Delete token “/ });
   await expect(question).toContainText("Programs that use it lose access.");
   await question.getByRole("button", { name: "Delete" }).click();
 

@@ -16,8 +16,8 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
+import { RecordTitle } from "@/components/ui/record-title";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { deleteToken, getTokenStatus, tokensQuery } from "@/lib/api/tokens";
 import { formatDay } from "@/lib/time";
@@ -34,9 +34,7 @@ export function TokenSummary({ token }: Props) {
 
   return (
     <div className="grid gap-6">
-      <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
-        {token.title}
-      </SheetTitle>
+      <RecordTitle kind="Token" name={token.title} />
       <dl className="grid gap-3 text-sm">
         <DetailItem label="Status">
           <StatusBadge status={getTokenStatus(token)} />
@@ -54,7 +52,7 @@ export function TokenSummary({ token }: Props) {
             Delete
           </Button>
         }
-        title={`Delete “${token.title}”?`}
+        title={`Delete token “${token.title}”?`}
         description="Programs that use it lose access."
         confirmText="Delete"
         isDestructive

@@ -117,7 +117,7 @@ function MemberActions({ project, member }: MemberActionsProps) {
       <Question
         isOpen={action === "transfer"}
         onOpenChange={close}
-        title={`Transfer “${project.name}” to ${member.email}?`}
+        title={`Transfer project “${project.name}” to ${member.email}?`}
         description="Only they can transfer it back."
         confirmText="Transfer"
         onConfirm={handleTransfer}
@@ -126,7 +126,7 @@ function MemberActions({ project, member }: MemberActionsProps) {
       <Question
         isOpen={action === "remove"}
         onOpenChange={close}
-        title={`Remove ${member.email}?`}
+        title={`Remove ${member.email} from “${project.name}”?`}
         description="Their tokens for this project stop working."
         confirmText="Remove"
         isDestructive

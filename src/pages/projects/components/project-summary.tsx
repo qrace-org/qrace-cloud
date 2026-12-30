@@ -17,8 +17,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
+import { RecordTitle } from "@/components/ui/record-title";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   deleteProject,
@@ -50,9 +50,7 @@ export function ProjectSummary({ project, myId }: Props) {
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
-        <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
-          {project.name}
-        </SheetTitle>
+        <RecordTitle kind="Project" name={project.name} />
         {project.description && (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {project.description}
@@ -91,7 +89,7 @@ export function ProjectSummary({ project, myId }: Props) {
                     Delete
                   </Button>
                 }
-                title={`Delete “${project.name}”?`}
+                title={`Delete project “${project.name}”?`}
                 description="Its tokens stop working, and the time that it has left is lost."
                 confirmText="Delete"
                 isDestructive
@@ -105,7 +103,7 @@ export function ProjectSummary({ project, myId }: Props) {
                     Leave
                   </Button>
                 }
-                title={`Leave “${project.name}”?`}
+                title={`Leave project “${project.name}”?`}
                 description="Your tokens for this project stop working."
                 confirmText="Leave"
                 isDestructive

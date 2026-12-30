@@ -22,6 +22,8 @@ The pages are an interface, not a text to read:
 - **Names** are the standard ones that people know from GitHub or Google Cloud. Menu items, headings, tabs, columns and labels are
   one word, or two if one would be unclear. What the page says already is not said again: a chip's page has "Parameters", not
   "Chip parameters".
+- **A heading says by itself what is open**: "Time request", not "Time". Above a name that somebody gave stands what it is the
+  name of, as "Project" in a `RecordTitle`, and a question says it too: "Delete token “Laptop”?".
 - **No sentence** stands below a heading, a field or a button. What someone could not know goes in an `InfoTooltip`.
 - **What stays visible** are errors, what happens if something that cannot be undone is confirmed, in one sentence, and that a
   new token is shown once.
