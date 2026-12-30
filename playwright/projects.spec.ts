@@ -75,7 +75,7 @@ test("somebody joins a project with a link, and is taken out of it", async ({
   const request = other.getByRole("row", { name: "A place in Error correction" });
   await expect(request).toContainText("pending");
 
-  await owner.goto("/decide");
+  await owner.goto("/approvals");
   await owner.getByRole("row", { name: "rita@example.com" }).click();
   await owner.getByRole("button", { name: "Grant" }).click();
 

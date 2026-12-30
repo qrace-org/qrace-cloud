@@ -25,7 +25,7 @@ import { meQuery } from "@/lib/api/auth";
 import { projectsQuery } from "@/lib/api/projects";
 import { waitingRequestsQuery } from "@/lib/api/requests";
 
-const DECIDE = "/decide";
+const DECIDE = "/approvals";
 
 /** All pages that a menu may have. */
 export const NAV_LINKS: NavLink[] = [

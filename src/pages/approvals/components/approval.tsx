@@ -48,7 +48,7 @@ const OVERTAKEN: Partial<Record<Request["status"], string>> = {
 };
 
 /** Shows a request in the panel at the side, takes the answer if it waits for one, and leads to the next. */
-export function Decision({ request, next, onNext }: Props) {
+export function Approval({ request, next, onNext }: Props) {
   const queryClient = useQueryClient();
   const { data: current = request } = useQuery(getRequestQuery(request.id));
   const form = useForm({ defaultValues: { answer: "" } });

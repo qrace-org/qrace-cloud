@@ -18,7 +18,7 @@ import { Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useNavLinks } from "@/components/layouts/dashboard/components/nav-items";
-import { DecidePage } from "..";
+import { ApprovalsPage } from "..";
 
 // the client takes `fetch` when it is imported
 const fetch = vi.hoisted(() => {
@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 it("lists what waits, the longest first, and what was decided", async () => {
-  renderAlone(<DecidePage />);
+  renderAlone(<ApprovalsPage />);
 
   const waiting = (await screen.findAllByRole("row")).slice(1);
   expect(waiting).toHaveLength(2);

@@ -23,10 +23,10 @@ import {
   waitingRequestsQuery,
 } from "@/lib/api/requests";
 import { DECIDED_COLUMNS, WAITING_COLUMNS } from "./components/columns";
-import { Decision } from "./components/decision";
+import { Approval } from "./components/approval";
 
 /** Lists what others ask for and one decides on, and what was decided before. */
-export function DecidePage() {
+export function ApprovalsPage() {
   const { data: waiting } = useSuspenseQuery(waitingRequestsQuery);
   const [opened, setOpened] = useState<Request>();
   const [isOpen, setIsOpen] = useState(false);
@@ -64,7 +64,7 @@ export function DecidePage() {
       </Tabs>
       <Panel isOpen={isOpen} onOpenChange={setIsOpen}>
         {opened && (
-          <Decision
+          <Approval
             key={opened.id}
             request={opened}
             next={waiting.find(({ id }) => id !== opened.id)}

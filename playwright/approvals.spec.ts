@@ -87,7 +87,7 @@ test("says that somebody was faster", async ({ page, browser }) => {
   const wish = { kind: "new-project", name: "Cones", qpu_seconds: 60 };
   const id = await ask(asker, wish, "To cut them.");
   await logIn(page, ADMINISTRATOR);
-  await page.goto("/decide");
+  await page.goto("/approvals");
   await page.getByRole("row", { name: "New project Cones" }).click();
   await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
 
