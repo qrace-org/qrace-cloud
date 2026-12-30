@@ -26,28 +26,35 @@ import {
 } from "@/components/ui/dialog";
 import { ErrorText } from "@/components/ui/error-text";
 
-/** Asks before something that cannot be undone. It stays open until that is done, and says why if it fails. */
-export function ConfirmDialog({
+/** A button that asks before something that cannot be undone. */
+export function ConfirmDialog(props: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  return <Question {...props} isOpen={isOpen} onOpenChange={setIsOpen} />;
+}
+
+/** The question alone, for what is not begun with a button. It stays open until that is done, and says why if it fails. */
+export function Question({
+  isOpen,
+  onOpenChange,
   trigger,
   title,
   description,
   confirmText,
   onConfirm,
-}: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+}: QuestionProps) {
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: onConfirm,
-    onSuccess: () => setIsOpen(false),
+    onSuccess: () => onOpenChange(false),
   });
 
   function handleOpenChange(isOpen: boolean) {
     reset();
-    setIsOpen(isOpen);
+    onOpenChange(isOpen);
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="leading-snug [overflow-wrap:anywhere]">
@@ -79,4 +86,10 @@ interface Props {
   /** What the button to do it says, as "Delete". */
   confirmText: string;
   onConfirm: () => Promise<unknown>;
+}
+
+interface QuestionProps extends Omit<Props, "trigger"> {
+  trigger?: ReactElement;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }

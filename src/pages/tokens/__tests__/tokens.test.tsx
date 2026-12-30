@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TokensPage } from "..";
 
@@ -71,11 +72,27 @@ it("asks for what a token needs before it makes one", async () => {
   expect(fetch).not.toHaveBeenCalledWith(expect.objectContaining({ method: "POST" }));
 });
 
+it("stays open until the token is made", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "New token" }));
+  await userEvent.type(await screen.findByLabelText("What is it for?"), "Laptop");
+  let answer = (_: Response) => {};
+  fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  await userEvent.click(screen.getByRole("button", { name: "Make token" }));
+
+  await userEvent.keyboard("{Escape}");
+  answer(new Response(JSON.stringify({ project_id: "1", secret: "abc" })));
+
+  expect(await screen.findByText("abc")).toBeVisible();
+});
+
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Suspense>
-        <TokensPage />
+        <RouterProvider
+          router={createMemoryRouter([{ path: "/", element: <TokensPage /> }])}
+        />
       </Suspense>
     </QueryClientProvider>,
   );

@@ -13,27 +13,26 @@
 
 import { Button } from "@/components/ui/button";
 import { CopyableCode } from "@/components/ui/copyable-code";
-import { SheetClose } from "@/components/ui/sheet";
 import type { CreatedToken } from "@/lib/api/tokens";
 
 /** Shows a new token, this once, and how a program uses it. */
-export function CreatedTokenView({ token }: Props) {
+export function CreatedTokenView({ token, onCopy, onDone }: Props) {
   return (
     <>
       <p className="text-sm">
         It cannot be shown again. If you lose it, delete it and make another.
       </p>
-      <CopyableCode label="Your token" code={token.secret} />
-      <CopyableCode label="In Python" code={writeExample(token)} />
-      <SheetClose asChild>
-        <Button>I have copied it</Button>
-      </SheetClose>
+      <CopyableCode label="Your token" code={token.secret} onCopy={onCopy} />
+      <CopyableCode label="In Python" code={writeExample(token)} onCopy={onCopy} />
+      <Button onClick={onDone}>I have copied it</Button>
     </>
   );
 }
 
 interface Props {
   token: CreatedToken;
+  onCopy: () => void;
+  onDone: () => void;
 }
 
 /** Writes the first lines of a program: one that runs jobs, if the token has a project for them. */

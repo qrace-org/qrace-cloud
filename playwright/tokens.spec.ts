@@ -56,14 +56,30 @@ test("makes a token, which works and is shown this once", async ({
   await program.dispose();
 });
 
-test("does not lose a new token to a click beside its panel", async ({ page }) => {
+test("does not lose a new token that was not copied", async ({ page }) => {
   await logIn(page, "maria@example.com");
-  await page.goto("/tokens");
-  const panel = await makeToken(page, "Clicked beside");
+  await page.getByRole("link", { name: "Tokens" }).click();
+  const panel = await makeToken(page, "Not copied");
+  const question = page.getByRole("dialog", { name: "Close without your token?" });
 
   await page.mouse.click(300, 300);
+  await expect(question).toHaveCount(0);
 
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(question).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toHaveCount(0);
+
+  await page.goBack();
+  await question.getByRole("button", { name: "Cancel" }).click();
   await expect(panel.getByText("It cannot be shown again.")).toBeVisible();
+  await expect(page).toHaveURL("/tokens");
+
+  await page.goBack();
+  await question.getByRole("button", { name: "Close" }).first().click();
+  await expect(page).toHaveURL("/");
 });
 
 test("says how long a token may be valid", async ({ page }) => {
