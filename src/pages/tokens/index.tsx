@@ -27,7 +27,7 @@ export function TokensPage() {
   const rows = tokens.map((token) => ({
     ...token,
     project:
-      projects.find(({ id }) => id === token.project_id)?.name ?? "No project",
+      projects.find(({ id }) => id === token.project_id)?.name ?? "None",
   }));
 
   return (
@@ -39,7 +39,7 @@ export function TokensPage() {
         columns={COLUMNS}
         data={rows}
         searchLabel="Search tokens"
-        emptyText="You have no tokens yet."
+        emptyText="No tokens"
         getDrawerContent={({ original }) => <TokenSummary token={original} />}
       />
     </main>

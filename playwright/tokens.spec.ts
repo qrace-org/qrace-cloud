@@ -23,19 +23,19 @@ test("makes a token, which works and is shown this once", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await logIn(page, "dorothy@example.com");
   await page.getByRole("link", { name: "Tokens" }).click();
-  await expect(page.getByText("You have no tokens yet.")).toBeVisible();
+  await expect(page.getByText("No tokens")).toBeVisible();
 
   const panel = await makeToken(page, "My laptop");
-  await expect(panel.getByText("It cannot be shown again.")).toBeVisible();
-  await panel.getByRole("button", { name: "Copy: Your token" }).click();
+  await expect(panel.getByText("Copy it now. It is shown only once.")).toBeVisible();
+  await panel.getByRole("button", { name: "Copy: Token" }).click();
   const secret = await page.evaluate(() => navigator.clipboard.readText());
   await expect(panel.getByText(secret)).toHaveCount(2);
   await expect(panel.getByText(`"${CLOUD_URL}/api/v1"`)).toBeVisible();
-  await panel.getByRole("button", { name: "I have copied it" }).click();
+  await panel.getByRole("button", { name: "Done" }).click();
 
   const row = page.getByRole("row", { name: "My laptop" });
   await expect(row).toContainText("dorothy@example.com");
-  await expect(row).toContainText("valid");
+  await expect(row).toContainText("active");
   await expect(page.getByText(secret)).toHaveCount(0);
 
   const program = await playwright.request.newContext({
@@ -46,11 +46,11 @@ test("makes a token, which works and is shown this once", async ({
 
   await row.click();
   await page.getByRole("button", { name: "Delete" }).click();
-  const question = page.getByRole("dialog", { name: /^Delete the token/ });
-  await expect(question).toContainText("refused from then on");
+  const question = page.getByRole("dialog", { name: /^Delete “/ });
+  await expect(question).toContainText("Programs that use it lose access.");
   await question.getByRole("button", { name: "Delete" }).click();
 
-  await expect(page.getByText("You have no tokens yet.")).toBeVisible();
+  await expect(page.getByText("No tokens")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await program.get("/api/v1/devices")).status()).toBe(401);
   await program.dispose();
@@ -60,7 +60,7 @@ test("does not lose a new token that was not copied", async ({ page }) => {
   await logIn(page, "maria@example.com");
   await page.getByRole("link", { name: "Tokens" }).click();
   const panel = await makeToken(page, "Not copied");
-  const question = page.getByRole("dialog", { name: "Close without your token?" });
+  const question = page.getByRole("dialog", { name: "Close without copying?" });
 
   await page.mouse.click(300, 300);
   await expect(question).toHaveCount(0);
@@ -74,7 +74,7 @@ test("does not lose a new token that was not copied", async ({ page }) => {
 
   await page.goBack();
   await question.getByRole("button", { name: "Cancel" }).click();
-  await expect(panel.getByText("It cannot be shown again.")).toBeVisible();
+  await expect(panel.getByText("Copy it now. It is shown only once.")).toBeVisible();
   await expect(page).toHaveURL("/tokens");
 
   await page.goBack();
@@ -86,10 +86,10 @@ test("says how long a token may be valid", async ({ page }) => {
   await logIn(page, "ada.y@example.com");
   await page.goto("/tokens");
   await page.getByRole("button", { name: "New token" }).click();
-  await page.getByLabel("What is it for?").fill("For ever");
-  await page.getByLabel("Days that it is valid").fill("4000");
+  await page.getByLabel("Name").fill("For ever");
+  await page.getByLabel("Expiry").fill("2099-01-01");
 
-  await page.getByRole("button", { name: "Make token" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("a token lives from 1 to 365 days");
 });
@@ -97,9 +97,9 @@ test("says how long a token may be valid", async ({ page }) => {
 /** Makes a token for the current project, and gives the panel that shows it. */
 async function makeToken(page: Page, title: string) {
   await page.getByRole("button", { name: "New token" }).click();
-  await page.getByLabel("What is it for?").fill(title);
-  await page.getByRole("button", { name: "Make token" }).click();
-  const panel = page.getByRole("dialog", { name: "Copy your token now" });
+  await page.getByLabel("Name").fill(title);
+  await page.getByRole("button", { name: "Create" }).click();
+  const panel = page.getByRole("dialog", { name: "Token created" });
   await expect(panel).toBeVisible();
   return panel;
 }

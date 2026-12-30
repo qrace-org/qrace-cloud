@@ -45,5 +45,5 @@ export async function deleteToken(id: string) {
 }
 
 export function getTokenStatus({ expires_at }: Token) {
-  return Date.parse(expires_at) > Date.now() ? "valid" : "expired";
+  return Date.parse(expires_at) > Date.now() ? "active" : "expired";
 }

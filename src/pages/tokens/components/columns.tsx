@@ -24,7 +24,7 @@ export type TokenRow = Token & { project: string };
 export const COLUMNS: ColumnDef<TokenRow>[] = [
   {
     accessorKey: "title",
-    header: ({ column }) => <SortHeader label="Title" column={column} />,
+    header: ({ column }) => <SortHeader label="Name" column={column} />,
     cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
   },
   {
@@ -40,13 +40,13 @@ export const COLUMNS: ColumnDef<TokenRow>[] = [
   {
     accessorKey: "expires_at",
     enableGlobalFilter: false,
-    header: ({ column }) => <SortHeader label="Expires" column={column} />,
+    header: ({ column }) => <SortHeader label="Expiry" column={column} />,
     cell: ({ row }) => formatDay(row.original.expires_at),
   },
   {
     id: "status",
     accessorFn: getTokenStatus,
-    header: ({ column }) => <SortHeader label="State" column={column} />,
+    header: ({ column }) => <SortHeader label="Status" column={column} />,
     cell: ({ row }) => <StatusBadge status={getTokenStatus(row.original)} />,
   },
 ];

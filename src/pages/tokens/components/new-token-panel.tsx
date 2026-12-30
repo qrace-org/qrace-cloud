@@ -81,7 +81,7 @@ export function NewTokenPanel() {
       >
         <div className="grid gap-6">
           <SheetTitle>
-            {creation.data ? "Copy your token now" : "New token"}
+            {creation.data ? "Token created" : "New token"}
           </SheetTitle>
           {creation.data ? (
             <CreatedTokenView
@@ -100,8 +100,8 @@ export function NewTokenPanel() {
         <Question
           isOpen={isLosable && (isClosing || isLeaving)}
           onOpenChange={cancelClosing}
-          title="Close without your token?"
-          description="You have not copied it, and it cannot be shown again."
+          title="Close without copying?"
+          description="The token cannot be shown again."
           confirmText="Close"
           onConfirm={close}
         />

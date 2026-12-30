@@ -12,8 +12,9 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { DateTime } from "luxon";
 import { Suspense } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -43,8 +44,13 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
+const sent: unknown[] = [];
+
 beforeEach(() => {
-  fetch.mockImplementation(async ({ method, url }) => {
+  sent.length = 0;
+  fetch.mockImplementation(async (request) => {
+    const { method, url } = request;
+    if (method === "POST") sent.push(await request.json());
     const path = new URL(url).pathname.replace("/api/v1", "");
     return new Response(JSON.stringify(ANSWERS[`${method} ${path}`]));
   });
@@ -54,31 +60,46 @@ it("lists the tokens with their projects, and says which have expired", async ()
   renderPage();
 
   const rows = (await screen.findAllByRole("row")).slice(1);
-  expect(rows[0]).toHaveTextContent(/Laptop.*grace@example.com.*valid/);
+  expect(rows[0]).toHaveTextContent(/Laptop.*grace@example.com.*active/);
   expect(rows[1]).toHaveTextContent(/Cluster.*Chemistry.*expired/);
-  expect(rows[2]).toHaveTextContent(/Script.*No project.*valid/);
+  expect(rows[2]).toHaveTextContent(/Script.*None.*active/);
 });
 
 it("asks for what a token needs before it makes one", async () => {
   renderPage();
   await userEvent.click(await screen.findByRole("button", { name: "New token" }));
-  await userEvent.clear(await screen.findByLabelText("Days that it is valid"));
+  await userEvent.clear(await screen.findByLabelText("Expiry"));
 
-  await userEvent.click(screen.getByRole("button", { name: "Make token" }));
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
   const panel = within(screen.getByRole("dialog"));
-  expect(await panel.findByText("Say what the token is for.")).toBeVisible();
-  expect(panel.getByText("A token is valid for at least a day.")).toBeVisible();
+  expect(await panel.findAllByText("Required")).toHaveLength(2);
   expect(fetch).not.toHaveBeenCalledWith(expect.objectContaining({ method: "POST" }));
+});
+
+it("counts the days until the expiry", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "New token" }));
+  await userEvent.type(await screen.findByLabelText("Name"), "Laptop");
+  const expiry = screen.getByLabelText("Expiry");
+  fireEvent.change(expiry, { target: { value: DateTime.now().toISODate() } });
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+  expect(await screen.findByText("Must be in the future")).toBeVisible();
+
+  const day = DateTime.now().plus({ days: 7 }).toISODate();
+  fireEvent.change(expiry, { target: { value: day } });
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  await vi.waitFor(() => expect(sent).toEqual([{ title: "Laptop", project_id: "1", days: 7 }]));
 });
 
 it("stays open until the token is made", async () => {
   renderPage();
   await userEvent.click(await screen.findByRole("button", { name: "New token" }));
-  await userEvent.type(await screen.findByLabelText("What is it for?"), "Laptop");
+  await userEvent.type(await screen.findByLabelText("Name"), "Laptop");
   let answer = (_: Response) => {};
   fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
-  await userEvent.click(screen.getByRole("button", { name: "Make token" }));
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
   await userEvent.keyboard("{Escape}");
   answer(new Response(JSON.stringify({ project_id: "1", secret: "abc" })));

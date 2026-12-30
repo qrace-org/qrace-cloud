@@ -27,15 +27,18 @@ import { z } from "@/lib/zod";
 const DEFAULT_DAYS = 30;
 const NO_PROJECT = "none";
 const SCHEMA = z.object({
-  title: z.string().trim().min(1, "Say what the token is for."),
+  title: z.string().trim().min(1, "Required"),
   project: z.string(),
-  days: z.coerce
-    .number<number>("Give a number of days.")
-    .int("Give whole days.")
-    .min(1, "A token is valid for at least a day."),
+  expiry: z.string().transform((day, context) => {
+    const days = countDaysUntil(day);
+    if (days >= 1) return days;
+    const message = day ? "Must be in the future" : "Required";
+    context.addIssue({ code: "custom", message });
+    return z.NEVER;
+  }),
 });
 
-/** Asks what a token is for, and how long it is to be valid. */
+/** Asks for the name of a token, its project and the day until which it is valid. */
 export function NewTokenForm({ onSubmit, isPending, error }: Props) {
   const { project, projects } = useCurrentProject();
   const form = useForm({
@@ -43,53 +46,41 @@ export function NewTokenForm({ onSubmit, isPending, error }: Props) {
     defaultValues: {
       title: "",
       project: project?.id ?? NO_PROJECT,
-      days: DEFAULT_DAYS,
+      expiry: DateTime.now().plus({ days: DEFAULT_DAYS }).toISODate(),
     },
   });
-  const [chosen, days] = form.watch(["project", "days"]);
   const options = projects.map(({ id, name }) => ({ value: id, text: name }));
 
-  function handleSubmit({ title, project, days }: z.output<typeof SCHEMA>) {
+  function handleSubmit({ title, project, expiry }: z.output<typeof SCHEMA>) {
     const project_id = project === NO_PROJECT ? null : project;
-    onSubmit({ title, project_id, days });
+    onSubmit({ title, project_id, days: expiry });
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="grid gap-6">
-        <FormRow control={form.control} name="title" label="What is it for?">
-          {(field) => (
-            <Input {...field} placeholder="My laptop" maxLength={100} />
-          )}
+        <FormRow control={form.control} name="title" label="Name">
+          {(field) => <Input {...field} maxLength={100} />}
         </FormRow>
         <FormRow
           control={form.control}
           name="project"
           label="Project"
-          hint={
-            chosen === NO_PROJECT
-              ? "It does all that you may do yourself, but runs no jobs."
-              : "Its jobs take their time from this project."
-          }
+          info="Its jobs use the time of this project. Without one, it cannot run jobs."
         >
           {(field) => (
             <SelectInput
               {...field}
-              options={[...options, { value: NO_PROJECT, text: "No project" }]}
+              options={[...options, { value: NO_PROJECT, text: "None" }]}
             />
           )}
         </FormRow>
-        <FormRow
-          control={form.control}
-          name="days"
-          label="Days that it is valid"
-          hint={formatEnd(days)}
-        >
-          {(field) => <Input {...field} type="number" min={1} />}
+        <FormRow control={form.control} name="expiry" label="Expiry">
+          {(field) => <Input {...field} type="date" />}
         </FormRow>
         <ErrorText error={error} />
         <Button type="submit" disabled={isPending}>
-          Make token
+          Create
         </Button>
       </form>
     </Form>
@@ -103,8 +94,7 @@ interface Props {
   error: Error | null;
 }
 
-function formatEnd(days: number): string | undefined {
-  const end = DateTime.now().plus({ days: Number(days) });
-  if (!end.isValid) return undefined;
-  return `Until ${end.toLocaleString(DateTime.DATE_MED)}.`;
+/** Counts the days from today to another, given as "2027-01-29". */
+function countDaysUntil(day: string): number {
+  return DateTime.fromISO(day).diff(DateTime.now().startOf("day"), "days").days;
 }

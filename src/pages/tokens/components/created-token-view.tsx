@@ -20,15 +20,15 @@ export function CreatedTokenView({ token, onCopy, onDone }: Props) {
   return (
     <>
       <p className="text-sm">
-        It cannot be shown again. If you lose it, delete it and make another.
+        Copy it now. It is shown only once.
       </p>
-      <CopyableCode label="Your token" code={token.secret} onCopy={onCopy} />
+      <CopyableCode label="Token" code={token.secret} onCopy={onCopy} />
       <CopyableCode
-        label="Install what it needs"
+        label="Install"
         code={`pip install ${token.project_id ? "qrace" : '"qrace[cloud]"'}`}
       />
-      <CopyableCode label="In Python" code={writeExample(token)} onCopy={onCopy} />
-      <Button onClick={onDone}>I have copied it</Button>
+      <CopyableCode label="Python" code={writeExample(token)} onCopy={onCopy} />
+      <Button onClick={onDone}>Done</Button>
     </>
   );
 }

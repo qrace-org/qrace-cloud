@@ -12,6 +12,7 @@
 
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
@@ -37,19 +38,24 @@ export function TokenSummary({ token }: Props) {
         {token.title}
       </SheetTitle>
       <dl className="grid gap-3 text-sm">
-        <DetailItem label="State">
+        <DetailItem label="Status">
           <StatusBadge status={getTokenStatus(token)} />
         </DetailItem>
         <DetailItem label="Project">{token.project}</DetailItem>
         <DetailItem label="Created">
           <RelativeTime time={token.created_at} />
         </DetailItem>
-        <DetailItem label="Expires">{formatDay(token.expires_at)}</DetailItem>
+        <DetailItem label="Expiry">{formatDay(token.expires_at)}</DetailItem>
       </dl>
       <ConfirmDialog
-        trigger={<Button variant="outline">Delete</Button>}
-        title={`Delete the token “${token.title}”?`}
-        description="Programs that use it are refused from then on, and it cannot be brought back."
+        trigger={
+          <Button variant="outline" className="w-fit">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+          </Button>
+        }
+        title={`Delete “${token.title}”?`}
+        description="Programs that use it lose access."
         confirmText="Delete"
         onConfirm={handleDelete}
       />
