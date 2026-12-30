@@ -135,6 +135,14 @@ it("says that there is no such page, inside the bars", async () => {
   expect(screen.getByRole("combobox", { name: "Project" })).toBeVisible();
 });
 
+it("says the same of a chip that is not there", async () => {
+  answer({ ...ANSWERS, "/devices/nope": 404, "/calibrations/nope": 404 });
+
+  renderAt("/devices/nope");
+
+  expect(await screen.findByText("Nothing is at /devices/nope.")).toBeVisible();
+});
+
 it("says why an answer failed", async () => {
   answer({ ...ANSWERS, "/projects": 500 });
   renderAt("/");

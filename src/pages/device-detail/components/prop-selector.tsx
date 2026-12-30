@@ -1,3 +1,16 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import {
   Select,
   SelectContent,
@@ -5,23 +18,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type {
-  QubitProp,
-} from "@/pages/device-detail/components/calibration-points";
+import { PROPERTIES, type Property } from "./calibration-values";
 
-export function PropSelector({ value, onValueChange, fieldLabels }: Props) {
+/** Chooses what to show of the qubits. */
+export function PropSelector({ properties, value, onValueChange }: Props) {
   return (
     <Select value={value} onValueChange={onValueChange}>
-      <SelectTrigger className="w-fit focus:ring-0">
-        <span className="hidden sm:inline text-muted-foreground pr-1">
-          Property:{" "}
-        </span>
-        <SelectValue placeholder="Select property" />
+      <SelectTrigger aria-label="Property" className="w-fit gap-2">
+        <SelectValue />
       </SelectTrigger>
-      <SelectContent id="prop-selector">
-        {Object.keys(fieldLabels).map((prop) => (
-          <SelectItem value={prop} key={prop}>
-            {fieldLabels[prop]}
+      <SelectContent>
+        {properties.map((property) => (
+          <SelectItem value={property} key={property}>
+            {PROPERTIES[property]}
           </SelectItem>
         ))}
       </SelectContent>
@@ -30,7 +39,7 @@ export function PropSelector({ value, onValueChange, fieldLabels }: Props) {
 }
 
 interface Props {
-  value: QubitProp;
-  onValueChange: (value: QubitProp) => void;
-  fieldLabels: { [k: string]: string };
+  properties: Property[];
+  value: Property;
+  onValueChange: (value: Property) => void;
 }

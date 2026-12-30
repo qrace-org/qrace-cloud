@@ -1,97 +1,94 @@
-import { DataTable } from "@/components/ui/data-table";
-import { SortHeader } from "@/components/ui/data-table";
-import type {
-  CalibrationValue,
-  DeviceCalibration,
-  Qubit,
-} from "@/lib/api/types";
-import { ColumnDef } from "@tanstack/react-table";
-import { useMemo } from "react";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function CalibrationDataTable({ data }: Props) {
-  const columns = useMemo(() => getColumns(data.qubits[0]), [data.qubits]);
-  return <DataTable columns={columns} data={data.qubits} />;
+
+import type { ColumnDef } from "@tanstack/react-table";
+import { useMemo } from "react";
+import { DataTable, SortHeader } from "@/components/ui/data-table";
+import { RelativeTime } from "@/components/ui/relative-time";
+import type { Qubit } from "@/lib/api/devices";
+import {
+  formatNumber,
+  getPoints,
+  type Point,
+  PROPERTIES,
+  type Property,
+} from "./calibration-values";
+
+/** Lists what was measured of each qubit. */
+export function CalibrationDataTable({ qubits, properties }: Props) {
+  const rows = useMemo(() => makeRows(qubits, properties), [qubits, properties]);
+  const columns = useMemo(() => makeColumns(rows, properties), [rows, properties]);
+  return <DataTable columns={columns} data={rows} />;
 }
 
 interface Props {
-  data: DeviceCalibration;
+  qubits: Qubit[];
+  properties: Property[];
 }
 
-function getColumns(firstQubit: Qubit | undefined): ColumnDef<Qubit>[] {
-  let units = {
-    t1_decoherence: "",
-    t2_decoherence: "",
-    frequency: "",
-    anharmonicity: "",
-    readout_assignment_error: "",
-  };
+/** What was measured of a qubit, by property. */
+type Row = { index: number; name: string } & Partial<Record<Property, Point>>;
 
-  if (firstQubit) {
-    units = {
-      t1_decoherence: ` (${firstQubit.t1_decoherence?.unit ?? ""})`,
-      t2_decoherence: ` (${firstQubit.t2_decoherence?.unit ?? ""})`,
-      frequency: ` (${firstQubit.frequency?.unit ?? ""})`,
-      anharmonicity: ` (${firstQubit.anharmonicity?.unit ?? ""})`,
-      readout_assignment_error: ` (${
-        firstQubit.readout_assignment_error?.unit ?? ""
-      })`,
-    };
-  }
+function makeRows(qubits: Qubit[], properties: Property[]): Row[] {
+  const points = properties.map((property) => getPoints(qubits, property));
+  return qubits.map((qubit, index) => ({
+    index,
+    name: String(qubit.name ?? ""),
+    ...Object.fromEntries(
+      properties.map((property, column) => [property, points[column][index]]),
+    ),
+  }));
+}
 
+function makeColumns(rows: Row[], properties: Property[]): ColumnDef<Row>[] {
   return [
     {
-      id: "qubit",
-      accessorFn: (_, index) => index,
+      accessorKey: "index",
       header: ({ column }) => <SortHeader label="Qubit" column={column} />,
-      cell: ({ row }) => (
-        <div className="font-medium">{row.getValue("qubit")}</div>
+      cell: ({ row: { original } }) => (
+        <>
+          <span className="font-medium">{original.index}</span>{" "}
+          <span className="text-muted-foreground">{original.name}</span>
+        </>
       ),
     },
-    {
-      id: "t1_decoherence",
-      accessorFn: (row) => formatValue(row.t1_decoherence),
-      header: ({ column }) => (
-        <SortHeader label={`T1${units.t1_decoherence}`} column={column} />
-      ),
-    },
-    {
-      id: "t2_decoherence",
-      accessorFn: (row) => formatValue(row.t2_decoherence),
-      header: ({ column }) => (
-        <SortHeader label={`T2${units.t2_decoherence}`} column={column} />
-      ),
-    },
-    {
-      id: "frequency",
-      accessorFn: (row) => formatValue(row.frequency),
-      header: ({ column }) => (
-        <SortHeader label={`frequency${units.frequency}`} column={column} />
-      ),
-    },
-    {
-      id: "anharmonicity",
-      accessorFn: (row) => formatValue(row.anharmonicity),
-      header: ({ column }) => (
-        <SortHeader
-          label={`anharmonicity${units.anharmonicity}`}
-          column={column}
-        />
-      ),
-    },
-    {
-      id: "readout_assignment_error",
-      accessorFn: (row) => formatValue(row.readout_assignment_error),
-      header: ({ column }) => (
-        <SortHeader
-          label={`readout error${units.readout_assignment_error}`}
-          column={column}
-        />
-      ),
-    },
+    ...properties.map((property) => makeColumn(rows, property)),
   ];
 }
 
-function formatValue(item?: CalibrationValue | null): string {
-  if (typeof item?.value === "number") return item.value.toFixed(2);
-  return `${item?.value ?? ""}`;
+function makeColumn(rows: Row[], property: Property): ColumnDef<Row> {
+  const unit = rows.find((row) => row[property]?.unit)?.[property]?.unit;
+  const label = PROPERTIES[property];
+  return {
+    id: property,
+    accessorFn: (row) => row[property]?.value,
+    sortUndefined: "last",
+    header: ({ column }) => (
+      <SortHeader label={unit ? `${label} (${unit})` : label} column={column} />
+    ),
+    cell: ({ row }) => {
+      const { value, date } = row.original[property]!;
+      if (value === undefined) return "–";
+      return (
+        <>
+          <span className="tabular-nums">{formatNumber(value)}</span>
+          {date && (
+            <span className="block text-xs text-muted-foreground">
+              <RelativeTime time={date} />
+            </span>
+          )}
+        </>
+      );
+    },
+  };
 }

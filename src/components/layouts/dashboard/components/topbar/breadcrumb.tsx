@@ -20,11 +20,17 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { NAV_LINKS } from "../nav-items";
 
 /** Shows where one is, with a link to each page above. */
 export function TopbarBreadcrumb() {
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);
+  const pages = parts.map((part, index) => {
+    const address = `/${parts.slice(0, index + 1).join("/")}`;
+    const link = NAV_LINKS.find(({ to }) => to === address);
+    return { address, text: link?.text ?? part };
+  });
 
   return (
     <Breadcrumb className="hidden md:flex">
@@ -34,14 +40,12 @@ export function TopbarBreadcrumb() {
             <Link to="/">Home</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        {parts.map((part, index) => (
-          <Fragment key={index}>
+        {pages.map(({ address, text }) => (
+          <Fragment key={address}>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to={`/${parts.slice(0, index + 1).join("/")}`}>
-                  {part}
-                </Link>
+                <Link to={address}>{text}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
           </Fragment>

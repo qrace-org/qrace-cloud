@@ -56,7 +56,7 @@ export function formatTime({
 
 /** A relative datetime string like 'in 5 days', even where luxon gives up */
 export function formatRelative(date: DateTime): string {
-  return date.toRelative() ?? `in +${MAX_YEARS.toLocaleString()} years`;
+  return date.toRelative({ locale: "en" }) ?? `in +${MAX_YEARS.toLocaleString()} years`;
 }
 
 /** Combines a date and a time into one DateTime */

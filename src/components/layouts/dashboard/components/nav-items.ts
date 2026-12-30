@@ -11,10 +11,13 @@
 // that they have been altered from the originals.
 
 
-import { Home, type LucideIcon } from "lucide-react";
+import { Cpu, Home, type LucideIcon } from "lucide-react";
 
 /** The pages in the menu, which the sidebar and the menu of a small screen both show. */
-export const NAV_LINKS: NavLink[] = [{ to: "/", text: "Home", Icon: Home }];
+export const NAV_LINKS: NavLink[] = [
+  { to: "/", text: "Home", Icon: Home },
+  { to: "/devices", text: "Chips", Icon: Cpu },
+];
 
 interface NavLink {
   to: string;

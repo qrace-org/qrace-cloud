@@ -1,0 +1,158 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { DeviceDetailPage } from "..";
+
+// the client takes `fetch` when it is imported
+const fetch = vi.hoisted(() => {
+  const fetch = vi.fn<(request: Request) => Promise<Response>>();
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+});
+
+const HOUR_MILLISECONDS = 60 * 60 * 1000;
+const DEVICE = {
+  name: "loke",
+  version: "1.0.0",
+  number_of_qubits: 3,
+  is_simulator: false,
+  is_online: true,
+  is_switched_off: false,
+  basis_gates: ["rz", "cz"],
+  open_pulse: false,
+  coordinates: [[0, 0], [1, 0], [1, 1]],
+  coupling_map: [[0, 1], [1, 0], [1, 2]],
+};
+const CALIBRATION = {
+  last_calibrated: new Date().toISOString(),
+  qubits: [
+    { name: "q1", anharmonicity: { value: -210_000_000, unit: "Hz" } },
+    { name: "q2", anharmonicity: { value: -1_900_000_000, unit: "Hz" } },
+    { name: "q3", anharmonicity: null },
+  ],
+};
+const ANSWERS = {
+  "/me": { id: "grace" },
+  "/devices/loke": DEVICE,
+  "/calibrations/loke": CALIBRATION,
+  "/devices/loke/bookings": { data: [] },
+};
+
+beforeEach(() => answer(ANSWERS));
+
+it("draws the qubits, with each coupler once", async () => {
+  const { container } = renderPage();
+
+  expect(await screen.findByRole("img", { name: "Qubit 2" })).toBeInTheDocument();
+  expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
+  expect(container.querySelectorAll("svg line")).toHaveLength(2);
+  expect(screen.getByRole("figure")).toHaveTextContent("-1.9 GHz-0.21 GHz");
+});
+
+it("draws the qubits of a chip that was never calibrated", async () => {
+  answer({ ...ANSWERS, "/calibrations/loke": 404 });
+
+  renderPage();
+
+  expect(await screen.findByText("Not calibrated yet")).toBeVisible();
+  expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
+  expect(screen.getByRole("tab", { name: "Table" })).toBeDisabled();
+});
+
+it("sorts the table by value, and not as text", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByRole("tab", { name: "Table" }));
+
+  await userEvent.click(screen.getByRole("button", { name: "Anharmonicity (GHz)" }));
+
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows.map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([
+    "-1.9",
+    "-0.21",
+    "–",
+  ]);
+});
+
+it("lists the bookings that are not over, and says which are one's own", async () => {
+  const data = [
+    makeBooking("over", -3, -2),
+    makeBooking("running", -1, 1),
+    { ...makeBooking("mine", 2, 3), user_id: "grace" },
+  ];
+  answer({ ...ANSWERS, "/devices/loke/bookings": { data } });
+
+  renderPage();
+
+  const mine = (await screen.findByText("Yours")).closest("li")!;
+  expect(within(mine.closest("ul")!).getAllByRole("listitem")).toHaveLength(2);
+});
+
+it("says that an offline chip cannot tell its bookings", async () => {
+  answer({
+    ...ANSWERS,
+    "/devices/loke": { ...DEVICE, is_online: false },
+    "/devices/loke/bookings": 503,
+  });
+
+  renderPage();
+
+  expect(await screen.findByText(/while the chip is offline/)).toBeVisible();
+  expect(screen.getByText("offline")).toBeVisible();
+});
+
+/** Makes a booking that starts and ends so many hours from now. */
+function makeBooking(id: string, startsIn: number, endsIn: number) {
+  const now = Date.now();
+  return {
+    id,
+    starts_at: new Date(now + startsIn * HOUR_MILLISECONDS).toISOString(),
+    ends_at: new Date(now + endsIn * HOUR_MILLISECONDS).toISOString(),
+  };
+}
+
+/** Has the cloud give each answer, or fail with its status if it is a number. */
+function answer(answers: Record<string, unknown>) {
+  fetch.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname.replace("/api/v1", "");
+    const body = answers[path];
+    if (typeof body !== "number") return new Response(JSON.stringify(body));
+    const detail = `${path} failed`;
+    return new Response(JSON.stringify({ detail }), { status: body });
+  });
+}
+
+function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <MemoryRouter initialEntries={["/devices/loke"]}>
+          <Suspense>
+            <Routes>
+              <Route path="/devices/:name" element={<DeviceDetailPage />} />
+            </Routes>
+          </Suspense>
+        </MemoryRouter>
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+}

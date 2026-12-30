@@ -1,45 +1,101 @@
-import { expect, readFixture, test, waitForApi } from "./fixtures";
-import type { Device, User } from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-const LAST_ONLINE_PATTERN =
-  /\d+ (seconds?)|(minutes?)|(hours?)|(days?)|(weeks?)|(months?)|(years?) ago/i;
 
-// the page shows every user the same devices
-const users = readFixture<User[]>("users").filter((v) =>
-  ["jane.doe@example.com"].includes(v.email),
-);
-const devices = readFixture<Device[]>("device-list");
+import { expect, type Page, test } from "@playwright/test";
+import { ADMINISTRATOR, CLOUD_URL, CONTROL_URL } from "./cloud/addresses";
+import { logIn } from "./utils/login";
 
-for (const user of users) {
-  const username = user.email.split("@")[0];
+test("lists the chips, and opens one", async ({ page }) => {
+  await logIn(page, "barbara@example.com");
+  await page.getByRole("link", { name: "Chips" }).click();
 
-  test.describe(`devices list page for ${username}`, () => {
-    test("renders the summaries of all devices", async ({ page, loginAs }) => {
-      await Promise.all([waitForApi(page, "GET", "/devices/"), loginAs(user, "devices")]);
+  const chip = page.getByRole("link", { name: "sim_2q" });
+  await expect(chip).toContainText("online");
+  await expect(chip).toContainText("2 qubits");
+  await expect(chip).toContainText("Simulator");
 
-      await page.setViewportSize({ width: 1080, height: 750 });
-      for (const device of devices) {
-        const card = page.locator(".bg-card", { hasText: device.name }).first();
-        const status = device.is_online ? /online/i : /offline/i;
-        const lastOnline = device.last_online ? LAST_ONLINE_PATTERN : /N\/A/i;
-        const lastSeen = card.locator("div", { hasText: /last telemetry/i }).last();
-        const qubits = card.locator("div", { hasText: /qubits/i }).last();
+  await chip.click();
+  await expect(page).toHaveURL("/devices/sim_2q");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("sim_2q");
+  await expect(page.getByText("There are none.")).toBeVisible();
+});
 
-        await expect(card.getByText(device.name).first()).toBeVisible();
-        await expect(card.getByText(status).first()).toBeVisible();
-        await expect(lastSeen.getByText(lastOnline).first()).toBeVisible();
-        await expect(qubits.getByText(`${device.number_of_qubits}`).first()).toBeVisible();
-      }
-    });
-
-    test("renders no devices found if no devices are returned", async ({ page, loginAs }) => {
-      await page.route(`${process.env.VITE_API_BASE_URL}/devices/*`, (route) =>
-        route.fulfill({ json: { data: [], limit: null, skip: 0 } }),
-      );
-      await Promise.all([waitForApi(page, "GET", "/devices/"), loginAs(user, "devices")]);
-
-      await page.setViewportSize({ width: 1080, height: 750 });
-      await expect(page.locator("main", { hasText: /no devices found/i })).toBeAttached();
-    });
+test("shows the calibration of a chip on a drawing, as bars and in a table", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
   });
+  await logIn(page, "mary@example.com");
+  await page.goto("/devices/sim_2q");
+  await expect(page.getByText(/Calibrated .* ago/)).toBeVisible();
+
+  await page.getByRole("img", { name: "Qubit 0" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText(/Frequency: [\d.]+ GHz/);
+  await page.getByRole("img", { name: "Qubit 1" }).focus();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Qubit 1 (q13)" })).toBeAttached();
+
+  await page.getByRole("tab", { name: "Bars" }).click();
+  await expect(page.getByRole("img", { name: /Qubit 1: [\d.]+ GHz/ })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Table" }).click();
+  await expect(page.getByRole("button", { name: "Frequency (GHz)" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "q13" })).toContainText(/\d\.\d+/);
+  expect(errors).toEqual([]);
+});
+
+test("shows that a chip goes offline and comes back while one looks at it", async ({
+  page,
+}) => {
+  await openChip(page, "annie@example.com");
+  await expect(page.getByRole("main").getByText("online")).toBeVisible();
+
+  try {
+    await page.request.post(`${CONTROL_URL}/stop-backend`);
+
+    await expect(page.getByRole("main").getByText("offline", { exact: true })).toBeVisible();
+    await expect(page.getByText("Last online")).toBeVisible();
+  } finally {
+    await page.request.post(`${CONTROL_URL}/start-backend`);
+  }
+  await expect(page.getByRole("main").getByText("online", { exact: true })).toBeVisible();
+});
+
+test("shows that a chip is switched off", async ({ page, browser }) => {
+  await openChip(page, "jean@example.com");
+  const admin = await browser.newContext();
+  await logIn(await admin.newPage(), ADMINISTRATOR);
+  const setSwitch = (is_on: boolean) =>
+    admin.request.put("/api/v1/devices/sim_2q/switch", {
+      headers: { Origin: CLOUD_URL },
+      data: { is_on },
+    });
+
+  try {
+    expect((await setSwitch(false)).ok()).toBe(true);
+    await expect(page.getByText("switched off")).toBeVisible();
+  } finally {
+    await setSwitch(true);
+    await admin.close();
+  }
+  await expect(page.getByRole("main").getByText("online", { exact: true })).toBeVisible();
+});
+
+/** Opens the page of the simulated chip, and waits until it hears of changes. */
+async function openChip(page: Page, email: string) {
+  await logIn(page, email);
+  const isListening = page.waitForResponse("/api/v1/events");
+  await page.goto("/devices/sim_2q");
+  await isListening;
 }
