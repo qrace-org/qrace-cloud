@@ -1,0 +1,308 @@
+// This code is part of qrace
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE.txt file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! Each device's bookings, and those the claim of a job to execute looks at
+
+use chrono::{DateTime, Utc};
+use qrace_runner_db::sql::{Row, Value, page};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
+use serde::Serialize;
+
+/// A user's booking of a device
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Booking {
+    pub id: String,
+    pub device_name: String,
+    pub user_id: Option<String>,
+    #[serde(serialize_with = "serialize_time")]
+    pub start_utc: DateTime<Utc>,
+    #[serde(serialize_with = "serialize_time")]
+    pub end_utc: DateTime<Utc>,
+    pub total_duration: f64,
+}
+
+/// A column that bookings can be sorted by
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BookingColumn {
+    Id,
+    DeviceName,
+    UserId,
+    StartUtc,
+    EndUtc,
+    TotalDuration,
+}
+
+impl BookingColumn {
+    /// The column of the name, if the bookings have one
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "id" => Some(Self::Id),
+            "device_name" => Some(Self::DeviceName),
+            "user_id" => Some(Self::UserId),
+            "start_utc" => Some(Self::StartUtc),
+            "end_utc" => Some(Self::EndUtc),
+            "total_duration" => Some(Self::TotalDuration),
+            _ => None,
+        }
+    }
+
+    /// The name of the column in the table and the API
+    fn name(self) -> &'static str {
+        match self {
+            Self::Id => "id",
+            Self::DeviceName => "device_name",
+            Self::UserId => "user_id",
+            Self::StartUtc => "start_utc",
+            Self::EndUtc => "end_utc",
+            Self::TotalDuration => "total_duration",
+        }
+    }
+}
+
+/// Which of a device's bookings to list, and how
+#[derive(Debug, Clone, Default)]
+pub struct BookingQuery {
+    /// those starting at or after
+    pub min_start_utc: Option<DateTime<Utc>>,
+    /// those starting at or before
+    pub max_start_utc: Option<DateTime<Utc>>,
+    /// those ending at or after
+    pub min_end_utc: Option<DateTime<Utc>>,
+    pub user_id: Option<String>,
+    pub skip: i64,
+    pub limit: Option<i64>,
+    /// the columns to sort by, each with whether it is descending
+    pub sort: Vec<(BookingColumn, bool)>,
+}
+
+/// The bookings' rows
+const BOOKING: &str =
+    "SELECT id, device_name, user_id, start_utc, end_utc, total_duration FROM booking";
+
+/// The device's booking of the id, if there is one
+pub async fn get(db: &Db, device_name: &str, id: &str) -> Result<Option<Booking>, DbError> {
+    let rows = db
+        .fetch(
+            &format!("{BOOKING} WHERE device_name = $1 AND id = $2"),
+            &[device_name.into(), id.into()],
+        )
+        .await?;
+    rows.first().map(read_booking).transpose()
+}
+
+/// Deletes the device's booking of the id, if there is one
+pub async fn delete(db: &Db, device_name: &str, id: &str) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND id = $2",
+        &[device_name.into(), id.into()],
+    )
+    .await?;
+    Ok(())
+}
+
+/// The device's bookings that the query asks for
+pub async fn list(
+    db: &Db,
+    device_name: &str,
+    query: &BookingQuery,
+) -> Result<Vec<Booking>, DbError> {
+    let (sql, values) = get_list_query(db, device_name, query);
+    let rows = db.fetch(&sql, &values).await?;
+    rows.iter().map(read_booking).collect()
+}
+
+/// The device's bookings that overlap the period, of the user if one is given
+pub async fn overlapping(
+    transaction: &mut ImmediateTransaction,
+    device_name: &str,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    user_id: Option<&str>,
+) -> Result<Vec<Booking>, DbError> {
+    let mut sql = format!("{BOOKING} WHERE device_name = $1 AND start_utc < $2 AND end_utc > $3");
+    let mut values = vec![Value::from(device_name), end.into(), start.into()];
+    if let Some(user_id) = user_id {
+        values.push(user_id.into());
+        sql += " AND user_id = $4";
+    }
+    let rows = transaction.fetch(&sql, &values).await?;
+    rows.iter().map(read_booking).collect()
+}
+
+/// Writes a new booking within the transaction
+pub async fn insert(
+    transaction: &mut ImmediateTransaction,
+    booking: &Booking,
+) -> Result<(), DbError> {
+    transaction
+        .execute(
+            "INSERT INTO booking (id, device_name, user_id, start_utc, end_utc, \
+         total_duration) VALUES ($1, $2, $3, $4, $5, $6)",
+            &[
+                (&booking.id).into(),
+                (&booking.device_name).into(),
+                booking.user_id.as_deref().into(),
+                booking.start_utc.into(),
+                booking.end_utc.into(),
+                booking.total_duration.into(),
+            ],
+        )
+        .await?;
+    Ok(())
+}
+
+/// Removes a booking in a transaction; false if there is none
+pub(crate) async fn take(
+    transaction: &mut ImmediateTransaction,
+    device_name: &str,
+    id: &str,
+) -> Result<bool, DbError> {
+    let removed = transaction
+        .execute(
+            "DELETE FROM booking WHERE device_name = $1 AND id = $2",
+            &[device_name.into(), id.into()],
+        )
+        .await?;
+    Ok(removed > 0)
+}
+
+/// The device's booking that now is within, ends included
+pub async fn active(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Booking>, DbError> {
+    let rows = db
+        .fetch(
+            &format!(
+                "{BOOKING} WHERE device_name = $1 AND start_utc <= $2 AND end_utc >= $2 LIMIT 1"
+            ),
+            &[device_name.into(), now.into()],
+        )
+        .await?;
+    rows.first().map(read_booking).transpose()
+}
+
+/// The device's earliest booking that has not started
+pub async fn next(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Booking>, DbError> {
+    let rows = db
+        .fetch(
+            &format!(
+                "{BOOKING} WHERE device_name = $1 AND start_utc >= $2 ORDER BY start_utc LIMIT 1"
+            ),
+            &[device_name.into(), now.into()],
+        )
+        .await?;
+    rows.first().map(read_booking).transpose()
+}
+
+/// When the booker last had a job executing, or else when their booking started
+pub async fn booker_active_at(
+    db: &Db,
+    device_name: &str,
+    booking: &Booking,
+    now: DateTime<Utc>,
+) -> Result<DateTime<Utc>, DbError> {
+    let rows = db
+        .fetch(
+            "SELECT stage, status, executed_at, updated_at FROM job \
+             WHERE device_name = $1 AND user_id = $2 \
+             AND (stage = 'EXEC_W' OR executed_at >= $3)",
+            &[
+                device_name.into(),
+                booking.user_id.as_deref().into(),
+                booking.start_utc.into(),
+            ],
+        )
+        .await?;
+    let mut active_at = booking.start_utc;
+    for row in &rows {
+        let status = row.text(1)?;
+        if row.text(0)? == "EXEC_W"
+            && !["failed", "successful", "cancelled"].contains(&status.as_str())
+        {
+            return Ok(now);
+        }
+        // an execution that failed or was cancelled stays at its stage, ended when
+        // last written
+        let ended_at = match row.opt_time(2)? {
+            Some(time) => time,
+            None => row.time(3)?,
+        };
+        active_at = active_at.max(ended_at);
+    }
+    Ok(active_at)
+}
+
+/// Writes a time as the API shows it, in UTC
+fn serialize_time<S: serde::Serializer>(
+    time: &DateTime<Utc>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&qrace_runner_config::datetime::format_utc(*time))
+}
+
+/// The SQL and values that list the bookings the query asks for
+fn get_list_query(db: &Db, device_name: &str, query: &BookingQuery) -> (String, Vec<Value>) {
+    let mut sql = format!("{BOOKING} WHERE device_name = $1");
+    let mut values = vec![Value::from(device_name)];
+    let mut filter = |condition: &str, value: Value, sql: &mut String| {
+        values.push(value);
+        *sql += &format!(" AND {condition} ${}", values.len());
+    };
+    if let Some(time) = query.min_start_utc {
+        filter("start_utc >=", time.into(), &mut sql);
+    }
+    if let Some(time) = query.max_start_utc {
+        filter("start_utc <=", time.into(), &mut sql);
+    }
+    if let Some(time) = query.min_end_utc {
+        filter("end_utc >=", time.into(), &mut sql);
+    }
+    if let Some(user_id) = &query.user_id {
+        filter("user_id =", user_id.into(), &mut sql);
+    }
+    sql += &format_order(&query.sort);
+    sql += &page(db, query.skip, query.limit, &mut values);
+    (sql, values)
+}
+
+/// The `ORDER BY` clause of the columns; empty where there are none
+fn format_order(sort: &[(BookingColumn, bool)]) -> String {
+    if sort.is_empty() {
+        return String::new();
+    }
+    let columns: Vec<String> = sort
+        .iter()
+        .map(|(column, is_descending)| {
+            let order = if *is_descending { " DESC" } else { "" };
+            format!("{}{order}", column.name())
+        })
+        .collect();
+    format!(" ORDER BY {}", columns.join(", "))
+}
+
+/// The booking of a row
+fn read_booking(row: &Row) -> Result<Booking, DbError> {
+    Ok(Booking {
+        id: row.text(0)?,
+        device_name: row.text(1)?,
+        user_id: row.opt_text(2)?,
+        start_utc: row.time(3)?,
+        end_utc: row.time(4)?,
+        total_duration: row.float(5)?,
+    })
+}

@@ -1,0 +1,53 @@
+[package]
+name = "qrace-cloud"
+description = "Shares quantum devices over the internet: an API for the people who use them and the runners that run them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { workspace = true, features = ["multipart", "ws"] }
+chrono.workspace = true
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+clap_mangen = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+qrace-cloud-accounts.workspace = true
+qrace-cloud-db.workspace = true
+qrace-cloud-devices.workspace = true
+qrace-cloud-jobs.workspace = true
+qrace-cloud-notices.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml = "1"
+tower-http = { version = "0.7", features = ["catch-panic", "fs", "limit", "normalize-path", "set-header", "timeout"] }
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "env-filter", "fmt"] }
+url.workspace = true
+utoipa.workspace = true
+utoipa-axum = "0.3"
+uuid.workspace = true
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+http-body-util = "0.1"
+qrace-cloud-test-db.workspace = true
+qrace-cloud-test-login.workspace = true
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream"] }
+# As qrace-cloud-devices has them.
+base64 = "0.22"
+rsa = { version = "0.9", features = ["pem", "sha2"] }
+sqlx.workspace = true
+tempfile.workspace = true
+# As axum has it.
+tokio-tungstenite = "0.29"
+tower = { version = "0.5", features = ["util"] }
+
+[lints]
+workspace = true

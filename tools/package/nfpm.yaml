@@ -1,0 +1,41 @@
+# This code is part of qrace.
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+
+# What the packages of both programs have. pack.sh fills in what is between two @, and adds the pkg/nfpm.yaml of the program.
+name: "@name@"
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: science
+maintainer: Chalmers Next Labs AB <contact@quantum.chalmersnextlabs.se>
+vendor: Chalmers Next Labs AB
+homepage: https://github.com/qrace-org/qrace-cloud
+license: Apache-2.0
+
+scripts:
+  preinstall: "@folder@/pkg/preinstall.sh"
+  postinstall: "@folder@/pkg/postinstall.sh"
+  preremove: "@folder@/pkg/preremove.sh"
+  postremove: "@folder@/pkg/postremove.sh"
+
+contents:
+  - src: "build/Linux/@name@/"
+    dst: /usr
+    type: tree
+  - src: "@folder@/pkg/@unit@"
+    dst: "/lib/systemd/system/@unit@"
+  # It holds the only copy of secrets.
+  - dst: "/etc/@name@"
+    type: dir
+    file_info:
+      mode: 0750
+

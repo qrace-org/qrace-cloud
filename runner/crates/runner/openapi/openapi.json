@@ -1,0 +1,3486 @@
+{
+  "components": {
+    "schemas": {
+      "Body_submit_job_jobs_post": {
+        "properties": {
+          "upload_file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Upload File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_file"
+        ],
+        "title": "Body_submit_job_jobs_post",
+        "type": "object"
+      },
+      "Booking": {
+        "description": "Schema for booking\n\nAttributes:\n    id: the unique identifier of the booking\n    device_name: the device booked, of those that may share the database\n    user_id: the unique identifier of the user associated with this booking\n    user: the user associated with this booking",
+        "properties": {
+          "device_name": {
+            "title": "Device Name",
+            "type": "string"
+          },
+          "end_utc": {
+            "format": "date-time",
+            "title": "End Utc",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "start_utc": {
+            "format": "date-time",
+            "title": "Start Utc",
+            "type": "string"
+          },
+          "total_duration": {
+            "title": "Total Duration",
+            "type": "number"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "device_name",
+          "user_id",
+          "start_utc",
+          "end_utc",
+          "total_duration"
+        ],
+        "title": "Booking",
+        "type": "object"
+      },
+      "BookingsConfig": {
+        "description": "Configurations for the booking service",
+        "properties": {
+          "max_idle_time": {
+            "title": "Max Idle Time",
+            "type": "integer"
+          },
+          "max_slots_per_day": {
+            "title": "Max Slots Per Day",
+            "type": "integer"
+          },
+          "max_time_slot_length": {
+            "title": "Max Time Slot Length",
+            "type": "number"
+          },
+          "min_time_slot_length": {
+            "title": "Min Time Slot Length",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_time_slot_length",
+          "min_time_slot_length",
+          "max_slots_per_day",
+          "max_idle_time"
+        ],
+        "title": "BookingsConfig",
+        "type": "object"
+      },
+      "CalibrationValue": {
+        "description": "A calibration value",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "CalibrationValue",
+        "type": "object"
+      },
+      "CalibrationValue_float_": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "CalibrationValue[float]",
+        "type": "object"
+      },
+      "CalibrationValue_int_": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "CalibrationValue[int]",
+        "type": "object"
+      },
+      "CalibrationValue_str_": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "CalibrationValue[str]",
+        "type": "object"
+      },
+      "CancellationDetails": {
+        "description": "Details to do with a given cancellation request",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "CancellationDetails",
+        "type": "object"
+      },
+      "CheckFile": {
+        "description": "Circuits to check and not to run\n\nAttributes:\n    params: the params of a job file\n    is_pulse_allowed: whether the circuits may be pulse-level; default = False. What a registered client\n        may do is known by its name, and this is ignored.",
+        "properties": {
+          "is_pulse_allowed": {
+            "default": false,
+            "title": "Is Pulse Allowed",
+            "type": "boolean"
+          },
+          "params": {
+            "$ref": "#/components/schemas/CircuitJobParams"
+          }
+        },
+        "required": [
+          "params"
+        ],
+        "title": "CheckFile",
+        "type": "object"
+      },
+      "CircuitFault": {
+        "description": "What an upload of the circuits would be refused for\n\ncircuit_index is None for what is wrong with the circuits together. line, from 1, and\ncolumn, from 0, are those of a syntax error, and None for any other.",
+        "properties": {
+          "circuit_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circuit Index"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "circuit_index",
+          "line",
+          "column"
+        ],
+        "title": "CircuitFault",
+        "type": "object"
+      },
+      "CircuitFaults": {
+        "description": "All that is wrong with the circuits, at most one fault of each; none if the device takes them",
+        "properties": {
+          "faults": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitFault"
+            },
+            "title": "Faults",
+            "type": "array"
+          }
+        },
+        "required": [
+          "faults"
+        ],
+        "title": "CircuitFaults",
+        "type": "object"
+      },
+      "CircuitJobParams": {
+        "additionalProperties": false,
+        "description": "The params of a gate-level job: its circuits and how to measure them\n\nmeas_return applies to meas_level 1 only; meas_level 2 returns every shot, and meas_level 0 their mean, which is then the default.",
+        "properties": {
+          "circuits": {
+            "items": {
+              "$ref": "#/components/schemas/QasmCircuit"
+            },
+            "minItems": 1,
+            "title": "Circuits",
+            "type": "array"
+          },
+          "meas_level": {
+            "default": 2,
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "title": "Meas Level",
+            "type": "integer"
+          },
+          "meas_return": {
+            "default": "single",
+            "enum": [
+              "single",
+              "avg"
+            ],
+            "title": "Meas Return",
+            "type": "string"
+          },
+          "shots": {
+            "exclusiveMinimum": 0,
+            "title": "Shots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "circuits",
+          "shots"
+        ],
+        "title": "CircuitJobParams",
+        "type": "object"
+      },
+      "CouplerCalibration": {
+        "description": "Schema for the calibration data of the coupler",
+        "properties": {
+          "anharmonicity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "control_qubit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Control Qubit"
+          },
+          "control_rz_lambda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "coupling_strength_02": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "coupling_strength_12": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_amplitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_dc_bias": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_duration_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_duration_constant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_duration_rise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cz_pulse_phase_offset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "frequency_detuning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Full Name"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "pulse_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_str_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name like \"u1\", or None if there is no id",
+            "readOnly": true,
+            "title": "Short Name"
+          },
+          "target_qubit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Qubit"
+          },
+          "target_rz_lambda": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "short_name"
+        ],
+        "title": "CouplerCalibration",
+        "type": "object"
+      },
+      "Device": {
+        "description": "The device's information, as the runner sends it to the cloud: these fields alone, as the cloud keeps\nonly the fields it declares",
+        "properties": {
+          "basis_gates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Basis Gates",
+            "type": "array"
+          },
+          "characterized": {
+            "title": "Characterized",
+            "type": "boolean"
+          },
+          "coordinates": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "coupling_dict": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "title": "Coupling Dict",
+            "type": "object"
+          },
+          "coupling_map": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Coupling Map",
+            "type": "array"
+          },
+          "description": {
+            "default": null,
+            "title": "Description",
+            "type": "string"
+          },
+          "dt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Dt"
+          },
+          "dtm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Dtm"
+          },
+          "gates": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gates"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Is Active"
+          },
+          "is_online": {
+            "title": "Is Online",
+            "type": "boolean"
+          },
+          "is_simulator": {
+            "title": "Is Simulator",
+            "type": "boolean"
+          },
+          "last_online": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Online"
+          },
+          "meas_lo_freq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Meas Lo Freq"
+          },
+          "meas_map": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Meas Map",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number_of_couplers": {
+            "default": 0,
+            "title": "Number Of Couplers",
+            "type": "integer"
+          },
+          "number_of_qubits": {
+            "title": "Number Of Qubits",
+            "type": "integer"
+          },
+          "number_of_resonators": {
+            "default": 0,
+            "title": "Number Of Resonators",
+            "type": "integer"
+          },
+          "open_pulse": {
+            "title": "Open Pulse",
+            "type": "boolean"
+          },
+          "pulse_limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PulseLimits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "qubit_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Qubit Ids",
+            "type": "array"
+          },
+          "qubit_ids_coupler_map": {
+            "default": [],
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Qubit Ids Coupler Map",
+            "type": "array"
+          },
+          "qubit_lo_freq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Qubit Lo Freq"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "number_of_qubits",
+          "is_online",
+          "basis_gates",
+          "coupling_map",
+          "coordinates",
+          "is_simulator",
+          "coupling_dict",
+          "characterized",
+          "open_pulse",
+          "meas_map"
+        ],
+        "title": "Device",
+        "type": "object"
+      },
+      "DeviceCalibration": {
+        "description": "Schema for the calibration data of a given device",
+        "properties": {
+          "couplers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CouplerCalibration"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Couplers"
+          },
+          "defcals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GateDefcal"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Defcals"
+          },
+          "discriminators": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Discriminators"
+          },
+          "frames": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PulseFrame"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frames"
+          },
+          "last_calibrated": {
+            "title": "Last Calibrated",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qubits": {
+            "items": {
+              "$ref": "#/components/schemas/QubitCalibration"
+            },
+            "title": "Qubits",
+            "type": "array"
+          },
+          "resonators": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ResonatorCalibration"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resonators"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "qubits",
+          "last_calibrated"
+        ],
+        "title": "DeviceCalibration",
+        "type": "object"
+      },
+      "DeviceEvent": {
+        "description": "The schema for device events",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeviceEventData"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/DeviceEventName"
+          }
+        },
+        "required": [
+          "name",
+          "data"
+        ],
+        "title": "DeviceEvent",
+        "type": "object"
+      },
+      "DeviceEventData": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Device"
+          },
+          {
+            "$ref": "#/components/schemas/DeviceCalibration"
+          },
+          {
+            "$ref": "#/components/schemas/Job"
+          },
+          {
+            "$ref": "#/components/schemas/DeviceSwitchData"
+          }
+        ]
+      },
+      "DeviceEventName": {
+        "description": "The kinds of events the device sends the cloud",
+        "enum": [
+          "initialized",
+          "recalibrated",
+          "job_updated",
+          "switched_off",
+          "switched_on"
+        ],
+        "title": "DeviceEventName",
+        "type": "string"
+      },
+      "DeviceSwitchData": {
+        "description": "The data of the event that the device was switched on or off",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "title": "DeviceSwitchData",
+        "type": "object"
+      },
+      "EventResponse": {
+        "description": "Response to an event",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "title": "Data"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "error",
+              "cancelled",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "id"
+        ],
+        "title": "EventResponse",
+        "type": "object"
+      },
+      "GateDefcal": {
+        "description": "A gate's calibrated pulses as an OpenPulse defcal, which a job may override",
+        "properties": {
+          "gate": {
+            "title": "Gate",
+            "type": "string"
+          },
+          "program": {
+            "title": "Program",
+            "type": "string"
+          },
+          "qubits": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Qubits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gate",
+          "qubits",
+          "program"
+        ],
+        "title": "GateDefcal",
+        "type": "object"
+      },
+      "GeneralMessage": {
+        "description": "A general message object sent on the API",
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "title": "Data"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "error",
+              "cancelled",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "GeneralMessage",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InvalidCircuitDetail": {
+        "description": "Why a job file's circuit was refused at upload\n\nline, from 1, and column, from 0, are those of a syntax error outside the circuit's\ncal blocks, and None for any other error.",
+        "properties": {
+          "circuit_index": {
+            "title": "Circuit Index",
+            "type": "integer"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "circuit_index",
+          "line",
+          "column"
+        ],
+        "title": "InvalidCircuitDetail",
+        "type": "object"
+      },
+      "InvalidCircuitResponse": {
+        "description": "The body of the 422 that refuses a job file's circuit at upload",
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/InvalidCircuitDetail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "InvalidCircuitResponse",
+        "type": "object"
+      },
+      "Job": {
+        "description": "Representation of the job to be executed by this application\n\nAttributes:\n    job_id: the unique identifier of this job\n    user_id: the unique identifier of the user who owns this job\n    estimated_duration: the estimated time this job could take to execute in seconds;\n        default = None\n    timestamps: the timestamps for each stage of running this job; default = None\n    status: the status of this job; default = JobStatus.PENDING\n    failure_reason: the reason why the job has failed; default = None\n    etc.",
+        "properties": {
+          "actual_duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The seconds the job took to execute, once it has",
+            "readOnly": true,
+            "title": "Actual Duration"
+          },
+          "calibration_date": {
+            "title": "Calibration Date",
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Reason"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "estimated_duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Duration"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage",
+            "default": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus",
+            "default": "pending"
+          },
+          "timestamps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timestamps"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "device",
+          "calibration_date",
+          "actual_duration"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "JobFile": {
+        "additionalProperties": false,
+        "description": "The expected structure of the job file: the OpenQASM 3 circuits of a gate-level job",
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/CircuitJobParams"
+          }
+        },
+        "required": [
+          "job_id",
+          "params"
+        ],
+        "title": "JobFile",
+        "type": "object"
+      },
+      "JobResult": {
+        "description": "The results of the job",
+        "properties": {
+          "circuits": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JobResultCircuit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circuits"
+          },
+          "meas_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meas Level"
+          },
+          "meas_return": {
+            "anyOf": [
+              {
+                "enum": [
+                  "single",
+                  "avg"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meas Return"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "anyOf": [
+                        {
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "prefixItems": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "type": "array"
+                        },
+                        {
+                          "items": {
+                            "type": "number"
+                          },
+                          "type": "array"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Memory"
+          },
+          "shots": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shots"
+          }
+        },
+        "title": "JobResult",
+        "type": "object"
+      },
+      "JobResultCircuit": {
+        "description": "What a job's result needs of one of its circuits",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "num_clbits": {
+            "title": "Num Clbits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "num_clbits"
+        ],
+        "title": "JobResultCircuit",
+        "type": "object"
+      },
+      "JobStatus": {
+        "description": "The overall status of the job, coarser than its stage",
+        "enum": [
+          "pending",
+          "executing",
+          "failed",
+          "successful",
+          "cancelled"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
+      "TokenClaims": {
+        "description": "The model of the claims stored in the JWT token given to users",
+        "properties": {
+          "is_pulse_allowed": {
+            "default": false,
+            "title": "Is Pulse Allowed",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "user_id"
+        ],
+        "title": "TokenClaims",
+        "type": "object"
+      },
+      "NewBookingInfo": {
+        "description": "Schema for creating new bookings",
+        "properties": {
+          "end_utc": {
+            "format": "date-time",
+            "title": "End Utc",
+            "type": "string"
+          },
+          "start_utc": {
+            "format": "date-time",
+            "title": "Start Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_utc",
+          "end_utc"
+        ],
+        "title": "NewBookingInfo",
+        "type": "object"
+      },
+      "PaginatedListResponse_Booking_": {
+        "properties": {
+          "data": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Booking"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "skip": {
+            "default": 0,
+            "title": "Skip",
+            "type": "integer"
+          }
+        },
+        "title": "PaginatedListResponse[Booking]",
+        "type": "object"
+      },
+      "PulseFrame": {
+        "description": "A frame a pulse-level job may play on, at its calibrated frequency",
+        "properties": {
+          "frequency": {
+            "title": "Frequency",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "drive",
+              "readout",
+              "coupler"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qubits": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Qubits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "qubits",
+          "frequency"
+        ],
+        "title": "PulseFrame",
+        "type": "object"
+      },
+      "PulseLimits": {
+        "additionalProperties": false,
+        "description": "What a device's pulse-level jobs may play, which its operators set in the runner\nconfig's pulse_limits: amplitudes as fractions of full scale, energies in full scale\nsquared times seconds, on one frame. A kind of frame a limit by kind leaves out may not\nbe played",
+        "properties": {
+          "max_amplitude": {
+            "additionalProperties": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "drive",
+                "readout",
+                "coupler"
+              ]
+            },
+            "title": "Max Amplitude",
+            "type": "object"
+          },
+          "max_capture_duration": {
+            "minimum": 0,
+            "title": "Max Capture Duration",
+            "type": "number"
+          },
+          "max_energy_per_job": {
+            "additionalProperties": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "drive",
+                "readout",
+                "coupler"
+              ]
+            },
+            "title": "Max Energy Per Job",
+            "type": "object"
+          },
+          "max_energy_per_shot": {
+            "additionalProperties": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "drive",
+                "readout",
+                "coupler"
+              ]
+            },
+            "title": "Max Energy Per Shot",
+            "type": "object"
+          },
+          "max_frequency_offset": {
+            "minimum": 0,
+            "title": "Max Frequency Offset",
+            "type": "number"
+          },
+          "max_pulse_duration": {
+            "minimum": 0,
+            "title": "Max Pulse Duration",
+            "type": "number"
+          },
+          "max_samples_per_waveform": {
+            "minimum": 0,
+            "title": "Max Samples Per Waveform",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_amplitude",
+          "max_frequency_offset",
+          "max_energy_per_shot",
+          "max_energy_per_job",
+          "max_pulse_duration",
+          "max_samples_per_waveform",
+          "max_capture_duration"
+        ],
+        "title": "PulseLimits",
+        "type": "object"
+      },
+      "QasmCircuit": {
+        "additionalProperties": false,
+        "description": "A circuit of a gate-level job, written in OpenQASM 3\n\nnum_clbits, if given, must be the number of classical bits its OpenQASM declares;\nif not, it is that number.",
+        "properties": {
+          "metadata": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Metadata",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "num_clbits": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Num Clbits"
+          },
+          "qasm": {
+            "title": "Qasm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "qasm"
+        ],
+        "title": "QasmCircuit",
+        "type": "object"
+      },
+      "QubitCalibration": {
+        "description": "Schema for the calibration data of the qubit",
+        "properties": {
+          "anharmonicity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name like \"q1\", or None if there is no id",
+            "readOnly": true,
+            "title": "Name"
+          },
+          "pi_pulse_amplitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pi_pulse_duration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pi_pulse_motzoi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pulse_sigma": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": {
+              "date": null,
+              "unit": "",
+              "value": 0
+            }
+          },
+          "pulse_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_str_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "readout_assignment_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "t1_decoherence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "t2_decoherence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "x_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "xy_drive_line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "y_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "z_drive_line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "QubitCalibration",
+        "type": "object"
+      },
+      "RecalibrationRecipe": {
+        "description": "A recalibration recipe of the runner config",
+        "properties": {
+          "interval": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Run At"
+          },
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "trigger": {
+            "enum": [
+              "manual",
+              "scheduled"
+            ],
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "nodes",
+          "trigger",
+          "interval",
+          "next_run_at"
+        ],
+        "title": "RecalibrationRecipe",
+        "type": "object"
+      },
+      "RecalibrationRun": {
+        "description": "One recalibration of a device, full or of a recipe",
+        "properties": {
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "is_cancel_requested": {
+            "title": "Is Cancel Requested",
+            "type": "boolean"
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecalibrationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "recipe",
+          "status",
+          "due_at",
+          "started_at",
+          "ended_at",
+          "interval",
+          "error",
+          "is_cancel_requested"
+        ],
+        "title": "RecalibrationRun",
+        "type": "object"
+      },
+      "RecalibrationStatus": {
+        "description": "Where a recalibration is, in the words RQ had for them, which the API still returns",
+        "enum": [
+          "scheduled",
+          "started",
+          "finished",
+          "failed",
+          "cancelled"
+        ],
+        "title": "RecalibrationStatus",
+        "type": "string"
+      },
+      "ResonatorCalibration": {
+        "description": "Schema for the calibration data of the resonator",
+        "properties": {
+          "acq_delay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "acq_integration_time": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name like \"q1\", or None if there is no id",
+            "readOnly": true,
+            "title": "Name"
+          },
+          "pulse_amplitude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pulse_delay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pulse_duration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_float_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pulse_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_str_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "readout_line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "x_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "y_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalibrationValue_int_"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ResonatorCalibration",
+        "type": "object"
+      },
+      "Stage": {
+        "description": "Stage in the runner chain",
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "title": "Stage",
+        "type": "integer"
+      },
+      "TimestampPair": {
+        "description": "When a stage of the job started and finished, as ISO strings",
+        "properties": {
+          "finish_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "finished, as a datetime",
+            "readOnly": true,
+            "title": "Finish Timestamp"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "start_timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "started, as a datetime",
+            "readOnly": true,
+            "title": "Start Timestamp"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          }
+        },
+        "required": [
+          "start_timestamp",
+          "finish_timestamp"
+        ],
+        "title": "TimestampPair",
+        "type": "object"
+      },
+      "Timestamps": {
+        "description": "Timestamps for the job",
+        "properties": {
+          "execution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimestampPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimestampPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "post_processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimestampPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pre_processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimestampPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "registration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimestampPair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Timestamps",
+        "type": "object"
+      },
+      "TokenResponse": {
+        "description": "A token response sent on the API",
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type"
+        ],
+        "title": "TokenResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Interfaces Quantum processor via REST API",
+    "title": "qrace-runner",
+    "version": "v2027.1.0-rc.1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/bookings": {
+      "get": {
+        "description": "Views the device's bookings\n\nArgs:\n    device: what the device runs on\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is None.\n    sort: fields to sort by; prepending \"-\" returns the records in descending order\n    user_id: the unique identifier of the owner of the given bookings\n    min_start_utc: the minimum start time in UTC\n    max_start_utc: the maximum start time in UTC\n    min_end_utc: the minimum end time in UTC\n\nReturns:\n    the paginated list of the available bookings",
+        "operationId": "view_bookings_bookings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Skip",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Sort",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_start_utc",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Start Utc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_start_utc",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Start Utc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_end_utc",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min End Utc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedListResponse_Booking_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "View Bookings"
+      },
+      "post": {
+        "description": "Creates a booking for the user of the given token\n\nArgs:\n    device: what the device runs on\n    user_id: the cloud user_id as sent by the cloud\n    booking_info: the information about the new booking\n\nReturns:\n    the newly created booking",
+        "operationId": "create_booking_bookings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBookingInfo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Booking"
+      }
+    },
+    "/bookings/config": {
+      "get": {
+        "description": "Views the configurations for the bookings service\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the instance of the bookings configurations",
+        "operationId": "view_bookings_config_bookings_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingsConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "View Bookings Config"
+      }
+    },
+    "/bookings/{booking_id}": {
+      "put": {
+        "description": "Moves a booking of given id, for the user of the given token, to other times by the rules of a new one\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to change\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n    booking_info: the times that the booking is to have\n\nReturns:\n    the changed booking",
+        "operationId": "change_booking_bookings__booking_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBookingInfo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Booking"
+      }
+    },
+    "/bookings/{booking_id}/cancel": {
+      "post": {
+        "description": "Cancels a booking of given id for the user of the given token\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to cancel\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n\nReturns:\n    the general message object with the status",
+        "operationId": "cancel_booking_bookings__booking_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Booking"
+      }
+    },
+    "/devices": {
+      "get": {
+        "description": "Lists the devices that take the registered client that signed the request\n\nReturns:\n    the names of the devices",
+        "operationId": "get_devices_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Devices Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Devices"
+      }
+    },
+    "/dynamic-properties": {
+      "get": {
+        "description": "Retrieves the device properties that are changing with time i.e. calibration data\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the device's latest calibration data",
+        "operationId": "get_dynamic_properties_dynamic_properties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Dynamic Properties"
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Answers that the API runs, for qrace-runner start and load balancers, without the cloud's signature\n\nReturns:\n    the status \"ok\"",
+        "operationId": "check_health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Check Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Health"
+      }
+    },
+    "/jobs": {
+      "get": {
+        "description": "Views all jobs that belong to the current user\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the currently logged in user\n    status: the status of the jobs to return; default = None, i.e. all statuses\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is JOBS_PAGE_SIZE, at most\n        MAX_JOBS_PAGE_SIZE\n\nReturns:\n    the paginated list of the user's jobs",
+        "operationId": "view_jobs_jobs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/JobStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Skip",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response View Jobs Jobs Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "View Jobs"
+      },
+      "post": {
+        "description": "Receives quantum jobs to process. This can be done by any IP address\n\nArgs:\n    device: what the device runs on\n    upload_file: the quantum job file uploaded\n    token_claims: the user_id and job_id associated with this request\n    should_force_normal_queue: whether to force the job to run on the normal queue or not\n\nReturns:\n    the submitted job",
+        "operationId": "submit_job_jobs_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "force_normal_queue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Force Normal Queue",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "encoding": {
+                "upload_file": {
+                  "contentType": "application/json"
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/Body_submit_job_jobs_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidCircuitResponse"
+                }
+              }
+            },
+            "description": "A circuit the device cannot run, as one that is not valid OpenQASM 3"
+          }
+        },
+        "summary": "Submit Job"
+      }
+    },
+    "/jobs/check": {
+      "post": {
+        "description": "Checks circuits as an upload does, and makes no job of them\n\nArgs:\n    device: what the device runs on\n    body: the circuits, as in a job file\n\nReturns:\n    what the upload would be refused for",
+        "operationId": "check_job_jobs_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircuitFaults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Job"
+      }
+    },
+    "/jobs/{job_id}": {
+      "delete": {
+        "description": "Deletes the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the JWT token for the user, transformed into user_id by callback\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found",
+        "operationId": "remove_job_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Job"
+      },
+      "get": {
+        "description": "View the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the user_id as provided by the cloud\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    the job of the given job_id",
+        "operationId": "view_job_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "View Job"
+      }
+    },
+    "/jobs/{job_id}/cancel": {
+      "post": {
+        "description": "Cancels the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    details: the extra information passed when canceling the job\n    cloud_auth_details: the auth details from the cloud for this request\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found\n    JobAlreadyCompleteError (406): job {job_id} is already {status}",
+        "operationId": "cancel_job_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Job"
+      }
+    },
+    "/logfiles/{logfile_id}": {
+      "get": {
+        "description": "Downloads the job logfile\n\nArgs:\n    device: what the device runs on\n    logfile_id: the id of the logfile usually the job id\n\nRaises:\n    ItemNotFoundError: logfile {logfile_id} not found",
+        "operationId": "download_logfile_logfiles__logfile_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "logfile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Logfile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Logfile"
+      }
+    },
+    "/recalibration/cancel": {
+      "post": {
+        "description": "Cancels recalibration on this device\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    general information on the status of the request",
+        "operationId": "cancel_recalibration_recalibration_cancel_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Recalibration"
+      }
+    },
+    "/recalibration/init": {
+      "post": {
+        "description": "Initializes recalibration\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n    start_timestamp: the start time of the recalibration; default = None i.e. straight away\n    interval: the recalibration interval; default = None i.e. no repeat\n\nReturns:\n    the status of the recalibration",
+        "operationId": "initialize_recalibration_recalibration_init_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start_timestamp",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Timestamp"
+            }
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Interval"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Initialize Recalibration"
+      }
+    },
+    "/recalibration/recipes": {
+      "get": {
+        "description": "Gets the configured recalibration recipes, in the order of their names\n\nOnly admins of the cloud can get them",
+        "operationId": "get_recalibration_recipes_recalibration_recipes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationRecipe"
+                  },
+                  "title": "Response Get Recalibration Recipes Recalibration Recipes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Recalibration Recipes"
+      }
+    },
+    "/recalibration/recipes/{name}/run": {
+      "post": {
+        "description": "Queues a run of the recipe, due now\n\nOnly admins of the cloud can run a recipe. Refused with 404 for a recipe that is not configured, 409 for one that already has a run queued or under way, and 503 while the device is offline",
+        "operationId": "run_recalibration_recipe_recalibration_recipes__name__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecalibrationRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Recalibration Recipe"
+      }
+    },
+    "/recalibration/runs": {
+      "get": {
+        "description": "Gets the device's recalibrations, full ones and recipes', the latest due first\n\nOnly admins of the cloud can get them",
+        "operationId": "get_recalibration_runs_recalibration_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationRun"
+                  },
+                  "title": "Response Get Recalibration Runs Recalibration Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Recalibration Runs"
+      }
+    },
+    "/recalibration/runs/{run_id}/cancel": {
+      "post": {
+        "description": "Cancels a scheduled recalibration, or asks for one under way to be stopped\n\nOnly admins of the cloud can cancel one. Refused with 404 for an unknown id, and 409 for a recalibration that has ended",
+        "operationId": "cancel_recalibration_run_recalibration_runs__id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecalibrationRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Recalibration Run"
+      }
+    },
+    "/static-properties": {
+      "get": {
+        "description": "Retrieves the device properties that are not changing\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the device's static properties",
+        "operationId": "get_static_properties_static_properties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Static Properties"
+      }
+    },
+    "/switch/off": {
+      "post": {
+        "description": "Switches off this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "operationId": "switch_off_switch_off_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Switch Off"
+      }
+    },
+    "/switch/on": {
+      "post": {
+        "description": "Switches on this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "operationId": "switch_on_switch_on_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Switch On"
+      }
+    },
+    "/token": {
+      "post": {
+        "description": "Gets a token for one job, for the cloud to give to the user who sends it\n\nIt is encrypted with the public key of the cloud, so that nobody else can read it. It names the\nuser and the job, and is good for no other. A user that the device does not know yet is created.",
+        "operationId": "get_cloud_token_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenClaims"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Cloud Token"
+      }
+    },
+    "/users/{user_id}": {
+      "delete": {
+        "description": "Erases the user from the device's database: deletes them and their bookings that\nhave not ended, keeps their ended bookings and their jobs without them, and cancels\ntheir jobs that have not ended\n\nOnly the cloud admins may erase users. It answers an offline device, as it touches only the\ndatabase, and succeeds for a user already erased or never known, so that the cloud can retry\nit until it succeeds.\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the user\n\nReturns:\n    A general message object with status",
+        "operationId": "remove_user_users__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove User"
+      }
+    }
+  }
+}

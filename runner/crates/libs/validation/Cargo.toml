@@ -1,0 +1,17 @@
+[package]
+name = "qrace-runner-validation"
+description = "JSON and values read and checked as the Python backend's FastAPI and pydantic do"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+indexmap.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

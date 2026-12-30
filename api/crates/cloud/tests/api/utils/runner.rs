@@ -1,0 +1,192 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! The runner of the device `loke`, as a cloud sees it.
+
+use std::net::SocketAddr;
+use std::path::Path;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use chrono::Utc;
+use futures_util::{SinkExt, StreamExt};
+use qrace_cloud_devices::CloudKey;
+use rsa::pkcs8::DecodePublicKey;
+use rsa::rand_core::OsRng;
+use rsa::sha2::Sha256;
+use rsa::{Oaep, RsaPublicKey};
+use serde_json::{Value, json};
+use tokio::net::TcpStream;
+use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::handshake::client::Request;
+use tokio_tungstenite::tungstenite::{Error, Message};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
+use uuid::Uuid;
+
+/// The settings of a cloud that knows the device.
+pub const SETTINGS: &str = concat!(
+    "[[devices]]\nname = \"loke\"\npublic_key = \"",
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/api/fixtures/loke.pem\"\n"
+);
+
+/// A WebSocket that the runner has opened.
+pub struct Socket(WebSocketStream<MaybeTlsStream<TcpStream>>);
+
+impl Socket {
+    /// Opens a WebSocket as the runner of a device does: `ws` for its events, or `links`.
+    pub async fn open(cloud: SocketAddr, kind: &str, device: &str) -> Result<Self, Error> {
+        let request = Self::sign_request(cloud, kind, device)?;
+        Ok(Self(connect_async(request).await?.0))
+    }
+
+    /// Opens the link of a runner that tells its version, and gives the version that the cloud tells.
+    pub async fn open_link_as(cloud: SocketAddr, device: &str, version: &str) -> (Self, String) {
+        let mut request = Self::sign_request(cloud, "links", device).unwrap();
+        let header = "x-qrace-version";
+        let version = version.parse().unwrap();
+        request.headers_mut().insert(header, version);
+        let (socket, response) = connect_async(request).await.unwrap();
+        let version = response.headers()[header].to_str().unwrap();
+        (Self(socket), version.to_owned())
+    }
+
+    fn sign_request(cloud: SocketAddr, kind: &str, device: &str) -> Result<Request, Error> {
+        // A key of a cloud signs as one of a runner does.
+        let file = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/api/fixtures/loke-key.pem"
+        );
+        let key = CloudKey::read_or_make(Path::new(file)).unwrap();
+        let id = Uuid::new_v4().to_string();
+        let timestamp = format!("{:.6}", Utc::now().timestamp_micros() as f64 / 1e6);
+        let url = format!("ws://{cloud}/api/v1/devices/{kind}/{device}");
+        let mut request = url.into_client_request()?;
+        let signature = key.sign(&format!("{device}-{id}-{timestamp}"));
+        for (name, value) in [
+            ("x-id", device),
+            ("x-request-id", &id),
+            ("x-timestamp", &timestamp),
+            ("x-signature", &signature),
+        ] {
+            request.headers_mut().insert(name, value.parse().unwrap());
+        }
+        Ok(request)
+    }
+
+    /// Sends an event, and gives the reply.
+    pub async fn tell(&mut self, name: &str, data: Value) -> Value {
+        let id = Uuid::new_v4().to_string();
+        let event = json!({"id": id, "name": name, "data": data});
+        let reply = self.send(&event.to_string()).await;
+        assert_eq!(reply["id"], id);
+        reply
+    }
+
+    pub async fn send(&mut self, text: &str) -> Value {
+        self.0.send(Message::text(text)).await.unwrap();
+        loop {
+            if let Message::Text(text) = self.0.next().await.unwrap().unwrap() {
+                return serde_json::from_str(&text).unwrap();
+            }
+        }
+    }
+
+    /// Waits for the next whole request of a link.
+    pub async fn read_request(&mut self) -> Asked {
+        let mut asked = None;
+        loop {
+            match self.0.next().await.unwrap().unwrap() {
+                Message::Text(text) => {
+                    let head = serde_json::from_str(&text).unwrap();
+                    let body = Vec::new();
+                    asked = Some(Asked { head, body });
+                }
+                Message::Binary(bytes) if bytes.len() == 16 => return asked.unwrap(),
+                Message::Binary(bytes) => asked.as_mut().unwrap().body.extend(&bytes[16..]),
+                _ => {}
+            }
+        }
+    }
+
+    /// Answers a request of a link.
+    pub async fn answer(&mut self, asked: &Asked, status: u16, body: &[u8]) {
+        let id = asked.head["id"].as_str().unwrap();
+        let head = json!({"id": id, "status": status, "headers": {}});
+        let id: Uuid = id.parse().unwrap();
+        let whole = [id.as_bytes(), body].concat();
+        let end = id.as_bytes().to_vec();
+        for message in [
+            Message::text(head.to_string()),
+            Message::binary(whole),
+            Message::binary(end),
+        ] {
+            self.0.send(message).await.unwrap();
+        }
+    }
+
+    pub async fn close(mut self) {
+        self.0.close(None).await.unwrap();
+    }
+}
+
+/// Something that a cloud asks of a runner, over its link.
+pub struct Asked {
+    pub head: Value,
+    pub body: Vec<u8>,
+}
+
+impl Asked {
+    /// Its method and its path.
+    pub fn what(&self) -> String {
+        let part = |name: &str| self.head[name].as_str().unwrap().to_owned();
+        format!("{} {}", part("method"), part("path"))
+    }
+
+    pub fn json(&self) -> Value {
+        serde_json::from_slice(&self.body).unwrap()
+    }
+}
+
+/// Encrypts a token for the cloud, as only a runner does.
+pub fn encrypt(token: &str) -> String {
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/api/fixtures/cloud-key.pem"
+    );
+    let key = CloudKey::read_or_make(Path::new(file)).unwrap();
+    let key = RsaPublicKey::from_public_key_pem(key.public_pem()).unwrap();
+    let encrypted = key.encrypt(&mut OsRng, Oaep::new::<Sha256>(), token.as_bytes());
+    STANDARD.encode(encrypted.unwrap())
+}
+
+/// What the runner tells of its device when it starts.
+pub fn describe_device(name: &str) -> Value {
+    json!({
+        "name": name,
+        "version": "1.2.3",
+        "description": "A chip",
+        "number_of_qubits": 2,
+        "qubit_ids": ["q0", "q1"],
+        "is_online": true,
+        "is_simulator": true,
+        "basis_gates": ["x", "cz"],
+        "coupling_map": [[0, 1]],
+        "coordinates": [[0, 0], [1, 0]],
+        "coupling_dict": {"u0": ["q0", "q1"]},
+        "characterized": true,
+        "open_pulse": false,
+        "meas_map": [[0, 1]],
+        "last_online": null,
+        "what_a_later_runner_tells": 7,
+    })
+}

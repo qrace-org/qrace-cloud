@@ -1,0 +1,194 @@
+# Runs the tests of the folders that a push to main or a pull request touches. "Run workflow" and a release run everything.
+# Nothing runs on a schedule.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A push to a pull request stops the tests of the one before it.
+concurrency:
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Smaller and faster to build, for code that is built once and that no one debugs.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_DEV_STRIP: symbols
+
+jobs:
+  # Says which parts to test, as "ui api docs".
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.find.outputs.parts }}
+      packages: ${{ steps.find.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          parts="ui api runner docs browser recalibration"
+          packages='["qrace-cloud", "qrace-runner"]'
+          # A release builds and tries them itself.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then packages='[]'; fi
+          # A tag, a run by hand and the first push to a repository have no commit to compare with.
+          if [ "$GITHUB_REF_TYPE" = branch ] && git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+            files=$(git diff --name-only "$BEFORE...HEAD")
+            is_changed() { echo "$files" | grep -qE "$1"; }
+            parts=
+            if is_changed '^(ui/|api/openapi/)'; then parts="$parts ui"; fi
+            if is_changed '^api/(crates|examples|openapi|Cargo)'; then parts="$parts api"; fi
+            if is_changed '^runner/(crates|examples|tests|\.cargo|Cargo)'; then parts="$parts runner"; fi
+            if is_changed '^(docs/|tools/(book|drawings)/|[^/]*\.md$)'; then parts="$parts docs"; fi
+            if is_changed '^ui/playwright'; then parts="$parts browser"; fi
+            packages=
+            if is_changed '^(api/pkg|tools/package)/'; then packages='"qrace-cloud"'; fi
+            if is_changed '^(runner/pkg|tools/package)/'; then packages="${packages:+$packages, }\"qrace-runner\""; fi
+            packages="[$packages]"
+          fi
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+          echo "packages=$packages" | tee -a "$GITHUB_OUTPUT"
+      # The version is in files of every folder, and the notices are of what the lock files name.
+      - run: tools/version.sh
+      - run: python3 tools/notice/write_notice.py --check
+
+  docs:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'docs')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docs/build.sh
+
+  ui:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'ui')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check:api
+      - run: npm run build
+      - run: npm test -- --run
+
+  api:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'api')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: rust:1.100.1-bookworm
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked
+        env:
+          QRACE_CLOUD_TEST_POSTGRES: postgresql://postgres@postgres:5432
+
+  runner:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'runner')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: rust:1.100.1-bookworm
+    defaults:
+      run:
+        working-directory: runner
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  packages:
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        name: ${{ fromJSON(needs.changes.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - if: matrix.name == 'qrace-cloud'
+        run: npm ci && npm run build
+        working-directory: ui
+      - run: tools/package/build-linux.sh ${{ matrix.name }}
+      - run: tools/package/pack.sh Linux ${{ matrix.name }}
+      - run: tools/package/check.sh ${{ matrix.name }}
+
+  # A chip of two qubits, calibrated from rough guesses through every node.
+  recalibration:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'recalibration')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: rust:1.100.1-bookworm
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --release --locked -p qrace-runner-executor --test recalibration -- --ignored
+        working-directory: runner
+
+  # The pages in a browser, with a cloud and a runner.
+  browser:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'browser')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build the programs
+        run: |
+          (cd api && cargo build --locked --package qrace-cloud)
+          (cd runner && cargo build --locked --package qrace-runner)
+          runner/pkg/share.sh "$PWD/programs/share/qrace-runner"
+          install -D --target-directory programs/bin api/target/debug/qrace-cloud runner/target/debug/qrace-runner
+          echo "QRACE_PROGRAMS=$PWD/programs/bin" >> "$GITHUB_ENV"
+      - name: Test the pages
+        working-directory: ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser
+          path: ui/test-results

@@ -1,0 +1,65 @@
+{
+  "basis_gates": ["rz", "sx", "x", "rx", "measure", "reset", "delay", "cz"],
+  "characterized": true,
+  "coordinates": [
+    [0, 0],
+    [0, 1],
+    [1, 0]
+  ],
+  "coupling_dict": { "u0": ["q12", "q13"], "u1": ["q12", "q14"] },
+  "coupling_map": [
+    [0, 1],
+    [0, 2],
+    [1, 0],
+    [2, 0]
+  ],
+  "qubit_ids_coupler_map": [
+    [[12, 13], 0],
+    [[12, 14], 1],
+    [[13, 12], 0],
+    [[14, 12], 1]
+  ],
+  "description": "15 qubit device in Loke",
+  "dt": 1e-9,
+  "dtm": 1e-9,
+  "gates": {
+    "h": {
+      "parameters": [],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "qubits": [0]
+    },
+    "u": {
+      "parameters": [],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "qubits": [0]
+    },
+    "x": {
+      "parameters": [],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "qubits": [0]
+    }
+  },
+  "is_active": true,
+  "is_online": true,
+  "is_simulator": true,
+  "last_online": "2022-04-13T19:50:31",
+  "meas_lo_freq": null,
+  "meas_map": [[0, 1, 2]],
+  "name": "system_test",
+  "number_of_couplers": 2,
+  "number_of_resonators": 3,
+  "number_of_qubits": 3,
+  "open_pulse": true,
+  "qubit_ids": ["q12", "q13", "q14"],
+  "qubit_lo_freq": null,
+  "pulse_limits": {
+    "max_amplitude": { "drive": 0.8, "readout": 0.5, "coupler": 0.5 },
+    "max_frequency_offset": 100000000.0,
+    "max_energy_per_shot": { "drive": 1e-6, "readout": 1e-6, "coupler": 1e-6 },
+    "max_energy_per_job": { "drive": 0.001, "readout": 0.001, "coupler": 0.001 },
+    "max_pulse_duration": 0.0001,
+    "max_samples_per_waveform": 16384,
+    "max_capture_duration": 1.6e-5
+  },
+  "version": "2023.06.10"
+}

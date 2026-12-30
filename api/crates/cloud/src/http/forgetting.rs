@@ -1,0 +1,190 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+//! How the cloud forgets: users who want it or come no more, and what is too old.
+
+use std::sync::Arc;
+
+use chrono::{DateTime, TimeDelta, Utc};
+use qrace_cloud_accounts::User;
+use qrace_cloud_db::time::to_millis;
+use qrace_cloud_devices::{Asker, DeviceError, Request};
+use qrace_cloud_notices::{NewNotice, NoticeKind, Severity};
+
+use super::Shared;
+use crate::error::ApiError;
+
+/// Who did it, in the audit, when nobody asked for it.
+const CLOUD: &str = "cloud";
+
+impl Shared {
+    /// Forgets a user here, and has their devices do so as soon as each is online. With `unused_since`, one who has been here
+    /// after that time is not found.
+    pub async fn erase(
+        self: &Arc<Self>,
+        user_id: &str,
+        actor: &str,
+        unused_since: Option<DateTime<Utc>>,
+    ) -> Result<(), ApiError> {
+        let devices = self.devices.names();
+        self.erasures.begin(user_id, devices, unused_since).await?;
+        self.note_of(actor, "erase-user", user_id).await?;
+        let projects = self.projects.list(Some(user_id), 0, i64::MAX).await?;
+        self.finish_erasure(user_id).await?;
+        for project in projects {
+            Self::log_untold(self.tell_members(&project.id).await);
+        }
+        // In a task of its own, as a device may take its time.
+        let shared = self.clone();
+        tokio::spawn(async move { shared.forget_at_devices().await });
+        Ok(())
+    }
+
+    /// Goes on with what could not be forgotten at once, and forgets what has become too old.
+    pub async fn forget_old(self: &Arc<Self>) -> Result<(), ApiError> {
+        for user_id in self.erasures.list_begun().await? {
+            if let Err(error) = self.finish_erasure(&user_id).await {
+                tracing::error!("the user {user_id} is not forgotten yet: {error}");
+            }
+        }
+        self.forget_at_devices().await;
+        self.forget_unused_accounts().await?;
+        let retention = &self.config.retention;
+        if let Some(before) = find_start(retention.job_days) {
+            for job_id in self.jobs.find_ended(before).await? {
+                if let Err(error) = self.courier.forget(&job_id).await {
+                    tracing::error!("the job {job_id} is not forgotten yet: {error}");
+                }
+            }
+        }
+        if let Some(before) = find_start(retention.request_days) {
+            self.requests.delete_ended(before).await?;
+        }
+        if let Some(before) = find_start(retention.notice_days) {
+            self.notices.delete_old(before).await?;
+        }
+        if let Some(before) = find_start(retention.audit_days) {
+            sqlx::query("DELETE FROM audit WHERE happened_at < $1")
+                .bind(to_millis(before))
+                .execute(self.db.pool())
+                .await
+                .map_err(qrace_cloud_db::DbError::from)?;
+        }
+        Ok(())
+    }
+
+    /// Deletes the jobs of a user, and then the user.
+    async fn finish_erasure(&self, user_id: &str) -> Result<(), ApiError> {
+        for job_id in self.jobs.find_of_user(user_id).await? {
+            self.courier.forget(&job_id).await?;
+        }
+        Ok(self.erasures.finish(user_id).await?)
+    }
+
+    /// Has each device that is online forget the users that it has not forgotten yet.
+    async fn forget_at_devices(&self) {
+        for device in self.devices.names() {
+            if self.links.is_open(device)
+                && let Err(error) = self.forget_at_device(device).await
+            {
+                tracing::warn!("{device} has not forgotten all users yet: {error}");
+            }
+        }
+    }
+
+    /// Has a device forget the users that it has not forgotten yet. It cancels their jobs and bookings.
+    async fn forget_at_device(&self, device: &str) -> Result<(), ApiError> {
+        let asker = Asker {
+            is_admin: true,
+            ..Asker::default()
+        };
+        for user_id in self.erasures.list_at_device(device).await? {
+            let request = Request::new("DELETE", format!("/users/{user_id}"));
+            let answer = self.links.ask(device, &asker, request).await?;
+            match answer.read_success().await {
+                Ok(_) | Err(DeviceError::Refused { status: 404, .. }) => {}
+                // It may forget the next one all the same.
+                Err(error @ DeviceError::Refused { .. }) => {
+                    tracing::warn!("{device} has not forgotten the user {user_id} yet: {error}");
+                    continue;
+                }
+                Err(error) => return Err(error.into()),
+            }
+            self.erasures.note_forgotten(device, &user_id).await?;
+            self.watchers.tell_of_booking(device);
+        }
+        Ok(())
+    }
+
+    /// Forgets the users who have not been here for long, once they were told by mail and did not come.
+    async fn forget_unused_accounts(self: &Arc<Self>) -> Result<(), ApiError> {
+        let retention = &self.config.retention;
+        let Some(max_age) = retention.unused_account_days.map(to_days) else {
+            return Ok(());
+        };
+        let notice = to_days(retention.warning_days);
+        let now = Utc::now();
+        for user in self.erasures.find_unused(now - (max_age - notice)).await? {
+            let warning = self
+                .notices
+                .find_last(&user.id, NoticeKind::Account, user.last_active_at)
+                .await?;
+            let done = match warning {
+                Some((warning, _)) if warning.ends_at.is_some_and(|ends_at| ends_at > now) => {
+                    Ok(())
+                }
+                Some((_, true)) => self.erase_unused(&user).await,
+                // The mail did not go out, so they do not know.
+                Some((_, false)) | None => self.warn_of_erasure(&user, now + notice).await,
+            };
+            if let Err(error) = done {
+                tracing::error!("the unused account {} is there yet: {error}", user.id);
+            }
+        }
+        Ok(())
+    }
+
+    /// Forgets a user who did not come, unless they have just done so.
+    async fn erase_unused(self: &Arc<Self>, user: &User) -> Result<(), ApiError> {
+        let unused_since = Some(user.last_active_at);
+        match self.erase(&user.id, CLOUD, unused_since).await {
+            Err(ApiError::NotFound(_)) => Ok(()),
+            // They own a project that others may need.
+            Err(ApiError::Conflict(reason)) => {
+                tracing::info!("the unused account {} stays: {reason}", user.id);
+                Ok(())
+            }
+            done => done,
+        }
+    }
+
+    /// Tells a user that they will be forgotten unless they come. The notice ends when that is due.
+    async fn warn_of_erasure(&self, user: &User, at: DateTime<Utc>) -> Result<(), ApiError> {
+        let title = format!("Your account will be deleted on {}", at.format("%-d %B %Y"));
+        let body = "You have not been here for long. Sign in before then to keep your account. If you do not, it is deleted \
+                    with your jobs and what they measured.";
+        let notice = NewNotice {
+            ends_at: Some(at),
+            ..NewNotice::new(NoticeKind::Account, Severity::Warning, &title, body)
+        };
+        self.notices.tell(&user.id, &notice).await?;
+        Ok(())
+    }
+}
+
+/// The time before which something is too old, if anything ever is.
+fn find_start(max_days: Option<u32>) -> Option<DateTime<Utc>> {
+    max_days.map(|days| Utc::now() - to_days(days))
+}
+
+fn to_days(days: u32) -> TimeDelta {
+    TimeDelta::days(days.into())
+}

@@ -1,0 +1,21 @@
+Template: qrace-runner/name
+Type: string
+Default: default
+Description: Name of an instance of the runner to create now:
+ Its DEFAULT_PREFIX, which names /etc/qrace-runner/<name>, /var/lib/qrace-runner/<name>, the
+ qrace-runner@<name> service and the device in a cloud. Leave it empty to create
+ none; `sudo qrace-runner provision <name>` creates one at any time.
+
+Template: qrace-runner/device
+Type: select
+Choices: cluster, sim_1q, sim_2q
+Default: cluster
+Description: Device of the instance:
+ cluster runs a device on Qblox clusters; sim_1q and sim_2q simulate one
+ transmon, or two and their coupler, on a chip behind dummy clusters.
+
+Template: qrace-runner/port
+Type: string
+Default: 8010
+Description: Port the instance serves on:
+ Each instance on this machine needs its own.

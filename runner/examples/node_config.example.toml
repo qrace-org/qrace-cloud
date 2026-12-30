@@ -1,0 +1,22 @@
+# qrace-tuner's node config: each node's sweep, under the node's name, for every qubit or
+# coupler (`all`) or for one by its name, over qrace-tuner's defaults. It names only
+# qrace-tuner's nodes, as it refuses any other; tests/fixtures/chip_node_config.toml has
+# them all.
+
+[resonator_spectroscopy]
+all = { reset.duration = 60e-6 }
+
+[punchout]
+all = { reset.duration = 60e-6 }
+
+[resonator_spectroscopy_1]
+all = { reset.duration = 240e-6 }
+
+[resonator_spectroscopy_2]
+all = { reset.duration = 240e-6 }
+
+[qubit_01_spectroscopy]
+all = { spec.spec_duration = 6e-6, reset.duration = 200e-6 }
+
+[qubit_12_spectroscopy]
+all = { spec.spec_duration = 2e-6, spec_amplitudes = [6e-4] }

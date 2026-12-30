@@ -1,0 +1,313 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! What administrators have the runners do with their devices: switch them off and on, and calibrate them again.
+
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use chrono::{DateTime, SecondsFormat, Utc};
+use qrace_cloud_devices::Request;
+use serde::{Deserialize, Serialize};
+use url::form_urlencoded::Serializer;
+use utoipa::ToSchema;
+
+use super::Shared;
+use super::body::Body;
+use super::caller::{Admin, read_id};
+use super::page::{Page, Part};
+use crate::error::{ApiError, ErrorBody};
+
+/// Whether a device is to take jobs.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Switch {
+    is_on: bool,
+}
+
+/// A calibration of a device, that is to come, under way or over.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Recalibration {
+    id: String,
+    /// The part of a whole calibration that it is, by its name. A whole one has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recipe: Option<String>,
+    /// `scheduled`, `started`, `finished`, `failed` or `cancelled`.
+    status: String,
+    due_at: Option<DateTime<Utc>>,
+    started_at: Option<DateTime<Utc>>,
+    ended_at: Option<DateTime<Utc>>,
+    /// The seconds after which it comes again, if it does.
+    interval: Option<f64>,
+    /// Why it failed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+    /// Whether it was told to stop, and is yet to.
+    is_cancel_requested: bool,
+}
+
+/// When a device is calibrated as a whole.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Schedule {
+    /// The first time. Now, if it is left out.
+    starts_at: Option<DateTime<Utc>>,
+    /// The seconds after which it comes again. If it is left out, the device has its own.
+    #[schema(exclusive_minimum = 0)]
+    interval: Option<f64>,
+}
+
+/// A part of a whole calibration that a device can do on its own.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Recipe {
+    name: String,
+    /// Its name for people.
+    label: String,
+    /// What it calibrates, in order.
+    nodes: Vec<String>,
+    /// The seconds after which it comes again, if it does.
+    interval: Option<f64>,
+    next_run_at: Option<DateTime<Utc>>,
+}
+
+/// Switches a device off, so that it takes no jobs, or on again.
+#[utoipa::path(
+    put,
+    path = "/devices/{name}/switch",
+    tag = "upkeep",
+    params(("name" = String, Path)),
+    request_body = Switch,
+    responses(
+        (status = 204, description = "Done"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn switch_device(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path(name): Path<String>,
+    Body(switch): Body<Switch>,
+) -> Result<StatusCode, ApiError> {
+    let (path, action) = match switch.is_on {
+        true => ("/switch/on", "switch-on"),
+        false => ("/switch/off", "switch-off"),
+    };
+    shared
+        .order(&name, &admin, Request::new("POST", path), action)
+        .await
+}
+
+/// Lists the calibrations of a device, those that are due last first.
+#[utoipa::path(
+    get,
+    path = "/devices/{name}/recalibrations",
+    tag = "upkeep",
+    params(("name" = String, Path), Part),
+    responses(
+        (status = 200, body = Page<Recalibration>),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn list_recalibrations(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path(name): Path<String>,
+    part: Part,
+) -> Result<Json<Page<Recalibration>>, ApiError> {
+    let request = Request::new("GET", "/recalibration/runs");
+    let answer = shared.ask_device(&name, &admin.into(), request).await?;
+    let all: Vec<Recalibration> = answer.read_json().await?;
+    Ok(Json(part.cut(all)))
+}
+
+/// Says when a device is calibrated as a whole, in place of what was said before.
+#[utoipa::path(
+    put,
+    path = "/devices/{name}/recalibration-schedule",
+    tag = "upkeep",
+    params(("name" = String, Path)),
+    request_body = Schedule,
+    responses(
+        (status = 204, description = "Done"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn schedule_recalibration(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path(name): Path<String>,
+    Body(schedule): Body<Schedule>,
+) -> Result<StatusCode, ApiError> {
+    let query = write_query(&schedule)?;
+    let request = Request::new("POST", format!("/recalibration/init?{query}"));
+    shared
+        .order(&name, &admin, request, "schedule-recalibration")
+        .await
+}
+
+/// Calibrates a device as a whole no more, until it is told when again.
+#[utoipa::path(
+    delete,
+    path = "/devices/{name}/recalibration-schedule",
+    tag = "upkeep",
+    params(("name" = String, Path)),
+    responses(
+        (status = 204, description = "Done"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn stop_recalibration(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path(name): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let request = Request::new("POST", "/recalibration/cancel");
+    shared
+        .order(&name, &admin, request, "stop-recalibration")
+        .await
+}
+
+/// Cancels a calibration, or stops it if it is under way.
+#[utoipa::path(
+    post,
+    path = "/devices/{name}/recalibrations/{id}/cancel",
+    tag = "upkeep",
+    params(("name" = String, Path), ("id" = String, Path)),
+    responses(
+        (status = 204, description = "Done"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn cancel_recalibration(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    let id = read_id(&id, "such recalibration")?;
+    let request = Request::new("POST", format!("/recalibration/runs/{id}/cancel"));
+    shared
+        .order(&name, &admin, request, "cancel-recalibration")
+        .await
+}
+
+/// Lists the parts of a whole calibration that a device can do on their own.
+#[utoipa::path(
+    get,
+    path = "/devices/{name}/recipes",
+    tag = "upkeep",
+    params(("name" = String, Path)),
+    responses(
+        (status = 200, body = Vec<Recipe>),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn list_recipes(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path(name): Path<String>,
+) -> Result<Json<Vec<Recipe>>, ApiError> {
+    Ok(Json(shared.find_recipes(&name, &admin).await?))
+}
+
+/// Has a device do a part of a calibration as soon as it has no job to run.
+#[utoipa::path(
+    post,
+    path = "/devices/{name}/recipes/{recipe}/run",
+    tag = "upkeep",
+    params(("name" = String, Path), ("recipe" = String, Path)),
+    responses(
+        (status = 204, description = "Done"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn run_recipe(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path((name, recipe)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    // Only a name that the runner gave goes into the path of what is asked of it.
+    let recipes = shared.find_recipes(&name, &admin).await?;
+    if !recipes.iter().any(|known| known.name == recipe) {
+        return Err(ApiError::NotFound("such recipe"));
+    }
+    let request = Request::new("POST", format!("/recalibration/recipes/{recipe}/run"));
+    shared.order(&name, &admin, request, "run-recipe").await
+}
+
+impl Shared {
+    /// Has a device do something for an administrator, and notes who it was.
+    async fn order(
+        &self,
+        device: &str,
+        admin: &Admin,
+        request: Request,
+        action: &str,
+    ) -> Result<StatusCode, ApiError> {
+        let answer = self
+            .ask_device(device, &admin.clone().into(), request)
+            .await?;
+        answer.read_success().await?;
+        self.note(&admin.0, action, device).await?;
+        Ok(StatusCode::NO_CONTENT)
+    }
+
+    /// Asks a device for its recipes.
+    async fn find_recipes(&self, device: &str, admin: &Admin) -> Result<Vec<Recipe>, ApiError> {
+        let request = Request::new("GET", "/recalibration/recipes");
+        let answer = self
+            .ask_device(device, &admin.clone().into(), request)
+            .await?;
+        Ok(answer.read_json().await?)
+    }
+}
+
+/// The query of a runner's schedule.
+fn write_query(schedule: &Schedule) -> Result<String, ApiError> {
+    let mut query = Serializer::new(String::new());
+    if let Some(time) = schedule.starts_at {
+        let time = time.to_rfc3339_opts(SecondsFormat::Millis, true);
+        query.append_pair("start_timestamp", &time);
+    }
+    if let Some(interval) = schedule.interval {
+        if interval <= 0.0 {
+            return Err(ApiError::Invalid("interval is above 0".to_owned()));
+        }
+        query.append_pair("interval", &interval.to_string());
+    }
+    Ok(query.finish())
+}

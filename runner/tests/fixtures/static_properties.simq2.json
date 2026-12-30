@@ -1,0 +1,104 @@
+{
+  "name": "sim_2q",
+  "version": "1.0.0",
+  "number_of_qubits": 2,
+  "last_online": "2024-09-11T18:07:31",
+  "is_online": true,
+  "basis_gates": [
+    "rz",
+    "sx",
+    "x",
+    "rx",
+    "measure",
+    "reset",
+    "delay",
+    "cz"
+  ],
+  "coupling_map": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "coordinates": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "is_simulator": true,
+  "coupling_dict": {
+    "u0": [
+      "q12",
+      "q13"
+    ]
+  },
+  "characterized": true,
+  "open_pulse": true,
+  "meas_map": [
+    [
+      0,
+      1
+    ]
+  ],
+  "description": "Two simulated transmons and their coupler",
+  "number_of_couplers": 1,
+  "number_of_resonators": 2,
+  "dt": 1e-09,
+  "dtm": 1e-09,
+  "qubit_ids": [
+    "q12",
+    "q13"
+  ],
+  "meas_lo_freq": null,
+  "qubit_lo_freq": null,
+  "gates": {
+    "u": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    },
+    "h": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    },
+    "x": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    }
+  },
+  "is_active": true,
+  "qubit_ids_coupler_map": [
+    [
+      [
+        12,
+        13
+      ],
+      0
+    ],
+    [
+      [
+        13,
+        12
+      ],
+      0
+    ]
+  ],
+  "pulse_limits": null
+}
