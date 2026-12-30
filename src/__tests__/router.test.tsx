@@ -55,6 +55,7 @@ const ANSWERS = {
 beforeEach(() => {
   queryClient.clear();
   useAppStore.setState(useAppStore.getInitialState());
+  vi.stubGlobal("EventSource", class { close() {} });
   // React prints what an error page shows
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

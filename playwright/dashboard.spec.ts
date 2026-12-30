@@ -48,6 +48,21 @@ test("stays dark after a reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass("dark");
 });
 
+test("shows what changes in the cloud without a reload", async ({
+  page,
+  browser,
+}) => {
+  const isListening = page.waitForResponse("/api/v1/events");
+  await logIn(page, "hedy@example.com");
+  await isListening;
+  await page.getByRole("combobox", { name: "Project" }).click();
+  await expect(page.getByRole("option")).toHaveCount(1);
+
+  await createProject(browser, "Radio", "hedy@example.com");
+
+  await expect(page.getByRole("option", { name: "Radio" })).toBeVisible();
+});
+
 test("says why an answer failed, and tries again", async ({ page }) => {
   await logIn(page, "rosalind@example.com");
   await page.route("/api/v1/projects?*", (route) =>

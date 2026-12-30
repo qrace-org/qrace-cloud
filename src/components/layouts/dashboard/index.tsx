@@ -11,16 +11,21 @@
 // that they have been altered from the originals.
 
 
-import { Suspense, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { watchChanges } from "@/lib/api/events";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 
-/** The bars around every page that one signs in for. */
+/** The bars around every page that one signs in for. While they are there, the pages hear of what changes. */
 export function Dashboard() {
+  const queryClient = useQueryClient();
   const [isExpanded, setIsExpanded] = useState(true);
+
+  useEffect(() => watchChanges(queryClient), [queryClient]);
 
   return (
     <TooltipProvider>
