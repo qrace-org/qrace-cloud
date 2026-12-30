@@ -88,7 +88,7 @@ pub struct Answer {
 /// The links that are open now.
 #[derive(Debug)]
 pub struct Links {
-    key: Option<CloudKey>,
+    key: CloudKey,
     /// By device, the newest last. A runner that was restarted opens one before the old one is known to be lost.
     open: Mutex<HashMap<String, Vec<Arc<Link>>>>,
 }
@@ -209,19 +209,19 @@ impl Answer {
 }
 
 impl Links {
-    /// No links yet, for a cloud that signs with this key. One without devices needs none.
+    /// No links yet, for a cloud that signs with this key.
     #[must_use]
-    pub fn new(key: Option<CloudKey>) -> Self {
+    pub fn new(key: CloudKey) -> Self {
         Self {
             key,
             open: Mutex::default(),
         }
     }
 
-    /// The key of the cloud, if it has one.
+    /// The key of the cloud.
     #[must_use]
-    pub fn key(&self) -> Option<&CloudKey> {
-        self.key.as_ref()
+    pub fn key(&self) -> &CloudKey {
+        &self.key
     }
 
     /// Whether a device has a link now.
@@ -242,7 +242,7 @@ impl Links {
         asker: &Asker,
         request: Request,
     ) -> Result<Answer, DeviceError> {
-        let (Some(key), Some(link)) = (&self.key, self.find(device)) else {
+        let Some(link) = self.find(device) else {
             return Err(DeviceError::Unavailable(device.to_owned()));
         };
         let id = Uuid::new_v4();
@@ -251,7 +251,7 @@ impl Links {
         };
         let path = format!("/{device}{}", request.path);
         let mut headers = request.headers;
-        headers.extend(sign(key, asker, request.method, &path));
+        headers.extend(sign(&self.key, asker, request.method, &path));
         let head = RequestHead {
             id,
             method: request.method,
@@ -279,8 +279,13 @@ impl Links {
         }
     }
 
-    /// Keeps a link that the runner of a device has opened, until it ends, and gives why it did.
-    pub async fn keep(&self, device: &str, socket: WebSocket) -> String {
+    /// Keeps a link that the runner of a device has opened, until it ends or `until` does, and gives why it did.
+    pub async fn keep(
+        &self,
+        device: &str,
+        socket: WebSocket,
+        until: impl Future<Output = String>,
+    ) -> String {
         let (sink, stream) = socket.split();
         let (messages, to_send) = mpsc::channel(WAITING_MESSAGES);
         let link = Arc::new(Link {
@@ -295,6 +300,7 @@ impl Links {
         let reason = tokio::select! {
             reason = send_messages(sink, to_send) => reason,
             reason = take_answers(stream, &link) => reason,
+            reason = until => reason,
         };
         // Those who wait are told so, as their channels close.
         lock(&link.waiting).take();

@@ -24,19 +24,24 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { meQuery } from "@/lib/api/auth";
 import {
   type Device,
   devicesQuery,
   getDeviceStatus,
 } from "@/lib/api/devices";
+import { NewChipPanel } from "./components/new-chip-panel";
 
-/** Lists the chips of the cloud, and whether they take jobs. */
+/** Lists the chips of the cloud, and whether they take jobs. Administrators add others. */
 export function ChipsPage() {
+  const { data: me } = useSuspenseQuery(meQuery);
   const { data: devices } = useSuspenseQuery(devicesQuery);
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader title="Chips" />
+      <PageHeader title="Chips">
+        {me.is_admin && <NewChipPanel />}
+      </PageHeader>
       {devices.length === 0 && (
         <p className="text-sm text-muted-foreground">No chips</p>
       )}

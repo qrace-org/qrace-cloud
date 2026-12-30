@@ -29,5 +29,6 @@ mod settings;
 pub use error::{ConfigError, ErrorDetail, Loc, ValidationError};
 pub use folders::create_device_folders;
 pub use settings::{
-    Calibrator, DeviceSettings, Devices, Environment, Secret, SettingsContext, read_device_settings,
+    Calibrator, DeviceSettings, Devices, Environment, Secret, SettingsContext, check_cloud_url,
+    read_device_settings,
 };

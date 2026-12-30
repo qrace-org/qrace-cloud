@@ -16,7 +16,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::utils::browser::SharedCloud;
-use crate::utils::runner::{SETTINGS, Socket, describe_device};
+use crate::utils::runner::{Socket, describe_device};
 
 const POST: Method = Method::POST;
 
@@ -32,6 +32,7 @@ async fn nothing_of_anyone_is_shown_to_a_stranger() {
         "/auth/sign-in",
         "/public-key",
         "/privacy",
+        "/registrations",
     ];
     let mut count = 0;
     for (path, methods) in description["paths"].as_object().unwrap() {
@@ -59,7 +60,7 @@ async fn nothing_of_anyone_is_shown_to_a_stranger() {
 
 #[tokio::test]
 async fn what_is_one_persons_is_not_there_for_another() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
     events.tell("initialized", describe_device("loke")).await;

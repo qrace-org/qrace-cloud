@@ -81,12 +81,11 @@ impl Runner {
 async fn start() -> (Arc<Links>, DeviceKey, String) {
     let folder = tempfile::tempdir().unwrap();
     let key = CloudKey::read_or_make(&folder.path().join("key.pem")).unwrap();
-    let public = folder.path().join("public.pem");
-    std::fs::write(&public, key.public_pem()).unwrap();
-    let links = Arc::new(Links::new(Some(key)));
+    let public = DeviceKey::parse(key.public_pem()).unwrap();
+    let links = Arc::new(Links::new(key));
     let keep = async |State(links): State<Arc<Links>>, upgrade: WebSocketUpgrade| {
         upgrade.on_upgrade(async move |socket| {
-            links.keep("loke", socket).await;
+            links.keep("loke", socket, std::future::pending()).await;
         })
     };
     let router = Router::new()
@@ -95,7 +94,7 @@ async fn start() -> (Arc<Links>, DeviceKey, String) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("ws://{}/", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, router).await });
-    (links, DeviceKey::read(&public).unwrap(), url)
+    (links, public, url)
 }
 
 async fn connect(links: &Links, url: &str) -> Runner {

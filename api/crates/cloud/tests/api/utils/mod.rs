@@ -26,6 +26,7 @@ use http_body_util::BodyExt;
 use qrace_cloud::{Cloud, Config};
 use qrace_cloud_db::Db;
 use qrace_cloud_test_db::TestDatabase;
+use runner::PUBLIC_KEY;
 use serde_json::Value;
 use tempfile::TempDir;
 use tokio::net::TcpListener;
@@ -123,6 +124,18 @@ impl TestCloud {
         let kinds = std::fs::read_dir(self.folder.path().join(name)).unwrap();
         let count = |kind: PathBuf| std::fs::read_dir(kind).unwrap().count();
         kinds.map(|kind| count(kind.unwrap().path())).sum()
+    }
+
+    /// Adds a device whose runner is registered already.
+    pub async fn add_device(&self, name: &str) {
+        let db = Db::connect(&self.database.url).await.unwrap();
+        sqlx::query("INSERT INTO devices (name, public_key, registered_at) VALUES ($1, $2, 0)")
+            .bind(name)
+            .bind(PUBLIC_KEY)
+            .execute(db.pool())
+            .await
+            .unwrap();
+        db.close().await;
     }
 
     /// Changes the database behind the back of the cloud, as time would.

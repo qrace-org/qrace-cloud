@@ -24,18 +24,10 @@ sudo apt install ./qrace-cloud_<version>_amd64.deb ./qrace-runner_<version>_amd6
 
 Do all that follows in one new folder. On a Mac, set the path in each new terminal.
 
-## 2. Make a chip
+## 2. Start the cloud
 
-```shell
-qrace-runner provision sim_2q --device sim_2q --folder .
-```
-
-The new folder `sim_2q` holds the settings of a runner, its keys and a simulated chip of two qubits.
-
-## 3. Start the cloud
-
-A cloud needs to know its address, where its database and its web pages are, and the public key of each chip that it shares.
-Save this as `cloud.toml`. On a Mac, `pages` is `<the unpacked folder>/share/qrace-cloud/pages`:
+A cloud needs to know its address, and where its database and its web pages are. Save this as `cloud.toml`. On a Mac, `pages` is
+`<the unpacked folder>/share/qrace-cloud/pages`:
 
 ```toml
 server = { url = "http://127.0.0.1:8012", folder = "cloud-files", pages = "/usr/share/qrace-cloud/pages" }
@@ -45,10 +37,6 @@ database.url = "sqlite://cloud.db"
 admins = ["ada@example.com"]
 # The seconds on the chips that each new user gets.
 qpu_seconds = 60
-
-[[devices]]
-name = "sim_2q"
-public_key = "sim_2q/public-runner-key.pem"
 ```
 
 Start it in another terminal, in the same folder:
@@ -57,16 +45,22 @@ Start it in another terminal, in the same folder:
 qrace-cloud start
 ```
 
-## 4. Connect the runner
+## 3. Connect a chip
 
-The runner needs the address of the cloud, and the cloud's public key:
+Add a chip to the cloud:
 
 ```shell
-curl --silent --fail --output sim_2q/public-cloud-key.pem http://127.0.0.1:8012/api/v1/public-key
-echo "QRACE_RUNNER_CLOUD_URL=http://127.0.0.1:8012/api/v1" >> sim_2q/runner.env
+qrace-cloud new-chip sim_2q
 ```
 
-Start it in a third terminal:
+This prints the command that makes a computer the runner of the chip, once. Run it with `--device sim_2q --folder .` after it, for a
+simulated chip of two qubits in the new folder `sim_2q`:
+
+```shell
+qrace-runner register --url http://127.0.0.1:8012 --token <token> --fingerprint <fingerprint> --device sim_2q --folder .
+```
+
+Start the runner in a third terminal:
 
 ```shell
 qrace-runner start --host 127.0.0.1 --env-file sim_2q/runner.env
@@ -74,7 +68,7 @@ qrace-runner start --host 127.0.0.1 --env-file sim_2q/runner.env
 
 It connects to the cloud, and never the other way round. So a laboratory opens no port to the internet.
 
-## 5. Sign in
+## 4. Sign in
 
 People sign in to a cloud with their university or company. This one has no such login yet, so have it print an address that
 signs your browser in once:
@@ -85,7 +79,7 @@ qrace-cloud sign-in bob@example.com
 
 Open the address. The page **Chips** shows `sim_2q`, online, with its parameters. Book it for a while on its calendar if you like.
 
-## 6. Send a circuit
+## 5. Send a circuit
 
 Bob makes a token for a program, on the page **Tokens** or in the terminal:
 
@@ -128,7 +122,7 @@ The two qubits agree nearly always, as they should: they are entangled, and the 
 runner, and the runner does not know him. The cloud passed the circuit on, kept the result, and took the time that it ran from the
 project that is only his.
 
-## 7. Give more time
+## 6. Give more time
 
 Bob has 60 seconds. For more, he asks on the page **Requests**. Sign in as Ada, the administrator, in another browser or a private
 window:

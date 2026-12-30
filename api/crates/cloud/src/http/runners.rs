@@ -29,6 +29,7 @@ use qrace_cloud_jobs::{JobError, JobUpdate, MAX_UPDATE};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
+use tokio::sync::broadcast::Receiver;
 
 use super::Shared;
 use crate::error::ApiError;
@@ -69,12 +70,16 @@ pub async fn take_events(
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
-    check_runner(&shared, &device, &headers)?;
+    let revoked = shared.devices.watch_revoked();
+    check_runner(&shared, &device, &headers).await?;
     let upgrade = upgrade
         .max_message_size(MAX_EVENT)
         .max_frame_size(MAX_EVENT);
     Ok(upgrade.on_upgrade(async move |socket| {
-        let reason = answer_events(&shared, &device, socket).await;
+        let reason = tokio::select! {
+            reason = answer_events(&shared, &device, socket) => reason,
+            reason = wait_for_revocation(revoked, &device) => reason,
+        };
         tracing::debug!("a connection for the events of {device} ended: {reason}");
     }))
 }
@@ -86,16 +91,18 @@ pub async fn keep_link(
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
-    check_runner(&shared, &device, &headers)?;
+    let revoked = shared.devices.watch_revoked();
+    check_runner(&shared, &device, &headers).await?;
     check_version(&device, &headers);
     let upgrade = upgrade.max_message_size(MAX_LINK_MESSAGE);
     let mut response = upgrade.on_upgrade(async move |socket| {
         tracing::info!("{device} has a link");
         note_online(&shared, &device).await;
+        let until = wait_for_revocation(revoked, &device);
         let reason = tokio::select! {
             // The link first, as there is nothing to do before it is open.
             biased;
-            reason = shared.links.keep(&device, socket) => reason,
+            reason = shared.links.keep(&device, socket, until) => reason,
             never = shared.courier.attend(&device) => match never {},
         };
         tracing::warn!("{device} lost its link: {reason}");
@@ -107,14 +114,27 @@ pub async fn keep_link(
 }
 
 /// Refuses a connection that the runner of the device has not signed.
-fn check_runner(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(), ApiError> {
-    if shared.handshakes.is_from(device, headers) {
+async fn check_runner(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(), ApiError> {
+    if let Some(key) = shared.devices.find_key(device).await?
+        && shared.handshakes.is_from(device, &key, headers)
+    {
         return Ok(());
     }
     tracing::warn!("a connection for {device:?} was refused: its runner did not sign it");
     Err(ApiError::Forbidden(
         "only the runner of the device may do that".to_owned(),
     ))
+}
+
+/// Ends once the key of a device counts no more, and says so. If so many keys went at once that some were not told, it ends too:
+/// a runner whose key counts still connects again.
+async fn wait_for_revocation(mut revoked: Receiver<String>, device: &str) -> String {
+    while let Ok(name) = revoked.recv().await {
+        if name == device {
+            break;
+        }
+    }
+    "its key counts no more".to_owned()
 }
 
 /// Logs that the runner of a device is of a version that may not work with this one. An older runner tells none.

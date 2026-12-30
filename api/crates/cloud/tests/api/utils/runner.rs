@@ -32,12 +32,8 @@ use tokio_tungstenite::tungstenite::{Error, Message};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use uuid::Uuid;
 
-/// The settings of a cloud that knows the device.
-pub const SETTINGS: &str = concat!(
-    "[[devices]]\nname = \"loke\"\npublic_key = \"",
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/api/fixtures/loke.pem\"\n"
-);
+/// The public key of the runner of every device here.
+pub const PUBLIC_KEY: &str = include_str!("../fixtures/loke.pem");
 
 /// A WebSocket that the runner has opened.
 pub struct Socket(WebSocketStream<MaybeTlsStream<TcpStream>>);
@@ -61,17 +57,11 @@ impl Socket {
     }
 
     fn sign_request(cloud: SocketAddr, kind: &str, device: &str) -> Result<Request, Error> {
-        // A key of a cloud signs as one of a runner does.
-        let file = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/api/fixtures/loke-key.pem"
-        );
-        let key = CloudKey::read_or_make(Path::new(file)).unwrap();
         let id = Uuid::new_v4().to_string();
         let timestamp = format!("{:.6}", Utc::now().timestamp_micros() as f64 / 1e6);
         let url = format!("ws://{cloud}/api/v1/devices/{kind}/{device}");
         let mut request = url.into_client_request()?;
-        let signature = key.sign(&format!("{device}-{id}-{timestamp}"));
+        let signature = sign(&format!("{device}-{id}-{timestamp}"));
         for (name, value) in [
             ("x-id", device),
             ("x-request-id", &id),
@@ -134,6 +124,13 @@ impl Socket {
         }
     }
 
+    /// Whether the cloud has ended it.
+    pub async fn is_closed(&mut self) -> bool {
+        let wait = std::time::Duration::from_secs(5);
+        let next = tokio::time::timeout(wait, self.0.next()).await;
+        matches!(next, Ok(None | Some(Ok(Message::Close(_)) | Err(_))))
+    }
+
     pub async fn close(mut self) {
         self.0.close(None).await.unwrap();
     }
@@ -155,6 +152,19 @@ impl Asked {
     pub fn json(&self) -> Value {
         serde_json::from_slice(&self.body).unwrap()
     }
+}
+
+/// Signs a message as the runner does.
+pub fn sign(message: &str) -> String {
+    sign_as("loke", message)
+}
+
+/// Signs a message with the key of a name.
+pub fn sign_as(name: &str, message: &str) -> String {
+    // A key of a cloud signs as one of a runner does.
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/api/fixtures");
+    let key = CloudKey::read(&folder.join(format!("{name}-key.pem"))).unwrap();
+    key.sign(message)
 }
 
 /// Encrypts a token for the cloud, as only a runner does.

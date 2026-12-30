@@ -328,6 +328,70 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Prepares a device, for administrators. It is there once its runner has registered with the token.",
+        "operationId": "add_device",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRegistration"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/devices/{name}": {
@@ -358,6 +422,53 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Deletes a device, for administrators. Its runner gets in no more, its jobs that have not ended fail, and the others stay.",
+        "operationId": "delete_device",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1441,6 +1552,63 @@
             }
           },
           "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{name}/token": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Makes a token for another computer to become the runner of a device, for administrators. The one before it goes on until the\ntoken is used.",
+        "operationId": "renew_token",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRegistration"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2923,8 +3091,47 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/registrations": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Makes the computer that asks the runner of a device. It needs no login, as it shows the token that an administrator made.",
+        "operationId": "register_runner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
           },
-          "404": {
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Registered"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4202,6 +4409,33 @@
           }
         }
       },
+      "CreatedRegistration": {
+        "type": "object",
+        "description": "What a computer needs to become the runner of a device, within 30 minutes and once. The token is shown this once.",
+        "required": [
+          "device",
+          "token",
+          "expires_at",
+          "fingerprint"
+        ],
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "The name of the device."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "The SHA-256 of the cloud's public key, with which a runner checks that it speaks to this cloud."
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "CreatedToken": {
         "allOf": [
           {
@@ -4255,6 +4489,7 @@
           {
             "type": "object",
             "required": [
+              "registered_at",
               "is_online",
               "is_switched_off",
               "waiting_jobs"
@@ -4275,6 +4510,11 @@
                 ],
                 "format": "date-time",
                 "description": "When it last did, if it does not now."
+              },
+              "registered_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When its runner was registered."
               },
               "waiting_jobs": {
                 "type": "integer",
@@ -4897,6 +5137,20 @@
         },
         "additionalProperties": false
       },
+      "NewDevice": {
+        "type": "object",
+        "description": "A device to be.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Up to 64 of a-z, A-Z, 0-9, `-` and `_`."
+          }
+        },
+        "additionalProperties": false
+      },
       "NewJobBody": {
         "type": "object",
         "description": "A job to be.",
@@ -5149,6 +5403,7 @@
                 {
                   "type": "object",
                   "required": [
+                    "registered_at",
                     "is_online",
                     "is_switched_off",
                     "waiting_jobs"
@@ -5169,6 +5424,11 @@
                       ],
                       "format": "date-time",
                       "description": "When it last did, if it does not now."
+                    },
+                    "registered_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When its runner was registered."
                     },
                     "waiting_jobs": {
                       "type": "integer",
@@ -6391,6 +6651,43 @@
             "description": "What it calibrates, in order."
           }
         }
+      },
+      "Registered": {
+        "type": "object",
+        "description": "The device whose runner a computer is now.",
+        "required": [
+          "device"
+        ],
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "The name of the device."
+          }
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "description": "What a computer sends to become the runner of a device.",
+        "required": [
+          "token",
+          "public_key",
+          "signature"
+        ],
+        "properties": {
+          "public_key": {
+            "type": "string",
+            "description": "The runner's own key, in PEM."
+          },
+          "signature": {
+            "type": "string",
+            "description": "The signature with its private half, in base64, of\n`register|<token>|<fingerprint of the runner's key>|<fingerprint of the cloud's key>`."
+          },
+          "token": {
+            "type": "string",
+            "description": "The token that an administrator made."
+          }
+        },
+        "additionalProperties": false
       },
       "Request": {
         "type": "object",

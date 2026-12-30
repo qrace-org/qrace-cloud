@@ -109,6 +109,7 @@ it("says how long the chips' computers keep things of their own, if they tell", 
   await renderPage({ ...answer, device_retention });
   expect(getCell("Bookings")).toHaveTextContent(/account, or 365 days after they end$/);
   expect(screen.getByText(/jobs for up to 14 days after they end\. If/)).toBeVisible();
+  expect(screen.getByText(/We erase a computer that no longer runs a chip\./)).toBeVisible();
 });
 
 it("leads to the operator's own policy instead", async () => {

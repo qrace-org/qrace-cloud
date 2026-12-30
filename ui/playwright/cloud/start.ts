@@ -22,7 +22,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -73,12 +73,11 @@ try {
 async function start(url: string) {
   const client = { id: "the-cloud", secret: randomUUID() };
   await startSignIn(SIGN_IN_URL, client);
-  runToEnd("qrace-runner", "provision", DEVICE, "--device", DEVICE, "--folder", ".");
   writeFileSync(join(folder, "cloud.toml"), configureCloud(url, client));
 
   startProgram("qrace-cloud", "start");
   await waitFor(`${API}/health`, () => true);
-  await connectRunner();
+  registerRunner();
   startControl(await startRunner());
 
   console.log(`The cloud is ready at ${url}`);
@@ -137,10 +136,6 @@ transfers = "None."
 authority = "The Test Authority"
 log_days = 30
 
-[[devices]]
-name = "${DEVICE}"
-public_key = "${DEVICE}/public-runner-key.pem"
-
 [[logins]]
 name = "test"
 title = "Test"
@@ -151,14 +146,13 @@ client_secret = "${client.secret}"
 `;
 }
 
-/** Tells the runner where the cloud is, and by which key to know it. */
-async function connectRunner() {
-  const key = await fetch(`${API}/public-key`);
-  writeFileSync(join(folder, DEVICE, "public-cloud-key.pem"), await key.text());
-  appendFileSync(
-    join(folder, DEVICE, "runner.env"),
-    `QRACE_RUNNER_CLOUD_URL=${API}\n`,
-  );
+/** Adds the chip to the cloud, and makes a runner for it as the cloud says. */
+function registerRunner() {
+  const command = runToEnd("qrace-cloud", "new-chip", DEVICE).trim();
+  const [name, ...words] = command.split(" ");
+  // the last one counts: people may type another address than the cloud's own
+  const own = ["--url", CLOUD_URL, "--device", DEVICE, "--folder", "."];
+  runToEnd(name, ...words, ...own);
 }
 
 /** Runs a program to its end, and gives what it printed. */

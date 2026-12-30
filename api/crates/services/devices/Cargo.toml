@@ -13,6 +13,7 @@ axum = { workspace = true, features = ["ws"] }
 base64 = "0.22"
 chrono.workspace = true
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+qrace-cloud-accounts.workspace = true
 qrace-cloud-db.workspace = true
 # rand 0.8 is what rsa 0.9 takes.
 rand = "0.8"

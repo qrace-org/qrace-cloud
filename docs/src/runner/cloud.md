@@ -15,24 +15,37 @@ connects to it, and it never connects to the runner, so the laboratory opens no 
   booking, a cancellation. The API answers them as it does those over HTTP. A request that the cloud did not
   [sign](auth.md#how-the-runner-knows-the-cloud) gets nothing.
 
-## Set it up
+## Register it
 
-1. Give the cloud's administrator the device's name, `QRACE_RUNNER_DEFAULT_PREFIX`, and the public half of its key, which
-   `provision` wrote to `/etc/qrace-runner/<name>/public-runner-key.pem`.
+1. An administrator of the cloud adds the chip, with **New chip** on the page **Chips** or with `qrace-cloud new-chip <name>` on the
+   server. Either shows a command with a token, which works once, for 30 minutes.
 
-2. Save the cloud's public key where the device's settings expect it:
-
-   ```shell
-   sudo curl --fail https://cloud.example.com/api/v1/public-key -o /etc/qrace-runner/<name>/public-cloud-key.pem
-   ```
-
-3. Name the cloud in the device's settings, `/etc/qrace-runner/<name>/runner.env`:
+2. Run that command on the computer beside the chip:
 
    ```shell
-   QRACE_RUNNER_CLOUD_URL=https://cloud.example.com/api/v1
+   sudo qrace-runner register --url https://cloud.example.com --token qrace_reg_loke.x7Yq… --fingerprint 9f3c…
    ```
 
-4. Restart the runner with `sudo systemctl restart qrace-runner@<name>`. Its log says `loke is linked to its cloud`.
+   Without `--token`, it asks for the token, which then stays out of the shell's history. If this computer has no instance of the
+   chip's name, one is made first, with the same `--device` and `--port` as for [`provision`](deployment.md#install-as-a-service).
+   Settings in another place are named with `--env-file`.
+
+3. Configure a new instance for its chip, as [Deployment](deployment.md#install-as-a-service) says, and start it. If it was running
+   already, restart it:
+
+   ```shell
+   sudo systemctl enable --now qrace-runner@loke
+   ```
+
+   Its log says `loke is linked to its cloud`, and the chip is online.
+
+No private key leaves its computer. The runner sends its public key, with a signature that holds for this token and this cloud
+alone. It writes the cloud's address and public key into its settings, `QRACE_RUNNER_CLOUD_URL` and
+`QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH`. The fingerprint is the SHA-256 of the cloud's key: if it is another, nothing is sent.
+
+To move a chip to another computer, make a **New token** on its page and register there. The old computer is refused as soon as
+the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. Stop it when no
+job is waiting, and then erase it. Nobody tells it any more which users to forget.
 
 The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the minor version
 differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.
@@ -40,7 +53,8 @@ differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same
 A link that is lost is opened again after a second, and then ever later, up to `QRACE_RUNNER_CLOUD_MAX_RECONNECTION_DELAY`.
 A cloud without `https` is refused, but for one on the same machine.
 
-A device has one cloud.
+A device has one cloud, and a private key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
+at another within five minutes. Make a new key before you register it at another cloud.
 
 ## What the cloud can do
 

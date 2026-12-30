@@ -51,6 +51,29 @@ pub struct Properties {
     pub others: Map<String, Value>,
 }
 
+impl Properties {
+    /// What is known of a device whose runner has told nothing yet.
+    #[must_use]
+    pub(crate) fn unknown(name: String) -> Self {
+        Self {
+            name,
+            version: String::new(),
+            description: None,
+            number_of_qubits: 0,
+            is_simulator: false,
+            qubit_ids: None,
+            basis_gates: Vec::new(),
+            coupling_map: Vec::new(),
+            coordinates: Vec::new(),
+            open_pulse: false,
+            pulse_limits: None,
+            job_days: None,
+            past_booking_days: None,
+            others: Map::new(),
+        }
+    }
+}
+
 /// What the pulses of a job may be. A kind of frame that is left out of a limit by kind may not be played on.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct PulseLimits {

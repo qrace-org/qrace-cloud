@@ -23,20 +23,18 @@ folder=$(mktemp -d)
 tar -xzf dist/qrace-cloud-*-macos-*.tar.gz -C "$folder" --strip-components 1
 cd "$folder"
 export PATH="$folder/bin:$PATH"
-api=http://127.0.0.1:18012/api/v1
+url=http://127.0.0.1:18012
 trap 'kill $(jobs -p); wait; rm -rf "$folder"' EXIT
 
-qrace-runner provision sim_1q --device sim_1q --folder . > /dev/null
 cat > cloud.toml <<END
-server = { url = "http://127.0.0.1:18012", address = "127.0.0.1:18012", folder = "files", pages = "share/qrace-cloud/pages" }
+server = { url = "$url", address = "127.0.0.1:18012", folder = "files", pages = "share/qrace-cloud/pages" }
 database.url = "sqlite://cloud.db"
-devices = [{ name = "sim_1q", public_key = "sim_1q/public-runner-key.pem" }]
 END
 qrace-cloud start > cloud.log 2>&1 &
-curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused --output sim_1q/public-cloud-key.pem "$api/public-key"
-curl --silent --show-error --fail http://127.0.0.1:18012/ | grep -q '<div id="root">'
+curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused --output /dev/null "$url/api/v1/health"
+curl --silent --show-error --fail "$url/" | grep -q '<div id="root">'
 
-echo "QRACE_RUNNER_CLOUD_URL=$api" >> sim_1q/runner.env
+$(qrace-cloud new-chip sim_1q) --device sim_1q --folder . > /dev/null
 qrace-runner start --host 127.0.0.1 --port 18010 --env-file sim_1q/runner.env > runner.log 2>&1 &
 for _ in $(seq 60); do
     if grep -q "sim_1q has a link" cloud.log; then

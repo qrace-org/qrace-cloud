@@ -57,6 +57,15 @@ impl SharedCloud {
         }
     }
 
+    /// Starts a cloud with more settings, and with devices whose runners are registered.
+    pub async fn start_with_devices(more: &str, names: &[&str]) -> Self {
+        let shared = Self::start_with(more).await;
+        for name in names {
+            shared.cloud.add_device(name).await;
+        }
+        shared
+    }
+
     /// Signs in someone by the first part of their email.
     pub async fn sign_in(&self, name: &str) -> Browser<'_> {
         self.sign_in_as(get_person(name)).await

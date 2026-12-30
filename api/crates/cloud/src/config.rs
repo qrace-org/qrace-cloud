@@ -16,7 +16,6 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 
 use qrace_cloud_accounts::login::ProviderConfig;
-use qrace_cloud_devices::DeviceConfig;
 use qrace_cloud_notices::MailConfig;
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
@@ -31,9 +30,6 @@ pub struct Config {
     /// The providers that people sign in with. Without one, nobody can.
     #[serde(default)]
     pub logins: Vec<ProviderConfig>,
-    /// The devices whose runners may connect to it.
-    #[serde(default)]
-    pub devices: Vec<DeviceConfig>,
     #[serde(default)]
     pub accounts: Accounts,
     #[serde(default)]
@@ -402,7 +398,7 @@ mod tests {
         let example = include_str!("../../../examples/cloud.toml");
         let config = Config::parse(example).unwrap();
 
-        assert_eq!((config.logins.len(), config.devices.len()), (0, 0));
+        assert_eq!(config.logins.len(), 0);
         assert!(config.mail.is_none());
         assert_eq!(
             format!("{:?}", config.limits),
@@ -432,7 +428,7 @@ mod tests {
         });
         let mut config = Config::parse(&lines.collect::<Vec<_>>().join("\n")).unwrap();
 
-        assert_eq!((config.logins.len(), config.devices.len()), (2, 1));
+        assert_eq!(config.logins.len(), 2);
         assert!(config.mail.is_some());
         assert_eq!(config.retention.unused_account_days, Some(730));
         assert_eq!(config.retention.job_days, Some(365));

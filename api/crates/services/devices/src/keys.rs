@@ -37,6 +37,8 @@ pub enum KeyError {
     File(PathBuf, io::Error),
     #[error("{0} holds no RSA key of at least {MIN_KEY_BITS} bits: {1}")]
     Unreadable(PathBuf, String),
+    #[error("it is no RSA key of at least {MIN_KEY_BITS} bits, in PEM: {0}")]
+    NoKey(String),
     #[error("no key can be made: {0}")]
     Make(String),
 }
@@ -53,21 +55,35 @@ pub struct CloudKey {
 pub struct DeviceKey(RsaPublicKey);
 
 impl CloudKey {
+    /// Reads the key of a PEM file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read, or holds no good key.
+    pub fn read(file: &Path) -> Result<Self, KeyError> {
+        let pem =
+            fs::read_to_string(file).map_err(|error| KeyError::File(file.to_owned(), error))?;
+        let key = RsaPrivateKey::from_pkcs8_pem(&pem).map_err(|error| error.to_string());
+        let private =
+            check_size(key).map_err(|reason| KeyError::Unreadable(file.to_owned(), reason))?;
+        Self::from_private(private)
+    }
+
     /// Reads the key of a PEM file, or makes one and writes it there if there is no such file.
     ///
     /// # Errors
     ///
     /// Fails if the file cannot be read or written, or holds no good key.
     pub fn read_or_make(file: &Path) -> Result<Self, KeyError> {
-        let private = match fs::read_to_string(file) {
-            Ok(pem) => {
-                let key = RsaPrivateKey::from_pkcs8_pem(&pem);
-                check_size(key.map_err(|error| error.to_string()))
-                    .map_err(|reason| KeyError::Unreadable(file.to_owned(), reason))?
+        match Self::read(file) {
+            Err(KeyError::File(_, error)) if error.kind() == io::ErrorKind::NotFound => {
+                Self::from_private(make_key(file)?)
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => make_key(file)?,
-            Err(error) => return Err(KeyError::File(file.to_owned(), error)),
-        };
+            key => key,
+        }
+    }
+
+    fn from_private(private: RsaPrivateKey) -> Result<Self, KeyError> {
         let public_pem = private
             .to_public_key()
             .to_public_key_pem(LineEnding::LF)
@@ -82,6 +98,12 @@ impl CloudKey {
     #[must_use]
     pub fn public_pem(&self) -> &str {
         &self.public_pem
+    }
+
+    /// The fingerprint of the public half, by which a person or a runner knows it again.
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        get_fingerprint(&self.private.to_public_key())
     }
 
     /// Signs a message, in base64.
@@ -115,18 +137,27 @@ impl std::fmt::Debug for CloudKey {
 }
 
 impl DeviceKey {
-    /// Reads the key of a PEM file.
+    /// Reads a key in PEM.
     ///
     /// # Errors
     ///
-    /// Fails if the file cannot be read, or holds no good key.
-    pub fn read(file: &Path) -> Result<Self, KeyError> {
-        let pem =
-            fs::read_to_string(file).map_err(|error| KeyError::File(file.to_owned(), error))?;
-        let key = RsaPublicKey::from_public_key_pem(&pem).map_err(|error| error.to_string());
-        check_size(key)
-            .map(Self)
-            .map_err(|reason| KeyError::Unreadable(file.to_owned(), reason))
+    /// Fails if it is no key, or not a good one.
+    pub fn parse(pem: &str) -> Result<Self, KeyError> {
+        let key = RsaPublicKey::from_public_key_pem(pem).map_err(|error| error.to_string());
+        check_size(key).map(Self).map_err(KeyError::NoKey)
+    }
+
+    /// The key in PEM.
+    #[must_use]
+    pub fn to_pem(&self) -> String {
+        let pem = self.0.to_public_key_pem(LineEnding::LF);
+        pem.expect("a key that was read can be written")
+    }
+
+    /// The fingerprint of the key.
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        get_fingerprint(&self.0)
     }
 
     /// Whether a signature, in base64, is the device's of a message.
@@ -139,6 +170,13 @@ impl DeviceKey {
                 .is_ok()
         })
     }
+}
+
+/// The SHA-256 of a key in DER, in hexadecimal: `openssl pkey -pubin -in <file> -outform DER | sha256sum` gives it too.
+fn get_fingerprint(key: &RsaPublicKey) -> String {
+    let der = key.to_public_key_der();
+    let der = der.expect("a key that was read can be written");
+    format!("{:x}", Sha256::digest(der.as_bytes()))
 }
 
 /// Makes a key, in a file that only its owner may read.
@@ -192,9 +230,10 @@ mod tests {
         assert_eq!(made.public_pem(), read.public_pem());
         assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
 
-        let public = folder.path().join("public.pem");
-        fs::write(&public, made.public_pem()).unwrap();
-        let public = DeviceKey::read(&public).unwrap();
+        let public = DeviceKey::parse(made.public_pem()).unwrap();
+        assert_eq!(public.to_pem(), made.public_pem());
+        assert_eq!(public.fingerprint(), made.fingerprint());
+        assert_eq!(public.fingerprint().len(), 64);
         assert!(public.verify("a message", &read.sign("a message")));
         assert!(!public.verify("another", &read.sign("a message")));
         assert!(!public.verify("a message", "no signature"));
@@ -213,11 +252,9 @@ mod tests {
         let file = folder.path().join("key.pem");
         fs::write(&file, "no key").unwrap();
 
-        for error in [
-            CloudKey::read_or_make(&file).unwrap_err(),
-            DeviceKey::read(&file).unwrap_err(),
-        ] {
-            assert!(error.to_string().contains("key.pem"), "{error}");
-        }
+        let error = CloudKey::read_or_make(&file).unwrap_err();
+
+        assert!(error.to_string().contains("key.pem"), "{error}");
+        assert!(DeviceKey::parse("no key").is_err());
     }
 }

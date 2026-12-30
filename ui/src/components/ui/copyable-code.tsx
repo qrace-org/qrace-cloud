@@ -14,9 +14,10 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/button";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
 /** A text to take elsewhere, with an icon that copies it. */
-export function CopyableCode({ label, code, onCopy }: Props) {
+export function CopyableCode({ label, info, code, onCopy }: Props) {
   const [result, setResult] = useState<"copied" | "refused">();
 
   async function copy() {
@@ -33,7 +34,10 @@ export function CopyableCode({ label, code, onCopy }: Props) {
   return (
     <section className="grid gap-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">{label}</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-medium">{label}</h3>
+          {info && <InfoTooltip label={label}>{info}</InfoTooltip>}
+        </div>
         {/* a browser has no clipboard for a page that came without encryption */}
         {navigator.clipboard && (
           <IconButton
@@ -64,6 +68,8 @@ export function CopyableCode({ label, code, onCopy }: Props) {
 
 interface Props {
   label: string;
+  /** What someone could not know of it, for a tooltip beside the label. */
+  info?: string;
   code: string;
   /** Called once it is copied. */
   onCopy?: () => void;

@@ -134,6 +134,9 @@ impl From<DeviceError> for ApiError {
                 tracing::error!("{error}");
                 Self::BadGateway("the device's answer cannot be read".to_owned())
             }
+            DeviceError::Conflict(reason) => Self::Conflict(reason),
+            DeviceError::Invalid(reason) => Self::Invalid(reason),
+            DeviceError::TokenRefused => Self::Forbidden(error.to_string()),
             DeviceError::Database(error) => error.into(),
         }
     }

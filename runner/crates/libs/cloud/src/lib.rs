@@ -10,14 +10,15 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The runner's side of its cloud: the keys that sign and check what passes between them, and the
-//! events sent over a websocket
+//! The runner's side of its cloud: the registration, the keys that sign and check what passes between them,
+//! and the events sent over a websocket
 
 mod client;
 mod events;
 pub mod kept;
 pub mod keys;
 mod proxy;
+pub mod registration;
 
 pub use client::{CloudClient, CloudClientOptions, CloudError};
 pub use events::{DeviceEvent, Event, EventData, SwitchData, send_event, send_kept_events};

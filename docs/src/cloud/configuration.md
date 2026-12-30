@@ -97,7 +97,7 @@ and, from `[retention]`, for how long. What the cloud cannot know, you say in `[
 | `log_days` | How many days you keep the cloud's log, which has the IP address of each request |
 | `policy_url` | Where a policy of your own for the cloud is. The links then lead there, and nothing else is needed |
 
-The [example](../examples/cloud.toml) has a value to start from for each. The policy leaves out what is not set, and the cloud
+The [example](../../../api/examples/cloud.toml) has a value to start from for each. The policy leaves out what is not set, and the cloud
 names it in its log when it starts. Which values are right for you is a question for whoever answers for data protection where
 you are, not for the cloud.
 
@@ -116,23 +116,26 @@ systemd's journal. Programs get all of this at `/api/v1/privacy`.
 
 ## Devices
 
-Each `[[devices]]` is a device whose runner may connect:
+Devices are not in this file. An administrator adds one while the cloud runs, and [its runner registers](../runner/cloud.md) with
+a token:
 
-1. Name a folder in `server.folder`, which the cloud makes for itself alone. It makes its key there, in `private-key.pem`, when it
-   first starts with a device. Keep a copy: with another key, every runner has to be told. The files of the jobs are there
-   too, so it needs space.
-2. Get the public key of the device from its operators, in a way that lets you know it is theirs, and name its file:
+- on the page **Chips**, with **New chip**, or
+- on the server, with this command:
 
-   ```toml
-   [[devices]]
-   name = "loke"
-   public_key = "/etc/qrace-cloud/loke.pem"
-   ```
+  ```shell
+  sudo -u qrace-cloud qrace-cloud new-chip loke --config /etc/qrace-cloud/cloud.toml
+  ```
 
-3. Restart the cloud. Its operators get the cloud's public key from `https://cloud.example.com/api/v1/public-key`, and
-   [set up their runner](../runner/cloud.md).
+The second needs a cloud that has started once. Both show the command to run on the computer beside the chip. Its token works once, for 30 minutes.
 
-A device has one cloud, and a key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
-at another within five minutes.
+- **For another computer**, make a new token on the chip's page. The runner before it goes on until the token is used, and is
+  refused from then on. The cloud keeps the calibration and the jobs that have ended. Jobs that the old runner still has fail, and
+  the bookings [stay with it](../runner/cloud.md#register-it).
+- **When a chip is deleted**, its runner is refused and its jobs that have not ended fail. The other jobs stay, and no new chip can
+  have the name until they are deleted.
 
-A device that is taken out of the file is not shown any more, and its runner is refused.
+Erase a computer that no longer runs a chip: the cloud cannot have it forget the users who delete their accounts, and the
+privacy policy says that you erase it.
+
+The cloud keeps its own key in `private-key.pem` in `server.folder`, which it makes for itself alone. Keep a copy: with another
+key, every runner has to register again. The files of the jobs are there too, so it needs space.

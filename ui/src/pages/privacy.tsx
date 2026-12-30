@@ -251,7 +251,8 @@ function Retention({ info }: { info: PrivacyInfo }) {
           ? `for up to ${formatDays(device_retention.job_days)} after they end`
           : "for a time of their own"}
         . If you delete your account, they delete your bookings to come, and
-        remove your user ID from past bookings and from those copies.
+        remove your user ID from past bookings and from those copies. We erase a
+        computer that no longer runs a chip.
       </p>
     </Section>
   );

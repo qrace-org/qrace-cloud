@@ -34,8 +34,8 @@ impl Shared {
         actor: &str,
         unused_since: Option<DateTime<Utc>>,
     ) -> Result<(), ApiError> {
-        let devices = self.devices.names();
-        self.erasures.begin(user_id, devices, unused_since).await?;
+        let devices = self.devices.list_names().await?;
+        self.erasures.begin(user_id, &devices, unused_since).await?;
         self.note_of(actor, "erase-user", user_id).await?;
         let projects = self.projects.list(Some(user_id), 0, i64::MAX).await?;
         self.finish_erasure(user_id).await?;
@@ -55,6 +55,7 @@ impl Shared {
                 tracing::error!("the user {user_id} is not forgotten yet: {error}");
             }
         }
+        self.leave_deleted_devices().await?;
         self.forget_at_devices().await;
         self.forget_unused_accounts().await?;
         let retention = &self.config.retention;
@@ -81,6 +82,12 @@ impl Shared {
         Ok(())
     }
 
+    /// Waits for nothing more of devices that were deleted: their open jobs fail, and they are not told whom to forget.
+    pub(super) async fn leave_deleted_devices(&self) -> Result<(), ApiError> {
+        self.jobs.leave_deleted_devices().await?;
+        Ok(self.erasures.leave_deleted_devices().await?)
+    }
+
     /// Deletes the jobs of a user, and then the user.
     async fn finish_erasure(&self, user_id: &str) -> Result<(), ApiError> {
         for job_id in self.jobs.find_of_user(user_id).await? {
@@ -91,9 +98,16 @@ impl Shared {
 
     /// Has each device that is online forget the users that it has not forgotten yet.
     async fn forget_at_devices(&self) {
-        for device in self.devices.names() {
-            if self.links.is_open(device)
-                && let Err(error) = self.forget_at_device(device).await
+        let devices = match self.devices.list_names().await {
+            Ok(devices) => devices,
+            Err(error) => {
+                tracing::error!("the devices are not told whom to forget: {error}");
+                return;
+            }
+        };
+        for device in devices {
+            if self.links.is_open(&device)
+                && let Err(error) = self.forget_at_device(&device).await
             {
                 tracing::warn!("{device} has not forgotten all users yet: {error}");
             }

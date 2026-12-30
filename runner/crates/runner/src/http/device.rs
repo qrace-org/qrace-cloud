@@ -137,7 +137,7 @@ async fn lock_start_up(settings: &DeviceSettings) -> Result<FileLock, StartError
 }
 
 /// The key that signs what the device sends the cloud
-fn load_private_key(settings: &DeviceSettings) -> Result<PrivateKey, KeyError> {
+pub(crate) fn load_private_key(settings: &DeviceSettings) -> Result<PrivateKey, KeyError> {
     let password = settings
         .private_key_password
         .as_ref()

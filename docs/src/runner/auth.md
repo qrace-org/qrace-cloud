@@ -19,7 +19,7 @@ The runner opens its connections to the cloud: one for [its events](events.md), 
 | `x-timestamp` | the seconds since 1970 |
 | `x-signature` | the signature of `<x-id>-<x-request-id>-<x-timestamp>` |
 
-The cloud checks the signature with the public key that its configuration gives for the device. It refuses the connection if the
+The cloud checks the signature with the public key with which the device was [registered](cloud.md#register-it). It refuses the connection if the
 signature is of another key, is too old, or was used before.
 
 ### How the runner knows the cloud

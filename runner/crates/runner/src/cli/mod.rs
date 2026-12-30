@@ -17,11 +17,12 @@ pub mod check_gate_level;
 mod logs;
 pub mod manual;
 pub mod provision;
+pub mod register;
 pub mod serve;
 pub mod start;
 pub mod worker;
 
 pub use args::{
-    ApiArgs, CheckArgs, Cli, Command, EnvFiles, ProvisionArgs, ProvisionedDevice, ServeArgs,
-    StartArgs, WorkerArgs, WorkerKind, parse, with_default_command,
+    ApiArgs, CheckArgs, Cli, Command, EnvFiles, InstanceArgs, ProvisionArgs, ProvisionedDevice,
+    RegisterArgs, ServeArgs, StartArgs, WorkerArgs, WorkerKind, parse, with_default_command,
 };

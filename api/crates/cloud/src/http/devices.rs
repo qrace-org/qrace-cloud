@@ -92,15 +92,11 @@ pub async fn get_calibration(
     tag = "devices",
     responses(
         (status = 200, body = String, content_type = "application/x-pem-file"),
-        (status = 404, body = ErrorBody),
     )
 )]
-pub async fn get_public_key(
-    State(shared): State<Arc<Shared>>,
-) -> Result<impl IntoResponse, ApiError> {
-    let key = shared.links.key().ok_or(ApiError::NotFound("such key"))?;
+pub async fn get_public_key(State(shared): State<Arc<Shared>>) -> impl IntoResponse {
     let kind = [(header::CONTENT_TYPE, "application/x-pem-file")];
-    Ok((kind, key.public_pem().to_owned()))
+    (kind, shared.links.key().public_pem().to_owned())
 }
 
 impl Shared {

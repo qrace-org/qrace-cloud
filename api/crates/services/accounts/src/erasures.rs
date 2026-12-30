@@ -145,6 +145,18 @@ impl Erasures {
         Ok(())
     }
 
+    /// Expects nothing more of devices that were deleted.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn leave_deleted_devices(&self) -> Result<(), AccountError> {
+        sqlx::query("DELETE FROM device_erasures WHERE device NOT IN (SELECT name FROM devices)")
+            .execute(self.db.pool())
+            .await?;
+        Ok(())
+    }
+
     /// Finds the users who have not been here since a time. One who is shut out stays so, and an administrator is needed.
     ///
     /// # Errors

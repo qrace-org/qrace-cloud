@@ -45,6 +45,15 @@ pub enum DeviceError {
     /// The runner answered what makes no sense.
     #[error("the device's answer cannot be read: {0}")]
     Unreadable(String),
+    /// It cannot be done as things are.
+    #[error("{0}")]
+    Conflict(String),
+    /// What was asked for makes no sense.
+    #[error("{0}")]
+    Invalid(String),
+    /// A computer may not become the runner of a device. All that is wrong with its token gets this one answer.
+    #[error("the token is not of this cloud, was used, or is older than 30 minutes: make another")]
+    TokenRefused,
     #[error(transparent)]
     Database(#[from] DbError),
 }

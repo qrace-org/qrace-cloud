@@ -36,7 +36,7 @@ test("chooses the mail that one gets, and whether one is in the statistics", asy
   await expect(page.getByRole("switch", { name: "Statistics" })).not.toBeChecked();
 });
 
-test("exports what the cloud holds about one", async ({ page }) => {
+test("exports what the cloud holds about one", async ({ page }, testInfo) => {
   await logIn(page, "barbara@example.com");
   await page.goto("/settings");
 
@@ -45,7 +45,9 @@ test("exports what the cloud holds about one", async ({ page }) => {
   const download = await isDownloaded;
 
   expect(download.suggestedFilename()).toBe("qrace-data.json");
-  const data = JSON.parse(readFileSync(await download.path(), "utf-8"));
+  const file = testInfo.outputPath("data.json");
+  await download.saveAs(file);
+  const data = JSON.parse(readFileSync(file, "utf-8"));
   expect(data.user.email).toBe("barbara@example.com");
   expect(data.bookings).toEqual([{ device: "sim_2q", bookings: [] }]);
   expect(data.missing_devices).toEqual([]);

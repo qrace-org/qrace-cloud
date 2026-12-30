@@ -20,18 +20,11 @@ use serde_json::{Value, json};
 
 use crate::utils::Answer;
 use crate::utils::browser::{Browser, SharedCloud};
-use crate::utils::runner::{Asked, SETTINGS, Socket, describe_device, encrypt};
+use crate::utils::runner::{Asked, Socket, describe_device, encrypt};
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
 const JOBS: &str = "/api/v1/jobs";
-/// Another device, with the same operators.
-const THOR: &str = concat!(
-    "[[devices]]\nname = \"thor\"\npublic_key = \"",
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/api/fixtures/loke.pem\"\n"
-);
-
 /// A cloud with a device that has told of itself, and a program that asks for jobs on it.
 struct Lab {
     shared: SharedCloud,
@@ -49,7 +42,7 @@ struct Ticket {
 
 impl Lab {
     async fn start(more: &str) -> Self {
-        let shared = SharedCloud::start_with(&format!("{more}{SETTINGS}{THOR}")).await;
+        let shared = SharedCloud::start_with_devices(more, &["loke", "thor"]).await;
         let address = shared.cloud.serve().await;
         let ada = shared.sign_in("ada").await;
         let project = get_project(&ada).await;

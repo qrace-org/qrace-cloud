@@ -18,9 +18,9 @@ use std::sync::Arc;
 use chrono::TimeDelta;
 use qrace_cloud_accounts::Projects;
 use qrace_cloud_db::Db;
-use qrace_cloud_devices::Links;
+use qrace_cloud_devices::{Asker, CloudKey, Links};
 use qrace_cloud_jobs::{
-    Courier, Delivery, Job, JobError, JobFiles, JobShape, JobStatus, JobUpdate, Jobs, NewJob,
+    Courier, Data, Delivery, Job, JobError, JobFiles, JobShape, JobStatus, JobUpdate, Jobs, NewJob,
 };
 use qrace_cloud_test_db::TestDatabase;
 
@@ -83,7 +83,8 @@ async fn a_job_that_has_ended_takes_no_circuits() {
     let (_database, jobs, project) = start().await;
     let folder = tempfile::tempdir().unwrap();
     let files = JobFiles::open(folder.path(), 1).await.unwrap();
-    let courier = Courier::new(jobs.clone(), files, Arc::new(Links::new(None)));
+    let key = CloudKey::read_or_make(&folder.path().join("key.pem")).unwrap();
+    let courier = Courier::new(jobs.clone(), files, Arc::new(Links::new(key)));
     let job = create(&jobs, &project).await;
     jobs.end(&job.id, JobStatus::Cancelled, "no more")
         .await
@@ -92,6 +93,35 @@ async fn a_job_that_has_ended_takes_no_circuits() {
     let refused = courier.accept(&job, b"{}", &JobShape::default()).await;
 
     assert!(matches!(refused, Err(JobError::Conflict(_))), "{refused:?}");
+}
+
+#[tokio::test]
+async fn the_jobs_of_a_deleted_device_fail_and_can_be_deleted() {
+    let (_database, jobs, project) = start().await;
+    let folder = tempfile::tempdir().unwrap();
+    let files = JobFiles::open(folder.path(), 1).await.unwrap();
+    let key = CloudKey::read_or_make(&folder.path().join("key.pem")).unwrap();
+    let courier = Courier::new(jobs.clone(), files, Arc::new(Links::new(key)));
+    let open = create(&jobs, &project).await;
+    let done = create(&jobs, &project).await;
+    for job in [&open, &done] {
+        let is_changed = jobs.set_delivery(&job.id, Delivery::Awaited, Delivery::Delivered);
+        assert!(is_changed.await.unwrap());
+    }
+    let status = JobStatus::Successful;
+    jobs.end(&done.id, status, "").await.unwrap();
+    jobs.set_data(&done.id, Data::Remote, 0).await.unwrap();
+
+    jobs.leave_deleted_devices().await.unwrap();
+
+    let open = jobs.get(&open.id).await.unwrap();
+    let done = jobs.get(&done.id).await.unwrap();
+    assert_eq!(open.status, JobStatus::Failed);
+    assert_eq!(open.reason.as_deref(), Some("the device was deleted"));
+    assert_eq!((done.status, done.data), (status, Data::Missing));
+    for job in [open, done] {
+        courier.delete(&job, &Asker::default()).await.unwrap();
+    }
 }
 
 #[tokio::test]
@@ -179,7 +209,7 @@ async fn what_a_device_tells_at_once_costs_no_more_than_the_time_that_has_passed
         updates.push(serde_json::from_str::<JobUpdate>(&update).unwrap());
     }
     for statement in [
-        "INSERT INTO devices (name, is_switched_off) VALUES ('loke', 0)",
+        "INSERT INTO devices (name, public_key, registered_at) VALUES ('loke', '', 0)",
         "UPDATE jobs SET created_at = created_at - 100000",
     ] {
         sqlx::query(statement).execute(db.pool()).await.unwrap();

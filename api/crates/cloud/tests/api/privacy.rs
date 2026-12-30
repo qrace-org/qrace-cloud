@@ -17,7 +17,7 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
-use crate::utils::runner::{SETTINGS, Socket, describe_device};
+use crate::utils::runner::{Socket, describe_device};
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
@@ -27,7 +27,7 @@ const MAIL: &str = "mail = { server = \"127.0.0.1\", port = 9, encryption = \"no
 
 /// A cloud with a device that has told of itself, and the ends of its events and of its link.
 async fn start(more: &str) -> (SharedCloud, Socket, Socket) {
-    let shared = SharedCloud::start_with(&format!("{more}{SETTINGS}")).await;
+    let shared = SharedCloud::start_with_devices(more, &["loke"]).await;
     let address = shared.cloud.serve().await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
     events.tell("initialized", describe_device("loke")).await;
@@ -69,8 +69,7 @@ async fn people_read_who_holds_what_about_them_and_for_how_long() {
 
 #[tokio::test]
 async fn people_read_the_longest_time_that_a_device_keeps_things_if_each_tells() {
-    let thor = SETTINGS.replace("loke\"", "thor\"");
-    let shared = SharedCloud::start_with(&format!("{SETTINGS}{thor}")).await;
+    let shared = SharedCloud::start_with_devices("", &["loke", "thor"]).await;
     let address = shared.cloud.serve().await;
     let mut found = Vec::new();
 
@@ -91,7 +90,8 @@ async fn people_read_the_longest_time_that_a_device_keeps_things_if_each_tells()
     }
 
     let none = (None, None);
-    let expected = [none, (Some(14), Some(140)), none, (Some(30), Some(300))];
+    // One that has told nothing yet may keep them for longer.
+    let expected = [none, none, none, (Some(30), Some(300))];
     assert_eq!(found, expected);
 }
 
@@ -140,8 +140,8 @@ async fn a_user_gets_where_the_circuits_of_a_job_are_and_a_result_that_no_file_h
 
 #[tokio::test]
 async fn a_user_gets_all_their_bookings_and_the_names_of_devices_that_do_not_tell_them() {
-    let thor = SETTINGS.replace("loke\"", "thor\"");
-    let (shared, _events, mut link) = start(&thor).await;
+    let (shared, _events, mut link) = start("").await;
+    shared.cloud.add_device("thor").await;
     let address = shared.cloud.serve().await;
     let mut of_thor = Socket::open(address, "ws", "thor").await.unwrap();
     of_thor.tell("initialized", describe_device("thor")).await;

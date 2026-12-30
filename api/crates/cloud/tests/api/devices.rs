@@ -12,21 +12,24 @@
 
 //! Devices, as their runners tell of them and people see them.
 
-use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Error;
 
 use crate::utils::browser::SharedCloud;
-use crate::utils::runner::{SETTINGS, Socket, describe_device};
+use crate::utils::runner::{Socket, describe_device};
 
 const LOKE: &str = "/api/v1/devices/loke";
 
 #[tokio::test]
 async fn a_device_is_what_its_runner_tells_and_online_while_it_has_a_link() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
-    assert_eq!(ada.get(LOKE).await.status, StatusCode::NOT_FOUND);
+    let silent = ada.get(LOKE).await.json();
+    assert_eq!(
+        (&silent["is_online"], &silent["number_of_qubits"]),
+        (&json!(false), &json!(0))
+    );
 
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
     let reply = events.tell("initialized", describe_device("loke")).await;
@@ -52,7 +55,7 @@ async fn a_device_is_what_its_runner_tells_and_online_while_it_has_a_link() {
 
 #[tokio::test]
 async fn a_device_that_is_switched_off_is_offline_whatever_comes_first() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
     let _link = Socket::open(address, "links", "loke").await.unwrap();
@@ -77,7 +80,7 @@ async fn a_device_that_is_switched_off_is_offline_whatever_comes_first() {
 
 #[tokio::test]
 async fn a_program_with_any_token_reads_the_devices_and_calibrations() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
     let project = ada.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
@@ -110,7 +113,7 @@ async fn a_program_with_any_token_reads_the_devices_and_calibrations() {
 
 #[tokio::test]
 async fn an_event_that_makes_no_sense_is_refused_and_the_next_is_taken() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
 
@@ -129,7 +132,7 @@ async fn an_event_that_makes_no_sense_is_refused_and_the_next_is_taken() {
 
 #[tokio::test]
 async fn nobody_else_opens_a_connection_for_a_device() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
 
     for kind in ["ws", "links"] {
@@ -146,7 +149,7 @@ async fn nobody_else_opens_a_connection_for_a_device() {
 
 #[tokio::test]
 async fn a_runner_of_any_version_gets_a_link_and_hears_the_version_of_the_cloud() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
 
@@ -164,12 +167,9 @@ async fn a_runner_of_any_version_gets_a_link_and_hears_the_version_of_the_cloud(
 
 #[tokio::test]
 async fn anyone_may_read_the_public_key() {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
 
     let answer = shared.cloud.get("/api/v1/public-key").await;
 
     assert_eq!(answer.body, include_str!("fixtures/cloud.pem"));
-    let without = SharedCloud::start().await;
-    let answer = without.cloud.get("/api/v1/public-key").await;
-    assert_eq!(answer.status, StatusCode::NOT_FOUND);
 }
