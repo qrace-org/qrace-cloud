@@ -12,25 +12,34 @@
 
 
 import { Gauge } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useCurrentProject } from "@/hooks/use-current-project";
+import { formatSeconds } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { makeRequestAddress } from "@/lib/wishes";
 
-/** Shows how much time the current project has left on the devices. */
+/** Shows how much time the current project has left on the chips, and leads to where one asks for more. */
 export function QpuMeter({ isExpanded }: Props) {
   const { project } = useCurrentProject();
   if (!project) return null;
 
   const time = formatSeconds(project.qpu_seconds);
+  const address = makeRequestAddress("time", project.id);
   if (!isExpanded) {
     return (
       <Tooltip>
-        <TooltipTrigger aria-label={`Chip time left: ${time}`}>
-          <Gauge className="h-4 w-4 text-sidebar-muted" />
+        <TooltipTrigger asChild>
+          <Link
+            to={address}
+            aria-label={`Chip time left: ${time}. Ask for more`}
+          >
+            <Gauge className="h-4 w-4 text-sidebar-muted" />
+          </Link>
         </TooltipTrigger>
         <TooltipContent side="right">Chip time left: {time}</TooltipContent>
       </Tooltip>
@@ -49,18 +58,16 @@ export function QpuMeter({ isExpanded }: Props) {
       >
         {time}
       </span>
+      <Link
+        to={address}
+        className="w-fit text-sidebar-muted underline underline-offset-2 hover:text-sidebar-highlight"
+      >
+        Ask for more
+      </Link>
     </div>
   );
 }
 
 interface Props {
   isExpanded: boolean;
-}
-
-/** Writes a time in the largest unit of which there is at least one. */
-function formatSeconds(seconds: number): string {
-  if (seconds <= 0) return "None";
-  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)} h`;
-  if (seconds >= 60) return `${(seconds / 60).toFixed(1)} min`;
-  return `${seconds.toFixed(1)} s`;
 }

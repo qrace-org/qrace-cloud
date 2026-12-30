@@ -33,7 +33,7 @@ const VERBS = new Set([
   "require", "reset", "resolve", "respond", "revalidate", "run", "save",
   "search", "select", "send", "serialize", "set", "should", "show", "sort",
   "split", "start", "stop", "submit", "switch", "toggle", "transform", "try",
-  "update", "upload", "use", "validate", "verify", "view", "wait", "watch", "write",
+  "update", "upload", "use", "validate", "verify", "view", "wait", "watch", "withdraw", "write",
 ]);
 const HOOK_PREFIX = "on";
 // the name react-router gives a route's data function, which every page exports

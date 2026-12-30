@@ -1,55 +1,94 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { DetailItem } from "@/components/ui/detail-item";
-import { ProgressStatus } from "@/components/ui/progress-status";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
-import { getUserRequestTitle } from "@/lib/user-requests";
-import { RequestDetails } from "@/components/ui/request-details";
-import { DateTime } from "luxon";
-import { useMemo } from "react";
-import type { UserRequest } from "@/lib/api/types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function MyRequestSummary({ request, className = "" }: Props) {
-  const title = useMemo(() => getUserRequestTitle(request), [request]);
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { DetailItem } from "@/components/ui/detail-item";
+import { ErrorText } from "@/components/ui/error-text";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { SheetTitle } from "@/components/ui/sheet";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  type Request,
+  requestsQuery,
+  withdrawRequest,
+} from "@/lib/api/requests";
+import { formatSeconds } from "@/lib/time";
+import { formatWish } from "@/lib/wishes";
+
+/** Shows a request in the panel at the side: why one asked, and what was answered. */
+export function RequestSummary({ request }: Props) {
+  const { wish, status, reason, answer, created_at, decided_at } = request;
+  const queryClient = useQueryClient();
+  const withdrawal = useMutation({
+    mutationFn: () => withdrawRequest(request.id),
+    // it may have been decided meanwhile, so also if that fails
+    onSettled: () => queryClient.invalidateQueries(requestsQuery),
+  });
 
   return (
-    <Card id="request-summary" className={cn("overflow-hidden", className)}>
-      <CardHeader className="flex flex-row items-start bg-muted/50 justify-between">
-        <CardTitle className="text-lg">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="p-6 text-sm">
-        <RequestDetails request={request} />
-        <Separator className="my-4" />
-        <ul className="grid gap-3">
-          <DetailItem label="Status">
-            <ProgressStatus
-              status={request.status}
-              pendingValue="pending"
-              successValue="approved"
-              failureValue="rejected"
-            />
+    <div className="grid gap-6">
+      <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
+        {formatWish(request)}
+      </SheetTitle>
+      <dl className="grid gap-3 text-sm">
+        <DetailItem label="State">
+          <StatusBadge status={status} />
+        </DetailItem>
+        <DetailItem label="Asked">
+          <RelativeTime time={created_at} />
+        </DetailItem>
+        {decided_at && (
+          <DetailItem label="Decided">
+            <RelativeTime time={decided_at} />
           </DetailItem>
-          {request.approver_name && (
-            <DetailItem label="Decided by">{request.approver_name}</DetailItem>
-          )}
-          {request.rejection_reason && (
-            <DetailItem label="Reason">{request.rejection_reason}</DetailItem>
-          )}
-          <DetailItem label="Created">
-            {DateTime.fromISO(request.created_at).toRelative()}
+        )}
+        {wish.kind === "new-project" && (
+          <DetailItem label="Chip time">
+            {formatSeconds(wish.qpu_seconds)}
           </DetailItem>
-        </ul>
-      </CardContent>
-    </Card>
+        )}
+      </dl>
+      {wish.kind === "new-project" && wish.description && (
+        <Paragraph title="What it is about" text={wish.description} />
+      )}
+      <Paragraph title="Why you asked" text={reason} />
+      {answer && <Paragraph title="The answer" text={answer} />}
+      <ErrorText error={withdrawal.error} />
+      {status === "pending" && (
+        <Button
+          variant="outline"
+          disabled={withdrawal.isPending}
+          onClick={() => withdrawal.mutate()}
+        >
+          Take back
+        </Button>
+      )}
+    </div>
   );
 }
 
 interface Props {
-  request: UserRequest;
-  className?: string;
+  request: Request;
+}
+
+function Paragraph({ title, text }: { title: string; text: string }) {
+  return (
+    <section className="grid gap-1 text-sm">
+      <h3 className="font-medium">{title}</h3>
+      <p className="whitespace-pre-wrap text-muted-foreground [overflow-wrap:anywhere]">
+        {text}
+      </p>
+    </section>
+  );
 }

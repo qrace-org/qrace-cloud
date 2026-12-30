@@ -61,6 +61,14 @@ export function formatDay(time: string): string {
   return DateTime.fromISO(time).toLocaleString(DateTime.DATE_MED);
 }
 
+/** Writes a length of time in the largest unit of which there is at least one, as "1.5 h". */
+export function formatSeconds(seconds: number): string {
+  if (seconds <= 0) return "None";
+  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)} h`;
+  if (seconds >= 60) return `${(seconds / 60).toFixed(1)} min`;
+  return `${seconds.toFixed(1)} s`;
+}
+
 /** Combines a date and a time into one DateTime */
 export function mergeDatetime(value: {
   date?: Date;

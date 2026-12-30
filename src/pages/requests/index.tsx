@@ -1,80 +1,53 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
-import { myProjectsQuery } from "@/lib/api/projects";
-import { getMyRequestsQuery } from "@/lib/api/requests";
-import { loadOrRedirectIfAuthErr } from "@/lib/loaders";
-import { QueryClient, useQuery } from "@tanstack/react-query";
-import { Row, RowSelectionState } from "@tanstack/react-table";
-import { useCallback, useState } from "react";
-import type { UserRequest } from "@/lib/api/types";
-import { MyRequestSummary } from "./components/request-sidebar";
-import { SidebarPlaceholder } from "@/components/ui/sidebar-placeholder";
-import { MyRequestsTable } from "./components/requests-table";
-import { findSelectedRow } from "@/components/ui/data-table/selection";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function MyRequests() {
-  const { data: projects = [] } = useQuery(myProjectsQuery);
-  const { data: requests = [] } = useQuery(
-    getMyRequestsQuery({ role: "requester", projectList: projects })
-  );
 
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const selectedRequest = findSelectedRow(requests ?? [], rowSelection);
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page-header";
+import { requestsQuery } from "@/lib/api/requests";
+import { makeRequestAddress } from "@/lib/wishes";
+import { COLUMNS } from "./components/columns";
+import { NewRequestPanel } from "./components/new-request-panel";
+import { RequestSummary } from "./components/request-summary";
 
-  const handleRowClick = useCallback(
-    (row: Row<UserRequest>) => {
-      if (!row.getIsSelected()) {
-        row.toggleSelected();
-        setRowSelection({ [row.id]: true });
-      }
-    },
-    [setRowSelection]
-  );
+/** Lists what one asked for and what became of it, and asks for more. */
+export function RequestsPage() {
+  const { data: requests } = useSuspenseQuery(requestsQuery);
 
   return (
-    <main className="grid flex-1 items-start gap-4 grid-cols-1 p-4 sm:px-6 sm:py-0 xl:grid-cols-4">
-      <Card className="col-span-1 xl:col-span-3">
-        <CardHeader>
-          <CardDescription>Requests you have made</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MyRequestsTable
-            data={requests}
-            onRowSelectionChange={setRowSelection}
-            rowSelection={rowSelection}
-            onRowClick={handleRowClick}
-          />
-        </CardContent>
-      </Card>
-
-      {selectedRequest ? (
-        <MyRequestSummary
-          request={selectedRequest}
-          className="order-first xl:order-none col-span-1"
-        />
-      ) : (
-        <SidebarPlaceholder
-          mainTitle="Request"
-          contentTitle="Request details"
-          contentDetail="Click any row to show details here"
-          className="order-first xl:order-none col-span-1"
-        />
-      )}
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader
+        title="My requests"
+        description="Ask for chip time, a project, a place in one, or to send your own pulses."
+      >
+        <Button asChild>
+          <Link to={makeRequestAddress("time")}>
+            <Plus className="mr-2 h-4 w-4" />
+            New request
+          </Link>
+        </Button>
+      </PageHeader>
+      <DataTable
+        columns={COLUMNS}
+        data={requests}
+        searchLabel="Search requests"
+        emptyText="You have asked for nothing yet."
+        getDrawerContent={({ original }) => <RequestSummary request={original} />}
+      />
+      <NewRequestPanel />
     </main>
   );
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function loader(queryClient: QueryClient) {
-  return loadOrRedirectIfAuthErr(async () => {
-    const projects = await queryClient.ensureQueryData(myProjectsQuery);
-    await queryClient.ensureQueryData(
-      getMyRequestsQuery({ role: "requester", projectList: projects })
-    );
-    return {};
-  });
 }

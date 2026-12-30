@@ -1,205 +1,198 @@
-import { Button } from "@/components/ui/button";
-import { DialogHeader, DialogFooter } from "@/components/ui/dialog";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  FormField,
-  Form,
-  FormControl,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
-import { refreshMyRequests, requestQpuTimeExtension } from "@/lib/api/requests";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import type { Project, UserRequest } from "@/lib/api/types";
-import type { QpuTimeExtensionPostBody } from "@/lib/api/requests";
-import { z } from "zod";
-import { Duration } from "luxon";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { parseOptionalInt } from "@/lib/time";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/error-text";
+import { Form } from "@/components/ui/form";
+import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { SelectInput } from "@/components/ui/select-input";
+import { Textarea } from "@/components/ui/textarea";
+import { useCurrentProject } from "@/hooks/use-current-project";
+import {
+  createRequest,
+  type NewRequest,
+  requestsQuery,
+  type WishKind,
+} from "@/lib/api/requests";
+import { formatSeconds } from "@/lib/time";
+import { WISHES } from "@/lib/wishes";
+import { z } from "@/lib/zod";
 
-const formSchema = z.object({
-  days: z.number().int().default(0),
-  hours: z.number().int().default(0),
-  minutes: z.number().int().default(0),
-  seconds: z.number().int().default(0),
-  reason: z.string().min(1),
-});
+const MAX_NAME = 100;
+const MAX_TEXT = 2000;
+const KINDS = Object.entries(WISHES).map(([value, text]) => ({ value, text }));
+const MINUTES = z.coerce
+  .number<number>("Give a number of minutes.")
+  .positive("Ask for more than none.");
+const REASON = z.string().trim().min(1, "Say why.");
+const PROJECT = z.string().min(1, "Choose a project.");
+const SCHEMA = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("time"),
+    project: PROJECT,
+    minutes: MINUTES,
+    reason: REASON,
+  }),
+  z.object({
+    kind: z.literal("new-project"),
+    name: z.string().trim().min(1, "Give the project a name."),
+    description: z.string(),
+    minutes: MINUTES,
+    reason: REASON,
+  }),
+  z.object({
+    kind: z.literal("membership"),
+    projectId: z.string().trim().min(1, "Give the id of the project."),
+    reason: REASON,
+  }),
+  z.object({ kind: z.literal("pulses"), project: PROJECT, reason: REASON }),
+]);
 
-const DURATION_FIELDS = [
-  { name: "days", id: "days", label: "days" },
-  { name: "hours", id: "hrs", label: "hrs" },
-  { name: "minutes", id: "mins", label: "mins" },
-  { name: "seconds", id: "secs", label: "secs" },
-] as const;
-
-export function QpuTimeRequestDialog({
-  project,
-  requests,
-  className = "",
-}: Props) {
+/** Asks for one of the things that people can ask for, each with the fields that it needs. */
+export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
   const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const editForm = useForm({
-    resolver: zodResolver(formSchema),
+  const { project, projects } = useCurrentProject();
+  const isMine = projects.some(({ id }) => id === projectId);
+  const form = useForm({
+    resolver: zodResolver(SCHEMA),
     defaultValues: {
-      days: 0,
-      hours: 0,
+      kind: firstKind,
+      project: isMine ? projectId : (project?.id ?? ""),
+      projectId: isMine ? "" : (projectId ?? ""),
+      name: "",
+      description: "",
       minutes: 60,
-      seconds: 0,
       reason: "",
     },
   });
-  const pendingRequest = useMemo(
-    () =>
-      requests.find(
-        (v) =>
-          v.type === "project-qpu-seconds" &&
-          v.resource_id === project.id &&
-          v.status === "pending"
-      ),
-    [requests, project]
-  );
-
-  const qpuExtension = useMutation({
-    mutationKey: [
-      "me",
-      "projects",
-      project.id,
-      "request-time-extension",
-    ],
-    mutationFn: useCallback(
-      async (values: z.infer<typeof formSchema>) => {
-        const { reason, ...extension } = values;
-        const payload: QpuTimeExtensionPostBody = {
-          seconds: Duration.fromObject(extension).as("seconds"),
-          reason: reason,
-          project_id: project.id,
-        };
-        return await requestQpuTimeExtension(payload);
-      },
-      [project]
-    ),
-    onSuccess: async () => await refreshMyRequests(queryClient),
-    throwOnError: true,
+  const [kind, minutes] = form.watch(["kind", "minutes"]);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: (values: Values) => createRequest(makeRequest(values)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries(requestsQuery);
+      onSent();
+    },
   });
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogTrigger asChild>
-        <Button
-          className={cn("border-green-600 text-green-600", className)}
-          type="button"
-          variant="outline"
-          disabled={!!pendingRequest}
-        >
-          {pendingRequest ? (
-            <>
-              Request Pending
-              <Badge variant="outline" className="ml-2">
-                {Duration.fromObject({
-                  seconds: pendingRequest.metadata?.seconds,
-                }).toHuman()}
-              </Badge>
-            </>
-          ) : (
-            "More QPU time"
-          )}
-        </Button>
-      </DialogTrigger>
-      <DialogContent id="qpu-time-dialog">
-        <DialogHeader>
-          <DialogTitle>
-            Ask for more QPU time for project {project.name}?
-          </DialogTitle>
-          <DialogDescription className="py-2">More QPU time.</DialogDescription>
-        </DialogHeader>
-        <Form {...editForm}>
-          <form
-            onSubmit={editForm.handleSubmit((values) => {
-              setDialogOpen(false);
-              return qpuExtension.mutate(values);
-            })}
-            className=""
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutate(values))}
+        className="grid gap-6"
+      >
+        <FormRow control={form.control} name="kind" label="What do you need?">
+          {(field) => <SelectInput {...field} options={KINDS} />}
+        </FormRow>
+        {(kind === "time" || kind === "pulses") && (
+          <FormRow control={form.control} name="project" label="Project">
+            {(field) => (
+              <SelectInput
+                {...field}
+                options={projects.map(({ id, name }) => ({
+                  value: id,
+                  text: name,
+                }))}
+              />
+            )}
+          </FormRow>
+        )}
+        {kind === "membership" && (
+          <FormRow
+            control={form.control}
+            name="projectId"
+            label="Id of the project"
+            hint="Someone in the project can send you a link that has it."
           >
-            <div className="grid grid-cols-4 my-2">
-              {DURATION_FIELDS.map(({ name, id, label }) => (
-                <FormField
-                  key={id}
-                  control={editForm.control}
-                  name={name}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <div>
-                          <Input
-                            id={id}
-                            type="number"
-                            min={0}
-                            {...field}
-                            value={field.value}
-                            onChange={(ev) =>
-                              field.onChange(parseOptionalInt(ev.target.value) ?? 0)
-                            }
-                          />
-                          <Label htmlFor={id}>{label}</Label>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ))}
-            </div>
-
-            <FormField
-              control={editForm.control}
-              name="reason"
-              render={({ field }) => (
-                <FormItem className="grid gap-2">
-                  <FormControl>
-                    <Textarea
-                      placeholder="Type your reason."
-                      className="w-full my-2"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
-              <Button
-                type="submit"
-                variant="outline"
-                className="mx-auto w-full"
-                disabled={!editForm.formState.isDirty}
-              >
-                Submit
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+            {(field) => <Input {...field} />}
+          </FormRow>
+        )}
+        {kind === "new-project" && (
+          <>
+            <FormRow control={form.control} name="name" label="Name">
+              {(field) => <Input {...field} maxLength={MAX_NAME} />}
+            </FormRow>
+            <FormRow
+              control={form.control}
+              name="description"
+              label="What it is about"
+            >
+              {(field) => <Textarea {...field} maxLength={MAX_TEXT} />}
+            </FormRow>
+          </>
+        )}
+        {(kind === "time" || kind === "new-project") && (
+          <FormRow
+            control={form.control}
+            name="minutes"
+            label="Minutes on the chips"
+            hint={
+              minutes >= 60 ? `That is ${formatSeconds(minutes * 60)}.` : undefined
+            }
+          >
+            {(field) => <Input {...field} type="number" min={0} step="any" />}
+          </FormRow>
+        )}
+        <FormRow
+          control={form.control}
+          name="reason"
+          label="Why?"
+          hint={
+            kind === "membership"
+              ? "The owner of the project reads this and decides."
+              : "An administrator reads this and decides."
+          }
+        >
+          {(field) => <Textarea {...field} maxLength={MAX_TEXT} />}
+        </FormRow>
+        <ErrorText error={error} />
+        <Button type="submit" disabled={isPending}>
+          Send request
+        </Button>
+      </form>
+    </Form>
   );
 }
 
 interface Props {
-  project: Project;
-  className?: string;
-  /** the user's requests, of which the pending QPU-time one on the project is shown */
-  requests: UserRequest[];
+  /** What to ask for at first. */
+  kind: WishKind;
+  /** The project to ask it for, or to ask for a place in. */
+  projectId?: string;
+  onSent: () => void;
+}
+
+type Values = z.output<typeof SCHEMA>;
+
+function makeRequest(values: Values): NewRequest {
+  const { kind, reason } = values;
+  switch (kind) {
+    case "time": {
+      const { project, minutes } = values;
+      const wish = { kind, project_id: project, qpu_seconds: minutes * 60 };
+      return { reason, wish };
+    }
+    case "new-project": {
+      const { name, description, minutes } = values;
+      const wish = { kind, name, description, qpu_seconds: minutes * 60 };
+      return { reason, wish };
+    }
+    case "membership":
+      return { reason, wish: { kind, project_id: values.projectId } };
+    case "pulses":
+      return { reason, wish: { kind, project_id: values.project } };
+  }
 }

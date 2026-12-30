@@ -56,7 +56,10 @@ export function MobileMenu() {
             <NavItem key={link.to} {...link} />
           ))}
         </nav>
-        <div className="mt-auto grid justify-items-center py-5">
+        <div
+          className="mt-auto grid justify-items-center py-5"
+          onClick={() => setIsOpen(false)}
+        >
           <QpuMeter isExpanded />
         </div>
       </SheetContent>
