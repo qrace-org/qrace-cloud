@@ -13,6 +13,7 @@
 
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ADMINISTRATOR, CLOUD_URL } from "./cloud/addresses";
+import { approve } from "./utils/approve";
 import { logIn } from "./utils/login";
 import { createProject } from "./utils/projects";
 
@@ -37,9 +38,10 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
   const panel = page.getByRole("dialog");
   await page.getByRole("row", { name: "wu.first@example.com" }).click();
   await expect(panel.getByText("We work together.")).toBeVisible();
-  await panel.getByRole("button", { name: "Approve" }).click();
+  await approve(page);
   await expect(panel.getByRole("status")).toHaveText("approved");
 
+  await expect(panel.getByRole("button", { name: "Next" })).toBeFocused();
   await panel.getByRole("button", { name: "Next" }).click();
   await expect(panel.getByText("I am curious.")).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Project access request" })).toBeFocused();
@@ -74,7 +76,7 @@ test("an administrator decides on a new project", async ({ page, browser }) => {
   await ask(asker, wish, "It needs its own time.");
   await page.getByRole("row", { name: "New project for Spinning tops" }).click();
   await expect(page.getByRole("dialog")).toContainText("Amount1 h");
-  await page.getByRole("button", { name: "Approve" }).click();
+  await approve(page);
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("approved");
 
   await asker.goto("/projects");
@@ -91,7 +93,7 @@ test("says that somebody was faster", async ({ page, browser }) => {
   await page.getByRole("row", { name: "New project for Cones" }).click();
   await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
 
-  await page.getByRole("button", { name: "Approve" }).click();
+  await approve(page);
 
   const panel = page.getByRole("dialog");
   await expect(panel.getByText("Already cancelled")).toBeVisible();

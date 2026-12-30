@@ -12,7 +12,7 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -50,13 +50,16 @@ const OWN = { id: "9", owner_id: "me", is_personal: false };
 let me: object;
 let projects: object[];
 let requests: object[];
+let sent: unknown[];
 
 beforeEach(() => {
   me = { id: "me", is_admin: false };
   projects = [];
   requests = [TIME, PULSES];
-  fetch.mockImplementation(async ({ url }) => {
-    const { pathname, searchParams } = new URL(url);
+  sent = [];
+  fetch.mockImplementation(async (request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    if (request.method === "POST") sent.push(await request.json());
     const isPending = searchParams.get("status") === "pending";
     const answers: Record<string, unknown> = {
       "/api/v1/me": me,
@@ -98,6 +101,33 @@ it("lists what is pending, the oldest first, and what is resolved", async () => 
   const resolved = screen.getAllByRole("row").slice(1);
   expect(resolved).toHaveLength(1);
   expect(resolved[0]).toHaveTextContent("rejected");
+});
+
+it.each([
+  [TIME, "time request", "Jobs of “Chemistry” can use 1 h more on the chips."],
+  [PULSES, "pulse access request", "Jobs of “Chemistry” can set the pulses themselves."],
+  [
+    { ...TIME, wish: { kind: "membership", project_id: "9" } },
+    "project access request",
+    "grace@example.com joins “Chemistry”, and their jobs use its time.",
+  ],
+  [
+    { ...TIME, wish: { kind: "new-project", name: "Chemistry", qpu_seconds: 3600 } },
+    "project creation request",
+    "grace@example.com becomes the owner of “Chemistry”, with 1 h on the chips.",
+  ],
+])("says what one gives before one approves it: %#", async (request, title, effect) => {
+  requests = [request];
+  renderAlone(<ApprovalsPage />);
+  await userEvent.click((await screen.findAllByRole("row"))[1]);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+
+  const question = screen.getByRole("dialog", { name: `Approve ${title}?` });
+  expect(question).toHaveTextContent(effect);
+  expect(sent).toEqual([]);
+  await userEvent.click(within(question).getByRole("button", { name: "Approve" }));
+  await vi.waitFor(() => expect(sent).toEqual([{ is_granted: true, answer: "" }]));
 });
 
 it.each([

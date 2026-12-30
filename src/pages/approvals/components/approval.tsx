@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { RequestDetails } from "@/components/request-details";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/api/requests";
 import { noticesQuery } from "@/lib/api/notices";
 import { projectsQuery } from "@/lib/api/projects";
+import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
 
 const MAX_COMMENT = 2000;
 
@@ -39,7 +41,7 @@ export function Approval({ request, next, onNext }: Props) {
   const { data = request } = useQuery(getRequestQuery(request.id));
   const [current] = useNamedRequests([data]);
   const form = useForm({ defaultValues: { answer: "" } });
-  const { mutate, isSuccess, isPending, error } = useMutation({
+  const { mutate, mutateAsync, isSuccess, isPending, error, variables } = useMutation({
     mutationFn: (is_granted: boolean) =>
       decideRequest(request.id, { is_granted, ...form.getValues() }),
     onSuccess: (decided) =>
@@ -94,7 +96,8 @@ export function Approval({ request, next, onNext }: Props) {
               />
             )}
           </FormRow>
-          <ErrorText error={error} />
+          {/* the question says itself why an approval failed */}
+          <ErrorText error={variables ? null : error} />
           <div className="grid grid-cols-2 gap-3">
             <Button
               variant="outline"
@@ -103,9 +106,13 @@ export function Approval({ request, next, onNext }: Props) {
             >
               Reject
             </Button>
-            <Button disabled={isPending} onClick={() => mutate(true)}>
-              Approve
-            </Button>
+            <ConfirmDialog
+              trigger={<Button disabled={isPending}>Approve</Button>}
+              title={`Approve ${REQUEST_TITLES[current.wish.kind].toLowerCase()}?`}
+              description={describeGrant(current)}
+              confirmText="Approve"
+              onConfirm={() => mutateAsync(true)}
+            />
           </div>
         </Form>
       )}
@@ -118,4 +125,19 @@ interface Props {
   /** Another that is pending, if there is one. */
   next?: Request;
   onNext: (request: Request) => void;
+}
+
+/** Says what somebody has once their request is approved. */
+function describeGrant(request: Request): string {
+  const { wish, email, project_name } = request;
+  switch (wish.kind) {
+    case "time":
+      return `Jobs of “${project_name}” can use ${formatAmount(request)} more on the chips.`;
+    case "new-project":
+      return `${email} becomes the owner of “${project_name}”, with ${formatAmount(request)} on the chips.`;
+    case "membership":
+      return `${email} joins “${project_name}”, and their jobs use its time.`;
+    case "pulses":
+      return `Jobs of “${project_name}” can set the pulses themselves.`;
+  }
 }

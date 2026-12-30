@@ -13,6 +13,7 @@
 
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ADMINISTRATOR, CLOUD_URL } from "./cloud/addresses";
+import { approve } from "./utils/approve";
 import { logIn } from "./utils/login";
 import { createProject } from "./utils/projects";
 
@@ -37,8 +38,8 @@ test("hears that somebody asks to join, and goes to where one decides", async ({
   await owner.getByRole("link", { name: /place in Diffraction/ }).click();
   await expect(owner).toHaveURL("/approvals");
   await owner.getByRole("row", { name: "maria.g@example.com" }).click();
-  await owner.getByRole("button", { name: "Approve" }).click();
-  await expect(owner.getByRole("status")).toHaveText("approved");
+  await approve(owner);
+  await expect(owner.getByRole("dialog").getByRole("status")).toHaveText("approved");
 
   await other.getByRole("button", { name: /^Notifications, \d unread/ }).click();
   await expect(other.getByRole("link", { name: /^Your request/ })).toBeVisible();

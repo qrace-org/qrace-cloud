@@ -12,6 +12,7 @@
 
 
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { approve } from "./utils/approve";
 import { logIn } from "./utils/login";
 import { createProject } from "./utils/projects";
 
@@ -83,7 +84,7 @@ test("somebody joins a project with a link, and is taken out of it", async ({
 
   await owner.goto("/approvals");
   await owner.getByRole("row", { name: "rita@example.com" }).click();
-  await owner.getByRole("button", { name: "Approve" }).click();
+  await approve(owner);
 
   await expect(request).toContainText("approved");
   await other.getByRole("combobox", { name: "Project" }).click();
