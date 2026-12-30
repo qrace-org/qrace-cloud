@@ -44,10 +44,10 @@ const SHARED = {
   is_personal: false,
   is_pulse_allowed: false,
 };
-const INACTIVE = { ...SHARED, id: "3", name: "Course", is_active: false };
+const DISABLED = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "grace" },
-  "/projects": { data: [SHARED, INACTIVE, PERSONAL] },
+  "/projects": { data: [SHARED, DISABLED, PERSONAL] },
   "/projects/2/members": [
     { user_id: "grace", email: "grace@example.com" },
     { user_id: "hedy", email: "hedy@example.com" },
@@ -68,7 +68,7 @@ it("lists the projects with their time, and what one is in them", async () => {
   const rows = (await screen.findAllByRole("row")).slice(1);
   expect(rows[0]).toHaveTextContent(/Personal.*1.5 min.*Owner.*active/);
   expect(rows[1]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*active/);
-  expect(rows[2]).toHaveTextContent(/Course.*Member.*inactive/);
+  expect(rows[2]).toHaveTextContent(/Course.*Member.*disabled/);
 });
 
 it("offers a member to leave, and nothing that only the owner may do", async () => {

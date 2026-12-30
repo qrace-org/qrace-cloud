@@ -31,7 +31,6 @@ export type Status =
   | "offline"
   | "disabled"
   | "active"
-  | "inactive"
   | "expired"
   | "approved"
   | "rejected"
@@ -47,7 +46,6 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   offline: [CircleSlash, NOTABLE],
   disabled: [CirclePause, NEUTRAL],
   active: [CircleCheck, GOOD],
-  inactive: [CirclePause, NEUTRAL],
   expired: [CircleSlash, NEUTRAL],
   pending: [CircleDashed, NEUTRAL],
   executing: [CirclePlay, GOOD],

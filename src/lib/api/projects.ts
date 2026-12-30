@@ -92,5 +92,5 @@ export async function deleteProject(id: string) {
 }
 
 export function getProjectStatus({ is_active }: Project) {
-  return is_active ? "active" : "inactive";
+  return is_active ? "active" : "disabled";
 }
