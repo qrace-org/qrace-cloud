@@ -58,10 +58,12 @@ describe("the panel", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("opens and closes with the keyboard", async () => {
+  it.each(["{Enter}", "[Space]"])("opens and closes with %s", async (key) => {
     render(table([{ id: "a", name: "Alpha" }]));
 
-    await userEvent.keyboard("{Tab}{Enter}");
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Alpha" })).toHaveFocus();
+    await userEvent.keyboard(key);
     expect(screen.getByRole("dialog", { name: "More of Alpha" })).toBeVisible();
 
     await userEvent.keyboard("{Escape}");
