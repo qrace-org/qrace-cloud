@@ -24,7 +24,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::registry::LookupSpan;
 use tracing_subscriber::util::SubscriberInitExt;
 
-use crate::http::CLIENTS_LOG;
+use crate::http::{CLIENTS_LOG, LINK_LOG};
 
 /// `2026-01-01 12:00:00,000 [INFO    ] root: message`; the logger is `uvicorn.error` for
 /// events of that target, else the root's
@@ -102,6 +102,7 @@ fn get_logger_name(target: &str) -> &'static str {
     match target {
         "uvicorn.error" => "uvicorn.error",
         CLIENTS_LOG => CLIENTS_LOG,
+        LINK_LOG => LINK_LOG,
         _ => "root",
     }
 }

@@ -38,6 +38,7 @@ use tokio::time::Instant;
 use tower::ServiceExt;
 use uuid::Uuid;
 
+use crate::http::server::LINK_LOG;
 use crate::libs::cloud::{CloudClient, Message, WsError};
 
 const FIRST_DELAY: Duration = Duration::from_secs(1);
@@ -89,16 +90,18 @@ impl Link {
         loop {
             match self.client.connect().await {
                 Ok((websocket, version)) => {
-                    tracing::info!("{device} is linked to its cloud");
+                    tracing::info!(target: LINK_LOG, "{device} is linked to its cloud");
                     check_version(device, version.as_deref());
                     let opened = Instant::now();
                     let reason = serve_link(websocket, &api).await;
-                    tracing::warn!("{device} lost the link to its cloud: {reason}");
+                    tracing::warn!(target: LINK_LOG, "{device} lost the link to its cloud: {reason}");
                     if opened.elapsed() > MAX_SILENCE {
                         delay = FIRST_DELAY;
                     }
                 }
-                Err(error) => tracing::warn!("{device} cannot be linked to its cloud: {error}"),
+                Err(error) => {
+                    tracing::warn!(target: LINK_LOG, "{device} cannot be linked to its cloud: {error}")
+                }
             }
             tokio::time::sleep(delay.min(self.max_delay)).await;
             delay *= 2;
@@ -113,6 +116,7 @@ fn check_version(device: &str, cloud: Option<&str>) {
         && !is_compatible(VERSION, cloud)
     {
         tracing::warn!(
+            target: LINK_LOG,
             "the cloud of {device} is {cloud} and this runner is {VERSION}: install the same minor version of both"
         );
     }

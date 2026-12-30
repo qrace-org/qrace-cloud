@@ -45,6 +45,9 @@ pub const ACCESS_LOG: &str = "uvicorn.access";
 /// The target of the lines that log what each registered client asked for
 pub const CLIENTS_LOG: &str = "qrace-runner.clients";
 
+/// The target of the lines that log whether each device is linked to its cloud
+pub const LINK_LOG: &str = "qrace-runner.link";
+
 /// Why the API could not be served
 #[derive(Debug, thiserror::Error)]
 pub enum ServeError {

@@ -150,7 +150,8 @@ fn get_command_factory(
     let env_files = env_files.to_vec();
     move || {
         let mut command = Command::new(&binary);
-        command.args(&arguments);
+        // systemd listens to this process alone, and logs a complaint about any other
+        command.args(&arguments).env_remove("NOTIFY_SOCKET");
         for file in &env_files {
             command.arg("--env-file").arg(file);
         }
