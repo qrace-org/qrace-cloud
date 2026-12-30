@@ -12,7 +12,7 @@
 
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Globe, Plus } from "lucide-react";
 import { DateTime } from "luxon";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
@@ -53,33 +53,32 @@ export function BookingsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader title={`Bookings of ${name}`}>
+      <PageHeader title="Bookings">
         {isOnline && rules && (
-          <Button onClick={() => openForm({})}>
-            <Plus className="mr-2 h-4 w-4" />
-            New booking
-          </Button>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Globe className="h-4 w-4" aria-hidden />
+              <span className="sr-only">Time zone: </span>
+              {DateTime.now().zoneName}
+            </span>
+            <Button onClick={() => openForm({})}>
+              <Plus className="mr-2 h-4 w-4" />
+              New booking
+            </Button>
+          </div>
         )}
       </PageHeader>
       {!isOnline && (
-        <p>
-          The chip is {status}. It keeps its bookings itself, so they can be
-          seen and made only while it is online.
-        </p>
+        <p className="text-sm text-muted-foreground">Chip {status}</p>
       )}
       {isOnline && <ErrorText error={error} />}
       {isOnline && rules && (
-        <>
-          <p className="text-sm text-muted-foreground">
-            All times are in your time zone, {DateTime.now().zoneName}.
-          </p>
-          <BookingsCalendar
-            deviceName={name}
-            rules={rules}
-            onOpen={openBooking}
-            onChoose={openForm}
-          />
-        </>
+        <BookingsCalendar
+          deviceName={name}
+          rules={rules}
+          onOpen={openBooking}
+          onChoose={openForm}
+        />
       )}
       {/* also while the chip is offline for a moment, or what one has typed would be lost */}
       {rules && (

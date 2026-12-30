@@ -54,7 +54,7 @@ it.each([
   answer({ ...ANSWERS, "/devices/loke": { ...DEVICE, ...change } });
   renderPage();
 
-  expect(await screen.findByText(new RegExp(`The chip is ${state}\\.`))).toBeVisible();
+  expect(await screen.findByText(`Chip ${state}`)).toBeVisible();
   expect(screen.queryByRole("button", { name: "New booking" })).not.toBeInTheDocument();
 });
 
@@ -62,13 +62,15 @@ it("tells the rules, and sends nothing that breaks them", async () => {
   renderPage();
   await userEvent.click(await screen.findByRole("button", { name: "New booking" }));
 
-  expect(screen.getByText("You may book once a day.")).toBeVisible();
-  expect(screen.getByText(/lasts from 2 minutes to 6 hours, and starts within 30 days/)).toBeVisible();
-  await userEvent.clear(screen.getByLabelText("Minutes"));
-  await userEvent.type(screen.getByLabelText("Minutes"), "1");
+  await userEvent.click(screen.getByRole("button", { name: "About Duration" }));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(
+    "2 min to 6 hOne booking per day (UTC)Max 30 days aheadOpen to others after 15 min idle",
+  );
+  await userEvent.clear(screen.getByLabelText("Duration"));
+  await userEvent.type(screen.getByLabelText("Duration"), "1");
   await userEvent.click(screen.getByRole("button", { name: "Book" }));
 
-  expect(await screen.findByText("A booking lasts from 2 minutes to 6 hours.")).toBeVisible();
+  expect(await screen.findByText("Min 2 min")).toBeVisible();
   expect(fetch.mock.calls.some(([{ method }]) => method === "POST")).toBe(false);
 });
 
@@ -83,9 +85,9 @@ it("does not offer to cancel a booking that has begun", async () => {
   answer({ ...ANSWERS, "/devices/loke/bookings": { data: [booking] } });
   renderPage();
 
-  await userEvent.click((await screen.findAllByText("Yours"))[0]);
+  await userEvent.click((await screen.findAllByText("You"))[0]);
 
-  expect(await screen.findByText("It has begun, so it cannot be cancelled.")).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Booking" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
 });
 

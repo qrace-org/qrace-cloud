@@ -37,11 +37,11 @@ afterEach(() => {
 });
 
 it.each([
-  ["", 60, "start", "Give a day and a time."],
-  ["2027-01-04T10:59", 60, "start", "This time has passed."],
-  ["2027-02-04T11:00", 60, "start", "A booking starts within 30 days."],
-  ["2027-01-05T11:00", 1, "minutes", "A booking lasts from 2 minutes to 6 hours."],
-  ["2027-01-05T11:00", 361, "minutes", "A booking lasts from 2 minutes to 6 hours."],
+  ["", 60, "start", "Required"],
+  ["2027-01-04T10:59", 60, "start", "Must be in the future"],
+  ["2027-02-04T11:00", 60, "start", "Max 30 days ahead"],
+  ["2027-01-05T11:00", 1, "minutes", "Min 2 min"],
+  ["2027-01-05T11:00", 361, "minutes", "Max 6 h"],
 ])("refuses a booking at %j of %d minutes", (start, minutes, field, message) => {
   expect(findBookingProblem(start, minutes)).toEqual({ field, message });
 });
@@ -50,7 +50,7 @@ it("refuses an hour that the clocks skip, and not one that they repeat", () => {
   vi.setSystemTime("2027-03-20T10:00:00Z");
   expect(findBookingProblem("2027-03-28T02:30", 60)).toEqual({
     field: "start",
-    message: "The clocks skip this time on that day. Choose another.",
+    message: "Skipped by the clock change",
   });
   expect(findBookingProblem("2027-03-28T03:00", 60)).toBeUndefined();
 
@@ -62,7 +62,7 @@ it("refuses a time that is taken, and says until when", () => {
   const others = [makeBooking("2027-01-05T10:00:00Z", "2027-01-05T12:00:00Z")];
 
   expect(findBookingProblem("2027-01-05T10:30", 60, others)?.message).toMatch(
-    /^The chip is booked then: 11:00\s–\s1:00\sPM\.$|^The chip is booked then: 11:00\sAM\s–\s1:00\sPM\.$/,
+    /^Overlaps 11:00(\sAM)?\s–\s1:00\sPM$/,
   );
   expect(findBookingProblem("2027-01-05T10:00", 60, others)).toBeUndefined();
   expect(findBookingProblem("2027-01-05T13:00", 60, others)).toBeUndefined();
@@ -73,7 +73,7 @@ it("counts one's own bookings of a day in UTC", () => {
 
   // half past midnight in Stockholm is still the day before in UTC
   expect(findBookingProblem("2027-01-06T00:30", 15, mine)?.message).toBe(
-    "You already have a booking that day. A chip can be booked once a day, counted in UTC.",
+    "One booking per day (UTC)",
   );
   expect(findBookingProblem("2027-01-06T01:30", 15, mine)).toBeUndefined();
 });

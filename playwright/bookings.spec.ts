@@ -31,34 +31,34 @@ test("books a chip, and cancels the booking, while others see that it is taken",
   const start = getDay(1).set({ hour: 10 });
   await logIn(page, "ida@example.com");
   await page.goto("/devices/sim_2q");
-  await page.getByRole("link", { name: "All bookings" }).click();
-  await expect(page.getByText(/All times are in your time zone, \S+/)).toBeVisible();
+  await page.getByRole("link", { name: "View all" }).click();
+  await expect(page.getByText(/^Time zone: \S+/)).toBeVisible();
   await page.getByRole("button", { name: "New booking" }).click();
-  await page.getByLabel("Starts").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
-  await page.getByLabel("Minutes").fill("1");
+  await page.getByLabel("Start").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByRole("spinbutton", { name: "Duration" }).fill("1");
   await page.getByRole("button", { name: "Book", exact: true }).click();
-  await expect(page.getByText("A booking lasts from 2 minutes to 6 hours.")).toBeVisible();
-  await page.getByLabel("Minutes").fill("90");
+  await expect(page.getByText("Min 2 min")).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Duration" }).fill("90");
   await page.getByRole("button", { name: "Book", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your booking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Booking", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await showNextWeek(page);
-  await expect(getBooking(page, "Yours")).toBeVisible();
+  await expect(getBooking(page, "You")).toBeVisible();
 
   const other = await openBookings(browser, "edith@example.com");
   await showNextWeek(other);
-  await expect(getBooking(other, "Taken")).toBeVisible();
+  await expect(getBooking(other, "Booked")).toBeVisible();
   await expect(other.getByText("ida@example.com")).not.toBeAttached();
-  await getBooking(other, "Taken").click();
-  await expect(other.getByRole("heading", { name: "Booked by somebody else" })).toBeVisible();
+  await getBooking(other, "Booked").click();
+  await expect(other.getByRole("heading", { name: "Booking", exact: true })).toBeVisible();
   await expect(other.getByRole("button", { name: "Cancel booking" })).not.toBeAttached();
 
-  await getBooking(page, "Yours").click();
+  await getBooking(page, "You").click();
   await page.getByRole("button", { name: "Cancel booking" }).click();
-  await page.getByRole("dialog", { name: "Cancel your booking?" })
+  await page.getByRole("dialog", { name: "Cancel booking?" })
     .getByRole("button", { name: "Cancel booking" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(getBooking(page, "Yours")).toHaveCount(0);
+  await expect(getBooking(page, "You")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -73,10 +73,10 @@ test("says that somebody has booked a time before one asks for it", async ({
   await page.goto(ADDRESS);
 
   await page.getByRole("button", { name: "New booking" }).click();
-  await page.getByLabel("Starts").fill(start.plus({ minutes: 30 }).toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByLabel("Start").fill(start.plus({ minutes: 30 }).toFormat("yyyy-MM-dd'T'HH:mm"));
   await page.getByRole("button", { name: "Book", exact: true }).click();
 
-  await expect(page.getByText(/The chip is booked then: 10:00/)).toBeVisible();
+  await expect(page.getByText(/^Overlaps 10:00/)).toBeVisible();
   await other.request.delete(`${API}/${id}`, { headers });
 });
 
@@ -85,13 +85,13 @@ test("says in one's own time that somebody was faster", async ({ page, browser }
   await logIn(page, "chandra@example.com");
   await page.goto(ADDRESS);
   await page.getByRole("button", { name: "New booking" }).click();
-  await page.getByLabel("Starts").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByLabel("Start").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
   const other = await openBookings(browser, "vera.r@example.com");
   const id = await book(other, start);
 
   await page.getByRole("button", { name: "Book", exact: true }).click();
 
-  await expect(page.getByRole("alert")).toHaveText(/^The chip is booked then: 2:00.*3:00/);
+  await expect(page.getByRole("alert")).toHaveText(/^Overlaps 2:00.*3:00/);
   await other.request.delete(`${API}/${id}`, { headers });
 });
 
@@ -106,9 +106,9 @@ test("shows an administrator who has booked, and lets them cancel it", async ({
   await showNextWeek(page);
 
   await getBooking(page, "valentina@example.com").click();
-  await expect(page.getByRole("heading", { name: "Booked by valentina@example.com" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("valentina@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Cancel booking" }).click();
-  await page.getByRole("dialog", { name: "Cancel this booking?" })
+  await page.getByRole("dialog", { name: "Cancel booking?" })
     .getByRole("button", { name: "Cancel booking" }).click();
 
   await expect(getBooking(page, "valentina@example.com")).toHaveCount(0);
@@ -129,8 +129,8 @@ test("offers the time that is drawn on the calendar", async ({ page }) => {
   await page.mouse.up();
 
   await expect(page.getByRole("heading", { name: "New booking" })).toBeVisible();
-  await expect(page.getByLabel("Starts")).toHaveValue(new RegExp(`^${getDay(4).toISODate()}T`));
-  expect(Number(await page.getByLabel("Minutes").inputValue())).toBeGreaterThan(30);
+  await expect(page.getByLabel("Start")).toHaveValue(new RegExp(`^${getDay(4).toISODate()}T`));
+  expect(Number(await page.getByRole("spinbutton", { name: "Duration" }).inputValue())).toBeGreaterThan(30);
 });
 
 test("books and opens a booking with the keyboard, on a phone", async ({ page }) => {
@@ -138,23 +138,23 @@ test("books and opens a booking with the keyboard, on a phone", async ({ page })
   await logIn(page, "mildred@example.com");
   await page.goto(ADDRESS);
   await page.getByRole("button", { name: "New booking" }).press("Enter");
-  await page.getByLabel("Starts").fill(getDay(5).set({ hour: 9 }).toFormat("yyyy-MM-dd'T'HH:mm"));
-  await page.getByLabel("Minutes").press("Enter");
-  await expect(page.getByRole("heading", { name: "Your booking" })).toBeFocused();
+  await page.getByLabel("Start").fill(getDay(5).set({ hour: 9 }).toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByRole("spinbutton", { name: "Duration" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Booking", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "New booking" })).toBeFocused();
 
   await page.getByRole("button", { name: "Next" }).press("Enter");
-  const booking = getBooking(page, "Yours");
+  const booking = getBooking(page, "You");
   await expect(booking).toBeVisible();
   await booking.focus();
   await page.keyboard.press("Enter");
 
-  await expect(page.getByRole("heading", { name: "Your booking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Booking", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cancel booking" }).press("Enter");
-  await page.getByRole("dialog", { name: "Cancel your booking?" })
+  await page.getByRole("dialog", { name: "Cancel booking?" })
     .getByRole("button", { name: "Cancel booking" }).press("Enter");
-  await expect(page.getByText("No bookings this week")).toBeVisible();
+  await expect(page.getByText("No bookings")).toBeVisible();
   await expect(page.getByRole("region", { name: "Calendar" })).toBeFocused();
 });
 
@@ -167,7 +167,7 @@ test("says why there is no calendar while the chip is offline", async ({ page })
   try {
     await page.request.post(`${CONTROL_URL}/stop-backend`);
 
-    await expect(page.getByText(/The chip is offline. It keeps its bookings itself/)).toBeVisible();
+    await expect(page.getByText("Chip offline")).toBeVisible();
     await expect(page.getByRole("button", { name: "New booking" })).not.toBeAttached();
   } finally {
     await page.request.post(`${CONTROL_URL}/start-backend`);
@@ -181,18 +181,18 @@ test("keeps what one has typed while the chip is offline for a moment", async ({
   await page.goto(ADDRESS);
   await isListening;
   await page.getByRole("button", { name: "New booking" }).click();
-  await page.getByLabel("Minutes").fill("77");
+  await page.getByRole("spinbutton", { name: "Duration" }).fill("77");
 
   try {
     await page.request.post(`${CONTROL_URL}/stop-backend`);
-    await expect(page.getByText(/The chip is offline/)).toBeVisible();
-    await expect(page.getByLabel("Minutes")).toHaveValue("77");
+    await expect(page.getByText("Chip offline")).toBeVisible();
+    await expect(page.getByRole("spinbutton", { name: "Duration" })).toHaveValue("77");
   } finally {
     await page.request.post(`${CONTROL_URL}/start-backend`);
   }
 
-  await expect(page.getByText(/The chip is offline/)).toHaveCount(0);
-  await expect(page.getByLabel("Minutes")).toHaveValue("77");
+  await expect(page.getByText("Chip offline")).toHaveCount(0);
+  await expect(page.getByRole("spinbutton", { name: "Duration" })).toHaveValue("77");
 });
 
 /** A day of the next week, which is all to come, from 1 for Monday. */

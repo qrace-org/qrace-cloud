@@ -66,7 +66,7 @@ export function BookingsCalendar({
         const name = booking.user_id && bookers.get(booking.user_id);
         return {
           id: booking.id,
-          title: isMine ? "Yours" : (name ?? "Taken"),
+          title: isMine ? "You" : (name ?? "Booked"),
           start: booking.starts_at,
           end: booking.ends_at,
           extendedProps: { booking },
@@ -99,7 +99,7 @@ export function BookingsCalendar({
         allDaySlot={false}
         nowIndicator
         scrollTime="07:00:00"
-        noEventsContent="No bookings this week"
+        noEventsContent="No bookings"
         events={events}
         eventInteractive
         eventClick={({ event }) => onOpen(event.extendedProps.booking)}

@@ -13,9 +13,9 @@
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { DateTime } from "luxon";
-import { BookingTimes } from "@/components/booking-times";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DetailItem } from "@/components/ui/detail-item";
 import { SheetTitle } from "@/components/ui/sheet";
 import { meQuery } from "@/lib/api/auth";
 import {
@@ -23,6 +23,7 @@ import {
   cancelBooking,
   getBookingsKey,
 } from "@/lib/api/bookings";
+import { formatDateTime } from "@/lib/time";
 import { useBookers } from "./use-bookers";
 
 /** Shows a booking in the panel at the side, where the one who made it or an administrator can cancel it. */
@@ -48,31 +49,32 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
 
   return (
     <div className="grid gap-6">
-      <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
-        {isMine ? "Your booking" : `Booked by ${name ?? "somebody else"}`}
-      </SheetTitle>
-      <div className="text-sm">
-        <BookingTimes booking={booking} />
-      </div>
-      {isMine && !hasBegun && (
-        <p className="text-sm text-muted-foreground">
-          To have it at another time, cancel it and make another.
-        </p>
+      <SheetTitle className="pr-6">Booking</SheetTitle>
+      <dl className="grid gap-3 text-sm">
+        {(isMine || name) && (
+          <DetailItem label="User">
+            <span className="[overflow-wrap:anywhere]">
+              {isMine ? "You" : name}
+            </span>
+          </DetailItem>
+        )}
+        <DetailItem label="Start">{formatDateTime(booking.starts_at)}</DetailItem>
+        <DetailItem label="End">{formatDateTime(booking.ends_at)}</DetailItem>
+      </dl>
+      {(isMine || me.is_admin) && !hasBegun && (
+        <ConfirmDialog
+          trigger={
+            <Button variant="outline" className="w-fit">
+              Cancel booking
+            </Button>
+          }
+          title="Cancel booking?"
+          description="Others can book this time."
+          confirmText="Cancel booking"
+          cancelText="Keep"
+          onConfirm={handleCancel}
+        />
       )}
-      {(isMine || me.is_admin) &&
-        (hasBegun ? (
-          <p className="text-sm text-muted-foreground">
-            It has begun, so it cannot be cancelled.
-          </p>
-        ) : (
-          <ConfirmDialog
-            trigger={<Button variant="outline">Cancel booking</Button>}
-            title={`Cancel ${isMine ? "your" : "this"} booking?`}
-            description="The time is free at once, and anyone may book it."
-            confirmText="Cancel booking"
-            onConfirm={handleCancel}
-          />
-        ))}
     </div>
   );
 }

@@ -41,28 +41,29 @@ export function findProblem(
   const { max_days_ahead, max_per_day, min_length, max_length } = rules;
   const start = DateTime.fromISO(text);
   if (!start.isValid) {
-    return { field: "start", message: "Give a day and a time." };
+    return { field: "start", message: "Required" };
   }
   // luxon moves an hour that is not there to the next
   if (!text.startsWith(start.toFormat(FIELD_FORMAT))) {
-    const message = "The clocks skip this time on that day. Choose another.";
-    return { field: "start", message };
+    return { field: "start", message: "Skipped by the clock change" };
   }
   if (start < DateTime.now()) {
-    return { field: "start", message: "This time has passed." };
+    return { field: "start", message: "Must be in the future" };
   }
   if (start > DateTime.now().plus({ days: max_days_ahead })) {
-    const message = `A booking starts within ${max_days_ahead} days.`;
-    return { field: "start", message };
+    return { field: "start", message: `Max ${max_days_ahead} days ahead` };
   }
-  if (minutes * 60 < min_length || minutes * 60 > max_length) {
-    return { field: "minutes", message: `${formatLengths(rules)}.` };
+  if (minutes * 60 < min_length) {
+    return { field: "minutes", message: `Min ${formatLength(min_length)}` };
+  }
+  if (minutes * 60 > max_length) {
+    return { field: "minutes", message: `Max ${formatLength(max_length)}` };
   }
   const time = Interval.after(start, { minutes });
   const other = others.find((booking) => time.overlaps(getInterval(booking)));
   if (other) {
     const hours = getInterval(other).toLocaleString(DateTime.TIME_SIMPLE);
-    return { field: "start", message: `The chip is booked then: ${hours}.` };
+    return { field: "start", message: `Overlaps ${hours}` };
   }
   const day = Interval.after(start.toUTC().startOf("day"), { days: 1 });
   const mine = others.filter(
@@ -70,27 +71,26 @@ export function findProblem(
       booking.user_id === userId && day.overlaps(getInterval(booking)),
   );
   if (mine.length >= max_per_day) {
-    const bookings =
-      mine.length === 1 ? "a booking" : `${mine.length} bookings`;
-    const message = `You already have ${bookings} that day. A chip can be booked ${formatTimes(max_per_day)}, counted in UTC.`;
-    return { field: "start", message };
+    return { field: "start", message: formatMaxPerDay(max_per_day) };
   }
   return undefined;
 }
 
-/** Writes how long a booking may be, as "A booking lasts from 2 minutes to 6 hours". */
-export function formatLengths({ min_length, max_length }: BookingRules) {
-  return `A booking lasts from ${formatLength(min_length)} to ${formatLength(max_length)}`;
-}
-
-/** Writes a length of time in words, as "1 hour, 30 minutes". */
+/** Writes a length of time as "1 h 30 min". */
 export function formatLength(seconds: number): string {
-  return Duration.fromObject({ seconds }).rescale().toHuman();
+  const { hours, minutes, seconds: rest } = Duration.fromObject({ seconds })
+    .shiftTo("hours", "minutes", "seconds")
+    .toObject();
+  return [hours && `${hours} h`, minutes && `${minutes} min`, rest && `${rest} s`]
+    .filter(Boolean)
+    .join(" ");
 }
 
-/** Writes how often a day something may be done, as "once a day". */
-export function formatTimes(times: number): string {
-  return times === 1 ? "once a day" : `${times} times a day`;
+/** Writes how often one may book, as "One booking per day (UTC)". */
+export function formatMaxPerDay(times: number): string {
+  return times === 1
+    ? "One booking per day (UTC)"
+    : `Max ${times} bookings per day (UTC)`;
 }
 
 function getInterval({ starts_at, ends_at }: Booking): Interval {

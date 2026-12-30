@@ -25,6 +25,7 @@ import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { SheetTitle } from "@/components/ui/sheet";
 import { meQuery } from "@/lib/api/auth";
 import {
@@ -39,8 +40,7 @@ import {
   FIELD_FORMAT,
   findProblem,
   formatLength,
-  formatLengths,
-  formatTimes,
+  formatMaxPerDay,
 } from "./booking-problem";
 
 const QUARTER_MINUTES = 15;
@@ -69,7 +69,7 @@ export function NewBookingForm({
   const schema = z
     .object({
       start: z.string(),
-      minutes: z.coerce.number<number>("Give a number of minutes."),
+      minutes: z.coerce.number<number>("Required"),
     })
     .superRefine(({ start, minutes }, context) => {
       const problem = findProblem(start, minutes, rules, others, me.id);
@@ -87,7 +87,6 @@ export function NewBookingForm({
       ),
     },
   });
-  const [startText, length] = form.watch(["start", "minutes"]);
   const { mutate, isPending, error } = useMutation({
     mutationFn: async ({ start, minutes }: z.output<typeof schema>) => {
       const time = Interval.after(DateTime.fromISO(start), {
@@ -115,28 +114,36 @@ export function NewBookingForm({
         className="grid gap-6"
       >
         <SheetTitle>New booking</SheetTitle>
-        <FormRow control={form.control} name="start" label="Starts">
+        <FormRow control={form.control} name="start" label="Start">
           {(field) => <Input {...field} type="datetime-local" />}
         </FormRow>
         <FormRow
           control={form.control}
           name="minutes"
-          label="Minutes"
-          hint={formatEnd(startText, length)}
+          label="Duration"
+          info={
+            <ul className="grid gap-1">
+              <li>
+                {formatLength(rules.min_length)} to{" "}
+                {formatLength(rules.max_length)}
+              </li>
+              <li>{formatMaxPerDay(rules.max_per_day)}</li>
+              <li>Max {rules.max_days_ahead} days ahead</li>
+              <li>
+                Open to others after {formatLength(rules.max_idle_time)} idle
+              </li>
+            </ul>
+          }
         >
-          {(field) => <Input {...field} type="number" min={0} step="any" />}
+          {(field) => (
+            <NumberInput
+              {...field}
+              unit="min"
+              aria-label="Duration in minutes"
+              min={0}
+            />
+          )}
         </FormRow>
-        <ul className="grid list-disc gap-1 pl-4 text-sm text-muted-foreground">
-          <li>
-            {formatLengths(rules)}, and starts within {rules.max_days_ahead}{" "}
-            days.
-          </li>
-          <li>You may book {formatTimes(rules.max_per_day)}.</li>
-          <li>
-            If you run nothing for {formatLength(rules.max_idle_time)}, the
-            jobs of others run meanwhile.
-          </li>
-        </ul>
         <ErrorText error={error} />
         <Button type="submit" disabled={isPending}>
           Book
@@ -161,10 +168,4 @@ function getNextQuarter(): DateTime {
   const passed = DateTime.now().diff(hour).as("minutes");
   const quarters = Math.floor(passed / QUARTER_MINUTES) + 1;
   return hour.plus({ minutes: quarters * QUARTER_MINUTES });
-}
-
-function formatEnd(start: string, minutes: number): string | undefined {
-  const end = DateTime.fromISO(start).plus({ minutes: Number(minutes) });
-  if (!end.isValid) return undefined;
-  return `Until ${end.toLocaleString(DateTime.DATETIME_MED)}.`;
 }

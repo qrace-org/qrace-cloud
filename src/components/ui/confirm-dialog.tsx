@@ -40,6 +40,7 @@ export function Question({
   title,
   description,
   confirmText,
+  cancelText = "Cancel",
   onConfirm,
 }: QuestionProps) {
   const { mutate, isPending, error, reset } = useMutation({
@@ -65,7 +66,7 @@ export function Question({
         <ErrorText error={error} />
         <DialogFooter className="gap-2">
           <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button variant="outline">{cancelText}</Button>
           </DialogClose>
           <Button disabled={isPending} onClick={() => mutate()}>
             {confirmText}
@@ -85,6 +86,8 @@ interface Props {
   description: string;
   /** What the button to do it says, as "Delete". */
   confirmText: string;
+  /** What the button not to do it says, if "Cancel" could mean either. */
+  cancelText?: string;
   onConfirm: () => Promise<unknown>;
 }
 

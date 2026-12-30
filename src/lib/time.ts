@@ -78,6 +78,11 @@ export function formatDay(time: string): string {
   return DateTime.fromISO(time).toLocaleString(DateTime.DATE_MED);
 }
 
+/** Writes a time in ISO 8601 where the reader is, as "Jan 29, 2027, 9:00 AM". */
+export function formatDateTime(time: string): string {
+  return DateTime.fromISO(time).toLocaleString(DateTime.DATETIME_MED);
+}
+
 /** Writes a length of time in the largest unit of which there is at least one, as "1.5 h". */
 export function formatSeconds(seconds: number): string {
   if (seconds <= 0) return "0 h";
