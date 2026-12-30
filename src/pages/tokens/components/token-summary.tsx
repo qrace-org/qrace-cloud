@@ -49,7 +49,7 @@ export function TokenSummary({ token }: Props) {
       </dl>
       <ConfirmDialog
         trigger={
-          <Button variant="outline" className="w-fit">
+          <Button variant="destructive-outline" className="w-fit">
             <Trash2 className="mr-2 h-4 w-4" />
             Delete
           </Button>
@@ -57,6 +57,7 @@ export function TokenSummary({ token }: Props) {
         title={`Delete “${token.title}”?`}
         description="Programs that use it lose access."
         confirmText="Delete"
+        isDestructive
         onConfirm={handleDelete}
       />
     </div>

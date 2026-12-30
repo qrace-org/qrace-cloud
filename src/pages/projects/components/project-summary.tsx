@@ -86,7 +86,7 @@ export function ProjectSummary({ project, myId }: Props) {
             {isOwner ? (
               <ConfirmDialog
                 trigger={
-                  <Button variant="outline" aria-label="Delete project">
+                  <Button variant="destructive-outline" aria-label="Delete project">
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete
                   </Button>
@@ -94,12 +94,13 @@ export function ProjectSummary({ project, myId }: Props) {
                 title={`Delete “${project.name}”?`}
                 description="Its tokens stop working, and the time that it has left is lost."
                 confirmText="Delete"
+                isDestructive
                 onConfirm={handleDelete}
               />
             ) : (
               <ConfirmDialog
                 trigger={
-                  <Button variant="outline" aria-label="Leave project">
+                  <Button variant="destructive-outline" aria-label="Leave project">
                     <LogOut className="mr-2 h-4 w-4" />
                     Leave
                   </Button>
@@ -107,6 +108,7 @@ export function ProjectSummary({ project, myId }: Props) {
                 title={`Leave “${project.name}”?`}
                 description="Your tokens for this project stop working."
                 confirmText="Leave"
+                isDestructive
                 onConfirm={handleLeave}
               />
             )}

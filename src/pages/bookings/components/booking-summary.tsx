@@ -64,13 +64,14 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
       {(isMine || me.is_admin) && !hasBegun && (
         <ConfirmDialog
           trigger={
-            <Button variant="outline" className="w-fit">
+            <Button variant="destructive-outline" className="w-fit">
               Cancel booking
             </Button>
           }
           title="Cancel booking?"
           description="Others can book this time."
           confirmText="Cancel booking"
+          isDestructive
           cancelText="Keep"
           onConfirm={handleCancel}
         />

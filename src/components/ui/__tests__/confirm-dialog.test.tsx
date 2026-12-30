@@ -27,6 +27,12 @@ it("does nothing until one confirms", async () => {
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
+it("has a red button for what destroys", async () => {
+  await openDialog(async () => {});
+
+  expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("bg-destructive");
+});
+
 it("closes once it is done", async () => {
   const onConfirm = vi.fn(async () => {});
   const dialog = await openDialog(onConfirm);
@@ -56,6 +62,7 @@ async function openDialog(onConfirm: () => Promise<unknown>) {
         title="Delete this token?"
         description="Programs that use it are refused at once."
         confirmText="Delete"
+        isDestructive
         onConfirm={onConfirm}
       />
     </QueryClientProvider>,

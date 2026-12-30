@@ -106,7 +106,10 @@ function MemberActions({ project, member }: MemberActionsProps) {
           <DropdownMenuItem onSelect={() => setAction("transfer")}>
             Transfer
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setAction("remove")}>
+          <DropdownMenuItem
+            isDestructive
+            onSelect={() => setAction("remove")}
+          >
             Remove
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -126,6 +129,7 @@ function MemberActions({ project, member }: MemberActionsProps) {
         title={`Remove ${member.email}?`}
         description="Their tokens for this project stop working."
         confirmText="Remove"
+        isDestructive
         onConfirm={handleRemove}
         opener={menuButton}
       />

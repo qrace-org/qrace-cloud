@@ -41,6 +41,7 @@ export function Question({
   description,
   confirmText,
   cancelText = "Cancel",
+  isDestructive,
   onConfirm,
   opener,
 }: QuestionProps) {
@@ -75,7 +76,11 @@ export function Question({
           <DialogClose asChild>
             <Button variant="outline">{cancelText}</Button>
           </DialogClose>
-          <Button disabled={isPending} onClick={() => mutate()}>
+          <Button
+            variant={isDestructive ? "destructive" : "default"}
+            disabled={isPending}
+            onClick={() => mutate()}
+          >
             {confirmText}
           </Button>
         </DialogFooter>
@@ -95,6 +100,8 @@ interface Props {
   confirmText: string;
   /** What the button not to do it says, if "Cancel" could mean either. */
   cancelText?: string;
+  /** Whether something is lost by it, which makes the button red. */
+  isDestructive?: boolean;
   onConfirm: () => Promise<unknown>;
 }
 
