@@ -1,21 +1,90 @@
-# Contributing to qrace-ui
+# Contributing to qrace-cloud
 
-[qrace's page for contributors](https://github.com/qrace-org/qrace/blob/main/CONTRIBUTING.md) holds here too: how code,
-documentation, commits and changelog entries are written, and who develops it. This page has what differs.
+**This project does not accept pull requests from the general public yet. Its core developers develop it.**
 
-## Checks
+[Chalmers Next Labs AB](https://chalmersnextlabs.se) manages and maintains it on behalf of all contributors. Write to
+contact@quantum.chalmersnextlabs.se.
+
+Whoever contributes code signs a licence agreement, [as a person](https://tergite.github.io/contributing/icla.pdf) or
+[as a company](https://tergite.github.io/contributing/ccla.pdf). What they contribute is under the
+[Apache License 2.0](./LICENSE).
+
+## Layout
+
+| Folder | What is in it |
+| --- | --- |
+| `ui` | The web pages, in React |
+| `api` | The cloud, `qrace-cloud`: accounts, projects, bookings and jobs. It serves the pages too. In Rust |
+| `runner` | The runner, `qrace-runner`: runs jobs on a chip and calibrates it. In Rust |
+| `docs` | The documentation, one [mdBook](https://rust-lang.github.io/mdBook/) for all three |
+| `tools` | The packages, the version, the notices and the drawings |
+
+How each is built is in its design: [the pages](./docs/src/pages/design.md), [the cloud](./docs/src/cloud/design.md) and
+[the runner](./docs/src/runner/design.md). The three meet over the network only: the pages ask the cloud's API, and a runner
+connects to the cloud. So `api` and `runner` are Cargo workspaces of their own, and neither uses code of the other.
+
+What one calls from a program is not here but in the toolkit, [qrace](https://github.com/qrace-org/qrace). The runner takes
+`qrace-control`, `qrace-tuner` and `qrace-twin` from it. To change both at once,
+have Cargo take them from a checkout of it beside this one, without a change to any file:
 
 ```shell
-npm ci
-npm run lint
-npm run check:api
-npm run build
-npm test -- --run
+cargo --config 'paths=["../../qrace"]' test
 ```
 
-The build checks the types first.
+## Set up
 
-## Words
+You need [Rust](https://rustup.rs) 1.94 or later with a C compiler, and Node 22.18 or later. Docker is for the tests on PostgreSQL
+and for the packages. This builds all three, and starts them with a simulated chip and a sign-in that believes any email:
+
+```shell
+(cd ui && npm ci && npm run build)
+(cd api && cargo build --package qrace-cloud)
+(cd runner && cargo build --package qrace-runner && pkg/share.sh target/debug/share/qrace-runner)
+cd ui
+QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run cloud
+```
+
+Open <http://127.0.0.1:8031> and sign in with any email; you are an administrator as `ada@example.com`. Ctrl+C stops it all and
+deletes what it kept. The first build of the runner takes a few minutes.
+
+## Tests
+
+Run those of what you change: one crate after a change in it, one package after a change to its scripts. Everything runs once,
+before a branch is merged into `main`. GitLab and GitHub do the same: a push runs the tests of the folders that it touches, and a
+pipeline that is started by hand, or by a tag, runs everything. Nothing runs on a schedule.
+
+| Folder | Commands |
+| --- | --- |
+| `ui` | `npm run lint`, `npm run check:api`, `npm run build`, `npm test -- --run` |
+| `api`, `runner` | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked` |
+| `api`, if a statement of SQL changes | `scripts/test-postgres.sh`, which runs the tests again on PostgreSQL, in a container |
+| `runner`, if the executor changes | `cargo test --release --locked -p qrace-runner-executor --test recalibration -- --ignored`, a calibration through every node |
+| `docs` | `docs/build.sh`, which also checks the links and the drawings |
+
+**The pages in a browser** are tested against a cloud and a runner, which the tests start:
+
+```shell
+cd ui
+npx playwright install chromium
+QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run e2e
+```
+
+**Speed and memory of the runner** are compared with those of a commit by `runner/dev/compare_performance.sh origin/main`. It fails
+if a measure is more than a tenth worse. Run it for a change that may touch them.
+
+## The pages
+
+To see each change as you save it, start a cloud that expects people at the address of the development server, and that server in
+another terminal. It is at <http://127.0.0.1:5173>:
+
+```shell
+npm run cloud -- http://127.0.0.1:5173
+npm run dev
+```
+
+After a change of the API, `npm run generate:api` writes its types again.
+
+### Words
 
 The pages are an interface, not a text to read:
 
@@ -32,55 +101,146 @@ The pages are an interface, not a text to read:
 - **Data** goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says "No tokens".
 - **Numbers and times** are short: "2 h", "5 min ago". There is no full stop after labels and short messages.
 
-## Tests in a browser
+### Bring a page back from `ui/old`
 
-They sign in to a real cloud. `playwright/cloud/start.ts` starts it for them, with a backend that has a simulated chip and a
-sign-in that believes any email, and stops it all in the end. It needs `qrace`, as the [README](./README.md#try-it) installs
-it, and the tests need a browser:
+`ui/old` has the pages of tergite-frontend's dashboard that do not use the cloud's API yet, with the paths of `ui` below it:
 
-```shell
-npx playwright install chromium
-npm run e2e
-```
-
-To test with a `qrace` that you built yourself, name the folders of its programs `qrace`, `qrace-backend` and `qrace-cloud`:
-
-```shell
-QRACE_PROGRAMS=<folder>:<folder> npm run e2e
-```
-
-## See a change at once
-
-Start a cloud that expects people at the address of the development server, and that server in another terminal. It shows each
-change as you save it, at <http://127.0.0.1:5173>:
-
-```shell
-npm run cloud -- http://127.0.0.1:5173
-npm run dev
-```
-
-## Another version of qrace
-
-The types are made from the description of the cloud's API in `openapi/`, which is that of the version in
-`openapi/qrace-version`. Today it is that of qrace's `main` after that version, so the README and `.gitlab-ci.yml` ask for a later
-one (`>`). To work with another version, install it, write both again, and ask for just that one (`==`):
-
-```shell
-qrace cloud openapi > openapi/openapi.json
-echo <version> > openapi/qrace-version
-npm run generate:api
-```
-
-Change the version in the README too, and say so in the changelog.
-
-## Bring a page back from `old/`
-
-`old/` has the paths of the repository below it, so a page returns to where it was:
-
-1. Move its files with `git mv` in a commit of their own, so that `git log --follow` finds who wrote them.
+1. Move a page's files with `git mv` in a commit of their own, so that `git log --follow` finds who wrote them.
 2. Then change them to use the cloud's API. Leave out what the cloud does not need.
 3. Add tests of its own: one in a browser, and those of its parts that are easier to test alone.
 
-If a page lacks something in the API, add it to `qrace-cloud`. Do not work around it here.
+If a page lacks something in the API, add it there. Do not work around it in the page.
 
-Branches are merged, and never squashed. [CREDITS.md](./CREDITS.md) keeps every name in it, also when a page is written anew.
+## The cloud
+
+- Everything of the API is below `/api/v1`. What is there may gain fields and routes, and loses none: what breaks a program goes
+  to `v2`.
+- An error is `{"detail": "..."}`, with the status that fits.
+- It is on the open internet: a new route gets a test that a stranger, and a user of another project, are refused.
+- `openapi/openapi.json` describes the API. A test fails when it is out of date; write it again with
+  `QRACE_UPDATE_OPENAPI=1 cargo test -p qrace-cloud --test api openapi`, and look at what changed.
+- A change to the tables is a new file in `crates/libs/db/migrations`. One that has been released is never changed.
+- The same statements run on SQLite and PostgreSQL, so a column is `TEXT`, `BIGINT` or `DOUBLE PRECISION`. A time is a `BIGINT`
+  of milliseconds since 1970, and yes or no a `BIGINT` of 1 or 0.
+- What reads and then writes does so in one transaction of `Db::begin`.
+
+## The runner
+
+Keep what others see of it: its REST API, its events, its settings and its files. tergite-frontend relies on them. A change to
+any of them is in the changelog, under `Changed`.
+
+tergite-frontend's [`dev/e2e_native_test.sh`](https://github.com/tergite/tergite-frontend/blob/main/dev/e2e_native_test.sh) runs a
+runner behind it. Run it for a change that it could notice, with `BACKEND_PATH` set to the folder `runner`.
+
+| Task | Where |
+| --- | --- |
+| New endpoint | a route in `crates/runner/src/http/routes/`, its entry in `crates/runner/openapi/openapi.json`, which is written by hand, and a test in `crates/runner/tests/` |
+| New setting | a field of `DeviceSettings` in `crates/libs/config/src/settings.rs`, and its line in `examples/env.example`, with what it does |
+| New table | the queries in the service that owns it, `crates/services/<service>/src/`, and a new revision in `crates/libs/db/src/migrations.rs` with its SQL for both databases |
+| New event | `crates/libs/mss/src/events.rs`; see [the events](./docs/src/runner/mss_events.md#changing-an-events-schema) |
+| New job stage or scheduling rule | `crates/services/jobs/src/steps.rs` and `queue.rs`, and the order a worker takes them in, `crates/runner/src/cli/worker/dispatcher.rs`; see [the dispatcher](./docs/src/runner/dispatcher.md) |
+| New executor | [Executors](./docs/src/runner/executors.md#adding-an-executor) |
+
+A change to how circuits play is also written down in [How circuits run](./docs/src/runner/how_circuits_run.md).
+
+## Code in Rust
+
+The code is its own tutorial. A reader who knows Python and is new to Rust follows it from the top with nothing else to read
+first.
+
+**Layout**
+
+1. **Three parts.** `crates/cloud` and `crates/runner` are the interface: every way a user reaches the program, its routes and its
+   commands. `crates/services` holds what the program is for, a crate for each topic. `crates/libs` holds what the services use but
+   are not about.
+2. **Inward only.** The interface calls services and libs; services call libs, and other services without a cycle; libs call
+   neither. A lib that needs a service's behaviour takes it as an argument.
+3. **A service owns its data.** The queries of its tables are in its folder.
+4. **Routes are declared** in one table, so that a path and the code that serves it stand side by side.
+5. **A helper used in one place** is next to it. Once a second component needs it, it moves to a lib.
+
+**Functions**
+
+1. **A function does one thing**, and its name says which. If saying what it does takes an "and", it is two functions.
+2. **A public function is a short list of calls**, each to a function named for the one thing it does. A comment that labels a phase
+   is a missing function.
+3. **Callees are below their callers.** A file runs: constants, types, public functions in the order a caller uses them, then
+   private helpers.
+4. **A loop or a `match` over a chain** of iterator or `Option` adaptors, unless the chain is one obvious step. One step a line.
+5. **Functions and enums over traits and closures.** No trait with one implementation, but the one a lib declares for what it is
+   given. Lifetimes, `Arc`, `Mutex` and generic bounds stay in the helpers that need them.
+6. **Data is a struct, and state gets a type that owns it.** Own rather than borrow into a struct.
+7. **Dependencies arrive as arguments.** Nothing reads a global or the environment, except where a process starts.
+8. **Prefer a reputable library to our own code.** The commit that adds our own says why.
+
+**Names and comments**
+
+1. Variables are nouns, functions are verbs, and booleans start with `is_` or `should_`. A type is named for what it means:
+   `Booking`, not `Data`.
+2. A short doc comment on what others use, where its name does not say it all.
+3. A comment says what the code cannot: a constraint, a gotcha, a why. It never restates the code or tells its history. One
+   line helps where Rust has what Python does not, such as a lifetime.
+4. No banner comments. The name of a test says what it tests.
+5. Every source file has the licence header. `unsafe` is forbidden.
+
+## Commits, changelog and roadmap
+
+- One logical change per commit, with its tests, its documentation and its entry in the changelog.
+- A commit message has a subject in the imperative, 72 characters at most, and, when the reason is not obvious, a body that says
+  why. No attribution footers.
+- Every change that a user or an operator notices gets an entry in [CHANGELOG.md](./CHANGELOG.md) under `[Unreleased]`, in
+  `Added`, `Changed` or `Fixed`. It says in one or two sentences what changed and what one would have hit before. The reasoning
+  goes in the commit's body.
+- [ROADMAP.md](./ROADMAP.md) lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
+  or leaves a gap adds it.
+- Branches are merged, and never squashed. [CREDITS.md](./CREDITS.md) keeps every name in it, also when what they wrote is
+  written anew.
+
+## Documentation
+
+Write for a reader who is new to it: short sentences, one idea in a paragraph, and an example where it helps.
+
+- **Links** name the file they lead to, as GitHub follows them. `tools/book/prepare.py` makes them links of the site.
+- **Drawings** are written in Python, in `tools/drawings`, and never by hand. `python3 tools/drawings` draws them again.
+- `mdbook serve docs` shows the site while you write.
+
+## Notices
+
+Each package has the licence and [NOTICE](./NOTICE), which holds the notices of the code that its program is derived from and of
+the libraries it is built with. Write it again when a `Cargo.lock` changes, or the CI fails:
+
+```shell
+python3 tools/notice/write_notice.py
+```
+
+The notices of code that you port go in `tools/notice/own.txt`. Those of the pages' libraries are gathered as the pages are built,
+in `licenses.txt`.
+
+## Packages
+
+These build the packages for Debian and Ubuntu in `dist`, and try them in a container:
+
+```shell
+(cd ui && npm ci && npm run build)
+tools/package/build-linux.sh
+tools/package/pack.sh Linux
+tools/package/check.sh
+```
+
+`tools/package/check.sh qrace-runner` tries only that one. On a Mac, `tools/package/build.sh`, `tools/package/pack.sh Darwin` and
+`tools/package/check-archive.sh` do the same for the archive for macOS.
+
+## Releases
+
+The pages, the cloud and the runner have one version, `{year}.{minor}.{patch}` without leading zeros. It is not the toolkit's.
+`.github/workflows/release.yml` makes a release for the tag `v<version>`:
+
+1. Take the toolkit from crates.io, by its version, in `runner/Cargo.toml`: a release that takes it from a commit is refused.
+2. Give all three the version with `tools/version.sh <version>`, and its changes a section with a date in the
+   changelog. Merge that to `main`.
+3. "Run workflow" on GitHub builds and tries the packages, and publishes nothing.
+4. Push the signed tag, `git tag -s v<version>`. When all tests have passed, the packages are on the release's page, and the
+   documentation is published.
+
+The tag `v<version>-rc.<number>` makes a candidate in the same way. It is a pre-release, its section in the changelog needs no
+date, and the documentation leaves it out.

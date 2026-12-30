@@ -1,6 +1,65 @@
 # Credits
 
-## MSS
+qrace-cloud is by Chalmers Next Labs AB. Martin Ahindura is its architect and wrote the cloud and the runner in Rust. All three
+parts come from earlier projects, and the people below made those what they are.
+
+## The pages
+
+They began as the dashboard of [tergite-frontend](https://github.com/tergite/tergite-frontend), whose history is in this
+repository.
+
+### Martin Ahindura
+
+- System design and specifications of initial version tergite-dashboard
+- Development of initial version of tergite-dashboard
+- Setup of CI/CD pipeline configurations for both GitLab and GitHub
+- Setup of docker configurations
+- End-to-end test set up
+- Merging of tergite-dashboard with tergite-mss to be served as one application
+- Authentication/Authorization using project tokens
+- Secure websocket connection between mss and backend
+
+### Pontus Vikstål
+
+- UI/UX design of initial version of tergite-dashboard
+- Development of initial version of tergite-dashboard
+
+### Sofie Skönvall
+
+- UI/UX design of initial version of tergite-dashboard
+
+### Raiyan Yahya
+
+- End-to-end test set up
+
+### Chalmers University of Technology Bachelors Project
+
+The dashboard got a few inspirations from this project.
+
+Title: "Design & build a web interface for a quantum computer"
+
+Supervisors:
+
+- **Miroslav Dobsicek**
+- **Sandro Stucki**
+
+Students:
+
+- **Vlad Dragos**
+- **Jamal Aldiwani**
+- **David Andreasson**
+- **Karl Gunnarsson**
+- **Alexander Jyborn**
+- **Lucas Karlsson**
+
+Integration to tergite:
+
+- **Abdullah-Al Amin**
+- **Martin Ahindura**
+
+## The cloud
+
+It is a rewrite of MSS, the server of [tergite-frontend](https://github.com/tergite/tergite-frontend).
 
 ### Miroslav Dobsicek
 
@@ -53,53 +112,71 @@ Implemented parts of version v2 of the API
 `libs/authlib` began as a copy of [fastapi-users](https://github.com/fastapi-users/fastapi-users)
 14.0.2 by François Voron, used under the MIT licence kept in `libs/authlib/LICENSE`.
 
-## The dashboard
+## The runner
+
+It is a rewrite of [tergite-backend](https://github.com/tergite/tergite-backend), whose history is in
+[qrace](https://github.com/qrace-org/qrace).
+
+### Miroslav Dobsicek
+
+- The first version of the tergite-backend
+- Support for [Labber](https://www.keysight.com/us/en/products/software/application-sw/labber-software.html)
+- Original FIFO queueing
+
+### Axel Andersson
+
+- Support for [quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler)
+
+### David Wahlstedt
+
+- Device configuration setup
+- Data storage in redis
+
+### Abdullah-Al Amin
+
+- Integration of Bachelors students' project on data visualization
+- Data storage in redis
 
 ### Martin Ahindura
 
-- System design and specifications of initial version tergite-dashboard
-- Development of initial version of tergite-dashboard
-- Setup of CI/CD pipeline configurations for both GitLab and GitHub
-- Setup of docker configurations
-- End-to-end test set up
-- Merging of tergite-dashboard with tergite-mss to be served as one application
-- Authentication/Authorization using project tokens
-- Secure websocket connection between mss and backend
+- Authenticated and authorized requests to/from clients including 
+  [MSS](https://github.com/tergite/tergite-mss) and the general internet.
+- Tracking of execution time of jobs
+- Hardware configuration clean up with YAML and TOML
+- integration test suite plus CI/CD
+- Simplification of data storage in redis
+- Advanced queue supporting both booked time slots and FIFO (first in, first out)
+
+### Nicklas Botö
+
+- Integration of Bachelors students' project on data visualization
+- Support for simulator backend
+
+### Fabian Forslund
+
+- Integration of Bachelors students' project on data visualization
+- Support for simulator backend
 
 ### Pontus Vikstål
 
-- UI/UX design of initial version of tergite-dashboard
-- Development of initial version of tergite-dashboard
+- Implemented the Qiskit pulse simulator
 
-### Sofie Skönvall
+### Stefan Hill
 
-- UI/UX design of initial version of tergite-dashboard
+- Implemented the Qiskit pulse simulator
 
-### Raiyan Yahya
+### Adilet Tuleuov
 
-- End-to-end test set up
+- Implemented the Qiskit pulse simulator
+- Hardware configuration cleanup with TOML
 
-### Chalmers University of Technology Bachelors Project
+### qpi-driver
 
-The dashboard got a few inspirations from this project.
+- The translation of gate-level circuits into native gates, their quantify schedules and the
+  coupler's CZ follow [qpi-driver](https://github.com/sopherapps/qpi)'s, by Martin Ahindura,
+  under the MIT License
 
-Title: "Design & build a web interface for a quantum computer"
+## The toolkit
 
-Supervisors:
-
-- **Miroslav Dobsicek**
-- **Sandro Stucki**
-
-Students:
-
-- **Vlad Dragos**
-- **Jamal Aldiwani**
-- **David Andreasson**
-- **Karl Gunnarsson**
-- **Alexander Jyborn**
-- **Lucas Karlsson**
-
-Integration to tergite:
-
-- **Abdullah-Al Amin**
-- **Martin Ahindura**
+The runner is built with qrace-control and qrace-tuner, which have
+[credits of their own](https://github.com/qrace-org/qrace/blob/main/CREDITS.md).
