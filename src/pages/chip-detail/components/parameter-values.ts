@@ -47,11 +47,11 @@ export interface Point {
  * qubits that the chip does not offer.
  */
 export function orderQubits(
-  { number_of_qubits, qubit_ids = [] }: Device,
+  { number_of_qubits, qubit_ids }: Device,
   qubits: Qubit[],
 ): Qubit[] {
   return Array.from({ length: number_of_qubits }, (_, index) => {
-    const name = qubit_ids[index];
+    const name = qubit_ids?.[index];
     const measured = name && qubits.find((qubit) => qubit.name === name);
     return measured || { name: name ?? "" };
   });

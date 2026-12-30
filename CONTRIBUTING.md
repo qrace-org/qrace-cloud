@@ -62,7 +62,8 @@ npm run dev
 ## Another version of qrace
 
 The types are made from the description of the cloud's API in `openapi/`, which is that of the version in
-`openapi/qrace-version`. To work with another version, install it, and write both again:
+`openapi/qrace-version`. Today it is that of qrace's `main` after that version, so the README and `.gitlab-ci.yml` ask for a later
+one (`>`). To work with another version, install it, write both again, and ask for just that one (`==`):
 
 ```shell
 qrace cloud openapi > openapi/openapi.json

@@ -18,23 +18,16 @@ import type { components } from "./schema";
 // the most that the cloud gives at once
 const LIMIT = 200;
 
-export type Device = components["schemas"]["Device"] & {
-  /** The chip's names for its qubits, in the order in which circuits count them. The API passes them on untyped. */
-  qubit_ids?: string[];
-};
+export type Device = components["schemas"]["Device"];
+export type Measurement = components["schemas"]["CalibratedValue"];
 
-/** Something that a calibration measured. */
-export interface Measurement {
-  value: number | string;
-  unit: string;
-  /** When it was measured, in ISO 8601, if the chip says so. */
-  date?: string | null;
-}
+/** What a calibration found of a qubit, by the names that the chip has for it. The type in the schema cannot be written. */
+export type Qubit = Record<
+  string,
+  Measurement | string | number | null | undefined
+>;
 
-/** What a calibration found of a qubit, by the names that the chip has for it. */
-export type Qubit = Record<string, Measurement | string | number | null>;
-
-/** What the last calibration of a chip found. The API says of its qubits only that they are objects. */
+/** What the last calibration of a chip found. */
 export interface Calibration {
   last_calibrated: string;
   qubits: Qubit[];

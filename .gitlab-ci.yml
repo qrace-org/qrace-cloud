@@ -37,7 +37,8 @@ browser:
     - apt-get update -qq && apt-get install -y -qq python3-venv
     - python3 -m venv .venv
     - . .venv/bin/activate
-    - pip install --quiet "qrace[all]==$(cat openapi/qrace-version)"
+    # the types are of what comes after this version, so this fails until it is released
+    - pip install --quiet "qrace[all]>$(cat openapi/qrace-version)"
     - npx playwright test
   artifacts:
     when: on_failure

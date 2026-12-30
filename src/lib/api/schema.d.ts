@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signs a browser in with an address that `qrace cloud sign-in` printed, which is good for once.
+         * @description It is there only while the cloud is for its own machine alone.
+         */
+        get: operations["sign_in"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/{provider}/callback": {
         parameters: {
             query?: never;
@@ -45,7 +65,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Takes a browser back from a provider, and signs it in. */
+        /**
+         * Takes a browser back from a provider, and signs it in.
+         * @description If that fails, a cloud that serves pages sends the browser to `/login?error=<code>`, and one without answers with an
+         *     error. The code is `given-up`, `expired`, `other-way`, `not-allowed` or `provider-failed`.
+         */
         get: operations["finish_login"];
         put?: never;
         post?: never;
@@ -62,7 +86,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sends a browser to a provider, to sign in. */
+        /**
+         * Sends a browser to a provider, to sign in.
+         * @description If the provider does not answer, a cloud that serves pages sends the browser to `/login?error=provider-failed`, and one
+         *     without answers with 502.
+         */
         get: operations["begin_login"];
         put?: never;
         post?: never;
@@ -170,6 +198,27 @@ export interface paths {
         post?: never;
         /** Cancels a booking of one's own that has not started, or for an administrator, of anyone. */
         delete: operations["cancel_booking"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{name}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finds what is wrong with circuits, before there is a job of them. It takes no time from the project.
+         * @description `faults` is empty if the device would take them. If not, it has the first fault of each circuit, or what is wrong with them
+         *     together, and tells of ten circuits at most. A user has one check at a time, of at most 1 MiB.
+         */
+        post: operations["check_circuits"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -324,8 +373,7 @@ export interface paths {
         put?: never;
         /**
          * Creates a job, whose circuits are to be sent to the address that is given for it.
-         * @description It takes its time from the project that the token is for, or that the body names. The device may be offline: the job waits
-         *     for it.
+         * @description It takes its time from the project that the token is for, or that the body names. A device that is not online takes none.
          */
         post: operations["create_job"];
         delete?: never;
@@ -635,6 +683,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gets the name of a project by its id, for whoever was given the id to ask to join it.
+         * @description One that is closed, or that is a user's alone, is not found.
+         */
+        get: operations["get_project_name"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public-key": {
         parameters: {
             query?: never;
@@ -726,6 +794,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/token-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets what the cloud allows in a token. */
+        get: operations["get_token_rules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tokens": {
         parameters: {
             query?: never;
@@ -772,7 +857,7 @@ export interface paths {
         put?: never;
         /**
          * Sends the circuits of a job, with the job's own token.
-         * @description If the device is online, it says at once whether it runs them. If not, they wait for it.
+         * @description The device says at once whether it runs them. If it does not, or is not available any more, the job has failed.
          */
         post: operations["upload_circuits"];
         delete?: never;
@@ -875,18 +960,58 @@ export interface components {
              */
             min_length: number;
         };
-        /** @description What the last calibration of a device found. Each value is an object with `value`, `unit` and `date`. */
+        /** @description The values of a coupler, as the API describes them. They are passed on as they come. */
+        CalibratedCoupler: {
+            control_qubit?: string | null;
+            /** @description The names of its qubits, joined by an underscore. */
+            full_name?: string | null;
+            /**
+             * Format: int64
+             * @description The number in the name.
+             */
+            id?: number | null;
+            /** @description Its name, such as `u0`. */
+            short_name?: string | null;
+            target_qubit?: string | null;
+        } & {
+            [key: string]: components["schemas"]["FoundValue"];
+        };
+        /** @description The values of a qubit or a readout resonator, as the API describes them. They are passed on as they come. */
+        CalibratedPart: {
+            /**
+             * Format: int64
+             * @description The number in the name.
+             */
+            id?: number | null;
+            /** @description The name of the qubit, as in the device's `qubit_ids`. */
+            name?: string | null;
+        } & {
+            [key: string]: components["schemas"]["FoundValue"];
+        };
+        /** @description A value that a calibration found. */
+        CalibratedValue: {
+            /** @description When it was found, in ISO 8601. */
+            date?: string | null;
+            /** @description The unit, such as `Hz`, or nothing. */
+            unit: string;
+            /** @description A number, or a text such as that of `pulse_type`. */
+            value: unknown;
+        };
+        /** @description What the last calibration of a device found. */
         Calibration: {
-            /** @description The values of each coupler, by name. */
-            couplers?: Record<string, never>[] | null;
+            /** @description The values of each coupler, in no promised order: `short_name` says which it is. */
+            couplers?: components["schemas"]["CalibratedCoupler"][] | null;
             /** @description When it was calibrated, in ISO 8601. */
             last_calibrated: string;
             /** @description The name of the device. */
             name: string;
-            /** @description The values of each qubit, by name. */
-            qubits: Record<string, never>[];
-            /** @description The values of each readout resonator, by name. */
-            resonators?: Record<string, never>[] | null;
+            /**
+             * @description The values of each qubit, in no promised order: `name` says which it is. There may be more than the device has in
+             *     `qubit_ids`.
+             */
+            qubits: components["schemas"]["CalibratedPart"][];
+            /** @description The values of each readout resonator, in no promised order: `name` says which it is. */
+            resonators?: components["schemas"]["CalibratedPart"][] | null;
             version: string;
         } & {
             [key: string]: unknown;
@@ -908,8 +1033,24 @@ export interface components {
             kind: "device";
             name: string;
         } | {
+            id: string;
+            /** @enum {string} */
+            kind: "project";
+        } | {
+            /** @description The name of the device. */
+            device: string;
+            /** @enum {string} */
+            kind: "booking";
+        } | {
             /** @enum {string} */
             kind: "everything";
+        };
+        /** @description Circuits that are to be checked. */
+        CheckBody: {
+            /** @description The `params` of the file that a job of them would have: `{"circuits": [{"name": "…", "qasm": "…"}], "shots": 1024}` */
+            params: Record<string, never>;
+            /** @description The project that a job of them would be for. A token that is for a project says it already. */
+            project_id?: string | null;
         };
         /** @description A job that waits for its circuits. */
         CreatedJob: {
@@ -941,6 +1082,11 @@ export interface components {
              * @description When it last did, if it does not now.
              */
             last_online?: string | null;
+            /**
+             * Format: int64
+             * @description How many jobs from this cloud wait for it. It may have others, of its own.
+             */
+            waiting_jobs: number;
         };
         /** @description That it was done, in the words of a backend. */
         Done: {
@@ -948,9 +1094,49 @@ export interface components {
         };
         /** @description The body of every answer that is an error. */
         ErrorBody: {
+            /**
+             * Format: int64
+             * @description The place of the circuit that is at fault among those of its job, from 0, if one is.
+             */
+            circuit_index?: number | null;
+            /**
+             * Format: int64
+             * @description The column of that line, from 0.
+             */
+            column?: number | null;
             /** @description What is wrong, for a person to read. */
             detail: string;
+            /**
+             * Format: int64
+             * @description The line of its program, from 1, if it is known.
+             */
+            line?: number | null;
         };
+        /** @description One thing wrong with circuits, and where in them it is as far as that is known. */
+        Fault: {
+            /**
+             * Format: int64
+             * @description The place of the circuit among those of the job, from 0. Left out if no single one is at fault.
+             */
+            circuit_index?: number | null;
+            /**
+             * Format: int64
+             * @description The column of that line, from 0.
+             */
+            column?: number | null;
+            /**
+             * Format: int64
+             * @description The line of its program, from 1, if it is known.
+             */
+            line?: number | null;
+            /** @description What is wrong, for a person to read. */
+            message: string;
+        };
+        /** @description What is wrong with circuits. */
+        Faults: {
+            faults: components["schemas"]["Fault"][];
+        };
+        FoundValue: components["schemas"]["CalibratedValue"] | null;
         /** @description That a cloud runs. */
         Health: {
             /** @description `ok`. */
@@ -962,6 +1148,13 @@ export interface components {
         Job: {
             calibration_date?: string | null;
             cancellation_reason?: string | null;
+            /**
+             * Format: int64
+             * @description How many circuits it has, once they are there.
+             */
+            circuit_count?: number | null;
+            /** @description The name of its first circuit, once the circuits are there. */
+            circuit_name?: string | null;
             /** Format: date-time */
             created_at: string;
             /** @description The name of the device. */
@@ -978,6 +1171,11 @@ export interface components {
              */
             qpu_seconds?: number | null;
             result?: components["schemas"]["JobResult"] | null;
+            /**
+             * Format: int64
+             * @description How often each circuit is run.
+             */
+            shots?: number | null;
             status: components["schemas"]["JobStatus"];
             timestamps?: components["schemas"]["Timestamps"] | null;
             /**
@@ -1177,6 +1375,11 @@ export interface components {
                  * @description When it last did, if it does not now.
                  */
                 last_online?: string | null;
+                /**
+                 * Format: int64
+                 * @description How many jobs from this cloud wait for it. It may have others, of its own.
+                 */
+                waiting_jobs: number;
             })[];
             /** Format: int64 */
             limit: number;
@@ -1189,6 +1392,13 @@ export interface components {
             data: {
                 calibration_date?: string | null;
                 cancellation_reason?: string | null;
+                /**
+                 * Format: int64
+                 * @description How many circuits it has, once they are there.
+                 */
+                circuit_count?: number | null;
+                /** @description The name of its first circuit, once the circuits are there. */
+                circuit_name?: string | null;
                 /** Format: date-time */
                 created_at: string;
                 /** @description The name of the device. */
@@ -1205,6 +1415,11 @@ export interface components {
                  */
                 qpu_seconds?: number | null;
                 result?: components["schemas"]["JobResult"] | null;
+                /**
+                 * Format: int64
+                 * @description How often each circuit is run.
+                 */
+                shots?: number | null;
                 status: components["schemas"]["JobStatus"];
                 timestamps?: components["schemas"]["Timestamps"] | null;
                 /**
@@ -1418,6 +1633,11 @@ export interface components {
              */
             qpu_seconds: number;
         };
+        /** @description What someone who has the id of a project learns of it. */
+        ProjectName: {
+            id: string;
+            name: string;
+        };
         /** @description What to change of a project. What is left out stays. */
         ProjectPatch: {
             /**
@@ -1457,6 +1677,8 @@ export interface components {
             /** @description Whether its jobs may have pulses of their own. */
             open_pulse: boolean;
             pulse_limits?: components["schemas"]["PulseLimits"] | null;
+            /** @description The names of its qubits: a circuit's qubit 0 is the first. */
+            qubit_ids?: string[] | null;
             version: string;
         } & {
             [key: string]: unknown;
@@ -1656,6 +1878,14 @@ export interface components {
             project_id?: string | null;
             title: string;
         };
+        /** @description What the cloud allows in a token. */
+        TokenRules: {
+            /**
+             * Format: int32
+             * @description The most days that one may live.
+             */
+            max_days: number;
+        };
         /** @description The form of an upload. */
         Upload: {
             /**
@@ -1765,6 +1995,42 @@ export interface operations {
             };
         };
     };
+    sign_in: {
+        parameters: {
+            query: {
+                secret: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the first page, or back to the sign-in page */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     finish_login: {
         parameters: {
             query?: {
@@ -1781,7 +2047,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description To where the login was to lead */
+            /** @description To where the login was to lead, or back to the sign-in page */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -1820,7 +2086,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description To the provider */
+            /** @description To the provider, or back to the sign-in page */
             303: {
                 headers: {
                     [name: string]: unknown;
@@ -2000,7 +2266,7 @@ export interface operations {
     list_bookings: {
         parameters: {
             query?: {
-                /** @description Those that start then or later. */
+                /** @description Those that end then or later, so one that is running then is there too. */
                 since?: string;
                 /** @description Those that start then or earlier. */
                 until?: string;
@@ -2163,6 +2429,96 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    check_circuits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The name of the device */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Faults"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2732,6 +3088,14 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3662,6 +4026,43 @@ export interface operations {
             };
         };
     };
+    get_project_name: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectName"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_public_key: {
         parameters: {
             query?: never;
@@ -3936,6 +4337,33 @@ export interface operations {
             };
         };
     };
+    get_token_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_tokens: {
         parameters: {
             query?: {
@@ -4089,6 +4517,14 @@ export interface operations {
                 };
             };
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

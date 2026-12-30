@@ -8,12 +8,12 @@ page at a time. Today you can sign in, look at the chips and their parameters, b
 left, manage their members, request time or a new project, approve what others request, and create tokens for programs. The pages
 that have not moved yet are in [`old/`](./old).
 
-qrace-ui is installed apart from qrace, and works with **qrace 2027.1.0-rc.5**.
+qrace-ui is installed apart from qrace, and needs the version of **qrace** that comes after 2027.1.0-rc.5.
 
 ## Try it
 
 You need Node 22.18 or later, and Python 3.10 or later. This builds the pages, and starts a cloud on your own computer with a
-simulated chip behind it:
+simulated chip behind it. It works once the next version of qrace is out:
 
 ```shell
 npm ci
@@ -21,7 +21,7 @@ npm run build
 
 python3 -m venv .venv
 . .venv/bin/activate
-pip install "qrace[all]==$(cat openapi/qrace-version)"
+pip install "qrace[all]>$(cat openapi/qrace-version)"
 npm run cloud
 ```
 

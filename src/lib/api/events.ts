@@ -16,11 +16,7 @@ import { meQuery } from "./auth";
 import { getBookingsKey } from "./bookings";
 import type { components } from "./schema";
 
-type Change =
-  | components["schemas"]["Change"]
-  // of a cloud that is newer than the types
-  | { kind: "booking"; device: string }
-  | { kind: "project"; id: string };
+type Change = components["schemas"]["Change"];
 
 const ADDRESS = "/api/v1/events";
 const RETRY_MILLISECONDS = 30_000;
