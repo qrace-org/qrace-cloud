@@ -2040,6 +2040,7 @@ dependencies = [
 [[package]]
 name = "qrace-control"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "qrace-control-dataset",
  "qrace-control-error",
@@ -2053,6 +2054,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-dataset"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "npyz",
  "num-complex",
@@ -2064,6 +2066,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-emulator"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "clap",
  "num-complex",
@@ -2074,6 +2077,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-error"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "serde",
 ]
@@ -2081,6 +2085,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-gates"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "num-complex",
 ]
@@ -2088,6 +2093,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-qasm"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "qrace-control-error",
  "serde",
@@ -2096,6 +2102,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-qblox"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "qrace-control-error",
  "qrace-control-schedule",
@@ -2108,6 +2115,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-schedule"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "num-complex",
  "qrace-control-error",
@@ -2121,6 +2129,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-spirack"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "qrace-control-error",
  "qrace-control-timeouts",
@@ -2131,6 +2140,7 @@ dependencies = [
 [[package]]
 name = "qrace-control-timeouts"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "rustix",
 ]
@@ -2138,6 +2148,7 @@ dependencies = [
 [[package]]
 name = "qrace-tuner"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "num-complex",
  "qrace-control",
@@ -2150,6 +2161,7 @@ dependencies = [
 [[package]]
 name = "qrace-tuner-fit"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "levenberg-marquardt",
  "nalgebra",
@@ -2162,6 +2174,7 @@ dependencies = [
 [[package]]
 name = "qrace-twin"
 version = "2027.1.0-rc.5"
+source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
 dependencies = [
  "clap",
  "nalgebra",
