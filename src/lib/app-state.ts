@@ -19,6 +19,7 @@ interface AppState {
   /** The project that one chose last. */
   projectId?: string;
   setProjectId: (projectId: string) => void;
+  forgetProject: () => void;
   isDark: boolean;
   toggleIsDark: () => void;
 }
@@ -27,6 +28,7 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       setProjectId: (projectId) => set({ projectId }),
+      forgetProject: () => set({ projectId: undefined }),
       isDark: false,
       toggleIsDark: () => set((state) => ({ isDark: !state.isDark })),
     }),

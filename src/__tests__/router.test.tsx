@@ -106,6 +106,7 @@ it("sends whoever is not signed in to all the ways to sign in, and back", async 
 
 it("sends to the sign-in when the session ends while a page is open", async () => {
   answer(ANSWERS);
+  useAppStore.setState({ projectId: SHARED.id });
   const router = renderAt("/");
   await screen.findByRole("combobox", { name: "Project" });
 
@@ -113,6 +114,7 @@ it("sends to the sign-in when the session ends while a page is open", async () =
   queryClient.invalidateQueries();
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+  await waitFor(() => expect(useAppStore.getState().projectId).toBeUndefined());
 });
 
 it("says if there is no way to sign in", async () => {
