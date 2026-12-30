@@ -101,6 +101,7 @@ it("sends whoever is not signed in to all the ways to sign in, and back", async 
     "/api/v1/auth/github/login?return_to=%2Fdevices%2Fsim_2q%3Ftab%3Dqubits",
   );
   expect(screen.getByRole("link", { name: "Continue with Chalmers" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in");
   expect(router.state.location.pathname).toBe("/login");
 });
 

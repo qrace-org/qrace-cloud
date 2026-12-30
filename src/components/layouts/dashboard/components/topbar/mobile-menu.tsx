@@ -44,9 +44,10 @@ export function MobileMenu() {
         aria-describedby={undefined}
         className="[--ring:var(--sidebar-primary)] flex flex-col border-sidebar-highlight/10 bg-sidebar p-0 text-sidebar-foreground"
       >
-        <SheetTitle className="flex h-[70px] shrink-0 items-center border-b border-sidebar-highlight/10 px-5 text-sidebar-highlight">
+        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <div className="flex h-[70px] shrink-0 items-center border-b border-sidebar-highlight/10 px-5 text-sidebar-highlight">
           <Logo />
-        </SheetTitle>
+        </div>
         <nav
           className="grid gap-1 overflow-y-auto px-4 py-6"
           onClick={() => setIsOpen(false)}

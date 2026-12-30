@@ -40,7 +40,7 @@ export function LoginPage() {
           <DarkToggleBtn />
         </div>
         <div className="my-auto grid w-full max-w-md gap-4 self-center py-16">
-          <h2 className="text-4xl font-semibold tracking-tight">Sign in</h2>
+          <h1 className="text-4xl font-semibold tracking-tight">Sign in</h1>
           {providers.length === 0 && (
             <p className="text-muted-foreground">
               There is no way to sign in yet. Whoever runs this cloud has to add
@@ -73,9 +73,9 @@ function Welcome() {
       <Logo />
       <div className="relative my-auto max-w-xl">
         <p className="mb-6 text-sm font-semibold text-sidebar-signal">qrace-cloud</p>
-        <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight xl:text-6xl">
+        <p className="font-display text-5xl font-semibold leading-[1.08] tracking-tight xl:text-6xl">
           Many chips behind one interface.
-        </h1>
+        </p>
         <p className="mt-6 max-w-lg leading-relaxed text-sidebar-soft">
           Send a circuit to any of them, and follow it from the queue to its
           result.

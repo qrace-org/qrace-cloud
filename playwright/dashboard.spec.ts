@@ -82,10 +82,11 @@ test("has a menu on a small screen", async ({ page }) => {
   await logIn(page, "chien-shiung@example.com");
 
   await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("dialog").getByText("Chip time left")).toBeVisible();
-  await page.getByRole("dialog").getByRole("link", { name: "Home" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu.getByText("Chip time left")).toBeVisible();
+  await menu.getByRole("link", { name: "Home" }).click();
 
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(menu).toBeHidden();
 });
 
 test("needs nothing that the cloud's policy refuses", async ({ page }) => {
