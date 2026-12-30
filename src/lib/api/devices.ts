@@ -12,7 +12,7 @@
 
 
 import { queryOptions } from "@tanstack/react-query";
-import { client, CloudError } from "./client";
+import { client, isMissing } from "./client";
 import type { components } from "./schema";
 
 // the most that the cloud gives at once
@@ -77,7 +77,7 @@ export function getCalibrationQuery(name: string) {
         });
         return data!;
       } catch (error) {
-        if (error instanceof CloudError && error.status === 404) return null;
+        if (isMissing(error)) return null;
         throw error;
       }
     },

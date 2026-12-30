@@ -12,7 +12,7 @@
 
 
 import { QueryCache, QueryClient } from "@tanstack/react-query";
-import { CloudError, isSignedOut } from "./api/client";
+import { CloudError, isMissing, isSignedOut } from "./api/client";
 
 const MAX_RETRIES = 3;
 
@@ -20,8 +20,10 @@ const MAX_RETRIES = 3;
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, { queryKey, state }) => {
-      // the session ended while the page was open: without what it had, the page fails as one that is opened then
-      if (isSignedOut(error) && state.data !== undefined) {
+      // the session ended while the page was open, or what it shows was deleted: without what it had, the page fails as one
+      // that is opened then
+      const isOver = isSignedOut(error) || isMissing(error);
+      if (isOver && state.data !== undefined) {
         queryClient.resetQueries({ queryKey, exact: true });
       }
     },

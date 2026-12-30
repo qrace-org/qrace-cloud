@@ -150,6 +150,29 @@ it("says the same of a chip that is not there", async () => {
   expect(await screen.findByText("Nothing is at /devices/nope.")).toBeVisible();
 });
 
+it("says so too when a chip is deleted while its page is open", async () => {
+  const chip = {
+    name: "loke",
+    number_of_qubits: 1,
+    basis_gates: [],
+    coordinates: [],
+    coupling_map: [],
+  };
+  answer({
+    ...ANSWERS,
+    "/devices/loke": chip,
+    "/calibrations/loke": 404,
+    "/devices/loke/bookings": { data: [] },
+  });
+  renderAt("/devices/loke");
+  await screen.findByRole("heading", { name: "loke" });
+
+  answer({ ...ANSWERS, "/devices/loke": 404, "/calibrations/loke": 404 });
+  queryClient.invalidateQueries();
+
+  expect(await screen.findByText("Nothing is at /devices/loke.")).toBeVisible();
+});
+
 it("says why an answer failed", async () => {
   answer({ ...ANSWERS, "/projects": 500 });
   renderAt("/");

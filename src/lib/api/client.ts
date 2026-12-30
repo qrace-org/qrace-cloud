@@ -45,6 +45,11 @@ export function isSignedOut(error: unknown): boolean {
   return error instanceof CloudError && error.status === 401;
 }
 
+/** Whether the cloud answered that there is no such thing. */
+export function isMissing(error: unknown): boolean {
+  return error instanceof CloudError && error.status === 404;
+}
+
 async function parseError(response: Response): Promise<CloudError> {
   // what stands between a browser and the cloud may answer with a page of its own
   const body = await response.json().catch(() => undefined);

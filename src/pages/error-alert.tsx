@@ -21,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useSignOut } from "@/hooks/use-sign-out";
-import { CloudError, isSignedOut } from "@/lib/api/client";
+import { isMissing, isSignedOut } from "@/lib/api/client";
 import { NotFoundPage } from "./not-found";
 
 /** Says in place of a page why it cannot be shown. Whoever is not signed in is sent to do so, and then comes back. */
@@ -35,7 +35,7 @@ export function ErrorAlert() {
     return <Navigate to={`/login?${query}`} replace />;
   }
 
-  if (error instanceof CloudError && error.status === 404) {
+  if (isMissing(error)) {
     return <NotFoundPage />;
   }
 
