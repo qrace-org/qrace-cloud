@@ -1,52 +1,47 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
 
-// every non-2xx response throws in the middleware below, so a call that returns has its data
-export const client = createClient<paths>({
-  baseUrl: import.meta.env.VITE_API_BASE_URL,
-  credentials: "include",
-});
+/** An answer of the cloud that says what is wrong. */
+export class CloudError extends Error {
+  /**
+   * @param status - the answer's HTTP status
+   * @param message - what is wrong, for a person to read
+   */
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Asks the cloud that serves these pages. An answer that says what is wrong is thrown as a `CloudError`, so a call that
+ * returns has its `data`.
+ */
+export const client = createClient<paths>({ baseUrl: "/api/v1" });
 
 client.use({
   async onResponse({ response }) {
-    if (!response.ok) throw await getErrorInfo(response);
+    if (!response.ok) throw await parseError(response);
   },
 });
 
-async function getErrorInfo(response: Response): Promise<ErrorInfo> {
-  const text = await response.text();
-  const detail = parseDetail(text);
-  const error = new Error(formatDetail(detail, text)) as ErrorInfo;
-  error.status = response.status;
-  error.detail = detail;
-  return error;
+async function parseError(response: Response): Promise<CloudError> {
+  // what stands between a browser and the cloud may answer with a page of its own
+  const body = await response.json().catch(() => undefined);
+  const message = body?.detail ?? `the cloud answered ${response.status}`;
+  return new CloudError(response.status, message);
 }
-
-function parseDetail(text: string): unknown {
-  try {
-    return JSON.parse(text).detail;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The detail as a sentence: as given, or a validation error's messages joined */
-function formatDetail(detail: unknown, text: string): string {
-  if (typeof detail === "string") {
-    return detail;
-  }
-  if (
-    Array.isArray(detail) &&
-    detail.every((v) => typeof v?.msg === "string")
-  ) {
-    return detail.map((v) => v.msg).join("; ");
-  }
-  return text;
-}
-
-export type ErrorInfo = Error & {
-  status?: number;
-  statusText?: string;
-  // the response's detail as MSS sent it, e.g. a 422's list of errors
-  detail?: unknown;
-};
