@@ -33,7 +33,7 @@ use super::projects::Project;
 use super::requests::Request;
 use super::tokens::Token;
 use super::users::User;
-use crate::config::Retention;
+use crate::config::{LegalBasis, Retention};
 use crate::error::{ApiError, ErrorBody};
 
 /// Who is responsible for what the cloud holds about people, and how long it holds it.
@@ -45,9 +45,22 @@ pub struct PrivacyInfo {
     /// Whom to ask about it.
     #[serde(skip_serializing_if = "Option::is_none")]
     contact: Option<String>,
-    /// Where their whole policy is.
+    /// Where a policy of their own for the cloud is, instead of one made of what is here.
     #[serde(skip_serializing_if = "Option::is_none")]
     policy_url: Option<String>,
+    legal_basis: LegalBasis,
+    /// Who else gets any of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recipients: Option<String>,
+    /// Where it goes outside the EU and the EEA.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transfers: Option<String>,
+    /// Whom to complain to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    authority: Option<String>,
+    /// How many days the log is kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    log_days: Option<u32>,
     retention: Retention,
 }
 
@@ -100,6 +113,11 @@ pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Json<PrivacyInfo>
         controller: privacy.controller,
         contact: privacy.contact,
         policy_url: privacy.policy_url.map(String::from),
+        legal_basis: privacy.legal_basis,
+        recipients: privacy.recipients,
+        transfers: privacy.transfers,
+        authority: privacy.authority,
+        log_days: privacy.log_days,
         retention: shared.config.retention.clone(),
     })
 }

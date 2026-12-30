@@ -123,7 +123,8 @@ only what to ask for again, so nothing is shown there that the one who listens m
 
 ## Privacy
 
-The cloud says at `/api/v1/privacy` who is responsible for what it holds about people, and how long it holds it. A user gets
+The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#privacy) needs and only its operator knows, and how
+long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
 all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. An administrator
 can delete a user too.
 

@@ -51,13 +51,16 @@ async fn erase(user: &Browser<'_>, path: &str) -> StatusCode {
 
 #[tokio::test]
 async fn people_read_who_holds_what_about_them_and_for_how_long() {
-    let settings = "privacy.controller = \"The Lab\"\nretention.job_days = 7\n";
+    let settings = "retention.job_days = 7\nprivacy = { controller = \"The Lab\", log_days = 30, \
+                    legal_basis.service = \"Contract\" }\n";
     let shared = SharedCloud::start_with(settings).await;
 
     let told = shared.cloud.get("/api/v1/privacy").await.json();
 
     assert_eq!(told["controller"], "The Lab");
     assert_eq!(told["contact"], Value::Null);
+    assert_eq!(told["log_days"], 30);
+    assert_eq!(told["legal_basis"], json!({"service": "Contract"}));
     let retention = json!({
         "warning_days": 30, "job_days": 7, "request_days": 365, "notice_days": 90, "audit_days": 365,
     });

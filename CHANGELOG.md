@@ -42,4 +42,5 @@ tergite-backend.
   before it is asked.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
 - **Pages**: settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
-- **Pages**: a page on privacy that needs no sign-in, with what the cloud's operator says and how long the cloud keeps things.
+- **Pages**: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in
+  `[privacy]`. The log names what is not set there.

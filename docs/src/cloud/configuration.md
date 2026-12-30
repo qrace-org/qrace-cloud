@@ -77,14 +77,35 @@ and how many a user has a day.
 
 ## Privacy
 
-Many countries have a law on what one holds about people. `[privacy]` says who is responsible for it: `controller`, whom to
-ask with `contact`, and `policy_url` for the whole text. People read it at `/api/v1/privacy`.
+The cloud's pages have a privacy policy, which everyone can read without signing in. It says what the cloud holds about people
+and, from `[retention]`, for how long. What the cloud cannot know, you say in `[privacy]`:
+
+| Setting | What it says |
+| --- | --- |
+| `controller` | Who is responsible for the data, with an address |
+| `contact` | Whom to write to about it, such as an email |
+| `legal_basis.service` | What of the law lets you use the data to run jobs, and to manage accounts, projects, bookings and time |
+| `legal_basis.security` | The same, to keep the cloud secure and to find faults |
+| `legal_basis.statistics` | The same, for statistics on the use of the devices |
+| `recipients` | Who else gets any of the data, in whole sentences: whoever hosts the cloud, sends its mail or signs people in |
+| `transfers` | Where data goes outside the EU and the EEA, or `None.` |
+| `authority` | Whom people can complain to |
+| `log_days` | How many days you keep the cloud's log, which has the IP address of each request |
+| `policy_url` | Where a policy of your own for the cloud is. The links then lead there, and nothing else is needed |
+
+The [example](../examples/cloud.toml) has a value to start from for each. The policy leaves out what is not set, and the cloud
+names it in its log when it starts. Which values are right for you is a question for whoever answers for data protection where
+you are, not for the cloud.
+
+The cloud does not delete its log, so `log_days` has to be what you set where the log is kept, such as `MaxRetentionSec` of
+systemd's journal. Programs get all of this at `/api/v1/privacy`.
 
 `[retention]` has the days for which the cloud keeps things:
 
 - `unused_account_days`: an account that nobody uses, with its jobs. Its user is told `warning_days` before, and keeps it by
   signing in. That goes by mail, so it needs `[mail]`, and an account whose mail could not be sent stays. So does an
-  administrator's, and one that is shut out. Without this line, all accounts stay.
+  administrator's, one that is shut out, and one that owns a project besides the personal one. Without this line, all accounts
+  stay.
 - `job_days`: a job after its end, with what it measured. Without this line, a job stays until its user deletes it. The
   runner of the device deletes its own copies by its own settings.
 - `request_days`, `notice_days` and `audit_days`: a request after it was decided, a notice, and who changed what.

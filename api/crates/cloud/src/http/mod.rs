@@ -348,6 +348,13 @@ impl Cloud {
         let address = self.shared.config.server.address;
         let to_error = |error| StartError::Listen(address, error);
         tracing::info!("{} is served on {address}", self.shared.config.server.url);
+        let missing = self.shared.config.privacy.list_missing();
+        if !missing.is_empty() {
+            tracing::warn!(
+                "the privacy policy lacks what these settings of [privacy] say: {}",
+                missing.join(", ")
+            );
+        }
         let service = self
             .router()
             .into_make_service_with_connect_info::<SocketAddr>();

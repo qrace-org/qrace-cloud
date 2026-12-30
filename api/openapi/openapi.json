@@ -4701,6 +4701,37 @@
           "cancelled"
         ]
       },
+      "LegalBasis": {
+        "type": "object",
+        "description": "What of the law lets the cloud use data about people, for each purpose, such as `Contract, Article 6(1)(b) GDPR`.",
+        "properties": {
+          "security": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "To keep the cloud secure, and to find faults.",
+            "default": null
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "To run jobs, and to manage accounts, projects, bookings and time.",
+            "default": null
+          },
+          "statistics": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For statistics on the use of the devices.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
       "Login": {
         "type": "object",
         "description": "How a user signs in.",
@@ -5788,9 +5819,17 @@
         "type": "object",
         "description": "Who is responsible for what the cloud holds about people, and how long it holds it.",
         "required": [
+          "legal_basis",
           "retention"
         ],
         "properties": {
+          "authority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whom to complain to."
+          },
           "contact": {
             "type": [
               "string",
@@ -5805,15 +5844,41 @@
             ],
             "description": "Who runs the cloud."
           },
+          "legal_basis": {
+            "$ref": "#/components/schemas/LegalBasis"
+          },
+          "log_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "How many days the log is kept.",
+            "minimum": 0
+          },
           "policy_url": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Where their whole policy is."
+            "description": "Where a policy of their own for the cloud is, instead of one made of what is here."
+          },
+          "recipients": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who else gets any of it."
           },
           "retention": {
             "$ref": "#/components/schemas/Retention"
+          },
+          "transfers": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where it goes outside the EU and the EEA."
           }
         }
       },
