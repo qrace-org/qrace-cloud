@@ -74,7 +74,7 @@ export function BookingsPage() {
       {isOnline && rules && (
         <>
           <p className="text-sm text-muted-foreground">
-            All times are in your time zone, {formatZone()}.
+            All times are in your time zone, {DateTime.now().zoneName}.
           </p>
           <BookingsCalendar
             deviceName={name}
@@ -113,12 +113,4 @@ export function BookingsPage() {
 interface Draft {
   start?: DateTime;
   minutes?: number;
-}
-
-/** Writes the time zone of the reader, as "Europe/Stockholm (UTC+1)". */
-function formatZone(): string {
-  const now = DateTime.now();
-  return now.offset === 0
-    ? now.zoneName!
-    : `${now.zoneName} (UTC${now.toFormat("Z")})`;
 }
