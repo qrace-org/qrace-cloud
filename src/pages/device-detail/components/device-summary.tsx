@@ -51,7 +51,7 @@ export function DeviceSummary({ device, calibration }: Props) {
           </DetailItem>
           <DetailItem label="Qubits">{device.number_of_qubits}</DetailItem>
           <DetailItem label="Gates">{device.basis_gates.join(", ")}</DetailItem>
-          <DetailItem label="Pulses of one's own">
+          <DetailItem label="Your own pulses">
             {device.open_pulse ? "Allowed" : "Not allowed"}
           </DetailItem>
           <DetailItem label="Version">{device.version}</DetailItem>
