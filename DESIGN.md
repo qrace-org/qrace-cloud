@@ -74,6 +74,9 @@ page uses them.
 - **Green is for the main action, for focus and for what is chosen**, orange (`signal`) for the rare thing to notice, and red
   for errors alone. Text reaches a contrast of 4.5 to 1, light and dark, so these are shades of the logo's two colours.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
+- **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
+  gets its line in the list there.
+- **What the API calls a device, the pages call a chip**, in all that people read.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
 - **A list of records** is a `DataTable`, with its columns in `columns.tsx` and its filters in `filter-form.tsx`.
 
