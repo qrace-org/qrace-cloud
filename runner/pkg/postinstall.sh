@@ -17,11 +17,9 @@
 
 set -e
 
-# deb's `configure` with no old version, or rpm's 1
-case "$1:$2" in
-	configure: | 1:) is_fresh=yes ;;
-	*) is_fresh=no ;;
-esac
+# an upgrade gives the old version too
+is_fresh=no
+[ -n "$2" ] || is_fresh=yes
 
 # each instance's folder in /etc/qrace-runner holds its secrets: root's, readable by qrace-runner alone
 mkdir -p /etc/qrace-runner /var/lib/qrace-runner

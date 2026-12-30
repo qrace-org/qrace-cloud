@@ -39,6 +39,9 @@ url = { version = "2", features = ["serde"] }
 utoipa = { version = "6", features = ["chrono"] }
 uuid = { version = "1", features = ["v4"] }
 
+[profile.release]
+strip = "symbols"
+
 # Without it, a test that makes a key takes most of a minute.
 [profile.dev.package.num-bigint-dig]
 opt-level = 3

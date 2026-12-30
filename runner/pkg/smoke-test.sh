@@ -15,16 +15,11 @@
 # installed package, and runs qrace-runner for each, then starts its heavy worker for half a minute,
 # which reads every config and, for a simulated device, starts its twin, failing if it stops
 # or panics; the device on clusters, whose configs are the examples, connects to none until a
-# job runs. It needs no MSS: as root, from the repo root, `pkg/smoke-test.sh`
+# job runs. It needs no MSS: as root, from `runner`, `pkg/smoke-test.sh`
 
 set -e
 
-if [ "$(uname -s)" = Darwin ]; then
-	etc_dir=/usr/local/etc/qrace-runner
-	PATH="/usr/local/bin:$PATH"
-else
-	etc_dir=/etc/qrace-runner
-fi
+etc_dir=/etc/qrace-runner
 
 for device in cluster sim_1q sim_2q; do
 	name=smoke_$device

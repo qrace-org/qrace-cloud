@@ -11,19 +11,15 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Starts a cloud with the installed package as its service does, and asks it for its health and, with a token, for who asks.
-# It is for a container of the CI: as root, with curl.
+# Starts a cloud with the installed package as its service does, and asks it for its health, its pages and, with a token, for
+# who asks. It is for a container of the CI: as root, with curl.
 #
 #   pkg/smoke-test.sh
 
 set -eu
 
 url=http://127.0.0.1:8012
-cat > /etc/qrace-cloud/cloud.toml <<END
-server = { url = "$url", folder = "/var/lib/qrace-cloud" }
-database.url = "sqlite:///var/lib/qrace-cloud/cloud.db"
-accounts.admins = ["ada@example.com"]
-END
+sed -i -e "s|^url = \"https:.*|url = \"$url\"|" -e 's|^admins = .*|admins = ["ada@example.com"]|' /etc/qrace-cloud/cloud.toml
 
 # Runs a command as the cloud's own account.
 run_as_cloud() {
@@ -34,6 +30,7 @@ run_as_cloud qrace-cloud start --config /etc/qrace-cloud/cloud.toml &
 cloud=$!
 trap 'kill "$cloud"; wait "$cloud" || true' EXIT
 curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused "$url/api/v1/health"
+curl --silent --show-error --fail "$url/" | grep '<div id="root">'
 token=$(run_as_cloud qrace-cloud token ada@example.com --everything --config /etc/qrace-cloud/cloud.toml)
 curl --silent --show-error --fail --header "Authorization: Bearer $token" "$url/api/v1/me" | grep ada@example.com
 if run_as_cloud sh -c 'echo >> /etc/qrace-cloud/cloud.toml' 2> /dev/null; then

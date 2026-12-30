@@ -16,10 +16,8 @@
 
 set -e
 
-# deb's `upgrade` and rpm's 1 are an upgrade, which postinstall restarts the instances after
-case "$1" in
-	upgrade | 1) exit 0 ;;
-esac
+# postinstall restarts the instances after an upgrade
+[ "$1" != upgrade ] || exit 0
 
 if [ -d /run/systemd/system ]; then
 	for link in /etc/systemd/system/*.wants/qrace-runner@*.service; do

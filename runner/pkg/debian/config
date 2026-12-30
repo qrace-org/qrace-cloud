@@ -1,5 +1,5 @@
 #!/bin/sh
-# Asks for a first backend instance on a fresh install; postinstall provisions it
+# Asks for a first instance on a fresh install; postinstall provisions it
 
 set -e
 

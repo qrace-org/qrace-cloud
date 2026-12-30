@@ -1,9 +1,9 @@
 Template: qrace-runner/name
 Type: string
 Default: default
-Description: Name of a backend instance to create now:
+Description: Name of an instance of the runner to create now:
  Its DEFAULT_PREFIX, which names /etc/qrace-runner/<name>, /var/lib/qrace-runner/<name>, the
- qrace-runner@<name> service and the backend in MSS. Leave it empty to create
+ qrace-runner@<name> service and the runner in MSS. Leave it empty to create
  none; `sudo qrace-runner provision <name>` creates one at any time.
 
 Template: qrace-runner/device

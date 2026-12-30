@@ -1,7 +1,5 @@
-# build outputs of cargo and of pkg/
+# what cargo builds
 /target/
-build/
-dist/
 
 # logs and temporary files
 *.log
@@ -55,8 +53,3 @@ Labber/
 __pycache__/
 .venv/
 *.egg-info/
-
-# what pkg/wheel.sh gathers
-/pkg/python/data/
-/pkg/python/LICENSE
-/pkg/python/NOTICE

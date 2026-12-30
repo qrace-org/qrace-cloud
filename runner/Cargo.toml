@@ -42,6 +42,9 @@ thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
 toml = { version = "1", features = ["preserve_order"] }
 
+[profile.release]
+strip = "symbols"
+
 # dependencies' full debug info made linking the tests on Linux, where it goes into every test
 # binary, run out of memory with 8 GB; line tables keep their backtraces
 [profile.dev.package."*"]

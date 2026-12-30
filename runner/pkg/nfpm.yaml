@@ -1,75 +1,24 @@
-name: qrace-runner
-arch: ${ARCH}
-platform: linux
-version: ${VERSION}
-section: science
-maintainer: Chalmers Next Labs AB <contact@quantum.chalmersnextlabs.se>
-vendor: Chalmers Next Labs AB
-homepage: https://github.com/qrace-org/qrace
-license: Apache-2.0
-description: The backend of qrace, between MSS and a quantum computer or its simulator.
+# This code is part of qrace.
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
 
-scripts:
-  preinstall: pkg/preinstall.sh
-  postinstall: pkg/postinstall.sh
-  preremove: pkg/preremove.sh
-  postremove: pkg/postremove.sh
+# What only this package has; tools/package/nfpm.yaml has the rest.
+description: Runs quantum jobs on a chip or on a simulated one, and keeps it calibrated.
 
 deb:
   scripts:
-    templates: pkg/debian/templates
-    config: pkg/debian/config
+    templates: runner/pkg/debian/templates
+    config: runner/pkg/debian/config
 
+# openssl makes the keys of a new instance.
 depends:
   - openssl
-
-overrides:
-  deb:
-    # openssl for the keys that provisioning makes; pkg/package.sh writes the glibc that the binary needs
-    depends:
-      - openssl
-      - libc6 (>= @glibc@)
-
-contents:
-  # the qrace-runner binary, which finds its folder through the link
-  - src: build/qrace-runner/
-    dst: /usr/lib/qrace-runner/
-    type: tree
-  - src: /usr/lib/qrace-runner/qrace-runner
-    dst: /usr/bin/qrace-runner
-    type: symlink
-
-  # one instance a DEFAULT_PREFIX, e.g. qrace-runner@lab1 reads /etc/qrace-runner/lab1/runner.env
-  - src: pkg/qrace-runner@.service
-    dst: /lib/systemd/system/qrace-runner@.service
-    packager: deb
-  - src: pkg/qrace-runner@.service
-    dst: /lib/systemd/system/qrace-runner@.service
-    packager: rpm
-
-  - src: build/manual/
-    dst: /usr/share/man/man1/
-    type: tree
-  - src: build/completions/bash
-    dst: /usr/share/bash-completion/completions/qrace-runner
-  - src: build/completions/zsh
-    dst: /usr/share/zsh/vendor-completions/_qrace-runner
-  - src: build/completions/fish
-    dst: /usr/share/fish/vendor_completions.d/qrace-runner.fish
-
-  # what `qrace-runner provision` runs, and copies into an instance
-  - src: build/share/
-    dst: /usr/share/qrace-runner/
-    type: tree
-  - src: build/LICENSE.txt
-    dst: /usr/share/doc/qrace-runner/LICENSE.txt
-  - src: build/NOTICE
-    dst: /usr/share/doc/qrace-runner/NOTICE
-
-  # each instance's folder in it holds the only copy of its secrets
-  - dst: /etc/qrace-runner
-    type: dir
-    file_info:
-      mode: 0750
-      owner: root
-      group: qrace-runner
+  - libc6 (>= @glibc@)
