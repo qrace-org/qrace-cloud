@@ -23,6 +23,7 @@ import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -31,6 +32,7 @@ import {
   BACKEND_PORT,
   CLOUD_PORT,
   CLOUD_URL,
+  CONTROL_PORT,
   SIGN_IN_URL,
 } from "./addresses.ts";
 import { type Client, startSignIn } from "./sign-in.ts";
@@ -48,7 +50,7 @@ const options = {
   cwd: folder,
   env: { ...process.env, PATH: path.filter(Boolean).join(delimiter) },
 };
-const programs: ChildProcess[] = [];
+const programs = new Set<ChildProcess>();
 let isStopping = false;
 
 process.on("exit", () => {
@@ -77,7 +79,16 @@ async function start(url: string) {
   startQrace("cloud", "start");
   await waitFor(`${API}/health`, () => true);
   await connectBackend();
-  startQrace(
+  startControl(await startBackend());
+
+  console.log(`The cloud is ready at ${url}`);
+  console.log(`Sign in at ${url}/api/v1/auth/test/login with any email`);
+  console.log(`${ADMINISTRATOR} is an administrator`);
+}
+
+/** Starts the backend, and waits until the cloud knows. */
+async function startBackend(): Promise<ChildProcess> {
+  const backend = startQrace(
     ...["backend", "start", "--host", "127.0.0.1"],
     ...["--port", `${BACKEND_PORT}`, "--env-file", `${DEVICE}/backend.env`],
   );
@@ -87,10 +98,20 @@ async function start(url: string) {
     (device) => device.is_online === true,
     token,
   );
+  return backend;
+}
 
-  console.log(`The cloud is ready at ${url}`);
-  console.log(`Sign in at ${url}/api/v1/auth/test/login with any email`);
-  console.log(`${ADMINISTRATOR} is an administrator`);
+/** Lets a test stop the backend and start it again, to see what the pages show meanwhile. */
+function startControl(backend: ChildProcess) {
+  createServer(async (request, response) => {
+    if (request.url === "/stop-backend") {
+      programs.delete(backend);
+      await end(backend);
+    } else {
+      backend = await startBackend();
+    }
+    response.end();
+  }).listen(CONTROL_PORT, "127.0.0.1");
 }
 
 function configureCloud(url: string, client: Client): string {
@@ -132,14 +153,17 @@ function runQrace(...words: string[]): string {
 }
 
 /** Starts `qrace` and leaves it running. If it ends by itself, everything stops. */
-function startQrace(...words: string[]) {
+function startQrace(...words: string[]): ChildProcess {
   const program = spawn("qrace", words, {
     ...options,
     stdio: ["ignore", "inherit", "inherit"],
   });
   program.on("error", console.error);
-  program.on("close", () => stop(1));
-  programs.push(program);
+  program.on("close", () => {
+    if (programs.has(program)) stop(1);
+  });
+  programs.add(program);
+  return program;
 }
 
 /** Asks `address` until its answer is the one that is waited for. */
@@ -161,7 +185,7 @@ async function waitFor(
 async function stop(status: number) {
   if (isStopping) return;
   isStopping = true;
-  await Promise.all(programs.map(end));
+  await Promise.all([...programs].map(end));
   process.exit(status);
 }
 
