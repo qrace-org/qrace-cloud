@@ -14,9 +14,9 @@
 //! stage
 
 use chrono::{DateTime, TimeDelta, Utc};
-use qrace_backend_bookings::Booking;
-use qrace_backend_db::sql::{Row, Value};
-use qrace_backend_db::{Db, DbError, ImmediateTransaction, SqlError};
+use qrace_runner_bookings::Booking;
+use qrace_runner_db::sql::{Row, Value};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction, SqlError};
 
 use crate::job::{Job, Stage};
 
@@ -66,8 +66,8 @@ pub async fn claim_next_execution(
 ) -> Result<Option<ClaimedJob>, DbError> {
     let ExecutionClaim { now, max_idle } = claim;
     let queue = Stage::ExecQ;
-    let next = qrace_backend_bookings::next(db, device_name, now).await?;
-    let active = qrace_backend_bookings::active(db, device_name, now).await?;
+    let next = qrace_runner_bookings::next(db, device_name, now).await?;
+    let active = qrace_runner_bookings::active(db, device_name, now).await?;
     // before the transaction, as it reads through a connection of its own
     let booker_active_at = find_booker_active_at(db, device_name, active.as_ref(), now).await?;
     let mut transaction = db.begin_immediate().await?;
@@ -131,7 +131,7 @@ pub async fn move_waiting(
     };
     let mut job = decode_job(&row.text(1)?)?;
     job.stage = to;
-    let data = qrace_backend_config::pyjson::to_model_json(&job)
+    let data = qrace_runner_config::pyjson::to_model_json(&job)
         .map_err(|error| DbError::Sql(SqlError::Encode(Box::new(error))))?;
     transaction
         .execute(
@@ -250,7 +250,7 @@ async fn find_booker_active_at(
     let Some(booking) = active else {
         return Ok(None);
     };
-    let active_at = qrace_backend_bookings::booker_active_at(db, device_name, booking, now).await?;
+    let active_at = qrace_runner_bookings::booker_active_at(db, device_name, booking, now).await?;
     Ok(Some(active_at))
 }
 

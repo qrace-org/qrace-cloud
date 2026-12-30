@@ -18,13 +18,13 @@ mod common;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
 use common::{gate_level_config, get_qasm, read};
-use qrace_backend_circuits::{
+use qrace_control::qasm;
+use qrace_control::schedule::{self, Complex64, ConversionOptions, LoopStrategy};
+use qrace_runner_circuits::{
     CircuitReadout, GateNeed, MAX_OPERATIONS, Measurement, NeedKind, PulseOperation, QasmCircuit,
     ReadCircuit, get_reading_config, read_circuit,
 };
-use qrace_backend_config::device_parameters::BackendConfig;
-use qrace_control::qasm;
-use qrace_control::schedule::{self, Complex64, ConversionOptions, LoopStrategy};
+use qrace_runner_config::device_parameters::BackendConfig;
 use serde_json::Value;
 
 const DT: f64 = 1e-9;
@@ -651,7 +651,7 @@ fn invalid_qasm_is_refused_naming_where_its_error_is() {
 
         let error = read_circuit(&circuit, &config).unwrap_err();
 
-        let qrace_backend_circuits::CircuitError::Unsupported(refusal) = error else {
+        let qrace_runner_circuits::CircuitError::Unsupported(refusal) = error else {
             panic!("{error}");
         };
         assert_eq!(
@@ -679,7 +679,7 @@ fn a_circuit_is_refused_naming_where_its_fault_is() {
 
         let error = read_circuit(&circuit, &config).unwrap_err();
 
-        let qrace_backend_circuits::CircuitError::Unsupported(refusal) = error else {
+        let qrace_runner_circuits::CircuitError::Unsupported(refusal) = error else {
             panic!("{error}");
         };
         assert!(refusal.message.contains(message), "{}", refusal.message);

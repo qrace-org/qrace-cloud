@@ -12,8 +12,8 @@
 # that they have been altered from the originals.
 
 # Gathers what provisioning copies into an instance, and the script that does it, in a folder: from
-# `qrace-backend`, `pkg/share.sh <folder>`. The packages install it as share/qrace-backend, and a
-# checkout's `target/share/qrace-backend` is found by what cargo builds.
+# `qrace-runner`, `pkg/share.sh <folder>`. The packages install it as share/qrace-runner, and a
+# checkout's `target/share/qrace-runner` is found by what cargo builds.
 
 set -e
 
@@ -28,7 +28,7 @@ mkdir -p "$folder/examples"
 install -m 0755 pkg/provision.sh "$folder/"
 install -m 0644 pkg/macos/launchd.plist examples/env.example "$folder/"
 install -m 0644 examples/*.example.* \
-	tests/fixtures/backend_config.simq1.toml tests/fixtures/backend_config.simq2.toml \
+	tests/fixtures/runner_config.simq1.toml tests/fixtures/runner_config.simq2.toml \
 	tests/fixtures/sim_1q.seed.toml tests/fixtures/sim_2q.seed.toml \
 	tests/fixtures/dummy-hardware-config.json tests/fixtures/dummy-instruments.yml \
 	tests/fixtures/chip_calib_device_config.toml tests/fixtures/chip_node_config.toml \

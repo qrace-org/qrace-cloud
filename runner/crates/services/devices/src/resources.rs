@@ -15,16 +15,16 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use qrace_backend_circuits::{CircuitPool, PoolError};
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
-use qrace_backend_config::folders::create_device_folders;
-use qrace_backend_config::{ConfigError, DeviceSettings};
-use qrace_backend_db::{Db, DbError, FileLock, migrate};
-use qrace_backend_executor::{
+use qrace_runner_circuits::{CircuitPool, PoolError};
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::folders::create_device_folders;
+use qrace_runner_config::{ConfigError, DeviceSettings};
+use qrace_runner_db::{Db, DbError, FileLock, migrate};
+use qrace_runner_executor::{
     ExecutorError, ExecutorOptions, QraceControlExecutor, SharedExecutor, share,
 };
-use qrace_backend_mss::{KeyError, MssClient, PrivateKey, PublicKey};
-use qrace_backend_results::{QuantumJob, ResultsError, read_job};
+use qrace_runner_mss::{KeyError, MssClient, PrivateKey, PublicKey};
+use qrace_runner_results::{QuantumJob, ResultsError, read_job};
 
 use crate::DevicesError;
 
@@ -41,7 +41,7 @@ pub struct DeviceResources {
     // the `Arc`s: the resources are cloned for each piece of work, and the clones share these
     pub mss: Arc<MssClient>,
     /// the backend config, of its executor where it has one
-    pub backend_config: Arc<BackendConfig>,
+    pub runner_config: Arc<BackendConfig>,
     /// the heavy worker's only, which runs the jobs on the device
     pub executor: Option<SharedExecutor>,
     pub read_results: ResultsReader,
@@ -95,11 +95,11 @@ pub async fn connect(settings: &DeviceSettings) -> Result<DeviceResources, Start
     let private_key = load_private_key(settings)?;
     // read though no worker checks a signature, so that a missing key stops it too
     PublicKey::load(&settings.mss_public_key_path)?;
-    let backend_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?;
-    qrace_backend_executor::check_recipes(&backend_config, settings.calibrator)?;
+    let runner_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?;
+    qrace_runner_executor::check_recipes(&runner_config, settings.calibrator)?;
     Ok(DeviceResources {
         mss: Arc::new(MssClient::from_settings(settings, private_key)),
-        backend_config: Arc::new(backend_config),
+        runner_config: Arc::new(runner_config),
         executor: None,
         read_results: Arc::new(read_job),
         db,
@@ -114,16 +114,16 @@ pub async fn start_executor(
     pool: &CircuitPool,
 ) -> Result<DeviceCalibration, StartupError> {
     let options = ExecutorOptions::from_settings(&device.settings)?;
-    let name = options.backend_config.general_config.name.clone();
+    let name = options.runner_config.general_config.name.clone();
     let executor = pool
         .run(move || QraceControlExecutor::new(options))
         .await??;
-    device.backend_config = executor.backend_config().clone();
+    device.runner_config = executor.runner_config().clone();
     tracing::info!(
         target: "uvicorn.error",
         "QuantumExecutor initialised for backend '{name}'.'"
     );
-    let calibration = DeviceCalibration::from_config(&device.backend_config)?;
+    let calibration = DeviceCalibration::from_config(&device.runner_config)?;
     let calibration = executor.add_pulse_calibration(calibration)?;
     device.executor = Some(share(executor));
     Ok(calibration)

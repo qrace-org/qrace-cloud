@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-backend/docs/schema/device_v1.json",
+    "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-runner/docs/schema/device_v1.json",
     "title": "device_v1",
     "description": "Configurations for older qiskit version for tergite devices.",
     "type": "object",

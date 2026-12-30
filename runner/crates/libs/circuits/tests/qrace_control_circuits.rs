@@ -19,13 +19,13 @@ mod played;
 use common::{config_of, gate_level_config, gate_level_seed, get_qasm, hardware_config};
 use indexmap::IndexMap;
 use played::{Played, played};
-use qrace_backend_circuits::defcals::get_pulse_calibration;
-use qrace_backend_circuits::{
+use qrace_control::schedule::PulseOperation;
+use qrace_runner_circuits::defcals::get_pulse_calibration;
+use qrace_runner_circuits::{
     QasmCircuit, get_ahead_qubits, get_device, get_device_config, get_element_name,
     get_frame_frequencies, read_circuit,
 };
-use qrace_backend_config::device_parameters::{BackendConfig, FrameKind, PhaseDirection};
-use qrace_control::schedule::PulseOperation;
+use qrace_runner_config::device_parameters::{BackendConfig, FrameKind, PhaseDirection};
 
 /// What qrace-control plays of the statements, with one bit
 fn get_played(config: &BackendConfig, body: &str, shifts: bool) -> Vec<Played> {
@@ -81,7 +81,7 @@ fn a_czs_phase_corrections_go_to_its_qubits_by_role() {
             coupler["control_rz_lambda"].as_f64().unwrap(),
             coupler["target_rz_lambda"].as_f64().unwrap(),
         ];
-        let config = config_of("backend_config.toml", &seed);
+        let config = config_of("runner_config.toml", &seed);
 
         let device = get_device(&config).unwrap();
         let got = device.get_coupler(12, 13).unwrap();

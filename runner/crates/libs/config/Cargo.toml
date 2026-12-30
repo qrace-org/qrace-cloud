@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-config"
+name = "qrace-runner-config"
 description = "The settings and config files of the backend"
 version.workspace = true
 edition.workspace = true

@@ -11,14 +11,14 @@
 // that they have been altered from the originals.
 
 //! Notifying systemd; NOTIFY_SOCKET and WATCHDOG_USEC are read from the environment, which a
-//! test cannot set, so qrace-backend's tests run `qrace-backend worker` with them
+//! test cannot set, so qrace-runner's tests run `qrace-runner worker` with them
 
 use std::os::unix::net::UnixDatagram;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use qrace_backend_scheduler::WorkerDeadline;
-use qrace_backend_supervisor::systemd::{
+use qrace_runner_scheduler::WorkerDeadline;
+use qrace_runner_supervisor::systemd::{
     keep_watchdog_fed_while_on_time, notify_socket, watchdog_of,
 };
 

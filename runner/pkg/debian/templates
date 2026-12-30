@@ -1,12 +1,12 @@
-Template: qrace-backend/name
+Template: qrace-runner/name
 Type: string
 Default: default
 Description: Name of a backend instance to create now:
- Its DEFAULT_PREFIX, which names /etc/qrace-backend/<name>, /var/lib/qrace-backend/<name>, the
- qrace-backend@<name> service and the backend in MSS. Leave it empty to create
- none; `sudo qrace-backend provision <name>` creates one at any time.
+ Its DEFAULT_PREFIX, which names /etc/qrace-runner/<name>, /var/lib/qrace-runner/<name>, the
+ qrace-runner@<name> service and the backend in MSS. Leave it empty to create
+ none; `sudo qrace-runner provision <name>` creates one at any time.
 
-Template: qrace-backend/device
+Template: qrace-runner/device
 Type: select
 Choices: cluster, sim_1q, sim_2q
 Default: cluster
@@ -14,13 +14,13 @@ Description: Device of the instance:
  cluster runs a device on Qblox clusters; sim_1q and sim_2q simulate one
  transmon, or two and their coupler, on a chip behind dummy clusters.
 
-Template: qrace-backend/port
+Template: qrace-runner/port
 Type: string
 Default: 8010
 Description: Port the instance serves on:
  Each instance on this machine needs its own.
 
-Template: qrace-backend/mss_url
+Template: qrace-runner/mss_url
 Type: string
 Default: http://localhost:8002
 Description: URL of MSS:

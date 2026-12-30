@@ -15,8 +15,8 @@
 use std::time::Duration;
 
 use chrono::Utc;
-use qrace_backend_db::{Db, migrate};
-use qrace_backend_jobs::{Job, JobError, JobStatus, JobsStore, Stage};
+use qrace_runner_db::{Db, migrate};
+use qrace_runner_jobs::{Job, JobError, JobStatus, JobsStore, Stage};
 
 const DEVICE: &str = "alpha";
 const TTL: Duration = Duration::from_secs(3600);

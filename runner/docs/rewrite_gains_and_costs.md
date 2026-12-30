@@ -36,7 +36,7 @@ with a mock MSS, medians of five runs ([python_parity.md](./python_parity.md#per
 | `sim_1q` upload to result, p50 | 111.8 ms | 87.0 ms | 22 % less |
 | `sim_1q` queued jobs a second | 12.4 | 16.0 | 29 % more |
 
-The API alone, `python -m main serve` against `qrace-backend serve` with a mock MSS and no workers,
+The API alone, `python -m main serve` against `qrace-runner serve` with a mock MSS and no workers,
 measured with `dev/perf/rust_api.py`. Start is the median of five; the rest are from one
 process, latency with one connection, throughput with 16. Where two runs differed by more than
 a tenth, both are given.
@@ -58,8 +58,8 @@ a tenth, both are given.
 `dev/perf/` went with the Python, as it runs both backends. To measure again, from a checkout
 of commit 9326f4aa, the last to hold both:
 
-    cargo build --release -p qrace-backend
-    uv run --frozen python -m dev.perf.rust_api target/release/qrace-backend
+    cargo build --release -p qrace-runner
+    uv run --frozen python -m dev.perf.rust_api target/release/qrace-runner
 
 Checking an upload takes 1.4 to 2.8 times less time a circuit, and preprocessing it 1.4 to 2.7
 times less: least on circuits of 200 layers, most on pulse-level ones.
@@ -95,7 +95,7 @@ With the Python removed, they, and `dev/perf/`, can only be run again from a che
 9326f4aa. What keeps the behaviour fixed from now on are the references recorded from Python in
 `tests/fixtures/reference`, the schedule snapshot in `tests/fixtures/schedule_snapshots` and the
 Rust tests, 423 against Python's 1172. What keeps speed and memory from slipping is the
-performance suite, `crates/backend/tests/performance.rs`: it takes the measures above of the Rust
+performance suite, `crates/runner/tests/performance.rs`: it takes the measures above of the Rust
 backend alone, with the 95th percentile of an endpoint's times in place of the 99th, and fails if
 one is more than a tenth worse than a baseline recorded on the same machine, as `dev/perf/` did.
 

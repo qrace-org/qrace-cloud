@@ -18,8 +18,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use common::mss::MockMss;
-use qrace_backend_config::{Devices, SettingsContext};
-use qrace_backend_mss::{DeviceEvent, EventData, MssClient, MssError, SwitchData};
+use qrace_runner_config::{Devices, SettingsContext};
+use qrace_runner_mss::{DeviceEvent, EventData, MssClient, MssError, SwitchData};
 use serde_json::Value;
 use tokio::net::TcpListener;
 
@@ -42,7 +42,7 @@ async fn an_event_is_sent_and_answered() {
     let mss = MockMss::start().await;
     let event = switched_on();
 
-    let response = send(&mss.client("private-backend-key.pem"), &event)
+    let response = send(&mss.client("private-runner-key.pem"), &event)
         .await
         .unwrap();
 
@@ -55,7 +55,7 @@ async fn an_event_mss_rejects_is_an_error() {
     let mss = MockMss::start().await;
     mss.state.lock().unwrap().rejected_event_names = vec!["switched_on".to_owned()];
 
-    let error = send(&mss.client("private-backend-key.pem"), &switched_on())
+    let error = send(&mss.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap_err();
 
@@ -67,7 +67,7 @@ async fn an_event_mss_does_not_answer_times_out() {
     let mss = MockMss::start().await;
     mss.state.lock().unwrap().is_silent = true;
 
-    let error = send(&mss.client("private-backend-key.pem"), &switched_on())
+    let error = send(&mss.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap_err();
 
@@ -80,7 +80,7 @@ async fn an_event_whose_connection_dropped_before_its_reply_is_resent() {
     mss.state.lock().unwrap().should_drop_next = true;
     let event = switched_on();
 
-    let response = send(&mss.client("private-backend-key.pem"), &event)
+    let response = send(&mss.client("private-runner-key.pem"), &event)
         .await
         .unwrap();
 
@@ -93,7 +93,7 @@ async fn an_event_whose_connection_dropped_before_its_reply_is_resent() {
 #[tokio::test]
 async fn an_open_connection_is_kept() {
     let mss = MockMss::start().await;
-    let client = mss.client("private-backend-key.pem");
+    let client = mss.client("private-runner-key.pem");
 
     let connected = [
         client.ensure_connected().await,
@@ -107,7 +107,7 @@ async fn an_open_connection_is_kept() {
 #[tokio::test]
 async fn a_connection_mss_dropped_is_reopened_once_mss_is_back() {
     let mss = MockMss::start().await;
-    let client = mss.client("private-backend-key.pem");
+    let client = mss.client("private-runner-key.pem");
 
     client.ensure_connected().await;
     mss.set_unreachable(true).await;
@@ -141,7 +141,7 @@ async fn messages_that_are_not_the_reply_are_skipped() {
     let mss = MockMss::start().await;
     mss.state.lock().unwrap().should_chatter = true;
 
-    let response = send(&mss.client("private-backend-key.pem"), &switched_on())
+    let response = send(&mss.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap();
 
@@ -156,7 +156,7 @@ fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempD
         ("DEFAULT_PREFIX", "loke".to_owned()),
         ("JWT_SECRET", "secret".to_owned()),
         ("MSS_PUBLIC_KEY_PATH", key("mss_public_key.pem")),
-        ("PRIVATE_KEY_FILE", key("private-backend-key.pem")),
+        ("PRIVATE_KEY_FILE", key("private-runner-key.pem")),
         ("MSS_MACHINE_ROOT_URL", format!("http://{address}")),
         ("MSS_RESPONSE_TIMEOUT", "3600".to_owned()),
         ("MSS_CONNECTION_TIMEOUT", "0.05".to_owned()),
@@ -168,7 +168,7 @@ fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempD
     );
     let text: String = values
         .iter()
-        .map(|(name, value)| format!("QRACE_BACKEND_{name}={value}\n"))
+        .map(|(name, value)| format!("QRACE_RUNNER_{name}={value}\n"))
         .collect();
     let env_file = folder.path().join("device.env");
     std::fs::write(&env_file, text).unwrap();
@@ -180,7 +180,7 @@ fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempD
     let devices = Devices::load(&[env_file], &context).unwrap();
     let client = MssClient::from_settings(
         devices.default_device(),
-        common::mss::private_key("private-backend-key.pem"),
+        common::mss::private_key("private-runner-key.pem"),
     );
     (folder, client)
 }

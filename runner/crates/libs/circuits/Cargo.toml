@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-circuits"
+name = "qrace-runner-circuits"
 description = "A device's circuits, as the backend reads and compiles them"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-config.workspace = true
+qrace-runner-config.workspace = true
 indexmap.workspace = true
 regex.workspace = true
 qrace-control.workspace = true

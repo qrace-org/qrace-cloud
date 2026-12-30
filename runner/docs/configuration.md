@@ -12,8 +12,8 @@ Just copy the [`examples/env.example`](../examples/env.example) to `.env` and up
 cp examples/env.example .env
 ```
 
-Without `QRACE_BACKEND_ENV_FILE`, `qrace-backend` reads the `.env` of the folder it is started in. A file a setting
-does not name is looked for by its default name in the folder holding the `qrace-backend` binary, or, for a
+Without `QRACE_RUNNER_ENV_FILE`, `qrace-runner` reads the `.env` of the folder it is started in. A file a setting
+does not name is looked for by its default name in the folder holding the `qrace-runner` binary, or, for a
 binary that cargo built, in the checkout.
 
 ## QBLOX Instruments Configuration
@@ -52,13 +52,13 @@ _NOTE: You can find out more about the configuration properties in the hardware 
 visiting the [Qblox docs](https://docs.qblox.com)._  
 
 _NOTE: You could choose to use different names for these files e.g. `foobar.json`.
-You however need to explicitly set these names in the `.env` file, e.g. `QRACE_BACKEND_HARDWARE_CONFIG_FILE=foobar.json`
-and `QRACE_BACKEND_INSTRUMENTS_FILE=foobar.yml`_  
+You however need to explicitly set these names in the `.env` file, e.g. `QRACE_RUNNER_HARDWARE_CONFIG_FILE=foobar.json`
+and `QRACE_RUNNER_INSTRUMENTS_FILE=foobar.yml`_  
 
 ### General Backend Configuration
 
-We configure all backends using the `backend_config.toml`.   
-We use the [`backend_config.example.toml`](../examples/backend_config.example.toml) as a template.  
+We configure all backends using the `runner_config.toml`.   
+We use the [`runner_config.example.toml`](../examples/runner_config.example.toml) as a template.  
 
 A `[simulator]` section in it makes the device a simulated one, a chip behind dummy clusters; see
 [Simulated Devices](#simulated-devices).
@@ -67,20 +67,20 @@ A `[simulator]` section in it makes the device a simulated one, a chip behind du
 device's readout instruments can acquire per shot; it is 1024 if left out. A circuit that
 declares more is refused at upload with 422.
 
-_NOTE: You don't need to pass the `.env` file, the `backend_config.toml` file or the instrument files to the 
+_NOTE: You don't need to pass the `.env` file, the `runner_config.toml` file or the instrument files to the 
 start script as these are automatically loaded for you._  
 
 ### Calibrators
 
-A device recalibrates with the calibrator `QRACE_BACKEND_CALIBRATOR` names:
+A device recalibrates with the calibrator `QRACE_RUNNER_CALIBRATOR` names:
 
-| `QRACE_BACKEND_CALIBRATOR` | Recalibrates with |
+| `QRACE_RUNNER_CALIBRATOR` | Recalibrates with |
 | --- | --- |
-| `qrace-tuner` (default) | qrace-tuner, from `QRACE_BACKEND_CALIBRATION_DEVICE_CONFIG_FILE`, `QRACE_BACKEND_CALIBRATION_SPI_CONFIG_FILE` and `QRACE_BACKEND_CALIBRATION_NODE_CONFIG_FILE` |
+| `qrace-tuner` (default) | qrace-tuner, from `QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE`, `QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE` and `QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE` |
 | `none` | nothing: the device keeps its seed's calibration |
 
 The backend installs qrace-tuner. A device whose calibration configs are missing refuses to
-start, naming the file; set `QRACE_BACKEND_CALIBRATOR=none` for one that is never recalibrated.
+start, naming the file; set `QRACE_RUNNER_CALIBRATOR=none` for one that is never recalibrated.
 
 qrace-tuner reads device and SPI configs in tergite-tuner's formats. Its node config names
 only qrace-tuner's nodes, as it refuses any other, and gives each sweep's range:
@@ -94,12 +94,12 @@ rack sets their currents: a simulated chip's twin emulates the rack the instrume
 its DACs those of the SPI config. Without one, the couplers keep their calibration. A
 calibrator is `QraceTunerCalibrator`, in `crates/libs/calibrator`.
 
-qrace-control and qrace-tuner are built into the `qrace-backend` binary. Building it builds them
+qrace-control and qrace-tuner are built into the `qrace-runner` binary. Building it builds them
 too, from the folders beside this one ([deployment.md](deployment.md#build-from-source)).
 
 #### Recalibration Recipes
 
-A recipe is a named, ordered list of calibrator nodes in the device's `backend_config.toml`,
+A recipe is a named, ordered list of calibrator nodes in the device's `runner_config.toml`,
 which MSS's admins run from the dashboard, in place of the full recalibration's every node. A
 scheduled recipe also runs on its own.
 
@@ -135,14 +135,14 @@ to start from but the guesses of the calibrator's device config, which the recip
 for all it does not measure. A recipe's run before then fails, saying so.
 
 A wrong recipe, one naming a node the calibrator does not have, or any recipe with
-`QRACE_BACKEND_CALIBRATOR=none` stops the start, naming the recipe and the field. The schedules follow
+`QRACE_RUNNER_CALIBRATOR=none` stops the start, naming the recipe and the field. The schedules follow
 the config at every start: see [the dispatcher](./dispatcher.md#recalibration).
 
 #### Phase Directions
 
 A virtual Z and a CZ's phase corrections shift the phase of a qubit's drive. Whether a positive
 shift moves the carrier ahead or behind differs between qubits and setups, and may change with
-the wiring or the LOs. Say which for each qubit in `backend_config.toml`:
+the wiring or the LOs. Say which for each qubit in `runner_config.toml`:
 
 ```toml
 [device_config.phase_directions]
@@ -165,7 +165,7 @@ are `"ahead"`.
 
 A device runs pulse-level jobs, OpenQASM 3 with OpenPulse `cal` blocks and `defcal`s, only
 from the projects MSS lets send them, and only within the limits its operators set in the
-`[pulse_limits]` section of its `backend_config.toml`. A device without the section refuses
+`[pulse_limits]` section of its `runner_config.toml`. A device without the section refuses
 every pulse-level job; gate-level jobs run either way.
 
 Each job is checked at upload, refused with the reason if it is beyond a limit, and checked
@@ -191,14 +191,14 @@ For a sense of the energies: a constant pulse of 0.3 for 100 ns is 0.3² × 100e
 The device publishes the limits to MSS as its `pulse_limits`, so that users can read them
 before they write a job.
 
-The commented section in [`backend_config.example.toml`](../examples/backend_config.example.toml)
+The commented section in [`runner_config.example.toml`](../examples/runner_config.example.toml)
 shows the shape; its values are placeholders, to be replaced with limits chosen for the chip,
-its fridge and its amplifiers. `qrace-backend check-gate-level <device>.env` warns of a
+its fridge and its amplifiers. `qrace-runner check-gate-level <device>.env` warns of a
 device that sets none.
 
 #### Simulated Devices
 
-A `[simulator.chip]` section in its `backend_config.toml` puts a simulated chip behind the
+A `[simulator.chip]` section in its `runner_config.toml` puts a simulated chip behind the
 device's dummy cluster: its jobs compile for the cluster, as on hardware, and qrace-control's
 twin of the cluster plays the compiled programs on the chip's true parameters, which its
 calibration does not see, so the calibration may be off as a real chip's is. Its instruments
@@ -285,13 +285,13 @@ The test fixtures hold two simulated devices, `sim_1q`, a transmon, and
 the calibrator's configs to recalibrate them. Their seeds are what tergite-tuner found from the
 rough guesses of `chip_calib_device_config.toml`; each recalibrates, in a minute or three, as a
 device on clusters does: an interval after it starts, or as it starts where
-`QRACE_BACKEND_SHOULD_RECALIBRATE_AT_START=true` (`crates/libs/executor/tests/recalibration.rs`
+`QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=true` (`crates/libs/executor/tests/recalibration.rs`
 calibrates the two-qubit one from `sim_2q.rough.seed.toml`). To run `sim_2q`, from the root
 of the project, with the `.env` and keys of the
 [README's Quick Start](../README.md#quick-start):
 
 ```shell
-cp tests/fixtures/backend_config.simq2.toml backend_config.toml
+cp tests/fixtures/runner_config.simq2.toml runner_config.toml
 cp tests/fixtures/sim_2q.seed.toml calibration.seed.toml
 cp tests/fixtures/dummy-hardware-config.json hardware-config.json
 cp tests/fixtures/dummy-instruments.yml instruments.yml

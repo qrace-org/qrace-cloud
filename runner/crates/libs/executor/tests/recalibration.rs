@@ -14,7 +14,7 @@
 //! jobs on what it finds, and a recipe and its cancellation after it. The full recalibration takes long, more so unoptimised:
 //!
 //! ```sh
-//! cargo test --release -p qrace-backend-executor --test recalibration -- --ignored
+//! cargo test --release -p qrace-runner-executor --test recalibration -- --ignored
 //! ```
 
 mod common;
@@ -23,8 +23,8 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
 use common::{BELL_STATE, check_shares, chip_options, fixture, on_large_stack};
-use qrace_backend_config::Calibrator;
-use qrace_backend_executor::{Cancellation, QraceControlExecutor};
+use qrace_runner_config::Calibrator;
+use qrace_runner_executor::{Cancellation, QraceControlExecutor};
 
 #[test]
 #[ignore = "a full recalibration, which takes long: run it with --ignored"]
@@ -36,7 +36,7 @@ fn qrace_tuner_calibrates_the_chip_from_rough_guesses() {
         let seed_file = folder.path().join("sim_2q.rough.seed.toml");
         std::fs::copy(fixture("sim_2q.rough.seed.toml"), &seed_file).unwrap();
         let options = chip_options(folder.path(), &seed_file, None, Calibrator::QraceTuner);
-        let chip = options.backend_config.simulator.clone().unwrap().chip;
+        let chip = options.runner_config.simulator.clone().unwrap().chip;
         let mut executor = QraceControlExecutor::new(options).unwrap();
 
         let calibration = executor

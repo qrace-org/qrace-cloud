@@ -1,10 +1,10 @@
-# qrace-backend
+# qrace-runner
 
 Runs quantum jobs on devices controlled by Qblox clusters, or on simulated devices. It compiles each job with
 [qrace-control](../qrace-control), keeps the devices calibrated with [qrace-tuner](../qrace-tuner), and answers to
 MSS, the server of [tergite-frontend](https://github.com/tergite/tergite-frontend), or to its clients directly.
 
-![The processes of qrace-backend and what they talk to](docs/drawings/backend.svg)
+![The processes of qrace-runner and what they talk to](docs/drawings/backend.svg)
 
 ## Dependencies
 
@@ -23,26 +23,26 @@ no hardware. To install it as a service instead, see [docs/deployment.md](./docs
 
 ```shell
 git clone https://github.com/qrace-org/qrace.git
-cd qrace/qrace-backend
+cd qrace/qrace-runner
 ```
 
-- Build `qrace-backend`, which takes a few minutes the first time
+- Build `qrace-runner`, which takes a few minutes the first time
 
 ```shell
-cargo build --release --locked -p qrace-backend
-pkg/share.sh target/share/qrace-backend
+cargo build --release --locked -p qrace-runner
+pkg/share.sh target/share/qrace-runner
 ```
 
 - Make an instance in this folder: its settings, its keys, the configs of the simulated device, and a key for you
 
 ```shell
-target/release/qrace-backend provision sim_2q --device sim_2q --folder .
+target/release/qrace-runner provision sim_2q --device sim_2q --folder .
 ```
 
 - Start it, for this computer alone: without `--host 127.0.0.1` it answers other computers too
 
 ```shell
-target/release/qrace-backend start --host 127.0.0.1 --env-file sim_2q/backend.env
+target/release/qrace-runner start --host 127.0.0.1 --env-file sim_2q/runner.env
 ```
 
 - Open [http://localhost:8010/docs](http://localhost:8010/docs) to see the interactive API docs.
@@ -51,7 +51,7 @@ You can send it circuits from this computer as [the client](./docs/auth.md#regis
 `sim_2q/client.key`.
 
 To use it with an MSS on this computer, copy MSS's `public-mss-key.pem` into `sim_2q`, and give MSS
-`sim_2q/public-backend-key.pem` and a `[[backends]]` entry named `sim_2q` at `http://127.0.0.1:8010`, where
+`sim_2q/public-runner-key.pem` and a `[[backends]]` entry named `sim_2q` at `http://127.0.0.1:8010`, where
 tergite-frontend's example config has port 8000: see its
 [Quick Start](https://github.com/tergite/tergite-frontend#quick-start). Without MSS the backend keeps its events, and
 sends them once MSS is up.

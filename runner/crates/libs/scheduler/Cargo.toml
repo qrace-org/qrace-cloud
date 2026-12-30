@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-scheduler"
+name = "qrace-runner-scheduler"
 description = "The scheduling of a backend worker's work"
 version.workspace = true
 edition.workspace = true

@@ -17,7 +17,7 @@ mod common;
 use std::cell::Cell;
 
 use common::{gate_level_config, get_qasm};
-use qrace_backend_circuits::{
+use qrace_runner_circuits::{
     CircuitJobParams, MAX_OPERATIONS, QasmCircuit, check_upload, find_faults,
 };
 

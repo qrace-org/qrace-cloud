@@ -28,7 +28,7 @@
 <text class="name" x="585" y="136">Run the booker&#x27;s oldest such job</text>
 <rect class="box other" x="20" y="214" width="330" height="48" rx="8"/>
 <text class="name" x="185" y="234">Has the booker been idle for long?</text>
-<text class="soft" x="185" y="252">QRACE_BACKEND_MAX_IDLE_TIME</text>
+<text class="soft" x="185" y="252">QRACE_RUNNER_MAX_IDLE_TIME</text>
 <rect class="box backend" x="20" y="316" width="200" height="48" rx="8"/>
 <text class="name" x="120" y="345">Run nothing</text>
 <rect class="box other" x="450" y="214" width="270" height="48" rx="8"/>

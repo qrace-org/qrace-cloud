@@ -13,8 +13,8 @@
 //! The recalibrations of a device, done, under way or due
 
 use chrono::{DateTime, TimeDelta, Utc};
-use qrace_backend_db::sql::{Row, Value};
-use qrace_backend_db::{Db, DbError, ImmediateTransaction};
+use qrace_runner_db::sql::{Row, Value};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 
 /// A recalibration of a device
 #[derive(Debug, Clone, PartialEq)]

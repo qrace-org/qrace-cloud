@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 //! qrace-tuner's device state as the device's calibration; its recalibration on the twin is
-//! qrace-backend-executor's to test
+//! qrace-runner-executor's to test
 
 #[path = "../../circuits/tests/common/mod.rs"]
 mod common;
@@ -20,13 +20,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
 
 use common::{env, fixture, gate_level_config};
-use qrace_backend_calibrator::{
+use qrace_runner_calibrator::{
     CalibrationFiles, CalibratorError, QraceTunerCalibrator, check_recipes, get_calibration,
     qrace_tuner::{DeviceState, Format},
     to_compact_json,
 };
-use qrace_backend_config::Calibrator;
-use qrace_backend_config::device_parameters::{BackendConfig, Recipe, Scalar};
+use qrace_runner_config::Calibrator;
+use qrace_runner_config::device_parameters::{BackendConfig, Recipe, Scalar};
 use serde_json::json;
 
 /// The tuner's device state of the JSON

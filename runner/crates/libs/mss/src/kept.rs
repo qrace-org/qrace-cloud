@@ -15,8 +15,8 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use qrace_backend_db::sql::{Row, Value};
-use qrace_backend_db::{Db, DbError, ImmediateTransaction};
+use qrace_runner_db::sql::{Row, Value};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 
 /// An event kept for MSS
 #[derive(Debug, Clone, PartialEq)]

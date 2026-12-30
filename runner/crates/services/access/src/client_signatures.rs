@@ -21,7 +21,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use chrono::Utc;
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_db::{Db, DbError};
 use sha2::{Digest, Sha256};
 
 use crate::clients::{self, Client, ClientsError};

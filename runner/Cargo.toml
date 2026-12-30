@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/backend", "crates/libs/*", "crates/services/*"]
+members = ["crates/runner", "crates/libs/*", "crates/services/*"]
 
 [workspace.package]
 version = "2027.1.0-rc.5"
@@ -11,21 +11,21 @@ rust-version = "1.94"
 publish = false
 
 [workspace.dependencies]
-qrace-backend-access = { path = "crates/services/access" }
-qrace-backend-bookings = { path = "crates/services/bookings" }
-qrace-backend-calibrator = { path = "crates/libs/calibrator" }
-qrace-backend-circuits = { path = "crates/libs/circuits" }
-qrace-backend-config = { path = "crates/libs/config" }
-qrace-backend-db = { path = "crates/libs/db" }
-qrace-backend-devices = { path = "crates/services/devices" }
-qrace-backend-executor = { path = "crates/libs/executor" }
-qrace-backend-jobs = { path = "crates/services/jobs" }
-qrace-backend-mss = { path = "crates/libs/mss" }
-qrace-backend-recalibration = { path = "crates/services/recalibration" }
-qrace-backend-results = { path = "crates/libs/results" }
-qrace-backend-scheduler = { path = "crates/libs/scheduler" }
-qrace-backend-supervisor = { path = "crates/libs/supervisor" }
-qrace-backend-validation = { path = "crates/libs/validation" }
+qrace-runner-access = { path = "crates/services/access" }
+qrace-runner-bookings = { path = "crates/services/bookings" }
+qrace-runner-calibrator = { path = "crates/libs/calibrator" }
+qrace-runner-circuits = { path = "crates/libs/circuits" }
+qrace-runner-config = { path = "crates/libs/config" }
+qrace-runner-db = { path = "crates/libs/db" }
+qrace-runner-devices = { path = "crates/services/devices" }
+qrace-runner-executor = { path = "crates/libs/executor" }
+qrace-runner-jobs = { path = "crates/services/jobs" }
+qrace-runner-mss = { path = "crates/libs/mss" }
+qrace-runner-recalibration = { path = "crates/services/recalibration" }
+qrace-runner-results = { path = "crates/libs/results" }
+qrace-runner-scheduler = { path = "crates/libs/scheduler" }
+qrace-runner-supervisor = { path = "crates/libs/supervisor" }
+qrace-runner-validation = { path = "crates/libs/validation" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 clap = { version = "4.6", features = ["derive"] }
 indexmap = { version = "2", features = ["serde"] }

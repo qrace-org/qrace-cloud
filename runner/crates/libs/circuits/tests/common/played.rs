@@ -14,11 +14,11 @@
 
 #![allow(dead_code)]
 
-use qrace_backend_circuits::RELAXATION_DURATION;
 use qrace_control::qasm;
 use qrace_control::schedule::{
     self, ConversionOptions, LoopStrategy, PulseOperation, QuantumDevice, TimedOperation,
 };
+use qrace_runner_circuits::RELAXATION_DURATION;
 
 /// The operations of the program, timed on the device
 pub fn timed(program: &str, device: &QuantumDevice) -> Vec<TimedOperation> {

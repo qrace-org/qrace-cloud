@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use ipnet::IpNet;
-use qrace_backend_mss::{KeyError, PublicKey};
+use qrace_runner_mss::{KeyError, PublicKey};
 use serde::{Deserialize, Deserializer};
 
 /// The start of the ids of the clients' users, which no user of MSS's has

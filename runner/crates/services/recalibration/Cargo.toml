@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-recalibration"
+name = "qrace-runner-recalibration"
 description = "The recalibrations of the backend's devices"
 version.workspace = true
 edition.workspace = true
@@ -9,12 +9,12 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-circuits.workspace = true
-qrace-backend-config.workspace = true
-qrace-backend-db.workspace = true
-qrace-backend-devices.workspace = true
-qrace-backend-executor.workspace = true
-qrace-backend-scheduler.workspace = true
+qrace-runner-circuits.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-db.workspace = true
+qrace-runner-devices.workspace = true
+qrace-runner-executor.workspace = true
+qrace-runner-scheduler.workspace = true
 chrono.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

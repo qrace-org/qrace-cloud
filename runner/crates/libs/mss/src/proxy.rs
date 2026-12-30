@@ -337,7 +337,7 @@ fn get_connect_request(proxy: &Proxy, host: &str, port: u16, is_secure: bool) ->
         target.clone()
     };
     let mut request = format!(
-        "CONNECT {target} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: qrace-backend/{}\r\n",
+        "CONNECT {target} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: qrace-runner/{}\r\n",
         env!("CARGO_PKG_VERSION")
     );
     if let Some(credentials) = &proxy.credentials {

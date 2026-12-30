@@ -14,10 +14,10 @@
 //! the stage's task within its time limit, and moving the job on
 
 use chrono::Utc;
-use qrace_backend_circuits::CircuitPool;
-use qrace_backend_config::folders::wake_workers;
-use qrace_backend_devices::DeviceResources;
-use qrace_backend_scheduler::Limits;
+use qrace_runner_circuits::CircuitPool;
+use qrace_runner_config::folders::wake_workers;
+use qrace_runner_devices::DeviceResources;
+use qrace_runner_scheduler::Limits;
 
 use crate::stages::{mark_job_failed, update_job_stage};
 use crate::tasks::{self, TaskError};
@@ -150,7 +150,7 @@ async fn run_within_limit<T>(
 /// too long for what is left of their booking
 async fn mark_preprocessed(device: &DeviceResources, job: &Job) -> Result<(), JobError> {
     let now = Utc::now();
-    let booking = qrace_backend_bookings::active(&device.db, device.name(), now).await?;
+    let booking = qrace_runner_bookings::active(&device.db, device.name(), now).await?;
     if let Some(booking) = booking {
         let left = (booking.end_utc - now).num_microseconds().unwrap_or(0) as f64 / 1e6;
         if booking.user_id == job.user_id

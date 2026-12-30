@@ -1,7 +1,7 @@
 # Design
 
 `qrace-cloud` puts many chips behind one interface, to which people send jobs over the internet. They sign in to it, and send
-it circuits from their programs. It gives each to the `qrace-backend` of the chip it is for, and keeps the results. A chip
+it circuits from their programs. It gives each to the `qrace-runner` of the chip it is for, and keeps the results. A chip
 with its backend is a **device** here.
 
 ![Who connects to a cloud, and what it keeps](drawings/cloud.svg)
@@ -39,7 +39,7 @@ The backend of a device opens two kinds of WebSockets:
 A device is **online** while it has a link and is not switched off. A link on which nothing was heard for a minute is lost, and
 the backend opens another. What was asked meanwhile may or may not have been done, so whoever asked must be able to ask again.
 
-What goes over them is described [with the backend](../../qrace-backend/docs/cloud.md). A cloud is one process, since a link
+What goes over them is described [with the backend](../../qrace-runner/docs/cloud.md). A cloud is one process, since a link
 belongs to the process it was opened to.
 
 ## Jobs

@@ -15,7 +15,7 @@
 //!
 //! Its calls block. Those that compile circuits, [`QraceControlExecutor::to_circuit_experiments`],
 //! [`preprocess_circuits`] and [`run_job`], need the stack of a
-//! [`CircuitPool`](qrace_backend_circuits::CircuitPool) thread.
+//! [`CircuitPool`](qrace_runner_circuits::CircuitPool) thread.
 
 mod error;
 mod executor;
@@ -31,5 +31,5 @@ pub use jobs::{
     ExperimentMetadata, create_experiment_folder, get_expt_metadata_file, preprocess_circuits,
     run_job,
 };
-pub use qrace_backend_calibrator::{CalibratorError, Cancellation, check_recipes};
+pub use qrace_runner_calibrator::{CalibratorError, Cancellation, check_recipes};
 pub use shared::{Executor, SharedExecutor, share};

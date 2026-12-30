@@ -21,13 +21,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
-use qrace_backend_config::device_parameters::BackendConfig;
 use qrace_control::qasm::ast::StatementKind;
 use qrace_control::schedule::{
     self, Complex64, ConversionOptions, LoopStrategy, ProgramSummary, PulseOperation as Op,
     QuantumDevice, Schedule,
 };
 use qrace_control::{Detail, Position, qasm};
+use qrace_runner_config::device_parameters::BackendConfig;
 use serde::{Deserialize, Serialize};
 
 use crate::circuit::{CircuitJobParams, CircuitReadout, Measurement, QasmCircuit, RAW_MEAS_LEVEL};
@@ -882,7 +882,7 @@ fn check_capture(name: &str, capture: &Op) -> Result<i64, CircuitError> {
     }
     let frame = Frame::from_name(name)
         .ok_or_else(|| CircuitError::Internal(format!("{name} is not a frame's name")))?;
-    if frame.kind != qrace_backend_config::device_parameters::FrameKind::Readout {
+    if frame.kind != qrace_runner_config::device_parameters::FrameKind::Readout {
         return Err(CircuitError::unsupported(
             "capture_v1 takes a readout frame and a duration, as capture_v1(q12_readout, 2us)",
         ));

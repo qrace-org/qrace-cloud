@@ -1,0 +1,57 @@
+[package]
+name = "qrace-runner"
+description = "The backend of qrace: its REST API and its commands"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+qrace-runner-access.workspace = true
+qrace-runner-bookings.workspace = true
+qrace-runner-circuits.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-db.workspace = true
+qrace-runner-devices.workspace = true
+qrace-runner-executor.workspace = true
+qrace-runner-jobs.workspace = true
+qrace-runner-mss.workspace = true
+qrace-runner-recalibration.workspace = true
+qrace-runner-scheduler.workspace = true
+qrace-runner-supervisor.workspace = true
+qrace-runner-validation.workspace = true
+chrono.workspace = true
+clap.workspace = true
+clap_complete = "4"
+clap_mangen = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+httpdate = "1"
+indexmap.workspace = true
+md-5 = "0.10"
+rand = "0.8"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "net", "signal"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "std"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[dev-dependencies]
+base64 = "0.22"
+qrace-runner-results.workspace = true
+num-complex = "0.4"
+rsa = { version = "0.9", features = ["pem", "sha2"] }
+sha2 = "0.10"
+sqlx = { workspace = true }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tokio-tungstenite = "0.26"
+toml.workspace = true
+
+[lints]
+workspace = true

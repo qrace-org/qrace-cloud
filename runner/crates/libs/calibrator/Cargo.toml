@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-calibrator"
+name = "qrace-runner-calibrator"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-qrace-backend-config.workspace = true
+qrace-runner-config.workspace = true
 qrace-control.workspace = true
 qrace-tuner.workspace = true
 serde_json.workspace = true
@@ -17,7 +17,7 @@ toml.workspace = true
 tracing = "0.1"
 
 [dev-dependencies]
-qrace-backend-circuits.workspace = true
+qrace-runner-circuits.workspace = true
 tempfile.workspace = true
 
 [lints]

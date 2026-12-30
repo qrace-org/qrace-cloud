@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-db"
+name = "qrace-runner-db"
 description = "The SQL database of the backend"
 version.workspace = true
 edition.workspace = true

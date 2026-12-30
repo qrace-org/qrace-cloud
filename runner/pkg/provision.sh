@@ -11,14 +11,14 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Creates a backend instance: `qrace-backend provision <name> [--device D] [--port P] [--mss-url URL]
+# Creates a backend instance: `qrace-runner provision <name> [--device D] [--port P] [--mss-url URL]
 # [--folder F]`, D being cluster, a device on Qblox clusters, or sim_1q or sim_2q, a simulated one with
-# one transmon, or two and their coupler. Writes backend.env, a key pair and the example configs, and
+# one transmon, or two and their coupler. Writes runner.env, a key pair and the example configs, and
 # leaves an existing instance alone.
 #
-# As root it makes a service: <name> is its DEFAULT_PREFIX, which names /etc/qrace-backend/<name>,
-# /var/lib/qrace-backend/<name> and the qrace-backend@<name> service, or on macOS
-# /usr/local/etc/qrace-backend/<name>, /usr/local/var/qrace-backend/<name> and a LaunchDaemon. With
+# As root it makes a service: <name> is its DEFAULT_PREFIX, which names /etc/qrace-runner/<name>,
+# /var/lib/qrace-runner/<name> and the qrace-runner@<name> service, or on macOS
+# /usr/local/etc/qrace-runner/<name>, /usr/local/var/qrace-runner/<name> and a LaunchDaemon. With
 # --folder anyone makes an instance of their own in F/<name>, which they alone can read. Started with
 # --host 127.0.0.1 it answers this computer alone, and the key client.key is taken from nowhere else.
 
@@ -28,21 +28,21 @@ unset CDPATH
 
 share_dir=$(cd "$(dirname "$0")" && pwd)
 if [ "$(uname -s)" = Darwin ]; then
-	etc_dir=/usr/local/etc/qrace-backend
-	var_dir=/usr/local/var/qrace-backend
+	etc_dir=/usr/local/etc/qrace-runner
+	var_dir=/usr/local/var/qrace-runner
 	mss_dir=/usr/local/etc/tergite-mss
-	group=_qrace_backend
+	group=_qrace_runner
 else
-	etc_dir=/etc/qrace-backend
-	var_dir=/var/lib/qrace-backend
+	etc_dir=/etc/qrace-runner
+	var_dir=/var/lib/qrace-runner
 	mss_dir=/etc/tergite-mss
-	group=qrace-backend
+	group=qrace-runner
 fi
 examples=$share_dir/examples
 
 main() {
 	name=$1
-	[ -n "$name" ] || fail "usage: qrace-backend provision <name> [--device D] [--port P] [--mss-url URL] [--folder F]"
+	[ -n "$name" ] || fail "usage: qrace-runner provision <name> [--device D] [--port P] [--mss-url URL] [--folder F]"
 	shift
 	case $name in
 		*[!A-Za-z0-9_-]*) fail "the name '$name' may only have letters, digits, _ and -" ;;
@@ -80,8 +80,8 @@ main() {
 	# minimal Fedora has no hostname command
 	host=$(hostname -f 2>/dev/null || uname -n)
 	[ -z "$folder" ] || host=localhost
-	[ -f "$dir/backend.env" ] && {
-		echo "qrace-backend: $dir/backend.env exists; leaving the instance '$name' alone"
+	[ -f "$dir/runner.env" ] && {
+		echo "qrace-runner: $dir/runner.env exists; leaving the instance '$name' alone"
 		exit 0
 	}
 
@@ -97,67 +97,67 @@ main() {
 	copy_examples "$device"
 	# MSS knows the backend by its DEFAULT_PREFIX; the first name is [general_config]'s
 	awk -v name="$name" '!is_named && /^name = / { print "name = \"" name "\""; is_named = 1; next } { print }' \
-		"$dir/backend_config.toml" >"$dir/backend_config.toml.new"
-	mv "$dir/backend_config.toml.new" "$dir/backend_config.toml"
+		"$dir/runner_config.toml" >"$dir/runner_config.toml.new"
+	mv "$dir/runner_config.toml.new" "$dir/runner_config.toml"
 
 	key_password=$(get_secret)
 	# its progress dots kept quiet, as macOS's LibreSSL has no -quiet
 	errors=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc \
-		-pass "pass:$key_password" -out "$dir/private-backend-key.pem" 2>&1 >/dev/null) || fail "$errors"
+		-pass "pass:$key_password" -out "$dir/private-runner-key.pem" 2>&1 >/dev/null) || fail "$errors"
 	openssl rsa -pubout -passin "pass:$key_password" \
-		-in "$dir/private-backend-key.pem" -out "$dir/public-backend-key.pem" 2>/dev/null
+		-in "$dir/private-runner-key.pem" -out "$dir/public-runner-key.pem" 2>/dev/null
 	# genpkey writes 0600 whatever the umask, which the service, in the group, could not read
-	chmod 0640 "$dir/private-backend-key.pem"
+	chmod 0640 "$dir/private-runner-key.pem"
 	# an MSS on this machine, as the tergite-mss package installs it
 	if [ -f "$mss_dir/public-mss-key.pem" ]; then
 		cp "$mss_dir/public-mss-key.pem" "$dir/public-mss-key.pem"
 	elif [ -n "$folder" ]; then
 		# the backend starts with a key of MSS's only; until there is one, its own stands in
-		cp "$dir/public-backend-key.pem" "$dir/public-mss-key.pem"
+		cp "$dir/public-runner-key.pem" "$dir/public-mss-key.pem"
 	fi
 	clients=
 	if [ -n "$folder" ]; then
 		register_owner
-		clients="QRACE_BACKEND_CLIENTS_FILE=$dir/clients.toml"
+		clients="QRACE_RUNNER_CLIENTS_FILE=$dir/clients.toml"
 	fi
 
 	# written last and whole: its existence is what says the instance is provisioned
-	cat >"$dir/backend.env.new" <<-EOF
-		# Written by qrace-backend provision. Every other setting, and what it does, is in
+	cat >"$dir/runner.env.new" <<-EOF
+		# Written by qrace-runner provision. Every other setting, and what it does, is in
 		# $share_dir/env.example.
-		QRACE_BACKEND_DEFAULT_PREFIX=$name
-		QRACE_BACKEND_APP_SETTINGS=production
-		QRACE_BACKEND_PORT=$port
-		QRACE_BACKEND_MACHINE_ROOT_URL=http://$host:$port
-		QRACE_BACKEND_MSS_MACHINE_ROOT_URL=$mss_url
+		QRACE_RUNNER_DEFAULT_PREFIX=$name
+		QRACE_RUNNER_APP_SETTINGS=production
+		QRACE_RUNNER_PORT=$port
+		QRACE_RUNNER_MACHINE_ROOT_URL=http://$host:$port
+		QRACE_RUNNER_MSS_MACHINE_ROOT_URL=$mss_url
 
-		QRACE_BACKEND_STORAGE_ROOT=$data/storage
-		QRACE_BACKEND_BOOKING_DB_URL=sqlite:///$data/booking.db
-		QRACE_BACKEND_JWT_SECRET=$(get_secret)
+		QRACE_RUNNER_STORAGE_ROOT=$data/storage
+		QRACE_RUNNER_BOOKING_DB_URL=sqlite:///$data/booking.db
+		QRACE_RUNNER_JWT_SECRET=$(get_secret)
 
-		QRACE_BACKEND_PRIVATE_KEY_FILE=$dir/private-backend-key.pem
-		QRACE_BACKEND_PRIVATE_KEY_PASSWORD=$key_password
-		QRACE_BACKEND_MSS_PUBLIC_KEY_PATH=$dir/public-mss-key.pem
+		QRACE_RUNNER_PRIVATE_KEY_FILE=$dir/private-runner-key.pem
+		QRACE_RUNNER_PRIVATE_KEY_PASSWORD=$key_password
+		QRACE_RUNNER_MSS_PUBLIC_KEY_PATH=$dir/public-mss-key.pem
 		$clients
 
-		QRACE_BACKEND_CONFIG=$dir/backend_config.toml
-		QRACE_BACKEND_CALIBRATION_SEED=$data/calibration.seed.toml
-		QRACE_BACKEND_HARDWARE_CONFIG_FILE=$dir/hardware-config.json
-		QRACE_BACKEND_INSTRUMENTS_FILE=$dir/instruments.yml
-		QRACE_BACKEND_CALIBRATION_DEVICE_CONFIG_FILE=$dir/device_config.calib.toml
-		QRACE_BACKEND_CALIBRATION_NODE_CONFIG_FILE=$dir/node_config.calib.toml
-		QRACE_BACKEND_CALIBRATION_SPI_CONFIG_FILE=$dir/spi_config.calib.toml
+		QRACE_RUNNER_CONFIG=$dir/runner_config.toml
+		QRACE_RUNNER_CALIBRATION_SEED=$data/calibration.seed.toml
+		QRACE_RUNNER_HARDWARE_CONFIG_FILE=$dir/hardware-config.json
+		QRACE_RUNNER_INSTRUMENTS_FILE=$dir/instruments.yml
+		QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE=$dir/device_config.calib.toml
+		QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE=$dir/node_config.calib.toml
+		QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE=$dir/spi_config.calib.toml
 	EOF
 	if [ -n "$folder" ]; then
 		chmod -R go= "$dir"
 	else
 		chgrp -R "$group" "$dir"
 	fi
-	mv "$dir/backend.env.new" "$dir/backend.env"
+	mv "$dir/runner.env.new" "$dir/runner.env"
 	if [ -n "$folder" ]; then
 		cat <<-EOF
-			qrace-backend: made '$name' in $dir. Start it with
-			  qrace-backend start --host 127.0.0.1 --env-file $dir/backend.env
+			qrace-runner: made '$name' in $dir. Start it with
+			  qrace-runner start --host 127.0.0.1 --env-file $dir/runner.env
 			and use it from this computer at http://localhost:$port as the client 'me', with the key
 			$dir/client.key.
 		EOF
@@ -165,28 +165,28 @@ main() {
 	fi
 
 	if [ "$(uname -s)" = Darwin ]; then
-		plist=/Library/LaunchDaemons/se.chalmersnextlabs.qrace-backend.$name.plist
+		plist=/Library/LaunchDaemons/se.chalmersnextlabs.qrace-runner.$name.plist
 		sed "s/@NAME@/$name/g" "$share_dir/launchd.plist" >"$plist"
 		chmod 0644 "$plist"
 		start="launchctl bootstrap system $plist"
 	else
-		start="systemctl enable --now qrace-backend@$name"
+		start="systemctl enable --now qrace-runner@$name"
 	fi
 
 	cat <<-EOF
-		qrace-backend: provisioned '$name' in $dir.
-		- Give MSS this backend: copy $dir/public-backend-key.pem to the MSS machine and add
+		qrace-runner: provisioned '$name' in $dir.
+		- Give MSS this backend: copy $dir/public-runner-key.pem to the MSS machine and add
 		  [[backends]]
 		  name = "$name"
 		  url = "http://$host:$port"
-		  public_key_path = "<where you copied public-backend-key.pem>"
+		  public_key_path = "<where you copied public-runner-key.pem>"
 		- Copy MSS's public-mss-key.pem to $dir/public-mss-key.pem, unless it is there already.
 		- Edit the configs in $dir for the device, and its starting calibration in
 		  $data/calibration.seed.toml, which recalibrations rewrite; then start it: $start
 	EOF
 }
 
-# refuses what would break a line of backend.env, or the URL of the database
+# refuses what would break a line of runner.env, or the URL of the database
 check_values() {
 	new_line='
 '
@@ -228,7 +228,7 @@ register_owner() {
 copy_examples() {
 	case $1 in
 		cluster)
-			install -m 0640 "$examples/backend_config.example.toml" "$dir/backend_config.toml"
+			install -m 0640 "$examples/runner_config.example.toml" "$dir/runner_config.toml"
 			install_seed "$examples/calibration.seed.example.toml"
 			install -m 0640 "$examples/hardware-config.example.json" "$dir/hardware-config.json"
 			install -m 0640 "$examples/instruments.example.yml" "$dir/instruments.yml"
@@ -237,16 +237,16 @@ copy_examples() {
 			install -m 0640 "$examples/spi_config.example.toml" "$dir/spi_config.calib.toml"
 			;;
 		sim_1q)
-			install -m 0640 "$examples/backend_config.simq1.toml" "$dir/backend_config.toml"
+			install -m 0640 "$examples/runner_config.simq1.toml" "$dir/runner_config.toml"
 			install_seed "$examples/sim_1q.seed.toml"
 			copy_simulator_examples
 			;;
 		sim_2q)
-			install -m 0640 "$examples/backend_config.simq2.toml" "$dir/backend_config.toml"
+			install -m 0640 "$examples/runner_config.simq2.toml" "$dir/runner_config.toml"
 			install_seed "$examples/sim_2q.seed.toml"
 			copy_simulator_examples
 			;;
-		*) fail "qrace-backend knows no device '$1'; it takes cluster, sim_1q or sim_2q" ;;
+		*) fail "qrace-runner knows no device '$1'; it takes cluster, sim_1q or sim_2q" ;;
 	esac
 }
 
@@ -272,7 +272,7 @@ get_secret() {
 }
 
 fail() {
-	echo "qrace-backend: $1" >&2
+	echo "qrace-runner: $1" >&2
 	exit 1
 }
 

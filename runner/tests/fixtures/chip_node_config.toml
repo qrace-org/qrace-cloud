@@ -1,4 +1,4 @@
-# qrace-tuner's node config of the simulated devices, backend_config.simq1.toml and simq2: the
+# qrace-tuner's node config of the simulated devices, runner_config.simq1.toml and simq2: the
 # sweeps of qrace-tuner's test chips. It names only qrace-tuner's nodes, as it refuses any
 # other. The spectroscopies' amplitudes are smaller than on its test chips, as this chip's qubits
 # are driven about 2.7 times as fast.

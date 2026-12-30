@@ -20,10 +20,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use qrace_backend_config::ConfigError;
-use qrace_backend_config::datetime::utc_now_str;
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
 use qrace_control::qblox::HardwareConfig;
+use qrace_runner_config::ConfigError;
+use qrace_runner_config::datetime::utc_now_str;
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
 use qrace_tuner::nodes::Graph;
 use qrace_tuner::{
     DeviceConfig, DeviceState, ErrorKind, NodeConfig, Session, SessionConfig, SpiConfig,
@@ -76,7 +76,7 @@ pub struct CalibrationFiles {
 // `'a`: it only borrows these from the executor, for the time of one recalibration
 pub struct CalibrationHardware<'a> {
     /// The backend's config, with the calibration the device has now
-    pub backend_config: &'a BackendConfig,
+    pub runner_config: &'a BackendConfig,
     /// The hardware config the executor compiles for
     pub hardware_config: &'a HardwareConfig,
     /// Each cluster's address, by the name the hardware config gives it
@@ -197,8 +197,8 @@ impl QraceTunerCalibrator {
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
     ) -> Result<Option<Recalibrated>, CalibratorError> {
-        let backend_config = hardware.backend_config;
-        let device = &backend_config.device_config;
+        let runner_config = hardware.runner_config;
+        let device = &runner_config.device_config;
         let couplers = self.couplers_to_tune(hardware);
         let nodes = nodes_to_run(recipe_nodes, !couplers.is_empty());
         if nodes.is_empty() {
@@ -218,7 +218,7 @@ impl QraceTunerCalibrator {
         } else {
             BTreeSet::new()
         };
-        self.finish_recalibration(&state, results, backend_config, &tuned_couplers)
+        self.finish_recalibration(&state, results, runner_config, &tuned_couplers)
             .map(Some)
     }
 
@@ -227,12 +227,12 @@ impl QraceTunerCalibrator {
         &self,
         state: &DeviceState,
         results: TunerResults,
-        backend_config: &BackendConfig,
+        runner_config: &BackendConfig,
         tuned_couplers: &BTreeSet<String>,
     ) -> Result<Recalibrated, CalibratorError> {
         let calibration = get_calibration(
             state,
-            backend_config,
+            runner_config,
             &self.coupler_roles(),
             Some(tuned_couplers),
         );
@@ -255,7 +255,7 @@ impl QraceTunerCalibrator {
         if hardware.spi_port.is_none() || self.spi_config.is_none() {
             return Vec::new();
         }
-        let coupling_dict = &hardware.backend_config.device_config.coupling_dict;
+        let coupling_dict = &hardware.runner_config.device_config.coupling_dict;
         coupling_dict
             .values()
             .map(|(first, second)| format!("{first}_{second}"))
@@ -311,7 +311,7 @@ impl QraceTunerCalibrator {
         };
         let output = hardware.data_dir.join("tuner").join(utc_now_str());
         Ok(Session::open(SessionConfig {
-            qubits: hardware.backend_config.device_config.qubit_ids.clone(),
+            qubits: hardware.runner_config.device_config.qubit_ids.clone(),
             couplers: couplers.to_vec(),
             spi,
             spi_port,

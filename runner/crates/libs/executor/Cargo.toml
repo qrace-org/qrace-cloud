@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-executor"
+name = "qrace-runner-executor"
 description = "Runs a device's circuits on its Qblox clusters, or on qrace-control's twin of them"
 version.workspace = true
 edition.workspace = true
@@ -9,10 +9,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-calibrator.workspace = true
-qrace-backend-config.workspace = true
-qrace-backend-circuits.workspace = true
-qrace-backend-results.workspace = true
+qrace-runner-calibrator.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-circuits.workspace = true
+qrace-runner-results.workspace = true
 chrono.workspace = true
 indexmap.workspace = true
 num-complex = "0.4"

@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-backend/docs/schema/device_v3.json",
+    "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-runner/docs/schema/device_v3.json",
     "title": "DeviceV2FullDeviceConfig",
     "description": "Superset of configurations for older qiskit version and new qiskit schema for devices.",
     "type": "object",

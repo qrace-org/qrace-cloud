@@ -19,7 +19,7 @@ mod common;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use common::mss::{fixture, private_key};
-use qrace_backend_mss::{KeyError, PrivateKey, PublicKey};
+use qrace_runner_mss::{KeyError, PrivateKey, PublicKey};
 use serde_json::Value;
 
 const MESSAGE: &str = "user|nonce|1.5|true|GET|/é";
@@ -33,10 +33,10 @@ fn python(name: &str) -> String {
 
 #[test]
 fn signatures_verify() {
-    let ours = private_key("private-backend-key.pem")
+    let ours = private_key("private-runner-key.pem")
         .sign(MESSAGE.as_bytes())
         .unwrap();
-    let our_key = PublicKey::load(&fixture("public-backend-key.pem")).unwrap();
+    let our_key = PublicKey::load(&fixture("public-runner-key.pem")).unwrap();
     let their_key = PublicKey::load(&fixture("mss_public_key.pem")).unwrap();
     let theirs = python("signature");
 
@@ -80,7 +80,7 @@ fn encrypted_tokens_decrypt() {
 
 #[test]
 fn encrypted_and_traditional_keys_are_read() {
-    let public_key = PublicKey::load(&fixture("public-backend-key.pem")).unwrap();
+    let public_key = PublicKey::load(&fixture("public-runner-key.pem")).unwrap();
 
     for (name, password) in [
         ("pkcs8.pem", None),

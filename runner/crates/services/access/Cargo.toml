@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-access"
+name = "qrace-runner-access"
 description = "Access to the backend: users, signatures, job tokens and registered clients"
 version.workspace = true
 edition.workspace = true
@@ -10,8 +10,8 @@ publish.workspace = true
 
 [dependencies]
 base64 = "0.22"
-qrace-backend-db.workspace = true
-qrace-backend-mss.workspace = true
+qrace-runner-db.workspace = true
+qrace-runner-mss.workspace = true
 chrono.workspace = true
 hmac = "0.12"
 ipnet = { version = "2", features = ["serde"] }

@@ -15,7 +15,7 @@
 use std::time::Duration;
 
 use chrono::Utc;
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_db::{Db, DbError};
 
 /// Claims a request's nonce for `ttl`, so that the request cannot be replayed; false if
 /// another request claimed it first

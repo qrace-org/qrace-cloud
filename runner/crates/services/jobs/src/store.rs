@@ -16,9 +16,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use qrace_backend_config::pyjson::to_model_json;
-use qrace_backend_db::sql::{Value, page};
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_config::pyjson::to_model_json;
+use qrace_runner_db::sql::{Value, page};
+use qrace_runner_db::{Db, DbError};
 
 use crate::job::{Job, JobStatus};
 
@@ -38,7 +38,7 @@ pub enum JobError {
     #[error(transparent)]
     Db(#[from] DbError),
     #[error(transparent)]
-    Device(#[from] qrace_backend_devices::DevicesError),
+    Device(#[from] qrace_runner_devices::DevicesError),
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }

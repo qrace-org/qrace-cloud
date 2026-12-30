@@ -13,7 +13,7 @@
 //! The linear discrimination of IQ points into states, with the calibration's coefficients
 
 use num_complex::Complex64;
-use qrace_backend_config::device_parameters::DeviceCalibration;
+use qrace_runner_config::device_parameters::DeviceCalibration;
 use serde_json::Value;
 
 use crate::{ResultsError, invalid};

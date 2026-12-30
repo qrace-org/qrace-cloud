@@ -31,7 +31,7 @@ pub fn notify_socket(address: &str, message: &str) {
     let Ok(sender) = UnixDatagram::unbound() else {
         return;
     };
-    // Linux queues 10 unread datagrams and blocks the next sender, which would stall qrace-backend
+    // Linux queues 10 unread datagrams and blocks the next sender, which would stall qrace-runner
     // start's watch of its children; the next notification follows anyway
     if sender.set_nonblocking(true).is_err() {
         return;

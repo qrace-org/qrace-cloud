@@ -19,20 +19,20 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use num_complex::Complex64;
-use qrace_backend_calibrator::{
-    CalibrationFiles, CalibrationHardware, Cancellation, QraceTunerCalibrator, TunerResults,
-};
-use qrace_backend_circuits::{CircuitExperiment, CompiledProgram, Compiler, QasmCircuit};
-use qrace_backend_config::device_parameters::{
-    BackendConfig, DeviceCalibration, save_calibration_seed,
-};
-use qrace_backend_config::hardware::load_hardware_config;
-use qrace_backend_config::instruments::{InstrumentConfig, Instruments};
-use qrace_backend_config::{Calibrator, DeviceSettings};
-use qrace_backend_results::{Acquisitions, Dataset, MeasLevel, MeasReturn, NativeConfig};
 use qrace_control::qblox::{AcquisitionResult, AcquisitionValues, Cluster, ClusterInstructions};
 use qrace_control::spirack::{ModuleType as SpiModuleType, SpiRack};
 use qrace_control::{Error, ErrorKind};
+use qrace_runner_calibrator::{
+    CalibrationFiles, CalibrationHardware, Cancellation, QraceTunerCalibrator, TunerResults,
+};
+use qrace_runner_circuits::{CircuitExperiment, CompiledProgram, Compiler, QasmCircuit};
+use qrace_runner_config::device_parameters::{
+    BackendConfig, DeviceCalibration, save_calibration_seed,
+};
+use qrace_runner_config::hardware::load_hardware_config;
+use qrace_runner_config::instruments::{InstrumentConfig, Instruments};
+use qrace_runner_config::{Calibrator, DeviceSettings};
+use qrace_runner_results::{Acquisitions, Dataset, MeasLevel, MeasReturn, NativeConfig};
 use qrace_twin::{BiasLine, Emulators, Options, Twin};
 
 use crate::twin::{get_chip, get_modules, get_wiring, read_biases};
@@ -75,7 +75,7 @@ pub struct ExecutorOptions {
     /// the instruments: the clusters' addresses and modules
     pub instruments_file: PathBuf,
     /// the device's backend config, with its calibration
-    pub backend_config: BackendConfig,
+    pub runner_config: BackendConfig,
     /// where each experiment's folder and log go
     pub data_dir: PathBuf,
     /// what the calibrator reads, and the seed that a recalibration writes to
@@ -91,7 +91,7 @@ impl ExecutorOptions {
         Ok(Self {
             hardware_config_file: settings.hardware_config_file.clone(),
             instruments_file: settings.instruments_file.clone(),
-            backend_config: BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?,
+            runner_config: BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?,
             data_dir: settings.executor_data_dir(),
             calibration: CalibrationFiles {
                 seed_file: settings.calibration_seed.clone(),
@@ -130,7 +130,7 @@ impl QraceControlExecutor {
         let calibrator = create_calibrator(&options)?;
         let hardware_config = load_hardware_config(&options.hardware_config_file)?;
         // `Arc`: the compiler, its threads and the callers share the one config
-        let config = Arc::new(options.backend_config);
+        let config = Arc::new(options.runner_config);
         let compiler = Compiler::new(config.clone(), hardware_config)?;
         let instruments = Instruments::from_yaml(&options.instruments_file)?;
         let clusters = list_clusters(&instruments);
@@ -157,8 +157,8 @@ impl QraceControlExecutor {
     }
 
     /// The device's backend config, with its calibration
-    pub fn backend_config(&self) -> &Arc<BackendConfig> {
-        self.compiler.backend_config()
+    pub fn runner_config(&self) -> &Arc<BackendConfig> {
+        self.compiler.runner_config()
     }
 
     /// What the circuits are compiled with
@@ -193,7 +193,7 @@ impl QraceControlExecutor {
 
     /// Compiles the circuits of a gate-level job for the clusters
     ///
-    /// This needs the stack of a [`CircuitPool`](qrace_backend_circuits::CircuitPool) thread.
+    /// This needs the stack of a [`CircuitPool`](qrace_runner_circuits::CircuitPool) thread.
     pub fn to_circuit_experiments(
         &self,
         circuits: &[QasmCircuit],
@@ -260,7 +260,7 @@ impl QraceControlExecutor {
             return Ok(None);
         };
         let hardware = CalibrationHardware {
-            backend_config: self.compiler.backend_config(),
+            runner_config: self.compiler.runner_config(),
             hardware_config: self.compiler.hardware(),
             clusters: &self.addresses,
             spi_port: self.spi_port.as_deref(),
@@ -290,7 +290,7 @@ impl QraceControlExecutor {
         );
         save_calibration_seed(calibration, &self.seed_file)?;
         // so that the jobs after it run on it, not on the calibration it began with
-        let mut config = BackendConfig::clone(self.compiler.backend_config());
+        let mut config = BackendConfig::clone(self.compiler.runner_config());
         config.calibration_config = Some(calibration.to_calibration_config()?);
         self.compiler = self.compiler.recalibrated(Arc::new(config))?;
         Ok(())
@@ -307,7 +307,7 @@ impl QraceControlExecutor {
         let (Some(twin), Some(rack)) = (&self.twin, rack) else {
             return Ok(());
         };
-        let config = self.compiler.backend_config();
+        let config = self.compiler.runner_config();
         if self.biases.is_empty() || config.calibration_config.is_none() {
             return Ok(());
         }
@@ -431,7 +431,7 @@ fn start_twin(
     rack: Option<(&str, &InstrumentConfig)>,
     spi_config: &Path,
 ) -> Result<(Option<Emulators>, BTreeMap<String, BiasLine>), ExecutorError> {
-    let Some(simulator) = &compiler.backend_config().simulator else {
+    let Some(simulator) = &compiler.runner_config().simulator else {
         refuse_dummy_clusters(clusters)?;
         return Ok((None, BTreeMap::new()));
     };

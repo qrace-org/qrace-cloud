@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-supervisor"
+name = "qrace-runner-supervisor"
 description = "The supervisor that runs the backend's API and workers"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-scheduler.workspace = true
+qrace-runner-scheduler.workspace = true
 rustix = { version = "1", features = ["process"] }
 tracing = "0.1"
 

@@ -1,4 +1,4 @@
-# the simulated chip of backend_config.simq2.toml as tergite-tuner calibrated it, from chip_calib_device_config.toml's
+# the simulated chip of runner_config.simq2.toml as tergite-tuner calibrated it, from chip_calib_device_config.toml's
 # guesses, by the backend's recalibration
 [calibration_config]
 [[calibration_config.qubit]]

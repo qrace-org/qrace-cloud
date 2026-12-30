@@ -17,16 +17,16 @@ mod common;
 use std::path::Path;
 
 use common::{context, fixture, fixture_str, test_environment};
-use qrace_backend_config::device_parameters::BackendConfig;
-use qrace_backend_config::hardware::load_hardware_config;
-use qrace_backend_config::instruments::Instruments;
-use qrace_backend_config::{Devices, Environment};
+use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::hardware::load_hardware_config;
+use qrace_runner_config::instruments::Instruments;
+use qrace_runner_config::{Devices, Environment};
 
 /// The test environment's settings with the variables set over it
 fn read(
     folder: &Path,
     variables: &[(&str, &str)],
-) -> Result<Devices, qrace_backend_config::ConfigError> {
+) -> Result<Devices, qrace_runner_config::ConfigError> {
     let mut environment: Environment = test_environment(folder);
     for (key, value) in variables {
         environment.insert((*key).to_owned(), (*value).to_owned());
@@ -73,12 +73,12 @@ fn start_simulator_with_seed(seed: &str) -> String {
     let devices = read(
         folder.path(),
         &[
-            ("QRACE_BACKEND_DEFAULT_PREFIX", "sim_1q"),
+            ("QRACE_RUNNER_DEFAULT_PREFIX", "sim_1q"),
             (
-                "QRACE_BACKEND_CONFIG",
-                &fixture_str("backend_config.simq1.toml"),
+                "QRACE_RUNNER_CONFIG",
+                &fixture_str("runner_config.simq1.toml"),
             ),
-            ("QRACE_BACKEND_CALIBRATION_SEED", seed),
+            ("QRACE_RUNNER_CALIBRATION_SEED", seed),
         ],
     )
     .unwrap();
@@ -108,7 +108,7 @@ fn instruments_file_is_broken() {
 
     assert!(matches!(
         error,
-        Err(qrace_backend_config::ConfigError::Invalid(_))
+        Err(qrace_runner_config::ConfigError::Invalid(_))
     ));
 }
 
@@ -118,7 +118,7 @@ fn max_worker_wait_time_must_be_above_zero() {
     for wait in ["0", "-1"] {
         let error = read(
             folder.path(),
-            &[("QRACE_BACKEND_MAX_WORKER_WAIT_TIME", wait)],
+            &[("QRACE_RUNNER_MAX_WORKER_WAIT_TIME", wait)],
         )
         .unwrap_err();
 
@@ -137,9 +137,9 @@ fn relative_paths_are_read_from_the_folder_the_settings_are_read_in() {
     let devices = read(
         cwd,
         &[
-            ("QRACE_BACKEND_HARDWARE_CONFIG_FILE", "hardware-config.json"),
-            ("QRACE_BACKEND_CALIBRATION_SEED", "./calibration.seed.toml"),
-            ("QRACE_BACKEND_BOOKING_DB_URL", "sqlite:///booking_db.db"),
+            ("QRACE_RUNNER_HARDWARE_CONFIG_FILE", "hardware-config.json"),
+            ("QRACE_RUNNER_CALIBRATION_SEED", "./calibration.seed.toml"),
+            ("QRACE_RUNNER_BOOKING_DB_URL", "sqlite:///booking_db.db"),
         ],
     )
     .unwrap();
@@ -160,11 +160,11 @@ fn relative_paths_are_read_from_the_folder_the_settings_are_read_in() {
 fn absolute_and_memory_database_urls_stay_as_they_are() {
     let folder = tempfile::tempdir().unwrap();
     for url in [
-        "sqlite:////var/lib/qrace-backend/booking_db.db",
+        "sqlite:////var/lib/qrace-runner/booking_db.db",
         "sqlite:///:memory:",
         "sqlite://",
     ] {
-        let devices = read(folder.path(), &[("QRACE_BACKEND_BOOKING_DB_URL", url)]).unwrap();
+        let devices = read(folder.path(), &[("QRACE_RUNNER_BOOKING_DB_URL", url)]).unwrap();
 
         assert_eq!(devices.default_device().booking_db_url, url);
     }

@@ -13,8 +13,8 @@
 //! The users of the devices sharing a database, as MSS names them to the backend
 
 use chrono::{DateTime, Utc};
-use qrace_backend_db::sql::{Row, Value, page};
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_db::sql::{Row, Value, page};
+use qrace_runner_db::{Db, DbError};
 use serde::Serialize;
 
 /// The users' rows

@@ -12,9 +12,9 @@
 
 //! A job's way through the stages: the status and timestamps each sets, and its failure
 
-use qrace_backend_config::DeviceSettings;
-use qrace_backend_config::datetime::utc_now_str;
-use qrace_backend_devices::DeviceResources;
+use qrace_runner_config::DeviceSettings;
+use qrace_runner_config::datetime::utc_now_str;
+use qrace_runner_devices::DeviceResources;
 
 use crate::{
     Job, JobError, JobLog, JobStatus, JobsStore, Stage, TimestampPair, Timestamps, store_of,

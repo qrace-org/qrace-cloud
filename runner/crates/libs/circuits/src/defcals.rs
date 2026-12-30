@@ -16,10 +16,10 @@
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
-use qrace_backend_config::device_parameters::{
+use qrace_control::schedule::Complex64;
+use qrace_runner_config::device_parameters::{
     BackendConfig, DeviceCalibration, GateDefcal, PulseFrame,
 };
-use qrace_control::schedule::Complex64;
 use serde_json::Value;
 
 use crate::device::{

@@ -5,7 +5,7 @@ connects to it, and it never connects to the backend, so the laboratory opens no
 
 ```
   the laboratory                                     the internet
-  qrace-backend ──── events ──────────────────────►  qrace-cloud
+  qrace-runner ──── events ──────────────────────►  qrace-cloud
                 ──── opens the link ─────────────►
                 ◄─── requests, over the link ─────
 ```
@@ -17,10 +17,10 @@ connects to it, and it never connects to the backend, so the laboratory opens no
 
 ## Set it up
 
-1. Give the cloud's administrator the device's name, `QRACE_BACKEND_DEFAULT_PREFIX`, and the public half of its key:
+1. Give the cloud's administrator the device's name, `QRACE_RUNNER_DEFAULT_PREFIX`, and the public half of its key:
 
    ```shell
-   openssl pkey -in private-backend-key.pem -pubout -out loke.pem
+   openssl pkey -in private-runner-key.pem -pubout -out loke.pem
    ```
 
 2. Save the cloud's public key, and name it and the cloud in the device's settings:
@@ -30,13 +30,13 @@ connects to it, and it never connects to the backend, so the laboratory opens no
    ```
 
    ```shell
-   QRACE_BACKEND_CLOUD_URL=https://cloud.example.com/api/v1
-   QRACE_BACKEND_MSS_PUBLIC_KEY_PATH=public-cloud-key.pem
+   QRACE_RUNNER_CLOUD_URL=https://cloud.example.com/api/v1
+   QRACE_RUNNER_MSS_PUBLIC_KEY_PATH=public-cloud-key.pem
    ```
 
 3. Restart the backend. Its log says `loke is linked to its cloud`.
 
-A link that is lost is opened again after a second, and then ever later, up to `QRACE_BACKEND_MSS_MAX_RECONNECTION_DELAY`.
+A link that is lost is opened again after a second, and then ever later, up to `QRACE_RUNNER_MSS_MAX_RECONNECTION_DELAY`.
 A cloud without `https` is refused, but for one on the same machine.
 
 A device has one frontend: this cloud, or a tergite-frontend.
@@ -55,7 +55,7 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can
 It gets nothing else of the laboratory: it reaches this API only, and no other program or file. Connect a device only to a
 cloud whose operators you would let do this.
 
-To end it, take `QRACE_BACKEND_CLOUD_URL` out, name another key in `QRACE_BACKEND_MSS_PUBLIC_KEY_PATH`, as the backend believes
+To end it, take `QRACE_RUNNER_CLOUD_URL` out, name another key in `QRACE_RUNNER_MSS_PUBLIC_KEY_PATH`, as the backend believes
 whatever that key has signed, and restart the backend.
 
 ## What goes over the link

@@ -17,8 +17,8 @@ use std::time::Duration;
 
 use futures_util::stream::SplitSink;
 use futures_util::{Sink, SinkExt, Stream, StreamExt};
-use qrace_backend_config::DeviceSettings;
-use qrace_backend_config::pyjson::float_repr;
+use qrace_runner_config::DeviceSettings;
+use qrace_runner_config::pyjson::float_repr;
 use serde_json::Value;
 use tokio::sync::{Mutex, MutexGuard, mpsc};
 use tokio::time::{Instant, MissedTickBehavior, timeout};

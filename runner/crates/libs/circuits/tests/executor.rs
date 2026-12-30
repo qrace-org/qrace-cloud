@@ -20,19 +20,19 @@ use std::sync::{Arc, LazyLock};
 
 use common::{compiler, config_of, fixture, get_qasm, load_toml};
 use played::{name, played, timed};
-use qrace_backend_circuits::defcals::{add_pulse_calibration, get_pulse_calibration};
-use qrace_backend_circuits::{
+use qrace_control::schedule::{self, PulseOperation};
+use qrace_runner_circuits::defcals::{add_pulse_calibration, get_pulse_calibration};
+use qrace_runner_circuits::{
     CircuitExperiment, CompiledProgram, Compiler, QasmCircuit, RELAXATION_DURATION,
 };
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration, PhaseDirection};
-use qrace_control::schedule::{self, PulseOperation};
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration, PhaseDirection};
 use serde_json::{Value, json};
 
 const SHOTS: u64 = 200;
 
 /// A test chip's backend config, both qubits' phases turning the way given
 fn chip_config(seed: &str, phase_direction: Option<PhaseDirection>) -> BackendConfig {
-    let mut config = config_of("backend_config.simq2.toml", &load_toml(&fixture(seed)));
+    let mut config = config_of("runner_config.simq2.toml", &load_toml(&fixture(seed)));
     if let Some(direction) = phase_direction {
         for qubit in ["q12", "q13"] {
             config
@@ -204,7 +204,7 @@ fn a_published_defcal_plays_what_its_gate_plays() {
     for phase_direction in [None, Some(PhaseDirection::Ahead)] {
         let device = compiler(chip_config("sim_2q.seed.toml", phase_direction));
         let (_, defcals) =
-            get_pulse_calibration(device.backend_config(), Some(device.hardware_document()))
+            get_pulse_calibration(device.runner_config(), Some(device.hardware_document()))
                 .unwrap();
         let programs: Vec<&str> = defcals.iter().map(|d| d.program.as_str()).collect();
         let programs = programs.join("\n");
@@ -223,7 +223,7 @@ fn a_published_defcal_plays_what_its_gate_plays() {
 /// Where its backend config sets pulse limits, as it then takes pulse-level jobs
 #[test]
 fn a_device_publishes_its_frames_and_its_gates_defcals() {
-    let config = EXECUTOR.backend_config().clone();
+    let config = EXECUTOR.runner_config().clone();
     let calibration = DeviceCalibration::from_config(&config).unwrap();
     let unchanged = EXECUTOR.add_pulse_calibration(calibration.clone()).unwrap();
     assert_eq!(
@@ -231,7 +231,7 @@ fn a_device_publishes_its_frames_and_its_gates_defcals() {
         serde_json::to_value(&calibration).unwrap()
     );
     let mut limited = BackendConfig::clone(&config);
-    let limits = load_toml(&fixture("backend_config.toml"))["pulse_limits"].clone();
+    let limits = load_toml(&fixture("runner_config.toml"))["pulse_limits"].clone();
     limited.pulse_limits = Some(serde_json::from_value(limits).unwrap());
 
     let calibration = add_pulse_calibration(

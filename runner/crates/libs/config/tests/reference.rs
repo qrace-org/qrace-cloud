@@ -18,9 +18,9 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::{context, fixture, load_toml, root, save_toml, test_environment};
-use qrace_backend_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
-use qrace_backend_config::instruments::Instruments;
-use qrace_backend_config::{ConfigError, Environment, ValidationError, dotenv, pyjson, pytoml};
+use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::instruments::Instruments;
+use qrace_runner_config::{ConfigError, Environment, ValidationError, dotenv, pyjson, pytoml};
 use serde_json::{Map, Value, json};
 
 /// The Python backend's outcome of each case, its folders `{root}` and `{cwd}` here
@@ -94,22 +94,22 @@ fn the_device_parameters_are_written_byte_for_byte_as_python_writes_them() {
         }}),
     );
     let pairs: Vec<(PathBuf, PathBuf)> = [
-        ("backend_config.toml", "dummy_system.seed.toml"),
-        ("backend_config.toml", "system.seed.toml"),
-        ("backend_config.toml", "expected_recalibration.seed.toml"),
-        ("backend_config.simq1.toml", "sim_1q.seed.toml"),
-        ("backend_config.simq1.toml", "sim_1q.rough.seed.toml"),
-        ("backend_config.simq2.toml", "sim_2q.seed.toml"),
-        ("backend_config.simq2.toml", "sim_2q.rough.seed.toml"),
+        ("runner_config.toml", "dummy_system.seed.toml"),
+        ("runner_config.toml", "system.seed.toml"),
+        ("runner_config.toml", "expected_recalibration.seed.toml"),
+        ("runner_config.simq1.toml", "sim_1q.seed.toml"),
+        ("runner_config.simq1.toml", "sim_1q.rough.seed.toml"),
+        ("runner_config.simq2.toml", "sim_2q.seed.toml"),
+        ("runner_config.simq2.toml", "sim_2q.rough.seed.toml"),
     ]
     .iter()
     .map(|(config, seed)| (fixture(config), fixture(seed)))
     .chain([
         (
-            root().join("examples/backend_config.example.toml"),
+            root().join("examples/runner_config.example.toml"),
             root().join("examples/calibration.seed.example.toml"),
         ),
-        (fixture("backend_config.toml"), edge),
+        (fixture("runner_config.toml"), edge),
     ])
     .collect();
     for ((config, seed), expected) in pairs.iter().zip(python("device_parameters-9", "")) {
@@ -136,9 +136,9 @@ fn the_device_parameters_are_written_byte_for_byte_as_python_writes_them() {
 }
 
 #[test]
-fn an_invalid_backend_config_is_refused_as_python_refuses_it() {
+fn an_invalid_runner_config_is_refused_as_python_refuses_it() {
     let folder = tempfile::tempdir().unwrap();
-    let base = load_toml(&fixture("backend_config.simq2.toml"));
+    let base = load_toml(&fixture("runner_config.simq2.toml"));
     let changes: [(&str, Value); 14] = [
         ("/general_config/num_qubits", json!("two")),
         ("/general_config/num_qubits", json!(1.5)),
@@ -213,12 +213,12 @@ fn settings_are_read_as_python_reads_them() {
     let env_file = cwd.join("device.env");
     std::fs::write(
         &env_file,
-        "export QRACE_BACKEND_PORT=9000 # a comment\nQRACE_BACKEND_CORS_ORIGINS=' a , b ,'\n\
-         QRACE_BACKEND_LOG_LEVEL=\" info \"\nQRACE_BACKEND_JWT_TTL=-5\nQRACE_BACKEND_MAX_IDLE_TIME=\n\
-         QRACE_BACKEND_SHOULD_RECALIBRATE_AT_START=yes\nQRACE_BACKEND_STORAGE_ROOT=data//./x/\n\
-         QRACE_BACKEND_PRIVATE_KEY_PASSWORD=secret\nQRACE_BACKEND_STORAGE_PREFIX_DIRNAME=shared\n\
-         QRACE_BACKEND_MSS_MACHINE_ROOT_URL=HTTPS://user@MSS.Example.com:8443/path\n\
-         QRACE_BACKEND_SIM_2Q_PORT=1\nQRACE_BACKEND_UNKNOWN=1\n",
+        "export QRACE_RUNNER_PORT=9000 # a comment\nQRACE_RUNNER_CORS_ORIGINS=' a , b ,'\n\
+         QRACE_RUNNER_LOG_LEVEL=\" info \"\nQRACE_RUNNER_JWT_TTL=-5\nQRACE_RUNNER_MAX_IDLE_TIME=\n\
+         QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=yes\nQRACE_RUNNER_STORAGE_ROOT=data//./x/\n\
+         QRACE_RUNNER_PRIVATE_KEY_PASSWORD=secret\nQRACE_RUNNER_STORAGE_PREFIX_DIRNAME=shared\n\
+         QRACE_RUNNER_MSS_MACHINE_ROOT_URL=HTTPS://user@MSS.Example.com:8443/path\n\
+         QRACE_RUNNER_SIM_2Q_PORT=1\nQRACE_RUNNER_UNKNOWN=1\n",
     )
     .unwrap();
     let base = test_environment(&cwd);
@@ -231,10 +231,10 @@ fn settings_are_read_as_python_reads_them() {
         "MAX_IDLE_TIME",
         "STORAGE_ROOT",
     ] {
-        without.remove(&format!("QRACE_BACKEND_{name}"));
+        without.remove(&format!("QRACE_RUNNER_{name}"));
     }
-    without.remove("QRACE_BACKEND_MSS_MACHINE_ROOT_URL");
-    without.remove("QRACE_BACKEND_STORAGE_PREFIX_DIRNAME");
+    without.remove("QRACE_RUNNER_MSS_MACHINE_ROOT_URL");
+    without.remove("QRACE_RUNNER_STORAGE_PREFIX_DIRNAME");
     let with = |environment: &Environment, variables: &[(&str, &str)]| {
         let mut environment = environment.clone();
         for (key, value) in variables {
@@ -248,45 +248,45 @@ fn settings_are_read_as_python_reads_them() {
         with(
             &without,
             &[
-                ("QRACE_BACKEND_DEFAULT_PREFIX", "sim-2q"),
-                ("QRACE_BACKEND_SIM_2Q_PORT", "8_001"),
-                ("QRACE_BACKEND_SIM_2Q_MAX_SLOTS_PER_DAY", "-3"),
-                ("QRACE_BACKEND_SIM_2Q_JOB_SUPERVISOR_LOG", "s.log"),
-                ("qrace_backend_max_execution_time", "12.0"),
-                ("QRACE_BACKEND_CURRENT_DATE", "2030-01-01T10:00:00+02:00"),
-                ("QRACE_BACKEND_CALIBRATOR", "none"),
+                ("QRACE_RUNNER_DEFAULT_PREFIX", "sim-2q"),
+                ("QRACE_RUNNER_SIM_2Q_PORT", "8_001"),
+                ("QRACE_RUNNER_SIM_2Q_MAX_SLOTS_PER_DAY", "-3"),
+                ("QRACE_RUNNER_SIM_2Q_JOB_SUPERVISOR_LOG", "s.log"),
+                ("qrace_runner_max_execution_time", "12.0"),
+                ("QRACE_RUNNER_CURRENT_DATE", "2030-01-01T10:00:00+02:00"),
+                ("QRACE_RUNNER_CALIBRATOR", "none"),
             ],
         ),
         with(
             &base,
             &[
-                ("QRACE_BACKEND_APP_SETTINGS", "production"),
-                ("QRACE_BACKEND_CURRENT_DATE", "2030-01-01"),
+                ("QRACE_RUNNER_APP_SETTINGS", "production"),
+                ("QRACE_RUNNER_CURRENT_DATE", "2030-01-01"),
             ],
         ),
         with(
             &base,
-            &[("QRACE_BACKEND_BOOKING_DB_URL", "postgresql://u:p%40@db/x")],
+            &[("QRACE_RUNNER_BOOKING_DB_URL", "postgresql://u:p%40@db/x")],
         ),
         with(
             &base,
             &[
-                ("QRACE_BACKEND_PORT", "abc"),
-                ("QRACE_BACKEND_MAX_WORKER_WAIT_TIME", "0"),
-                ("QRACE_BACKEND_CALIBRATOR", "x"),
-                ("QRACE_BACKEND_MAX_IDLE_TIME", "1.5"),
-                ("QRACE_BACKEND_SHOULD_RECALIBRATE_AT_START", "2"),
-                ("QRACE_BACKEND_JOB_SUPERVISOR_LOG_MAX_BYTES", "-1"),
-                ("QRACE_BACKEND_MSS_PUBLIC_KEY_PATH", "no-such.pem"),
-                ("QRACE_BACKEND_PRIVATE_KEY_FILE", "no-such.pem"),
-                ("QRACE_BACKEND_JWT_SECRET", ""),
+                ("QRACE_RUNNER_PORT", "abc"),
+                ("QRACE_RUNNER_MAX_WORKER_WAIT_TIME", "0"),
+                ("QRACE_RUNNER_CALIBRATOR", "x"),
+                ("QRACE_RUNNER_MAX_IDLE_TIME", "1.5"),
+                ("QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START", "2"),
+                ("QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES", "-1"),
+                ("QRACE_RUNNER_MSS_PUBLIC_KEY_PATH", "no-such.pem"),
+                ("QRACE_RUNNER_PRIVATE_KEY_FILE", "no-such.pem"),
+                ("QRACE_RUNNER_JWT_SECRET", ""),
             ],
         ),
     ];
     let expected = python("settings-8", &cwd.display().to_string());
     for (environment, expected) in environments.into_iter().zip(expected) {
         let context = context(&cwd, environment);
-        let got = match qrace_backend_config::read_device_settings(&env_file, &context) {
+        let got = match qrace_runner_config::read_device_settings(&env_file, &context) {
             Ok(settings) => {
                 let mut settings = serde_json::to_value(settings).unwrap();
                 // the Python backend had no such settings
@@ -305,8 +305,8 @@ fn settings_are_read_as_python_reads_them() {
 #[test]
 fn toml_is_written_as_python_writes_it() {
     let files: Vec<PathBuf> = [
-        "backend_config.toml",
-        "backend_config.simq2.toml",
+        "runner_config.toml",
+        "runner_config.simq2.toml",
         "sim_2q.seed.toml",
         "system.seed.toml",
         "chip_node_config.toml",

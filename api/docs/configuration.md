@@ -72,7 +72,7 @@ server at `127.0.0.1`. Without `[mail]`, people read it on the cloud's pages onl
 
 `[limits]` keeps one user from taking the cloud from the others: the requests of an address, the sizes of files, the jobs that a
 project has waiting, `max_project_bytes` for all that its jobs keep here, and `max_booking_days` for how far ahead a device
-can be booked. The backend of a device has [rules of its own](../../qrace-backend/docs/booking_and_queuing.md) for how long a booking is
+can be booked. The backend of a device has [rules of its own](../../qrace-runner/docs/booking_and_queuing.md) for how long a booking is
 and how many a user has a day.
 
 ## Privacy
@@ -105,7 +105,7 @@ Each `[[devices]]` is a device whose backend may connect:
    ```
 
 3. Restart the cloud. Its operators get the cloud's public key from `https://cloud.example.com/api/v1/public-key`, and
-   [set up their backend](../../qrace-backend/docs/cloud.md).
+   [set up their backend](../../qrace-runner/docs/cloud.md).
 
 A device has one cloud, and a key that no other cloud knows: a cloud that is broken into could use what the backend signs for it
 at another within five minutes.

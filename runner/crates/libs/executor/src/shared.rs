@@ -16,19 +16,19 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use qrace_backend_calibrator::Cancellation;
-use qrace_backend_circuits::CircuitJobParams;
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_calibrator::Cancellation;
+use qrace_runner_circuits::CircuitJobParams;
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
 
 use crate::{
     ExecutorError, QraceControlExecutor, create_experiment_folder, preprocess_circuits, run_job,
 };
 
 /// A device's quantum executor. Its calls block, and those that compile circuits need the
-/// stack of a [`CircuitPool`](qrace_backend_circuits::CircuitPool) thread.
+/// stack of a [`CircuitPool`](qrace_runner_circuits::CircuitPool) thread.
 pub trait Executor: Send {
     /// The device's backend config, with its calibration
-    fn backend_config(&self) -> Arc<BackendConfig>;
+    fn runner_config(&self) -> Arc<BackendConfig>;
 
     /// The TUID and folder of a new job's experiments
     fn create_experiment_folder(&self) -> Result<(String, PathBuf), ExecutorError>;
@@ -69,8 +69,8 @@ pub trait Executor: Send {
 }
 
 impl Executor for QraceControlExecutor {
-    fn backend_config(&self) -> Arc<BackendConfig> {
-        QraceControlExecutor::backend_config(self).clone()
+    fn runner_config(&self) -> Arc<BackendConfig> {
+        QraceControlExecutor::runner_config(self).clone()
     }
 
     fn create_experiment_folder(&self) -> Result<(String, PathBuf), ExecutorError> {

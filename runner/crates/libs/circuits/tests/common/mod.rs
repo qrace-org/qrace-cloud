@@ -20,9 +20,9 @@ pub mod env;
 
 use std::sync::Arc;
 
-use qrace_backend_circuits::{Compiler, QasmCircuit, ReadCircuit, read_circuit};
-use qrace_backend_config::device_parameters::BackendConfig;
-use qrace_backend_config::hardware::load_hardware_config;
+use qrace_runner_circuits::{Compiler, QasmCircuit, ReadCircuit, read_circuit};
+use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::hardware::load_hardware_config;
 use serde_json::{Value, json};
 
 pub use env::{fixture, load_toml, save_toml};
@@ -92,7 +92,7 @@ pub fn config_of(backend: &str, seed: &Value) -> BackendConfig {
 /// The test backend config, of q12, q13 and q14, q12 coupled to both others, with the seed
 /// the gate-level jobs run on
 pub fn gate_level_config() -> BackendConfig {
-    config_of("backend_config.toml", &gate_level_seed())
+    config_of("runner_config.toml", &gate_level_seed())
 }
 
 /// The fixtures' hardware config of the dummy clusters

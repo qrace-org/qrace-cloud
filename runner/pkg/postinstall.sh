@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Gives the qrace-backend account its directories, provisions the instance debconf asked for, and
+# Gives the qrace-runner account its directories, provisions the instance debconf asked for, and
 # restarts the running instances after an upgrade. Never calls a package manager: dpkg holds
 # its lock while this runs.
 
@@ -23,27 +23,27 @@ case "$1:$2" in
 	*) is_fresh=no ;;
 esac
 
-# each instance's folder in /etc/qrace-backend holds its secrets: root's, readable by qrace-backend alone
-mkdir -p /etc/qrace-backend /var/lib/qrace-backend
-chown root:qrace-backend /etc/qrace-backend
-chmod 0750 /etc/qrace-backend
-chown qrace-backend:qrace-backend /var/lib/qrace-backend
-chmod 0750 /var/lib/qrace-backend
+# each instance's folder in /etc/qrace-runner holds its secrets: root's, readable by qrace-runner alone
+mkdir -p /etc/qrace-runner /var/lib/qrace-runner
+chown root:qrace-runner /etc/qrace-runner
+chmod 0750 /etc/qrace-runner
+chown qrace-runner:qrace-runner /var/lib/qrace-runner
+chmod 0750 /var/lib/qrace-runner
 
 if [ "$1" = configure ] && [ -e /usr/share/debconf/confmodule ] &&
 	{ [ "$is_fresh" = yes ] || [ "$DEBCONF_RECONFIGURE" = 1 ]; }; then
 	. /usr/share/debconf/confmodule
-	db_get qrace-backend/name
+	db_get qrace-runner/name
 	name=$RET
 	if [ -n "$name" ]; then
-		db_get qrace-backend/device
+		db_get qrace-runner/device
 		device=$RET
-		db_get qrace-backend/port
+		db_get qrace-runner/port
 		port=$RET
-		db_get qrace-backend/mss_url
+		db_get qrace-runner/mss_url
 		mss_url=$RET
 		# stdout is debconf's until db_stop
-		/usr/bin/qrace-backend provision "$name" --device "$device" \
+		/usr/bin/qrace-runner provision "$name" --device "$device" \
 			--port "$port" --mss-url "$mss_url" >&2
 	fi
 	db_stop
@@ -52,6 +52,6 @@ fi
 if [ -d /run/systemd/system ]; then
 	systemctl daemon-reload
 	if [ "$is_fresh" = no ]; then
-		systemctl try-restart --no-block 'qrace-backend@*.service'
+		systemctl try-restart --no-block 'qrace-runner@*.service'
 	fi
 fi

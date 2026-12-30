@@ -14,7 +14,7 @@
 
 use indexmap::IndexMap;
 use num_complex::Complex64;
-use qrace_backend_circuits::CircuitReadout;
+use qrace_runner_circuits::CircuitReadout;
 
 use crate::{MeasLevel, MeasReturn};
 

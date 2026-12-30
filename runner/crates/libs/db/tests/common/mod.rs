@@ -16,7 +16,7 @@
 
 use std::path::Path;
 
-use qrace_backend_db::Db;
+use qrace_runner_db::Db;
 use sqlx::sqlite::SqlitePool;
 
 /// A file of tests/fixtures/reference/db, recorded from the Python backend

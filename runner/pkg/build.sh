@@ -11,18 +11,18 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Builds build/qrace-backend, the folder the packages install as /usr/lib/<package>, or
-# /usr/local/lib/<package> on macOS: the qrace-backend binary, built for this machine's OS and
+# Builds build/qrace-runner, the folder the packages install as /usr/lib/<package>, or
+# /usr/local/lib/<package> on macOS: the qrace-runner binary, built for this machine's OS and
 # architecture.
-# Cargo builds qrace-control and qrace-tuner from the folders beside this one. From `qrace-backend`:
+# Cargo builds qrace-control and qrace-tuner from the folders beside this one. From `qrace-runner`:
 # `pkg/build.sh`
 
 set -e
 
-out=build/qrace-backend
+out=build/qrace-runner
 
 command -v cargo >/dev/null 2>&1 || {
-	echo "building qrace-backend needs a Rust toolchain: https://rustup.rs" >&2
+	echo "building qrace-runner needs a Rust toolchain: https://rustup.rs" >&2
 	exit 1
 }
 if [ "$(uname -s)" = Darwin ]; then
@@ -31,13 +31,13 @@ if [ "$(uname -s)" = Darwin ]; then
 fi
 
 # Its symbols are left out here and not in the profile, with which Cargo would share nothing it built for the libraries.
-cargo rustc --release --locked -p qrace-backend --bin qrace-backend -- -C strip=symbols
+cargo rustc --release --locked -p qrace-runner --bin qrace-runner -- -C strip=symbols
 rm -rf "$out"
 mkdir -p "$out"
-install -m 0755 "${CARGO_TARGET_DIR:-target}/release/qrace-backend" "$out/qrace-backend"
+install -m 0755 "${CARGO_TARGET_DIR:-target}/release/qrace-runner" "$out/qrace-runner"
 if [ "$(uname -s)" = Linux ]; then
 	# the oldest glibc that has all the binary calls, which the packages ask for
-	glibc=$(objdump -T "$out/qrace-backend" | grep -o 'GLIBC_[0-9.]*' | cut -d_ -f2 | sort -V | tail -1)
+	glibc=$(objdump -T "$out/qrace-runner" | grep -o 'GLIBC_[0-9.]*' | cut -d_ -f2 | sort -V | tail -1)
 	[ -n "$glibc" ] || {
 		echo "objdump does not say which glibc the binary needs" >&2
 		exit 1
@@ -52,8 +52,8 @@ cp LICENSE.txt NOTICE build/
 # the pages of the manual, and what shells complete the commands with
 rm -rf build/manual build/completions
 mkdir -p build/manual build/completions
-"$out/qrace-backend" manual build/manual
+"$out/qrace-runner" manual build/manual
 for shell in bash zsh fish; do
-	"$out/qrace-backend" completions "$shell" >"build/completions/$shell"
+	"$out/qrace-runner" completions "$shell" >"build/completions/$shell"
 done
 echo "$out"

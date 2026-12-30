@@ -75,7 +75,7 @@ from = "The Lab <cloud@example.com>"
 
 # The devices it shares, each with a section of its own. None is there by default.
 [[devices]]
-# The QRACE_BACKEND_DEFAULT_PREFIX of its backend.
+# The QRACE_RUNNER_DEFAULT_PREFIX of its backend.
 name = "loke"
 public_key = "/etc/qrace-cloud/loke.pem"
 

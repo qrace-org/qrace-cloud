@@ -12,7 +12,7 @@
 
 //! The check of an uploaded job's circuits, which the API makes before it takes the job
 
-use qrace_backend_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::BackendConfig;
 use serde_json::{Value, json};
 
 use crate::circuit::CircuitJobParams;

@@ -17,7 +17,7 @@ mod common;
 use std::sync::{Arc, Mutex};
 
 use common::mss::{MockMss, private_key};
-use qrace_backend_mss::{
+use qrace_runner_mss::{
     DeviceEvent, EventData, MssClient, MssClientOptions, MssError, Proxies, SwitchData,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt, copy_bidirectional};
@@ -68,7 +68,7 @@ fn client(mss: &MockMss, variables: &[(&str, &str)]) -> MssClient {
     MssClient::new(
         format!("{}/devices/ws/loke", mss.url),
         "loke",
-        private_key("private-backend-key.pem"),
+        private_key("private-runner-key.pem"),
         MssClientOptions {
             response_timeout: 1.0,
             max_reconnections: Some(1),

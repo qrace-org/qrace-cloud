@@ -16,10 +16,10 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use qrace_backend_scheduler::wakeups::WakeUpListener;
+use qrace_runner_scheduler::wakeups::WakeUpListener;
 use tokio::sync::Notify;
 
-/// Sends each listener of the kind a wake-up, as `qrace_backend_config::folders::wake_workers` does
+/// Sends each listener of the kind a wake-up, as `qrace_runner_config::folders::wake_workers` does
 fn wake(folder: &Path, kind: &str) {
     let sender = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     for entry in std::fs::read_dir(folder).unwrap() {

@@ -25,7 +25,7 @@
 <text class="name" x="620" y="43">qrace-sdk</text>
 <text class="soft" x="620" y="61">sends jobs</text>
 <rect class="box group" x="16" y="130" width="728" height="176" rx="12"/>
-<text class="name left" x="30" y="152">qrace-backend</text>
+<text class="name left" x="30" y="152">qrace-runner</text>
 <rect class="box backend" x="40" y="166" width="180" height="54" rx="8"/>
 <text class="name" x="130" y="189">Heavy worker</text>
 <text class="soft" x="130" y="207">one for each device</text>

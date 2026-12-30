@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-mss"
+name = "qrace-runner-mss"
 description = "The backend's side of the Main Service Server: keys, tokens and events"
 version.workspace = true
 edition.workspace = true
@@ -11,8 +11,8 @@ publish.workspace = true
 [dependencies]
 aes = "0.8"
 base64 = "0.22"
-qrace-backend-config.workspace = true
-qrace-backend-db.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-db.workspace = true
 cbc = "0.1"
 chrono.workspace = true
 des = "0.8"

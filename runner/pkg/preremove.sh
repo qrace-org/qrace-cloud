@@ -12,7 +12,7 @@
 # that they have been altered from the originals.
 
 # Stops and disables every instance of this binary before it goes. Their config and data in
-# /etc/qrace-backend and /var/lib/qrace-backend stay, as does the qrace-backend account.
+# /etc/qrace-runner and /var/lib/qrace-runner stay, as does the qrace-runner account.
 
 set -e
 
@@ -22,9 +22,9 @@ case "$1" in
 esac
 
 if [ -d /run/systemd/system ]; then
-	for link in /etc/systemd/system/*.wants/qrace-backend@*.service; do
+	for link in /etc/systemd/system/*.wants/qrace-runner@*.service; do
 		[ -e "$link" ] || continue
 		systemctl disable "${link##*/}" || true
 	done
-	systemctl stop 'qrace-backend@*.service' || true
+	systemctl stop 'qrace-runner@*.service' || true
 fi

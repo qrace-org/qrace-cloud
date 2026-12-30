@@ -15,13 +15,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
-use qrace_backend_circuits::{CircuitPool, PoolError};
-use qrace_backend_config::device_parameters::DeviceCalibration;
-use qrace_backend_config::pyrepr::repr_of;
-use qrace_backend_db::{DbError, FileLock};
-use qrace_backend_devices::{DeviceResources, DevicesError, parameters};
-use qrace_backend_executor::{Executor, ExecutorError, SharedExecutor, UNEXPECTED_ERROR};
-use qrace_backend_results::{MeasLevel, ResultsError, get_job_result};
+use qrace_runner_circuits::{CircuitPool, PoolError};
+use qrace_runner_config::device_parameters::DeviceCalibration;
+use qrace_runner_config::pyrepr::repr_of;
+use qrace_runner_db::{DbError, FileLock};
+use qrace_runner_devices::{DeviceResources, DevicesError, parameters};
+use qrace_runner_executor::{Executor, ExecutorError, SharedExecutor, UNEXPECTED_ERROR};
+use qrace_runner_results::{MeasLevel, ResultsError, get_job_result};
 
 use crate::stages::{mark_job_failed, update_job_stage};
 use crate::{
@@ -299,7 +299,7 @@ async fn end_successfully(
     result: JobResult,
 ) -> Result<(), TaskError> {
     let url = format!("{}/logfiles/{job_id}", device.settings.machine_root_url);
-    let now = qrace_backend_config::datetime::utc_now_str();
+    let now = qrace_runner_config::datetime::utc_now_str();
     let ended = store_of(device)
         .mark_ended(job_id, |job| {
             job.status = JobStatus::Successful;
@@ -318,15 +318,15 @@ async fn end_successfully(
 
 /// The device's calibration, as the database has it
 async fn fetch_calibration(device: &DeviceResources) -> Result<DeviceCalibration, TaskError> {
-    let name = &device.backend_config.general_config.name;
+    let name = &device.runner_config.general_config.name;
     Ok(parameters::calibration(&device.db, name).await?)
 }
 
 /// The result as the job keeps it
-fn convert_result(result: qrace_backend_results::JobResult) -> JobResult {
+fn convert_result(result: qrace_runner_results::JobResult) -> JobResult {
     let memory = match result.memory {
-        qrace_backend_results::Memory::Hex(shots) => Memory::Hex(shots),
-        qrace_backend_results::Memory::Iq(experiments) => {
+        qrace_runner_results::Memory::Hex(shots) => Memory::Hex(shots),
+        qrace_runner_results::Memory::Iq(experiments) => {
             let mut lists = Vec::new();
             for shots in experiments {
                 let mut shot_lists = Vec::new();

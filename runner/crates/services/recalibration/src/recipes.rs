@@ -15,11 +15,11 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use qrace_backend_config::DeviceSettings;
-use qrace_backend_config::device_parameters::Recipe;
-use qrace_backend_config::folders::wake_workers;
-use qrace_backend_db::sql::{Row, Value};
-use qrace_backend_db::{Db, DbError, ImmediateTransaction};
+use qrace_runner_config::DeviceSettings;
+use qrace_runner_config::device_parameters::Recipe;
+use qrace_runner_config::folders::wake_workers;
+use qrace_runner_db::sql::{Row, Value};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 
 use crate::store::insert_scheduled;
 

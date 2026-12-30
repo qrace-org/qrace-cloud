@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use qrace_backend_config::device_parameters::{
+use qrace_runner_config::device_parameters::{
     BackendConfig, CalibrationConfig, CouplerCalibration, DeviceCalibration,
 };
 use qrace_tuner::DeviceState;
@@ -30,7 +30,7 @@ use crate::CalibratorError;
 /// others keep the calibration the device has; all of the state's if none.
 pub fn get_calibration(
     state: &DeviceState,
-    backend_config: &BackendConfig,
+    runner_config: &BackendConfig,
     coupler_roles: &BTreeMap<String, (String, String)>,
     tuned_couplers: Option<&BTreeSet<String>>,
 ) -> Result<DeviceCalibration, CalibratorError> {
@@ -38,21 +38,21 @@ pub fn get_calibration(
         Some(couplers) => couplers.contains(name),
         None => state.couplers.contains_key(name),
     };
-    let coupler_ids = index_coupler_ids(backend_config)?;
+    let coupler_ids = index_coupler_ids(runner_config)?;
     let mut tuned_state = state.clone();
     tuned_state
         .couplers
         .retain(|name, _| coupler_ids.contains_key(name) && is_tuned(name));
     set_coupler_roles(&mut tuned_state, coupler_roles)?;
 
-    let mut calibration = read_calibration(&tuned_state, backend_config)?;
+    let mut calibration = read_calibration(&tuned_state, runner_config)?;
     let mut couplers = calibration.couplers.unwrap_or_default();
     for coupler in &mut couplers {
         let name = coupler.full_name.as_deref().unwrap_or_default();
         coupler.id = coupler_ids.get(name).copied();
         coupler.short_name = coupler.id.map(|id| format!("u{id}"));
     }
-    couplers.extend(collect_kept_couplers(backend_config, is_tuned)?);
+    couplers.extend(collect_kept_couplers(runner_config, is_tuned)?);
     couplers.sort_by_key(|coupler| coupler.id);
     calibration.couplers = Some(couplers);
     Ok(calibration)
@@ -60,10 +60,10 @@ pub fn get_calibration(
 
 /// Each coupler's id, by its qubits' names joined as the tuner names it
 fn index_coupler_ids(
-    backend_config: &BackendConfig,
+    runner_config: &BackendConfig,
 ) -> Result<BTreeMap<String, i64>, CalibratorError> {
     let mut coupler_ids = BTreeMap::new();
-    for (key, (first, second)) in &backend_config.device_config.coupling_dict {
+    for (key, (first, second)) in &runner_config.device_config.coupling_dict {
         let id = key
             .trim_start_matches('u')
             .parse()
@@ -106,7 +106,7 @@ fn parse_role(name: &str) -> Option<(String, String)> {
 /// refused, as its measurements could not be counted.
 fn read_calibration(
     state: &DeviceState,
-    backend_config: &BackendConfig,
+    runner_config: &BackendConfig,
 ) -> Result<DeviceCalibration, CalibratorError> {
     let refuse = |reason: String| CalibratorError::Invalid(format!("the tuner's seed: {reason}"));
     let seed: Value =
@@ -119,20 +119,20 @@ fn read_calibration(
     }
     let seeded_config = BackendConfig {
         calibration_config: Some(config),
-        ..backend_config.clone()
+        ..runner_config.clone()
     };
     Ok(DeviceCalibration::from_config(&seeded_config)?)
 }
 
 /// The calibrations that the device has of the couplers that were not tuned
 fn collect_kept_couplers(
-    backend_config: &BackendConfig,
+    runner_config: &BackendConfig,
     is_tuned: impl Fn(&str) -> bool,
 ) -> Result<Vec<CouplerCalibration>, CalibratorError> {
-    if backend_config.calibration_config.is_none() {
+    if runner_config.calibration_config.is_none() {
         return Ok(Vec::new());
     }
-    let mut couplers = DeviceCalibration::from_config(backend_config)?
+    let mut couplers = DeviceCalibration::from_config(runner_config)?
         .couplers
         .unwrap_or_default();
     couplers.retain(|coupler| !coupler.full_name.as_deref().is_some_and(&is_tuned));

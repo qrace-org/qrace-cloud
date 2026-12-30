@@ -14,11 +14,11 @@
 
 use std::path::PathBuf;
 
-use qrace_backend_calibrator::CalibratorError;
-use qrace_backend_circuits::{CircuitError, DeviceError, SetupError};
-use qrace_backend_config::ConfigError;
-use qrace_backend_config::pyrepr::repr_of;
-use qrace_backend_results::ResultsError;
+use qrace_runner_calibrator::CalibratorError;
+use qrace_runner_circuits::{CircuitError, DeviceError, SetupError};
+use qrace_runner_config::ConfigError;
+use qrace_runner_config::pyrepr::repr_of;
+use qrace_runner_results::ResultsError;
 
 /// What a failed job says of an error that is not of its own making
 pub const UNEXPECTED_ERROR: &str = "unexpected error during execution";

@@ -1,4 +1,4 @@
-# tergite-tuner's device config of the simulated devices, backend_config.simq1.toml and simq2: the
+# tergite-tuner's device config of the simulated devices, runner_config.simq1.toml and simq2: the
 # rough guesses, as from a VNA, that it calibrates the chip from, each within its sweep of
 # the chip's true value but not at it
 
@@ -44,7 +44,7 @@ VNA_f12_frequency = 4.3004e9
 VNA_f01_frequency = 5.1991e9
 VNA_f12_frequency = 5.0016e9
 
-# backend_config.toml's third qubit and second coupler
+# runner_config.toml's third qubit and second coupler
 [device.qubit.q14]
 VNA_f01_frequency = 4.7009e9
 VNA_f12_frequency = 4.5010e9

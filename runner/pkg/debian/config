@@ -8,12 +8,12 @@ set -e
 # an upgrade asks nothing; a fresh install and dpkg-reconfigure do
 [ "$1" = configure ] && [ -n "$2" ] && exit 0
 
-db_input high qrace-backend/name || true
+db_input high qrace-runner/name || true
 db_go || true
-db_get qrace-backend/name
+db_get qrace-runner/name
 [ -n "$RET" ] || exit 0
 
-db_input high qrace-backend/device || true
-db_input high qrace-backend/port || true
-db_input high qrace-backend/mss_url || true
+db_input high qrace-runner/device || true
+db_input high qrace-runner/port || true
+db_input high qrace-runner/mss_url || true
 db_go || true

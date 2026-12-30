@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use qrace_backend_scheduler::WorkerDeadline;
+use qrace_runner_scheduler::WorkerDeadline;
 use rustix::process::{Pid, Signal, kill_process};
 
 use crate::systemd;
@@ -89,7 +89,7 @@ pub struct ApiProcess {
     pub health: ApiHealth,
 }
 
-/// A process that stopped, for which `qrace-backend start` stops
+/// A process that stopped, for which `qrace-runner start` stops
 #[derive(Debug, PartialEq, Eq)]
 pub struct Stopped {
     pub name: &'static str,
@@ -97,7 +97,7 @@ pub struct Stopped {
 }
 
 impl Default for Timing {
-    /// The timing `qrace-backend start` uses
+    /// The timing `qrace-runner start` uses
     fn default() -> Self {
         Self {
             check: Duration::from_secs(5),
@@ -191,7 +191,7 @@ impl SupervisedWorker {
             && let Err(error) = self.start()
         {
             say(&format!(
-                "qrace-backend: cannot start the {} process: {error}",
+                "qrace-runner: cannot start the {} process: {error}",
                 self.name
             ));
             let delay = self.back_off.delay(Duration::ZERO);
@@ -216,7 +216,7 @@ impl SupervisedWorker {
             return None;
         }
         say(&format!(
-            "qrace-backend: the {} process is {past:.0}s past its deadline, so stuck; killing it",
+            "qrace-runner: the {} process is {past:.0}s past its deadline, so stuck; killing it",
             self.name
         ));
         let child = self.child.as_mut()?;
@@ -234,7 +234,7 @@ impl SupervisedWorker {
         };
         self.restart_at = Some(Instant::now() + delay);
         say(&format!(
-            "qrace-backend: the {} process stopped with exit code {code}; restarting it in {}s",
+            "qrace-runner: the {} process stopped with exit code {code}; restarting it in {}s",
             self.name,
             format_seconds(delay)
         ));
@@ -426,7 +426,7 @@ fn watch(
         if let Some(stopped) = api.as_deref_mut().and_then(kill_if_unresponsive) {
             return Some(stopped);
         }
-        // for a unit with WatchdogSec, which restarts a qrace-backend start that hangs itself
+        // for a unit with WatchdogSec, which restarts a qrace-runner start that hangs itself
         notify("WATCHDOG=1");
     }
 }
@@ -469,7 +469,7 @@ fn kill_if_unresponsive(api: &mut ApiProcess) -> Option<Stopped> {
         return None;
     }
     say(&format!(
-        "qrace-backend: the api process missed {HEALTH_CHECK_MAX_MISSES} health checks in a \
+        "qrace-runner: the api process missed {HEALTH_CHECK_MAX_MISSES} health checks in a \
          row, so stuck; killing it"
     ));
     let _ = api.child.kill();

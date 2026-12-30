@@ -13,8 +13,8 @@
 //! The check of the recalibration recipes against the calibrator's nodes, which the config
 //! crate does not know
 
-use qrace_backend_config::device_parameters::BackendConfig;
-use qrace_backend_config::{Calibrator, ConfigError, ErrorDetail, Loc, ValidationError};
+use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::{Calibrator, ConfigError, ErrorDetail, Loc, ValidationError};
 use qrace_tuner::nodes::Graph;
 
 /// Refuses a recipe of a node the calibrator does not have, and any recipe where there is no
@@ -25,7 +25,7 @@ pub fn check_recipes(config: &BackendConfig, calibrator: Calibrator) -> Result<(
     for (name, recipe) in &config.recipes {
         let recipe_loc: Vec<Loc> = vec!["recalibration".into(), "recipes".into(), name[..].into()];
         if calibrator == Calibrator::None {
-            let message = "QRACE_BACKEND_CALIBRATOR is none, which recalibrates nothing";
+            let message = "QRACE_RUNNER_CALIBRATOR is none, which recalibrates nothing";
             errors.push(get_value_error(recipe_loc, message.to_owned()));
             continue;
         }

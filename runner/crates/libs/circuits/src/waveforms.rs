@@ -15,8 +15,8 @@
 
 use std::f64::consts::PI;
 
-use qrace_backend_config::pyjson::float_repr;
 use qrace_control::schedule::Complex64;
+use qrace_runner_config::pyjson::float_repr;
 
 use crate::device::{Coupler, DRAG_NR_SIGMA, DeviceError, Qubit, to_whole};
 

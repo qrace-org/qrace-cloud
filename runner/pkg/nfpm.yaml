@@ -1,4 +1,4 @@
-name: qrace-backend
+name: qrace-runner
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
@@ -31,45 +31,45 @@ overrides:
       - libc6 (>= @glibc@)
 
 contents:
-  # the qrace-backend binary, which finds its folder through the link
-  - src: build/qrace-backend/
-    dst: /usr/lib/qrace-backend/
+  # the qrace-runner binary, which finds its folder through the link
+  - src: build/qrace-runner/
+    dst: /usr/lib/qrace-runner/
     type: tree
-  - src: /usr/lib/qrace-backend/qrace-backend
-    dst: /usr/bin/qrace-backend
+  - src: /usr/lib/qrace-runner/qrace-runner
+    dst: /usr/bin/qrace-runner
     type: symlink
 
-  # one instance a DEFAULT_PREFIX, e.g. qrace-backend@lab1 reads /etc/qrace-backend/lab1/backend.env
-  - src: pkg/qrace-backend@.service
-    dst: /lib/systemd/system/qrace-backend@.service
+  # one instance a DEFAULT_PREFIX, e.g. qrace-runner@lab1 reads /etc/qrace-runner/lab1/runner.env
+  - src: pkg/qrace-runner@.service
+    dst: /lib/systemd/system/qrace-runner@.service
     packager: deb
-  - src: pkg/qrace-backend@.service
-    dst: /lib/systemd/system/qrace-backend@.service
+  - src: pkg/qrace-runner@.service
+    dst: /lib/systemd/system/qrace-runner@.service
     packager: rpm
 
   - src: build/manual/
     dst: /usr/share/man/man1/
     type: tree
   - src: build/completions/bash
-    dst: /usr/share/bash-completion/completions/qrace-backend
+    dst: /usr/share/bash-completion/completions/qrace-runner
   - src: build/completions/zsh
-    dst: /usr/share/zsh/vendor-completions/_qrace-backend
+    dst: /usr/share/zsh/vendor-completions/_qrace-runner
   - src: build/completions/fish
-    dst: /usr/share/fish/vendor_completions.d/qrace-backend.fish
+    dst: /usr/share/fish/vendor_completions.d/qrace-runner.fish
 
-  # what `qrace-backend provision` runs, and copies into an instance
+  # what `qrace-runner provision` runs, and copies into an instance
   - src: build/share/
-    dst: /usr/share/qrace-backend/
+    dst: /usr/share/qrace-runner/
     type: tree
   - src: build/LICENSE.txt
-    dst: /usr/share/doc/qrace-backend/LICENSE.txt
+    dst: /usr/share/doc/qrace-runner/LICENSE.txt
   - src: build/NOTICE
-    dst: /usr/share/doc/qrace-backend/NOTICE
+    dst: /usr/share/doc/qrace-runner/NOTICE
 
   # each instance's folder in it holds the only copy of its secrets
-  - dst: /etc/qrace-backend
+  - dst: /etc/qrace-runner
     type: dir
     file_info:
       mode: 0750
       owner: root
-      group: qrace-backend
+      group: qrace-runner

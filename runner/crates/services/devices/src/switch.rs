@@ -12,7 +12,7 @@
 
 //! Whether a device is switched off, in which state its workers run nothing
 
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_db::{Db, DbError};
 
 /// Whether the device is switched off
 pub async fn is_off(db: &Db, device_name: &str) -> Result<bool, DbError> {

@@ -20,15 +20,15 @@ pub mod device;
 
 use std::path::Path;
 
-use qrace_backend_calibrator::CalibrationFiles;
-use qrace_backend_circuits::{QasmCircuit, STACK_SIZE};
-use qrace_backend_config::Calibrator;
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
-use qrace_backend_executor::{
+use qrace_runner_calibrator::CalibrationFiles;
+use qrace_runner_circuits::{QasmCircuit, STACK_SIZE};
+use qrace_runner_config::Calibrator;
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_executor::{
     ExecutorError, ExecutorOptions, ExperimentLogger, QraceControlExecutor, Timeouts,
     create_experiment_folder,
 };
-use qrace_backend_results::{Dataset, NativeConfig, apply_linear_discriminator};
+use qrace_runner_results::{Dataset, NativeConfig, apply_linear_discriminator};
 use serde_json::json;
 
 pub use device::{fixture, get_qasm, load_toml, save_toml};
@@ -55,19 +55,19 @@ pub fn chip_options(
     phase_direction: Option<&str>,
     calibrator: Calibrator,
 ) -> ExecutorOptions {
-    let mut settings = load_toml(&fixture("backend_config.simq2.toml"));
+    let mut settings = load_toml(&fixture("runner_config.simq2.toml"));
     if let Some(direction) = phase_direction {
         settings["device_config"]["phase_directions"] = json!({"q12": direction, "q13": direction});
         for name in ["q12", "q13"] {
             settings["simulator"]["chip"]["qubits"][name]["phase_direction"] = json!(direction);
         }
     }
-    let backend_config_file = folder.join("backend_config.toml");
-    save_toml(&backend_config_file, &settings);
+    let runner_config_file = folder.join("runner_config.toml");
+    save_toml(&runner_config_file, &settings);
     ExecutorOptions {
         hardware_config_file: fixture("dummy-hardware-config.json"),
         instruments_file: fixture("dummy-instruments.yml"),
-        backend_config: BackendConfig::from_toml(&backend_config_file, seed_file)
+        runner_config: BackendConfig::from_toml(&runner_config_file, seed_file)
             .expect("a backend config"),
         data_dir: folder.join("data"),
         calibration: CalibrationFiles {
@@ -126,7 +126,7 @@ pub fn outcome_shares(executor: &QraceControlExecutor, body: &str) -> [(&'static
     let body = format!("{body}\nc[0] = measure $0;\nc[1] = measure $1;");
     let (_, dataset) = run(executor, &body, 2, "single", SHOTS).expect("a run");
     let calibration =
-        DeviceCalibration::from_config(executor.backend_config()).expect("a calibration");
+        DeviceCalibration::from_config(executor.runner_config()).expect("a calibration");
     let bits: Vec<Vec<u8>> = [(0, 12), (1, 13)]
         .iter()
         .map(|(channel, qubit)| {

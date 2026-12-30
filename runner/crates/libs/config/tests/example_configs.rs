@@ -17,12 +17,12 @@ mod common;
 use std::collections::BTreeSet;
 
 use common::root;
-use qrace_backend_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
 
 #[test]
-fn example_backend_config_and_seed_are_one_device() {
+fn example_runner_config_and_seed_are_one_device() {
     let config = BackendConfig::from_toml(
-        &root().join("examples/backend_config.example.toml"),
+        &root().join("examples/runner_config.example.toml"),
         &root().join("examples/calibration.seed.example.toml"),
     )
     .unwrap();

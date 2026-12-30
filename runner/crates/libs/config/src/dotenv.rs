@@ -283,28 +283,28 @@ mod tests {
     fn reads_quotes_comments_exports_and_interpolation() {
         let text = concat!(
             "# a comment\n",
-            "export QRACE_BACKEND_A=1 # trailing\n",
-            "QRACE_BACKEND_B='x # y'\n",
-            "QRACE_BACKEND_C=\"a\\nb\"\n",
-            "QRACE_BACKEND_D=${HOME}/${QRACE_BACKEND_A}/${NONE:-z}#not-a-comment\n",
+            "export QRACE_RUNNER_A=1 # trailing\n",
+            "QRACE_RUNNER_B='x # y'\n",
+            "QRACE_RUNNER_C=\"a\\nb\"\n",
+            "QRACE_RUNNER_D=${HOME}/${QRACE_RUNNER_A}/${NONE:-z}#not-a-comment\n",
             "BARE\n",
-            "QRACE_BACKEND_E=\n",
-            "QRACE_BACKEND_F=\"two\nlines\"\n",
+            "QRACE_RUNNER_E=\n",
+            "QRACE_RUNNER_F=\"two\nlines\"\n",
             "bad line here\n",
-            "QRACE_BACKEND_G = spaced value  \n",
+            "QRACE_RUNNER_G = spaced value  \n",
         );
 
         let got: Vec<(String, Option<String>)> = read(text);
 
         let want = [
-            ("QRACE_BACKEND_A", Some("1")),
-            ("QRACE_BACKEND_B", Some("x # y")),
-            ("QRACE_BACKEND_C", Some("a\nb")),
-            ("QRACE_BACKEND_D", Some("/home/a/1/z#not-a-comment")),
+            ("QRACE_RUNNER_A", Some("1")),
+            ("QRACE_RUNNER_B", Some("x # y")),
+            ("QRACE_RUNNER_C", Some("a\nb")),
+            ("QRACE_RUNNER_D", Some("/home/a/1/z#not-a-comment")),
             ("BARE", None),
-            ("QRACE_BACKEND_E", Some("")),
-            ("QRACE_BACKEND_F", Some("two\nlines")),
-            ("QRACE_BACKEND_G", Some("spaced value")),
+            ("QRACE_RUNNER_E", Some("")),
+            ("QRACE_RUNNER_F", Some("two\nlines")),
+            ("QRACE_RUNNER_G", Some("spaced value")),
         ]
         .map(|(key, value)| (key.to_owned(), value.map(str::to_owned)));
         assert_eq!(got, want);

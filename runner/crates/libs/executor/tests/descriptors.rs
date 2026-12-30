@@ -18,8 +18,8 @@ mod common;
 use std::time::Duration;
 
 use common::{chip_options, fixture};
-use qrace_backend_config::Calibrator;
-use qrace_backend_executor::QraceControlExecutor;
+use qrace_runner_config::Calibrator;
+use qrace_runner_executor::QraceControlExecutor;
 
 #[test]
 fn executors_leave_no_file_descriptors_of_their_clusters_open() {

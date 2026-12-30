@@ -11,23 +11,23 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 #
-# Builds and starts the backend of this checkout (`qrace-backend start`), passing on its arguments: from the
+# Builds and starts the backend of this checkout (`qrace-runner start`), passing on its arguments: from the
 # repo root, `./dev/start_backend.sh` or `./dev/start_backend.sh --light-workers 2`. It reads the env file
-# QRACE_BACKEND_ENV_FILE names, .env by default, which a SOPS file encrypted with a Hashicorp Vault key
+# QRACE_RUNNER_ENV_FILE names, .env by default, which a SOPS file encrypted with a Hashicorp Vault key
 # may be: that needs sops, VAULT_ADDR and VAULT_TOKEN.
 
 set -e
 
 cd "$(dirname "$0")/.."
 
-env_file="${QRACE_BACKEND_ENV_FILE:-.env}"
+env_file="${QRACE_RUNNER_ENV_FILE:-.env}"
 if [ -f "$env_file" ] && grep -q "sops_hc_vault__" "$env_file"; then
 	command -v sops > /dev/null || { echo "sops is needed to decrypt $env_file" >&2; exit 1; }
 	set -o allexport
 	. <(sops decrypt "$env_file")
 	set +o allexport
 	# its values are now in the environment, and the encrypted file's sops_ keys would be refused
-	export QRACE_BACKEND_ENV_FILE=/dev/null
+	export QRACE_RUNNER_ENV_FILE=/dev/null
 fi
 
-exec cargo run --release --locked -p qrace-backend -- start "$@"
+exec cargo run --release --locked -p qrace-runner -- start "$@"

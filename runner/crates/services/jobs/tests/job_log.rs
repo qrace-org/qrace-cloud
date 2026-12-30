@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use qrace_backend_jobs::JobLog;
+use qrace_runner_jobs::JobLog;
 
 /// The log's files in the folder, in the order of their names
 fn log_files(folder: &Path) -> Vec<PathBuf> {

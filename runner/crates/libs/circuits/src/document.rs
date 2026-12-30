@@ -13,7 +13,7 @@
 //! The documents qrace-control's configurations are made of, written as the Python backend's
 //! `json.dumps` writes them, so that qrace-control reads the same text
 
-use qrace_backend_config::pyjson;
+use qrace_runner_config::pyjson;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 /// A value of a document, its object's keys in the order they are given

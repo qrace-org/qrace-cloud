@@ -18,8 +18,8 @@ pub mod resources;
 pub mod switch;
 
 pub use parameters::DeviceParameters;
-use qrace_backend_config::ConfigError;
-use qrace_backend_db::DbError;
+use qrace_runner_config::ConfigError;
+use qrace_runner_db::DbError;
 pub use resources::{DeviceResources, ResultsReader, StartupError};
 
 /// Why a device's parameters could not be read or published

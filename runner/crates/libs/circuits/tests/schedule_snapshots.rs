@@ -26,9 +26,9 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use common::{compiler, fixture, load_toml};
-use qrace_backend_config::device_parameters::BackendConfig;
 use qrace_control::qasm;
 use qrace_control::schedule::{self, ConversionOptions, LoopStrategy, QuantumDevice};
+use qrace_runner_config::device_parameters::BackendConfig;
 use serde_json::Value;
 use timeline::{
     Timeline, get_differences, get_idle_time, get_qubit_events, get_timeline, get_times_of_flight,
@@ -55,7 +55,7 @@ fn circuits() -> &'static [Value] {
 
 /// What the compiler compiles today of each snapshot's circuit plays, by its name
 static TIMELINES: LazyLock<BTreeMap<String, Timeline>> = LazyLock::new(|| {
-    let config = BackendConfig::from_toml(&fixture("backend_config.toml"), &fixture(SEED))
+    let config = BackendConfig::from_toml(&fixture("runner_config.toml"), &fixture(SEED))
         .expect("a backend config");
     let dt = config.general_config.dt;
     let compiler = compiler(config);
@@ -64,7 +64,7 @@ static TIMELINES: LazyLock<BTreeMap<String, Timeline>> = LazyLock::new(|| {
         .map(|circuit| {
             let name = circuit["name"].as_str().expect("a name").to_owned();
             let shots = circuit["shots"].as_u64().expect("shots");
-            let written = qrace_backend_circuits::QasmCircuit::new(
+            let written = qrace_runner_circuits::QasmCircuit::new(
                 name.clone(),
                 circuit["qasm"].as_str().expect("a program"),
                 circuit["num_clbits"].as_u64(),

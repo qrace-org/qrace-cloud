@@ -13,8 +13,8 @@
 //! Each device's bookings, and those the claim of a job to execute looks at
 
 use chrono::{DateTime, Utc};
-use qrace_backend_db::sql::{Row, Value, page};
-use qrace_backend_db::{Db, DbError, ImmediateTransaction};
+use qrace_runner_db::sql::{Row, Value, page};
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 use serde::Serialize;
 
 /// A user's booking of a device
@@ -252,7 +252,7 @@ fn serialize_time<S: serde::Serializer>(
     time: &DateTime<Utc>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.serialize_str(&qrace_backend_config::datetime::format_utc(*time))
+    serializer.serialize_str(&qrace_runner_config::datetime::format_utc(*time))
 }
 
 /// The SQL and values that list the bookings the query asks for

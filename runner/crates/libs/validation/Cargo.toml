@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-validation"
+name = "qrace-runner-validation"
 description = "JSON and values read and checked as the Python backend's FastAPI and pydantic do"
 version.workspace = true
 edition.workspace = true

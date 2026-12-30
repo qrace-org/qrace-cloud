@@ -17,8 +17,8 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use indexmap::IndexMap;
-use qrace_backend_config::device_parameters::{BackendConfig, FrameKind};
 use qrace_control::schedule::{Complex64, QuantumDevice};
+use qrace_runner_config::device_parameters::{BackendConfig, FrameKind};
 use serde_json::Value;
 
 use crate::device::{

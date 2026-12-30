@@ -11,11 +11,11 @@ What the rewrite gained and cost overall is in
 
 | Comparison | What it covers | Differences |
 | --- | --- | --- |
-| `python -m tests.parity.run <qrace-backend>` | 558 requests to both APIs on the same env files: answers, events to MSS, rows written | 0 |
-| `python -m tests.parity.lifecycle <qrace-backend>` | 15 jobs and a recalibration through `qrace-backend start` and `main.py start`: states, results, events | 0 |
-| `qrace-backend-device` differential | 5611 circuit cases on 14 devices, qrace-control's backend corpus among them: reading, upload checks, compiled programs | 0 |
-| `qrace-backend-results` differential | result files, object by object, and job results, byte for byte | 0 |
-| `qrace-backend-executor` differential | jobs on the twin: durations, measurements to the bit, results | 0 |
+| `python -m tests.parity.run <qrace-runner>` | 558 requests to both APIs on the same env files: answers, events to MSS, rows written | 0 |
+| `python -m tests.parity.lifecycle <qrace-runner>` | 15 jobs and a recalibration through `qrace-runner start` and `main.py start`: states, results, events | 0 |
+| `qrace-runner-device` differential | 5611 circuit cases on 14 devices, qrace-control's backend corpus among them: reading, upload checks, compiled programs | 0 |
+| `qrace-runner-results` differential | result files, object by object, and job results, byte for byte | 0 |
+| `qrace-runner-executor` differential | jobs on the twin: durations, measurements to the bit, results | 0 |
 
 The test suites, all passing:
 
@@ -29,7 +29,7 @@ The test suites, all passing:
 
 ## Performance
 
-`python -m tests.parity.perf <qrace-backend> --runs 5`: each backend serving `system_test` and `sim_1q`,
+`python -m tests.parity.perf <qrace-runner> --runs 5`: each backend serving `system_test` and `sim_1q`,
 with a mock MSS, the medians of five runs.
 
 | Figure | Python | Rust |
@@ -44,7 +44,7 @@ with a mock MSS, the medians of five runs.
 | `sim_1q` upload to result, p95 (ms) | 116.9 | 89.3 |
 | `sim_1q` queued jobs a second | 12.4 | 16.0 |
 
-The check of an upload and its preprocessing (`qrace-backend-device`'s timing comparison), milliseconds
+The check of an upload and its preprocessing (`qrace-runner-device`'s timing comparison), milliseconds
 a circuit, medians:
 
 | Job | Upload, Python | Upload, Rust | Preprocessing, Python | Preprocessing, Rust |

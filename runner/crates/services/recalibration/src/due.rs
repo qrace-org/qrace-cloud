@@ -15,9 +15,9 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use qrace_backend_config::DeviceSettings;
-use qrace_backend_config::folders::wake_workers;
-use qrace_backend_db::{Db, DbError};
+use qrace_runner_config::DeviceSettings;
+use qrace_runner_config::folders::wake_workers;
+use qrace_runner_db::{Db, DbError};
 
 /// The first recalibration is now or, where the settings say not to recalibrate at
 /// start, an interval from now, unless one scheduled before is due sooner

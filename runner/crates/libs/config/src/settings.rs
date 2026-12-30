@@ -12,10 +12,10 @@
 
 //! The settings of each device, from its env file and the env variables
 //!
-//! Every key is `QRACE_BACKEND_<NAME>`, for the setting `<name>`. In the environment,
-//! `QRACE_BACKEND_<PREFIX>_<NAME>`, `<PREFIX>` being default_prefix in upper case with `_` for any
-//! character but letters and digits, sets this device's `<name>`, over `QRACE_BACKEND_<NAME>`, which
-//! sets every device's, over the env file's `QRACE_BACKEND_<NAME>`. A bare `<NAME>` is not read, and in
+//! Every key is `QRACE_RUNNER_<NAME>`, for the setting `<name>`. In the environment,
+//! `QRACE_RUNNER_<PREFIX>_<NAME>`, `<PREFIX>` being default_prefix in upper case with `_` for any
+//! character but letters and digits, sets this device's `<name>`, over `QRACE_RUNNER_<NAME>`, which
+//! sets every device's, over the env file's `QRACE_RUNNER_<NAME>`. A bare `<NAME>` is not read, and in
 //! the env file is an error. An empty value counts as unset.
 
 use std::collections::BTreeMap;
@@ -67,7 +67,7 @@ pub struct DeviceSettings {
     pub logfile_download_pool_dirname: String,
     pub job_upload_pool_dirname: String,
     pub job_pre_proc_pool_dirname: String,
-    /// set by `QRACE_BACKEND_JOB_SUPERVISOR_LOG`
+    /// set by `QRACE_RUNNER_JOB_SUPERVISOR_LOG`
     pub job_supervisor_log_name: String,
     pub job_supervisor_log_max_bytes: i64,
     pub job_supervisor_log_backup_count: i64,
@@ -176,7 +176,7 @@ impl DeviceSettings {
         Some(format!("{}/devices/links/{device}", get_websocket_url(url)))
     }
 
-    /// The time now in UTC, or `QRACE_BACKEND_CURRENT_DATE` where set
+    /// The time now in UTC, or `QRACE_RUNNER_CURRENT_DATE` where set
     pub fn utc_now(&self) -> DateTime<Utc> {
         match self.current_date {
             Some(date) => date.with_timezone(&Utc),
@@ -254,10 +254,10 @@ impl Devices {
         Ok(Self(devices))
     }
 
-    /// Reads the devices of the env files `QRACE_BACKEND_ENV_FILE` names, separated as in `PATH`, or
+    /// Reads the devices of the env files `QRACE_RUNNER_ENV_FILE` names, separated as in `PATH`, or
     /// of `.env`
     pub fn load_from_environment(context: &SettingsContext) -> Result<Self, ConfigError> {
-        let listed = match context.environment.get("QRACE_BACKEND_ENV_FILE") {
+        let listed = match context.environment.get("QRACE_RUNNER_ENV_FILE") {
             Some(listed) => listed,
             None => ".env",
         };
@@ -295,10 +295,10 @@ impl Devices {
     }
 }
 
-/// Reads a device's settings: its own `QRACE_BACKEND_<PREFIX>_<NAME>` env variables over `QRACE_BACKEND_<NAME>`,
-/// over the env file's `QRACE_BACKEND_<NAME>`
+/// Reads a device's settings: its own `QRACE_RUNNER_<PREFIX>_<NAME>` env variables over `QRACE_RUNNER_<NAME>`,
+/// over the env file's `QRACE_RUNNER_<NAME>`
 ///
-/// Refuses a file with a key without the `QRACE_BACKEND_` prefix, which would be ignored.
+/// Refuses a file with a key without the `QRACE_RUNNER_` prefix, which would be ignored.
 pub fn read_device_settings(
     env_file: &Path,
     context: &SettingsContext,
@@ -389,7 +389,7 @@ fn read_env_file(
     Ok(dotenv::parse(&text, environment))
 }
 
-/// Refuses an env file with a key without the `QRACE_BACKEND_` prefix
+/// Refuses an env file with a key without the `QRACE_RUNNER_` prefix
 fn check_keys_are_prefixed(
     env_file: &Path,
     file_values: &[(String, Option<String>)],
@@ -397,14 +397,14 @@ fn check_keys_are_prefixed(
     let mut bare: Vec<&str> = file_values
         .iter()
         .map(|(key, _)| key.as_str())
-        .filter(|key| !key.starts_with("QRACE_BACKEND_"))
+        .filter(|key| !key.starts_with("QRACE_RUNNER_"))
         .collect();
     if bare.is_empty() {
         return Ok(());
     }
     bare.sort_unstable();
     Err(ConfigError::Refused(format!(
-        "{}: {} must be written QRACE_BACKEND_<NAME>, as only QRACE_BACKEND_ prefixed keys are read",
+        "{}: {} must be written QRACE_RUNNER_<NAME>, as only QRACE_RUNNER_ prefixed keys are read",
         env_file.display(),
         bare.join(", ")
     )))
@@ -416,12 +416,12 @@ fn find_default_prefix<'v>(
     environment: &'v Environment,
 ) -> Option<&'v str> {
     // `'v`: the name found is borrowed from one of the two, not copied
-    if let Some(prefix) = get_non_empty(environment.get("QRACE_BACKEND_DEFAULT_PREFIX")) {
+    if let Some(prefix) = get_non_empty(environment.get("QRACE_RUNNER_DEFAULT_PREFIX")) {
         return Some(prefix);
     }
     let (_, value) = file_values
         .iter()
-        .find(|(key, _)| key == "QRACE_BACKEND_DEFAULT_PREFIX")?;
+        .find(|(key, _)| key == "QRACE_RUNNER_DEFAULT_PREFIX")?;
     get_non_empty(value.as_ref())
 }
 
@@ -430,7 +430,7 @@ fn get_non_empty(value: Option<&String>) -> Option<&str> {
     value.map(String::as_str).filter(|value| !value.is_empty())
 }
 
-/// `QRACE_BACKEND_<PREFIX>_`, `<PREFIX>` being the default prefix in upper case with `_` for any
+/// `QRACE_RUNNER_<PREFIX>_`, `<PREFIX>` being the default prefix in upper case with `_` for any
 /// character but letters and digits
 fn get_device_env_prefix(default_prefix: &str) -> String {
     let prefix: String = default_prefix
@@ -438,7 +438,7 @@ fn get_device_env_prefix(default_prefix: &str) -> String {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
-    format!("QRACE_BACKEND_{prefix}_")
+    format!("QRACE_RUNNER_{prefix}_")
 }
 
 impl<'a> Source<'a> {
@@ -513,7 +513,7 @@ impl<'a> Source<'a> {
                 .read_count("job_supervisor_log_max_bytes", 10 * 1024 * 1024),
             job_supervisor_log_backup_count: self.read_count("job_supervisor_log_backup_count", 5),
             executor_data_dirname: self.read_string("executor_data_dirname", "executor_data"),
-            config: self.read_path("config", root.join("backend_config.toml"), context),
+            config: self.read_path("config", root.join("runner_config.toml"), context),
             calibration_seed: self.read_path(
                 "calibration_seed",
                 root.join("calibration.seed.toml"),
@@ -563,7 +563,7 @@ impl<'a> Source<'a> {
             jobs_store_ttl: self.read_float("jobs_store_ttl", 14.0 * 86_400.0),
             private_key_file: self.read_key_file(
                 "private_key_file",
-                root.join("private-backend-key.pem"),
+                root.join("private-runner-key.pem"),
                 context,
                 |path| format!("private key file '{}' does not exist", path.display()),
             ),
@@ -607,7 +607,7 @@ impl<'a> Source<'a> {
 
     /// The setting's value as written, from where it takes precedence; none if unset
     fn get_raw(&self, name: &str) -> Option<String> {
-        let key = format!("qrace_backend_{}", name.to_lowercase());
+        let key = format!("qrace_runner_{}", name.to_lowercase());
         if let Some(value) = self.get_device_value(name) {
             return Some(value);
         }
@@ -959,13 +959,13 @@ mod app_root_tests {
         std::fs::create_dir_all(target.join("release")).expect("folders");
         std::fs::write(target.join("CACHEDIR.TAG"), "").expect("a tag");
 
-        let built = get_app_root(&target.join("release/qrace-backend"));
-        let installed = get_app_root(Path::new("/usr/lib/qrace-backend/qrace-backend"));
+        let built = get_app_root(&target.join("release/qrace-runner"));
+        let installed = get_app_root(Path::new("/usr/lib/qrace-runner/qrace-runner"));
 
         assert_eq!(built.as_deref(), Some(folder.path()));
         assert_eq!(
             installed.as_deref(),
-            Some(Path::new("/usr/lib/qrace-backend"))
+            Some(Path::new("/usr/lib/qrace-runner"))
         );
     }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-backend/docs/schema/device_v2.json",
+  "$id": "https://github.com/qrace-org/qrace/tree/main/qrace-runner/docs/schema/device_v2.json",
   "title": "Device",
   "description": "A quantum computing backend specification",
   "type": "object",

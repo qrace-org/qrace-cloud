@@ -11,7 +11,7 @@ You need what [the first tutorial](../../docs/src/tutorial.md) needs, and `curl`
 python3 -m venv qrace-sharing
 . qrace-sharing/bin/activate
 pip install "qrace[all]"
-qrace backend provision sim_2q --device sim_2q --folder .
+qrace-runner provision sim_2q --device sim_2q --folder .
 ```
 
 The new folder `sim_2q` holds the settings of a backend and its keys.
@@ -32,7 +32,7 @@ qpu_seconds = 60
 
 [[devices]]
 name = "sim_2q"
-public_key = "sim_2q/public-backend-key.pem"
+public_key = "sim_2q/public-runner-key.pem"
 ```
 
 Start it in another terminal, in the same folder and with the same environment active:
@@ -47,13 +47,13 @@ The backend needs the address of the cloud, and the cloud's public key in place 
 
 ```shell
 curl --silent --fail --output sim_2q/public-mss-key.pem http://127.0.0.1:8012/api/v1/public-key
-echo "QRACE_BACKEND_CLOUD_URL=http://127.0.0.1:8012/api/v1" >> sim_2q/backend.env
+echo "QRACE_RUNNER_CLOUD_URL=http://127.0.0.1:8012/api/v1" >> sim_2q/runner.env
 ```
 
 Start it in a third terminal:
 
 ```shell,background,port-8010
-qrace backend start --host 127.0.0.1 --env-file sim_2q/backend.env
+qrace-runner start --host 127.0.0.1 --env-file sim_2q/runner.env
 ```
 
 It connects to the cloud, and never the other way round. So a laboratory opens no port to the internet.

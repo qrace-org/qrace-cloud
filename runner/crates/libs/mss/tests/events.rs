@@ -17,15 +17,15 @@ mod common;
 use std::time::Duration;
 
 use common::mss::MockMss;
-use qrace_backend_db::{Db, migrate};
-use qrace_backend_mss::{
+use qrace_runner_db::{Db, migrate};
+use qrace_runner_mss::{
     DeviceEvent, EventData, SwitchData, kept, send_kept_mss_events, send_mss_event,
 };
 
 /// A migrated database in the folder
 async fn database(folder: &tempfile::TempDir) -> Db {
     let db = Db::connect(&format!(
-        "sqlite:///{}/qrace-backend.db",
+        "sqlite:///{}/qrace-runner.db",
         folder.path().display()
     ))
     .await
@@ -46,7 +46,7 @@ async fn an_event_mss_cannot_take_is_kept_until_it_can() {
     let folder = tempfile::tempdir().unwrap();
     let db = database(&folder).await;
     let mss = MockMss::start().await;
-    let client = mss.client("private-backend-key.pem");
+    let client = mss.client("private-runner-key.pem");
     let event = switched_on();
 
     mss.set_unreachable(true).await;
@@ -65,7 +65,7 @@ async fn an_event_waits_behind_the_kept_ones() {
     let folder = tempfile::tempdir().unwrap();
     let db = database(&folder).await;
     let mss = MockMss::start().await;
-    let client = mss.client("private-backend-key.pem");
+    let client = mss.client("private-runner-key.pem");
     let events = [switched_on(), switched_on(), switched_on()];
 
     mss.set_unreachable(true).await;
@@ -86,7 +86,7 @@ async fn an_event_mss_refuses_is_dropped() {
     let mss = MockMss::start().await;
     mss.state.lock().unwrap().rejected_event_names = vec!["switched_on".to_owned()];
 
-    send_mss_event(&db, &mss.client("private-backend-key.pem"), &switched_on())
+    send_mss_event(&db, &mss.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap();
 
@@ -98,7 +98,7 @@ async fn a_kept_event_another_sender_claimed_is_left_to_it_until_its_claim_lapse
     let folder = tempfile::tempdir().unwrap();
     let db = database(&folder).await;
     let mss = MockMss::start().await;
-    let client = mss.client("private-backend-key.pem");
+    let client = mss.client("private-runner-key.pem");
     let event = switched_on();
     mss.set_unreachable(true).await;
     send_mss_event(&db, &client, &event).await.unwrap();

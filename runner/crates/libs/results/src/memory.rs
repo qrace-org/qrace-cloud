@@ -16,8 +16,8 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 use num_complex::Complex64;
-use qrace_backend_circuits::CircuitReadout;
-use qrace_backend_config::device_parameters::DeviceCalibration;
+use qrace_runner_circuits::CircuitReadout;
+use qrace_runner_config::device_parameters::DeviceCalibration;
 use serde::Serialize;
 
 use crate::job::{Acquisitions, Dataset, QuantumJob};

@@ -18,7 +18,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::{connect, reference, schema, url};
-use qrace_backend_db::{DbError, HEAD, current_revision, migrate, upgrade_to};
+use qrace_runner_db::{DbError, HEAD, current_revision, migrate, upgrade_to};
 use sqlx::AssertSqlSafe;
 
 const REVISIONS: [&str; 12] = [
@@ -48,7 +48,7 @@ async fn each_revision_makes_the_schema_alembic_made() {
 #[tokio::test]
 async fn a_database_from_before_alembic_is_upgraded_with_its_rows() {
     let folder = tempfile::tempdir().unwrap();
-    let url = url(folder.path(), "qrace-backend.db");
+    let url = url(folder.path(), "qrace-runner.db");
     let (db, pool) = connect(&url).await;
     upgrade_to(&db, "0001", None).await.unwrap();
     sqlx::query(
@@ -81,7 +81,7 @@ async fn a_database_from_before_alembic_is_upgraded_with_its_rows() {
 #[tokio::test]
 async fn bookings_from_before_they_were_keyed_by_device_go_to_the_migrating_one() {
     let folder = tempfile::tempdir().unwrap();
-    let url = url(folder.path(), "qrace-backend.db");
+    let url = url(folder.path(), "qrace-runner.db");
     let (db, pool) = connect(&url).await;
     upgrade_to(&db, "0009", None).await.unwrap();
     sqlx::query(
@@ -113,7 +113,7 @@ async fn bookings_from_before_they_were_keyed_by_device_go_to_the_migrating_one(
 #[tokio::test]
 async fn an_unknown_revision_is_refused() {
     let folder = tempfile::tempdir().unwrap();
-    let url = url(folder.path(), "qrace-backend.db");
+    let url = url(folder.path(), "qrace-runner.db");
     let (db, pool) = connect(&url).await;
     migrate(&db, None).await.unwrap();
     sqlx::query("UPDATE alembic_version SET version_num = '9999'")
@@ -132,7 +132,7 @@ async fn an_unknown_revision_is_refused() {
 #[tokio::test]
 async fn migrations_of_one_database_from_several_connections_all_succeed() {
     let folder = tempfile::tempdir().unwrap();
-    let url = url(folder.path(), "qrace-backend.db");
+    let url = url(folder.path(), "qrace-runner.db");
     let (first, _) = connect(&url).await;
     let (second, _) = connect(&url).await;
 
@@ -145,7 +145,7 @@ async fn migrations_of_one_database_from_several_connections_all_succeed() {
 #[tokio::test]
 async fn rust_reads_a_database_python_migrated_and_wrote() {
     let folder = tempfile::tempdir().unwrap();
-    let url = url(folder.path(), "qrace-backend.db");
+    let url = url(folder.path(), "qrace-runner.db");
     let (db, pool) = connect(&url).await;
     sqlx::raw_sql(AssertSqlSafe(reference("written-by-python.sql")))
         .execute(&pool)
@@ -162,8 +162,8 @@ async fn rust_reads_a_database_python_migrated_and_wrote() {
             .fetch_one(&pool)
             .await
             .unwrap();
-    let time = qrace_backend_db::time::from_sqlite(&start).unwrap();
-    assert_eq!(qrace_backend_db::time::to_sqlite(time), start);
+    let time = qrace_runner_db::time::from_sqlite(&start).unwrap();
+    assert_eq!(qrace_runner_db::time::to_sqlite(time), start);
     assert_eq!(start, "2030-01-02 03:04:05.123000");
     assert_eq!(duration, 3600.0);
 }

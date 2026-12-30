@@ -16,13 +16,13 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 use chrono::{TimeDelta, Utc};
-use qrace_backend_circuits::{CircuitPool, PoolError};
-use qrace_backend_config::device_parameters::DeviceCalibration;
-use qrace_backend_config::pyrepr::repr_of;
-use qrace_backend_db::{Db, DbError, FileLock};
-use qrace_backend_devices::{DeviceResources, DevicesError, StartupError, parameters};
-use qrace_backend_executor::{Cancellation, Executor, ExecutorError, SharedExecutor};
-use qrace_backend_scheduler::Limits;
+use qrace_runner_circuits::{CircuitPool, PoolError};
+use qrace_runner_config::device_parameters::DeviceCalibration;
+use qrace_runner_config::pyrepr::repr_of;
+use qrace_runner_db::{Db, DbError, FileLock};
+use qrace_runner_devices::{DeviceResources, DevicesError, StartupError, parameters};
+use qrace_runner_executor::{Cancellation, Executor, ExecutorError, SharedExecutor};
+use qrace_runner_scheduler::Limits;
 
 use crate::Claimed;
 
@@ -89,7 +89,7 @@ struct Failure {
     recorded: String,
 }
 
-/// Deletes the device's recalibrations that ended over QRACE_BACKEND_RECALIBRATIONS_TTL ago, but the
+/// Deletes the device's recalibrations that ended over QRACE_RUNNER_RECALIBRATIONS_TTL ago, but the
 /// last that ended of each recipe, and of the full recalibration, which
 /// /recalibration/info shows
 pub async fn delete_expired(device: &DeviceResources) -> Result<(), DbError> {
@@ -128,7 +128,7 @@ pub async fn fail_abandoned(device: &DeviceResources) -> Result<(), StartupError
 async fn claim_next(device: &DeviceResources) -> Result<Option<Claimed>, DbError> {
     let next_id = uuid::Uuid::new_v4().to_string();
     let recipes: Vec<&str> = device
-        .backend_config
+        .runner_config
         .recipes
         .keys()
         .map(String::as_str)
@@ -145,7 +145,7 @@ async fn run_claimed(
 ) -> Result<Ending, DbError> {
     let mut nodes = None;
     if let Some(name) = &claimed.recipe {
-        let Some(recipe) = device.backend_config.recipes.get(name) else {
+        let Some(recipe) = device.runner_config.recipes.get(name) else {
             let message = format!("recipe '{name}' is not configured");
             let recorded = message.clone();
             return Ok(Ending::Failed(Failure { message, recorded }));
@@ -327,7 +327,7 @@ async fn save_calibration(
     device: &DeviceResources,
     calibration: DeviceCalibration,
 ) -> Result<(), RecalibrationError> {
-    let name = &device.backend_config.general_config.name;
+    let name = &device.runner_config.general_config.name;
     parameters::publish_calibration(&device.db, &device.mss, name, calibration).await?;
     Ok(())
 }

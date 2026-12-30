@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Packages build/qrace-backend, which pkg/build.sh builds, as a macOS installer: from the repo root, with
+# Packages build/qrace-runner, which pkg/build.sh builds, as a macOS installer: from the repo root, with
 # VERSION set, `pkg/macos/build.sh`. SIGN_IDENTITY, a "Developer ID Installer" certificate's
 # name, signs it; without one Gatekeeper blocks it.
 
@@ -22,7 +22,7 @@ set -e
 	exit 1
 }
 
-package=qrace-backend
+package=qrace-runner
 output=dist/$package-$VERSION-macos-$(uname -m).pkg
 root=$(mktemp -d)
 scripts=$(mktemp -d)
@@ -30,7 +30,7 @@ trap 'rm -rf "$root" "$scripts"' EXIT
 
 install -d "$root/usr/local/bin" "$root/usr/local/lib" "$root/usr/local/share/man/man1" \
 	"$root/usr/local/share/zsh/site-functions"
-cp -R build/qrace-backend "$root/usr/local/lib/$package"
+cp -R build/qrace-runner "$root/usr/local/lib/$package"
 ln -s "../lib/$package/$package" "$root/usr/local/bin/$package"
 cp -R build/share "$root/usr/local/share/$package"
 install -m 0755 pkg/macos/uninstall.sh "$root/usr/local/share/$package/"

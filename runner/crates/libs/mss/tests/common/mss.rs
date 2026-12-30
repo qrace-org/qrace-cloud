@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use futures_util::{SinkExt, StreamExt};
-use qrace_backend_mss::{MssClient, MssClientOptions, PrivateKey, Proxies, PublicKey};
+use qrace_runner_mss::{MssClient, MssClientOptions, PrivateKey, Proxies, PublicKey};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
@@ -160,7 +160,7 @@ async fn serve(
     state: Arc<Mutex<State>>,
     mut unreachable: watch::Receiver<bool>,
 ) {
-    let public_key = PublicKey::load(&fixture("public-backend-key.pem")).expect("a test key");
+    let public_key = PublicKey::load(&fixture("public-runner-key.pem")).expect("a test key");
     let mut connection = Connection {
         is_open: true,
         ..Connection::default()

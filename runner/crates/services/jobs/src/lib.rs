@@ -30,7 +30,7 @@ pub use job::{
     Job, JobResult, JobResultCircuit, JobStatus, Memory, Stage, TimestampPair, Timestamps,
 };
 pub use joblog::JobLog;
-use qrace_backend_devices::DeviceResources;
+use qrace_runner_devices::DeviceResources;
 pub use queue::{ClaimedJob, ExecutionClaim};
 pub use store::{JobError, JobsStore};
 

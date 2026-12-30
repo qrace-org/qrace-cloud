@@ -14,10 +14,10 @@
 //! number a day, and no booking over another
 
 use chrono::{DateTime, Days, NaiveTime, TimeDelta, Utc};
-use qrace_backend_config::DeviceSettings;
-use qrace_backend_config::pyjson::float_repr;
-use qrace_backend_db::{Db, DbError, ImmediateTransaction};
-use qrace_backend_validation::values::{python_naive_time, python_time};
+use qrace_runner_config::DeviceSettings;
+use qrace_runner_config::pyjson::float_repr;
+use qrace_runner_db::{Db, DbError, ImmediateTransaction};
+use qrace_runner_validation::values::{python_naive_time, python_time};
 
 use crate::store::take;
 use crate::{Booking, delete, get, insert, overlapping};

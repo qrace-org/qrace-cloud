@@ -18,7 +18,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
-use qrace_backend_db::FileLock;
+use qrace_runner_db::FileLock;
 
 /// A job supervisor log
 #[derive(Debug, Clone)]

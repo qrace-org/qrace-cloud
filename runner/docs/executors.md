@@ -33,7 +33,7 @@ A job goes through it in three steps:
    classical register.
 
 Only a heavy worker builds the executor. The API reads the circuits of jobs as they are
-uploaded with `qrace-backend-circuits`, which starts no instrument or twin.
+uploaded with `qrace-runner-circuits`, which starts no instrument or twin.
 
 ## Gate-level jobs
 
@@ -156,7 +156,7 @@ in preprocessing.
 **Who may send one.** Pulse-level jobs are allowed only when both hold:
 
 - MSS says the user's project may send them. It says so when it asks for the job token,
-  which carries a `pulse` claim (`TokenClaims::is_pulse_allowed` of `qrace-backend-mss`).
+  which carries a `pulse` claim (`TokenClaims::is_pulse_allowed` of `qrace-runner-mss`).
 - The device's backend config sets `pulse_limits` (`limits.rs`): amplitude and
   energy per kind of frame, how far a frame's frequency may move, samples per waveform, and
   the duration of a capture and of a shot's pulse-level blocks. A device without them takes
@@ -179,7 +179,7 @@ calibration keeps them as the shifts to play, which the calibrator, told the dir
 
 ## Checking a device's configs
 
-`qrace-backend check-gate-level` checks a device's configs for gate-level jobs without touching its
+`qrace-runner check-gate-level` checks a device's configs for gate-level jobs without touching its
 instruments. It reports missing calibration and LDA values, couplers whose CZ plays no pulse,
 and hardware config that qrace-control refuses or that would put an NCO beyond ±500 MHz.
 
@@ -254,7 +254,7 @@ that of its LO, as for a device's.
 
 ## Recalibration
 
-With `QRACE_BACKEND_CALIBRATOR=qrace-tuner`, the executor recalibrates with qrace-tuner on its
+With `QRACE_RUNNER_CALIBRATOR=qrace-tuner`, the executor recalibrates with qrace-tuner on its
 clusters' addresses, or its twin's, from the calibration configs (see
 [Calibrators](configuration.md#calibrators)), and keeps the calibration in the seed file and
 for the jobs after it. The twin emulates the SPI rack the instruments file lists, its DACs
@@ -265,11 +265,11 @@ current when it starts, as a real rack keeps it from the recalibration before.
 
 ## Adding an executor
 
-1. **Create the type.** Add a crate beside `qrace-backend-executor` with a type that implements the
+1. **Create the type.** Add a crate beside `qrace-runner-executor` with a type that implements the
    `Executor` trait above. If the backend needs a tune-up, such as training a discriminator,
    do it in the constructor and put the result in its backend config; the heavy worker
    publishes that config to MSS once the executor is loaded.
-2. **Compile circuits.** `qrace_backend_circuits::read_circuit` gives you where a circuit's acquisitions
+2. **Compile circuits.** `qrace_runner_circuits::read_circuit` gives you where a circuit's acquisitions
    go, a channel each, and what its pulse-level blocks do. Compile the circuit's OpenQASM,
    with the device's calibration, into what your backend runs, and keep that readout with it.
    Refuse anything you cannot play.

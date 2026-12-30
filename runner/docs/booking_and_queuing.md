@@ -30,7 +30,7 @@ book a time slot to accept only one user's jobs and waitlist other users' jobs.
 
 ## Operations (REST API)
 
-- Start the backend as the [README](../README.md#quick-start) says; it serves on `QRACE_BACKEND_PORT`, 8010 by default.
+- Start the backend as the [README](../README.md#quick-start) says; it serves on `QRACE_RUNNER_PORT`, 8010 by default.
   The `x-mss-*` headers below stand for those MSS signs, as [auth.md](./auth.md) describes.
 
 - Through, MSS, create users e.g.
@@ -230,7 +230,7 @@ _Note: The user must specify the backend they are booking when submitting reques
   datagram to the loopback port it names in `<storage root>/<device>/wakeups/`. A heavy worker
   with a job waiting to execute also wakes itself at the next moment the rules below could pick
   a different job: the active booking's end, its booker turning idle, or the next booking's
-  start. No worker waits more than `QRACE_BACKEND_MAX_WORKER_WAIT_TIME`, 5 seconds by default.
+  start. No worker waits more than `QRACE_RUNNER_MAX_WORKER_WAIT_TIME`, 5 seconds by default.
 - [dispatcher.md](./dispatcher.md) describes this in full, with diagrams.
 
 ### When there is no active booking:

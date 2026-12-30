@@ -14,13 +14,13 @@
 
 use std::time::Duration;
 
-use qrace_backend_access::nonces;
-use qrace_backend_db::{Db, migrate};
+use qrace_runner_access::nonces;
+use qrace_runner_db::{Db, migrate};
 
 /// A migrated database in the folder
 async fn database(folder: &tempfile::TempDir) -> Db {
     let db = Db::connect(&format!(
-        "sqlite:///{}/qrace-backend.db",
+        "sqlite:///{}/qrace-runner.db",
         folder.path().display()
     ))
     .await

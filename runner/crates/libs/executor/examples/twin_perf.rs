@@ -13,7 +13,7 @@
 //! Times the executor on the twin:
 //!
 //! ```sh
-//! cargo build --release -p qrace-backend-executor --example twin_perf
+//! cargo build --release -p qrace-runner-executor --example twin_perf
 //! /usr/bin/time -l target/release/examples/twin_perf
 //! ```
 
@@ -23,8 +23,8 @@ mod common;
 use std::time::Instant;
 
 use common::{BELL_STATE, chip_options, fixture, on_large_stack, run};
-use qrace_backend_config::Calibrator;
-use qrace_backend_executor::QraceControlExecutor;
+use qrace_runner_config::Calibrator;
+use qrace_runner_executor::QraceControlExecutor;
 
 /// The runs whose median is reported, after the first
 const RUNS: usize = 7;

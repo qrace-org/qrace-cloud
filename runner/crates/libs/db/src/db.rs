@@ -46,7 +46,7 @@ pub enum ImmediateTransaction {
 
 impl Db {
     /// Connects to the database of the URL, as SQLAlchemy writes it, e.g.
-    /// `sqlite:////var/lib/qrace-backend/booking.db` or `postgresql://user@host/name`
+    /// `sqlite:////var/lib/qrace-runner/booking.db` or `postgresql://user@host/name`
     ///
     /// A SQLite file is created if missing. It is written ahead to a log, synced at
     /// checkpoints rather than at every commit, and its foreign keys are not enforced, as the

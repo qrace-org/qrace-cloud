@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use common::{fixture, load_toml, save_toml};
-use qrace_backend_config::device_parameters::{
+use qrace_runner_config::device_parameters::{
     BackendConfig, ChipConfig, Device, DeviceCalibration, GeneralConfig, PhaseDirection,
     SimulatorConfig,
 };
@@ -47,8 +47,8 @@ fn online_date_defaults_to_when_the_config_is_made() {
 #[test]
 fn couplers_of_a_config_take_their_qubits_from_its_coupling_dict() {
     for (settings, seed) in [
-        ("backend_config.simq2.toml", "sim_2q.seed.toml"),
-        ("backend_config.toml", "dummy_system.seed.toml"),
+        ("runner_config.simq2.toml", "sim_2q.seed.toml"),
+        ("runner_config.toml", "dummy_system.seed.toml"),
     ] {
         let config = load(settings, seed);
 
@@ -93,7 +93,7 @@ fn a_coupler_missing_from_the_coupling_dict_is_refused() {
     let seed_file = folder.path().join("seed.toml");
     save_toml(&seed_file, &seed);
     let mut config =
-        BackendConfig::from_toml(&fixture("backend_config.simq2.toml"), &seed_file).unwrap();
+        BackendConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
     config.device_config.coupling_dict.clear();
 
     let error = DeviceCalibration::from_config(&config).unwrap_err();
@@ -104,8 +104,8 @@ fn a_coupler_missing_from_the_coupling_dict_is_refused() {
 #[test]
 fn qubits_out_of_the_order_of_their_numbers_are_refused() {
     let folder = tempfile::tempdir().unwrap();
-    let text = std::fs::read_to_string(fixture("backend_config.simq2.toml")).unwrap();
-    let swapped = folder.path().join("backend_config.toml");
+    let text = std::fs::read_to_string(fixture("runner_config.simq2.toml")).unwrap();
+    let swapped = folder.path().join("runner_config.toml");
     std::fs::write(
         &swapped,
         text.replace(
@@ -129,12 +129,12 @@ fn qubits_out_of_the_order_of_their_numbers_are_refused() {
 fn get_config_with(
     folder: &Path,
     device_config: &Value,
-) -> Result<BackendConfig, qrace_backend_config::ConfigError> {
-    let mut settings = load_toml(&fixture("backend_config.simq2.toml"));
+) -> Result<BackendConfig, qrace_runner_config::ConfigError> {
+    let mut settings = load_toml(&fixture("runner_config.simq2.toml"));
     for (key, value) in device_config.as_object().unwrap() {
         settings["device_config"][key] = value.clone();
     }
-    let file = folder.join("backend_config.toml");
+    let file = folder.join("runner_config.toml");
     save_toml(&file, &settings);
     BackendConfig::from_toml(&file, &fixture("sim_2q.seed.toml"))
 }
@@ -174,7 +174,7 @@ fn a_phase_direction_of_no_qubit_or_no_direction_is_refused() {
 
 #[test]
 fn device_sends_each_config_value_once_under_its_own_name() {
-    let config = load("backend_config.simq2.toml", "sim_2q.seed.toml");
+    let config = load("runner_config.simq2.toml", "sim_2q.seed.toml");
     let general = &config.general_config;
 
     let got = serde_json::to_value(Device::from_config(&config).unwrap()).unwrap();
@@ -234,7 +234,7 @@ fn calibration_drops_what_its_seed_holds_beyond_its_fields() {
     let seed_file = folder.path().join("sim_2q.seed.toml");
     save_toml(&seed_file, &seed);
     let config =
-        BackendConfig::from_toml(&fixture("backend_config.simq2.toml"), &seed_file).unwrap();
+        BackendConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
 
     let calibration = DeviceCalibration::from_config(&config).unwrap();
 
@@ -254,8 +254,8 @@ fn calibration_drops_what_its_seed_holds_beyond_its_fields() {
 #[test]
 fn device_lists_the_gates_gate_level_jobs_compile() {
     for (settings, seed, cz) in [
-        ("backend_config.simq1.toml", "sim_1q.seed.toml", None),
-        ("backend_config.simq2.toml", "sim_2q.seed.toml", Some("cz")),
+        ("runner_config.simq1.toml", "sim_1q.seed.toml", None),
+        ("runner_config.simq2.toml", "sim_2q.seed.toml", Some("cz")),
     ] {
         let got = Device::from_config(&load(settings, seed)).unwrap();
 
@@ -267,7 +267,7 @@ fn device_lists_the_gates_gate_level_jobs_compile() {
 
 #[test]
 fn a_simulator_section_takes_a_chip() {
-    let config = load("backend_config.simq2.toml", "dummy_system.seed.toml");
+    let config = load("runner_config.simq2.toml", "dummy_system.seed.toml");
 
     let chip = config.simulator.unwrap().chip;
     let mut qubits: Vec<&String> = chip.qubits.keys().collect();
@@ -280,14 +280,14 @@ fn a_simulator_section_takes_a_chip() {
 
 #[test]
 fn a_simulated_chip_takes_a_noise_seed() {
-    let config = load("backend_config.simq1.toml", "dummy_system.seed.toml");
+    let config = load("runner_config.simq1.toml", "dummy_system.seed.toml");
 
     assert_eq!(config.simulator.unwrap().chip.noise_seed, Some(1));
 }
 
 /// The test chip, of q12 and q13 and their coupler, as `model_dump` gives it
 fn chip() -> Value {
-    let settings = load_toml(&fixture("backend_config.simq2.toml"));
+    let settings = load_toml(&fixture("runner_config.simq2.toml"));
     let chip = ChipConfig::from_value(&settings["simulator"]["chip"]).unwrap();
     serde_json::to_value(chip).unwrap()
 }
@@ -374,10 +374,10 @@ fn the_qutip_simulators_readout_points_are_refused() {
 }
 
 /// The test device's backend config with the TOML added to it
-fn load_with(added: &str) -> Result<BackendConfig, qrace_backend_config::ConfigError> {
+fn load_with(added: &str) -> Result<BackendConfig, qrace_runner_config::ConfigError> {
     let folder = tempfile::tempdir().unwrap();
-    let file = folder.path().join("backend_config.toml");
-    let config = std::fs::read_to_string(fixture("backend_config.toml")).unwrap();
+    let file = folder.path().join("runner_config.toml");
+    let config = std::fs::read_to_string(fixture("runner_config.toml")).unwrap();
     std::fs::write(&file, format!("{config}\n{added}")).unwrap();
     BackendConfig::from_toml(&file, &fixture("dummy_system.seed.toml"))
 }

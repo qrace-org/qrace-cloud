@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-jobs"
+name = "qrace-runner-jobs"
 description = "The jobs of the backend: their upload, queue, stages and results"
 version.workspace = true
 edition.workspace = true
@@ -9,17 +9,17 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-access.workspace = true
-qrace-backend-bookings.workspace = true
-qrace-backend-circuits.workspace = true
-qrace-backend-config.workspace = true
-qrace-backend-db.workspace = true
-qrace-backend-devices.workspace = true
-qrace-backend-executor.workspace = true
-qrace-backend-mss.workspace = true
-qrace-backend-results.workspace = true
-qrace-backend-scheduler.workspace = true
-qrace-backend-validation.workspace = true
+qrace-runner-access.workspace = true
+qrace-runner-bookings.workspace = true
+qrace-runner-circuits.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-db.workspace = true
+qrace-runner-devices.workspace = true
+qrace-runner-executor.workspace = true
+qrace-runner-mss.workspace = true
+qrace-runner-results.workspace = true
+qrace-runner-scheduler.workspace = true
+qrace-runner-validation.workspace = true
 chrono.workspace = true
 indexmap.workspace = true
 serde.workspace = true

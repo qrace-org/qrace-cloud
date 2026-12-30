@@ -16,10 +16,10 @@
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use qrace_backend_config::folders::delete_job_files;
-use qrace_backend_db::{Db, DbError};
-use qrace_backend_devices::DeviceResources;
-use qrace_backend_executor::get_expt_metadata_file;
+use qrace_runner_config::folders::delete_job_files;
+use qrace_runner_db::{Db, DbError};
+use qrace_runner_devices::DeviceResources;
+use qrace_runner_executor::get_expt_metadata_file;
 
 use crate::steps::{fail_job, ignore_deletion};
 use crate::tasks::TaskError;
@@ -46,7 +46,7 @@ pub async fn fail_overdue(device: &DeviceResources) -> Result<(), JobError> {
     Ok(())
 }
 
-/// Fails the device's preprocessed jobs that have waited past QRACE_BACKEND_MAX_EXECUTION_QUEUE_TIME
+/// Fails the device's preprocessed jobs that have waited past QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME
 /// to execute
 pub async fn fail_queued_too_long(device: &DeviceResources) -> Result<(), JobError> {
     let seconds = device.settings.max_execution_queue_time;
@@ -60,7 +60,7 @@ pub async fn fail_queued_too_long(device: &DeviceResources) -> Result<(), JobErr
     Ok(())
 }
 
-/// Deletes the device's jobs that ended over QRACE_BACKEND_JOBS_STORE_TTL ago, and their files
+/// Deletes the device's jobs that ended over QRACE_RUNNER_JOBS_STORE_TTL ago, and their files
 pub async fn delete_expired(device: &DeviceResources) -> Result<(), JobError> {
     let ttl = Duration::try_from_secs_f64(device.settings.jobs_store_ttl.max(0.0))
         .unwrap_or(Duration::from_secs(u32::MAX.into()));
@@ -86,12 +86,12 @@ pub async fn next_change_at(device: &DeviceResources) -> Result<Option<DateTime<
     }
     let now = Utc::now();
     let mut times = Vec::new();
-    if let Some(booking) = qrace_backend_bookings::active(db, name, now).await? {
+    if let Some(booking) = qrace_runner_bookings::active(db, name, now).await? {
         times.push(booking.end_utc);
-        let active_at = qrace_backend_bookings::booker_active_at(db, name, &booking, now).await?;
+        let active_at = qrace_runner_bookings::booker_active_at(db, name, &booking, now).await?;
         times.extend(active_at.checked_add_signed(get_max_idle_time(device)));
     }
-    if let Some(booking) = qrace_backend_bookings::next(db, name, now).await? {
+    if let Some(booking) = qrace_runner_bookings::next(db, name, now).await? {
         times.push(booking.start_utc);
     }
     Ok(times.into_iter().filter(|time| *time > now).min())

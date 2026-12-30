@@ -18,23 +18,20 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::{device, fixture, get_qasm, logger, on_large_stack};
-use qrace_backend_calibrator::CalibrationFiles;
-use qrace_backend_circuits::{CircuitJobParams, QasmCircuit};
-use qrace_backend_config::Calibrator;
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
-use qrace_backend_executor::{
+use qrace_runner_calibrator::CalibrationFiles;
+use qrace_runner_circuits::{CircuitJobParams, QasmCircuit};
+use qrace_runner_config::Calibrator;
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_executor::{
     Cancellation, ExecutorError, ExecutorOptions, QraceControlExecutor, Timeouts, UNEXPECTED_ERROR,
     get_expt_metadata_file, preprocess_circuits, run_job,
 };
-use qrace_backend_results::{MeasLevel, get_job_result, read_job};
+use qrace_runner_results::{MeasLevel, get_job_result, read_job};
 
 /// The backend config of the fixtures, with its seed calibration
-fn backend_config() -> BackendConfig {
-    BackendConfig::from_toml(
-        &fixture("backend_config.toml"),
-        &fixture("system.seed.toml"),
-    )
-    .expect("a backend config")
+fn runner_config() -> BackendConfig {
+    BackendConfig::from_toml(&fixture("runner_config.toml"), &fixture("system.seed.toml"))
+        .expect("a backend config")
 }
 
 /// The options of an executor of the test device
@@ -43,7 +40,7 @@ fn options(folder: &Path) -> ExecutorOptions {
     ExecutorOptions {
         hardware_config_file: fixture("dummy-hardware-config.json"),
         instruments_file: fixture("dummy-instruments.yml"),
-        backend_config: backend_config(),
+        runner_config: runner_config(),
         data_dir: folder.to_path_buf(),
         calibration: CalibrationFiles {
             seed_file: fixture("system.seed.toml"),
@@ -84,13 +81,13 @@ fn attempts_to_connect_to_real_hardware() {
         let mut options = real(folder.path());
         options.timeouts.cluster = Duration::from_millis(500);
         // a device with real clusters has no chip
-        options.backend_config.simulator = None;
-        assert!(options.backend_config.simulator.is_none());
+        options.runner_config.simulator = None;
+        assert!(options.runner_config.simulator.is_none());
         let executor = QraceControlExecutor::new(options).unwrap();
         assert_eq!(executor.cluster_addresses()["clusterA"], "127.0.0.1:1");
 
         let native_config =
-            qrace_backend_results::NativeConfig::from_measurement_settings(1, "single", 1).unwrap();
+            qrace_runner_results::NativeConfig::from_measurement_settings(1, "single", 1).unwrap();
         let circuit = QasmCircuit::new("m", get_qasm("c[0] = measure $0;", 1), Some(1));
         let experiments = executor
             .to_circuit_experiments(&[circuit], &native_config)
@@ -109,7 +106,7 @@ fn a_dummy_cluster_without_a_chip_is_refused() {
     let folder = tempfile::tempdir().unwrap();
 
     let mut without_chip = options(folder.path());
-    without_chip.backend_config.simulator = None;
+    without_chip.runner_config.simulator = None;
 
     let error = refusal(without_chip);
 
@@ -121,7 +118,7 @@ fn a_dummy_cluster_without_a_chip_is_refused() {
 fn a_chip_behind_a_real_cluster_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let options = real(folder.path());
-    assert!(options.backend_config.simulator.is_some());
+    assert!(options.runner_config.simulator.is_some());
 
     let error = refusal(options);
 
@@ -179,16 +176,16 @@ fn executor_adds_frames_and_defcals_only_where_the_device_has_pulse_limits() {
     for is_pulse_limited in [true, false] {
         let folder = tempfile::tempdir().unwrap();
         let mut options = options(folder.path());
-        options.backend_config = BackendConfig::from_toml(
-            &fixture("backend_config.toml"),
+        options.runner_config = BackendConfig::from_toml(
+            &fixture("runner_config.toml"),
             &fixture("dummy_system.seed.toml"),
         )
         .unwrap();
         if !is_pulse_limited {
-            options.backend_config.pulse_limits = None;
+            options.runner_config.pulse_limits = None;
         }
         let executor = QraceControlExecutor::new(options).unwrap();
-        let calibration = DeviceCalibration::from_config(executor.backend_config()).unwrap();
+        let calibration = DeviceCalibration::from_config(executor.runner_config()).unwrap();
 
         let got = executor.add_pulse_calibration(calibration).unwrap();
 
@@ -240,7 +237,7 @@ fn a_preprocessed_job_runs_to_its_results_file() {
         assert_eq!(job.meas_level, MeasLevel::Discriminated);
         assert_eq!(job.shots, 100);
         assert_eq!(job.results.keys().collect::<Vec<_>>(), ["bell~1", "bell~2"]);
-        let calibration = DeviceCalibration::from_config(executor.backend_config()).unwrap();
+        let calibration = DeviceCalibration::from_config(executor.runner_config()).unwrap();
         let result = get_job_result(&job, Some(&calibration)).unwrap();
         assert_eq!(result.shots, 100);
         let log = std::fs::read_to_string(file.with_file_name("log.txt")).unwrap();
@@ -263,7 +260,7 @@ fn a_job_with_a_circuit_that_measures_nothing_is_refused_and_logged() {
         let executor = common::chip_executor(folder.path());
 
         let (tuid, experiment) =
-            qrace_backend_executor::create_experiment_folder(executor.data_dir()).unwrap();
+            qrace_runner_executor::create_experiment_folder(executor.data_dir()).unwrap();
         let error = preprocess_circuits(
             &executor,
             &params("x $0;"),

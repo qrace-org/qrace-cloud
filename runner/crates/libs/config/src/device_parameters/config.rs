@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The backend config, backend_config.toml, with its calibration seed
+//! The backend config, runner_config.toml, with its calibration seed
 
 use std::collections::BTreeMap;
 use std::path::Path;

@@ -18,17 +18,17 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use qrace_backend_calibrator::{
+use qrace_control::qblox::HardwareConfig;
+use qrace_runner_calibrator::{
     CalibrationFiles, CalibrationHardware, CalibratorError, Cancellation, QraceTunerCalibrator,
     qrace_tuner::ErrorKind,
 };
-use qrace_backend_config::device_parameters::BackendConfig;
-use qrace_backend_config::hardware::load_hardware_config;
-use qrace_control::qblox::HardwareConfig;
+use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::hardware::load_hardware_config;
 
 /// The files of one device's recalibration, from the repository's root
 struct Device {
-    backend_config: &'static str,
+    runner_config: &'static str,
     seed: &'static str,
     hardware_config: &'static str,
     device_config: &'static str,
@@ -37,7 +37,7 @@ struct Device {
 }
 
 const EXAMPLES: Device = Device {
-    backend_config: "examples/backend_config.example.toml",
+    runner_config: "examples/runner_config.example.toml",
     seed: "examples/calibration.seed.example.toml",
     hardware_config: "examples/hardware-config.example.json",
     device_config: "examples/calib_device_config.example.toml",
@@ -46,9 +46,9 @@ const EXAMPLES: Device = Device {
 };
 
 /// A simulated device's configs, among the examples' and the tests'
-const fn simulator(backend_config: &'static str, seed: &'static str) -> Device {
+const fn simulator(runner_config: &'static str, seed: &'static str) -> Device {
     Device {
-        backend_config,
+        runner_config,
         seed,
         hardware_config: "tests/fixtures/dummy-hardware-config.json",
         device_config: "tests/fixtures/chip_calib_device_config.toml",
@@ -74,8 +74,7 @@ fn check(device: &Device) {
     let folder = tempfile::tempdir().unwrap();
     let seed_file = folder.path().join("seed.toml");
     std::fs::copy(root(device.seed), &seed_file).unwrap();
-    let backend_config =
-        BackendConfig::from_toml(&root(device.backend_config), &seed_file).unwrap();
+    let runner_config = BackendConfig::from_toml(&root(device.runner_config), &seed_file).unwrap();
     let document = load_hardware_config(&root(device.hardware_config)).unwrap();
     let hardware_config = HardwareConfig::from_json(&document.to_string()).unwrap();
     let calibrator = QraceTunerCalibrator::new(CalibrationFiles {
@@ -95,7 +94,7 @@ fn check(device: &Device) {
     let rack = format!("socket://{address}");
 
     let hardware = CalibrationHardware {
-        backend_config: &backend_config,
+        runner_config: &runner_config,
         hardware_config: &hardware_config,
         clusters: &clusters,
         spi_port: Some(&rack),
@@ -107,13 +106,13 @@ fn check(device: &Device) {
         .expect_err("nothing answers");
 
     let CalibratorError::Tuner(error) = error else {
-        panic!("{}: {error}", device.backend_config);
+        panic!("{}: {error}", device.runner_config);
     };
     assert_ne!(
         error.kind,
         ErrorKind::InvalidInput,
         "{}: {error}",
-        device.backend_config
+        device.runner_config
     );
 }
 
@@ -125,15 +124,15 @@ fn the_examples_get_past_the_config_checks() {
 #[test]
 fn the_simulators_fixtures_get_past_the_config_checks() {
     check(&simulator(
-        "tests/fixtures/backend_config.toml",
+        "tests/fixtures/runner_config.toml",
         "tests/fixtures/dummy_system.seed.toml",
     ));
     check(&simulator(
-        "tests/fixtures/backend_config.simq1.toml",
+        "tests/fixtures/runner_config.simq1.toml",
         "tests/fixtures/sim_1q.seed.toml",
     ));
     check(&simulator(
-        "tests/fixtures/backend_config.simq2.toml",
+        "tests/fixtures/runner_config.simq2.toml",
         "tests/fixtures/sim_2q.seed.toml",
     ));
 }

@@ -17,12 +17,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use qrace_backend_config::device_parameters::{BackendConfig, DeviceCalibration};
 use qrace_control::qasm;
 use qrace_control::qblox::{self, ClusterInstructions, HardwareConfig};
 use qrace_control::schedule::{
     self, ConversionOptions, LoopStrategy, QuantumDevice, TimedSchedule,
 };
+use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
 use serde_json::Value;
 
 use crate::circuit::{
@@ -92,9 +92,9 @@ pub struct Compiler {
 
 impl Compiler {
     /// `hardware_config` is the clusters' Qblox hardware compilation config, as
-    /// `qrace_backend_config::hardware::load_hardware_config` reads it
+    /// `qrace_runner_config::hardware::load_hardware_config` reads it
     pub fn new(config: Arc<BackendConfig>, hardware_config: Value) -> Result<Self, SetupError> {
-        let text = qrace_backend_config::pyjson::to_dumps(&hardware_config)
+        let text = qrace_runner_config::pyjson::to_dumps(&hardware_config)
             .map_err(|error| SetupError::Config(error.to_string()))?;
         let hardware = Arc::new(HardwareConfig::from_json(&text)?);
         Self::build(config, Arc::new(hardware_config), hardware)
@@ -110,7 +110,7 @@ impl Compiler {
     }
 
     /// The backend config, with the calibration it compiles with
-    pub fn backend_config(&self) -> &Arc<BackendConfig> {
+    pub fn runner_config(&self) -> &Arc<BackendConfig> {
         &self.config
     }
 
@@ -342,7 +342,7 @@ impl Compiler {
         if (dt - 1e-9).abs() > 1e-9 * dt.abs().max(1e-9) && plays {
             return Err(CircuitError::unsupported(format!(
                 "a block's samples are {} s apart, but qrace-control plays one a nanosecond",
-                qrace_backend_config::pyjson::float_repr(dt)
+                qrace_runner_config::pyjson::float_repr(dt)
             )));
         }
         Ok(())

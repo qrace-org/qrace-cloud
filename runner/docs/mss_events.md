@@ -47,12 +47,12 @@ MSS never sends requests on the socket. It only answers the backend's events.
   whose ping goes unanswered for 20 s. The next event reconnects.
 - **Kept open by the heavy worker.** Each pass of its loop reopens its device's socket if it
   has closed, as when MSS restarts, so that MSS counts the device online again within about
-  `QRACE_BACKEND_MSS_MAX_RECONNECTION_DELAY`, or once a job or recalibration the worker is busy with
+  `QRACE_RUNNER_MSS_MAX_RECONNECTION_DELAY`, or once a job or recalibration the worker is busy with
   ends. Its attempts follow the kept events' (below).
-- **The URL** is `QRACE_BACKEND_MSS_DEVICE_EVENTS_ENDPOINT`. By default it is `ws://` (or `wss://` for an
-  `https` MSS) on the host and port of `QRACE_BACKEND_MSS_MACHINE_ROOT_URL`, path `/devices/ws/<prefix>`. With
-  `QRACE_BACKEND_CLOUD_URL`, it is [the cloud's](cloud.md).
-- **The handshake is signed** with the backend's private key (`QRACE_BACKEND_PRIVATE_KEY_FILE`). See
+- **The URL** is `QRACE_RUNNER_MSS_DEVICE_EVENTS_ENDPOINT`. By default it is `ws://` (or `wss://` for an
+  `https` MSS) on the host and port of `QRACE_RUNNER_MSS_MACHINE_ROOT_URL`, path `/devices/ws/<prefix>`. With
+  `QRACE_RUNNER_CLOUD_URL`, it is [the cloud's](cloud.md).
+- **The handshake is signed** with the backend's private key (`QRACE_RUNNER_PRIVATE_KEY_FILE`). See
   [auth.md](auth.md#how-mss-authenticates-backends) for the headers and what MSS checks. A
   refused handshake counts as a failed connection attempt.
 - **Online and offline.** MSS shows a device as online while any of its sockets is live and
@@ -68,10 +68,10 @@ connection drops before the reply, it reconnects and sends the same event again.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `QRACE_BACKEND_MSS_RESPONSE_TIMEOUT` | 120 s | Deadline for the whole operation, retries included. |
-| `QRACE_BACKEND_MSS_CONNECTION_MAX_ATTEMPTS` | 5 | Reconnections allowed per event, after the first attempt. |
-| `QRACE_BACKEND_MSS_CONNECTION_TIMEOUT` | 5 s | Time to open one connection. |
-| `QRACE_BACKEND_MSS_MAX_RECONNECTION_DELAY` | 60 s | Longest sleep between reconnections. |
+| `QRACE_RUNNER_MSS_RESPONSE_TIMEOUT` | 120 s | Deadline for the whole operation, retries included. |
+| `QRACE_RUNNER_MSS_CONNECTION_MAX_ATTEMPTS` | 5 | Reconnections allowed per event, after the first attempt. |
+| `QRACE_RUNNER_MSS_CONNECTION_TIMEOUT` | 5 s | Time to open one connection. |
+| `QRACE_RUNNER_MSS_MAX_RECONNECTION_DELAY` | 60 s | Longest sleep between reconnections. |
 
 - **Errors**: past the deadline or out of attempts, `MssError::Timeout`. A reply whose status
   is not `success`, `MssError::Rejected`.
@@ -100,9 +100,9 @@ Neither a job nor a worker depends on MSS answering (`send_mss_event`, in
 - While a device has kept events, new ones are kept **behind them** without being sent, so
   MSS gets the device's events in order.
 - **Each pass of a worker's loop** sends its devices' kept events first, oldest first, with a
-  single connection attempt. After a failure it waits `QRACE_BACKEND_MSS_MAX_RECONNECTION_DELAY` before
+  single connection attempt. After a failure it waits `QRACE_RUNNER_MSS_MAX_RECONNECTION_DELAY` before
   trying again. A process claims an event while it sends it, so two processes never send the
-  same one; a claim older than twice `QRACE_BACKEND_MSS_RESPONSE_TIMEOUT` lapses.
+  same one; a claim older than twice `QRACE_RUNNER_MSS_RESPONSE_TIMEOUT` lapses.
 - An event MSS **refuses** is logged and dropped: sending it again would not change MSS's
   answer.
 - A **switch** is the exception. The API sends it directly, since it is answering MSS's own
@@ -112,7 +112,7 @@ Neither a job nor a worker depends on MSS answering (`send_mss_event`, in
 
 ## Changing an event's schema
 
-`crates/backend/openapi/openapi.json` publishes the events (`DeviceEvent`, with what each one carries)
+`crates/runner/openapi/openapi.json` publishes the events (`DeviceEvent`, with what each one carries)
 and MSS's `EventResponse`. MSS and the SDK generate their models from it, so it is a
 contract:
 

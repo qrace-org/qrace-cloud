@@ -1,5 +1,5 @@
 [package]
-name = "qrace-backend-bookings"
+name = "qrace-runner-bookings"
 description = "The bookings of the backend's devices"
 version.workspace = true
 edition.workspace = true
@@ -9,9 +9,9 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-qrace-backend-config.workspace = true
-qrace-backend-db.workspace = true
-qrace-backend-validation.workspace = true
+qrace-runner-config.workspace = true
+qrace-runner-db.workspace = true
+qrace-runner-validation.workspace = true
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true

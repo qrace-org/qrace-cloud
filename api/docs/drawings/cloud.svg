@@ -40,12 +40,12 @@
 <rect class="box group" x="550" y="16" width="194" height="104" rx="12"/>
 <text class="name left" x="564" y="38">Beside one chip</text>
 <rect class="box backend" x="566" y="48" width="162" height="56" rx="8"/>
-<text class="name" x="647" y="72">qrace-backend</text>
+<text class="name" x="647" y="72">qrace-runner</text>
 <text class="soft" x="647" y="90">and its chip</text>
 <rect class="box group" x="550" y="134" width="194" height="104" rx="12"/>
 <text class="name left" x="564" y="156">Beside another</text>
 <rect class="box backend" x="566" y="166" width="162" height="56" rx="8"/>
-<text class="name" x="647" y="190">qrace-backend</text>
+<text class="name" x="647" y="190">qrace-runner</text>
 <text class="soft" x="647" y="208">and its chip</text>
 <path class="line" d="M210 58 L290 58"/>
 <path class="tip" d="M290 58 L281 62.5 L281 53.5Z"/>

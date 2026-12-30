@@ -15,8 +15,8 @@
 use std::collections::BTreeSet;
 
 use indexmap::IndexMap;
-use qrace_backend_config::ConfigError;
-use qrace_backend_config::device_parameters::{
+use qrace_runner_config::ConfigError;
+use qrace_runner_config::device_parameters::{
     BackendConfig, CalibrationValue, CouplerCalibration, DeviceCalibration, PhaseDirection,
     QubitCalibration, ResonatorCalibration, Scalar,
 };

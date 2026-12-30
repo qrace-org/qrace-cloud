@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 //! The executor on the twin, the parts that run or wire the chip. Its parts that compile alone
-//! are qrace-backend-circuits's
+//! are qrace-runner-circuits's
 
 mod common;
 
@@ -24,13 +24,13 @@ use common::{
     on_large_stack, run, run_as, save_toml,
 };
 use num_complex::Complex64;
-use qrace_backend_config::Calibrator;
-use qrace_backend_config::device_parameters::SimulatorConfig;
-use qrace_backend_config::hardware::load_hardware_config;
-use qrace_backend_executor::QraceControlExecutor;
-use qrace_backend_executor::twin::{get_biases, get_chip, get_wiring};
-use qrace_backend_results::{Acquisitions, NativeConfig};
 use qrace_control::spirack::{ModuleType, SpiRack};
+use qrace_runner_config::Calibrator;
+use qrace_runner_config::device_parameters::SimulatorConfig;
+use qrace_runner_config::hardware::load_hardware_config;
+use qrace_runner_executor::QraceControlExecutor;
+use qrace_runner_executor::twin::{get_biases, get_chip, get_wiring};
+use qrace_runner_results::{Acquisitions, NativeConfig};
 use serde_json::json;
 
 #[test]
@@ -146,11 +146,11 @@ fn a_trace_integrates_to_the_iq_point_of_its_measurement() {
 }
 
 /// The simulated chip of the two qubit fixtures
-fn chip_config() -> qrace_backend_config::device_parameters::ChipConfig {
+fn chip_config() -> qrace_runner_config::device_parameters::ChipConfig {
     let folder = tempfile::tempdir().unwrap();
     let seed_file = fixture("sim_2q.seed.toml");
     let options = chip_options(folder.path(), &seed_file, None, Calibrator::None);
-    options.backend_config.simulator.expect("a simulator").chip
+    options.runner_config.simulator.expect("a simulator").chip
 }
 
 #[test]
@@ -177,7 +177,7 @@ fn the_twin_is_wired_as_the_hardware_config_connects_the_cluster() {
 }
 
 #[test]
-fn the_twins_chip_is_the_backend_configs_with_its_flux_rounding() {
+fn the_twins_chip_is_the_runner_configs_with_its_flux_rounding() {
     let mut chip_config = chip_config();
     let hardware = load_hardware_config(&fixture("dummy-hardware-config.json")).unwrap();
 
@@ -201,7 +201,7 @@ fn the_twins_chip_is_the_backend_configs_with_its_flux_rounding() {
         None
     );
 
-    let settings = load_toml(&fixture("backend_config.simq2.toml"));
+    let settings = load_toml(&fixture("runner_config.simq2.toml"));
     let mut simulator = settings["simulator"].clone();
     simulator["chip"]["flux_phase_bins"] = json!(2);
     let error = SimulatorConfig::from_value(&simulator).unwrap_err();

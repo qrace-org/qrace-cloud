@@ -17,9 +17,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use indexmap::IndexMap;
-use qrace_backend_circuits::get_default_phase_direction;
-use qrace_backend_config::device_parameters::{ChipConfig, ChipCoupler, PhaseDirection};
-use qrace_backend_config::instruments::ModuleConfig;
+use qrace_runner_circuits::get_default_phase_direction;
+use qrace_runner_config::device_parameters::{ChipConfig, ChipCoupler, PhaseDirection};
+use qrace_runner_config::instruments::ModuleConfig;
 use qrace_twin::{
     BiasLine, Chip, Connector, Coupler, Feedline, FluxLine, PhaseDirection as TwinPhaseDirection,
     Resonator, Transmon, Wiring,

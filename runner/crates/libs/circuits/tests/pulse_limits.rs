@@ -16,11 +16,11 @@ mod common;
 
 use common::{config_of, fixture, get_qasm, load_toml};
 use indexmap::IndexMap;
-use qrace_backend_circuits::{
+use qrace_runner_circuits::{
     CircuitError, CircuitJobParams, PulseUse, QasmCircuit, UploadError, check_pulse_limits,
     check_upload, get_calibrated_frame_frequencies, read_circuit,
 };
-use qrace_backend_config::device_parameters::{BackendConfig, FrameKind, PulseLimits};
+use qrace_runner_config::device_parameters::{BackendConfig, FrameKind, PulseLimits};
 use serde_json::json;
 
 const FREQUENCIES: [(&str, f64); 3] = [
@@ -62,7 +62,7 @@ fn config() -> BackendConfig {
     calibration["qubit"][0]["frequency"] = json!(FREQUENCIES[0].1);
     calibration["readout_resonator"][0]["frequency"] = json!(FREQUENCIES[1].1);
     calibration["coupler"][0]["frequency"] = json!(FREQUENCIES[2].1);
-    config_of("backend_config.toml", &seed)
+    config_of("runner_config.toml", &seed)
 }
 
 /// Checks the circuits against the test limits
@@ -230,7 +230,7 @@ fn a_device_without_limits_takes_no_pulse_level_jobs() {
 /// The backend config of the fixtures, with its seed calibration
 fn seeded_config() -> BackendConfig {
     BackendConfig::from_toml(
-        &fixture("backend_config.toml"),
+        &fixture("runner_config.toml"),
         &fixture("dummy_system.seed.toml"),
     )
     .unwrap()

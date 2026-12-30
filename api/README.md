@@ -3,7 +3,7 @@
 A server that puts many chips behind one interface, to which people send jobs over the internet. They sign in to it, and send
 their circuits from the toolkit [qrace](https://github.com/qrace-org/qrace), or from any program through [its API](./openapi/openapi.json).
 
-Each chip has a [`qrace-backend`](../qrace-backend) that runs its jobs. A chip with its backend is a **device** in these pages.
+Each chip has a [`qrace-runner`](../qrace-runner) that runs its jobs. A chip with its backend is a **device** in these pages.
 The backends connect to the cloud, and it never connects to them, so they open no port.
 
 - [A chip for others to use](./docs/getting-started.md): a tutorial, on one computer

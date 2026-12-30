@@ -15,8 +15,8 @@
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
-use qrace_backend_circuits::CircuitJobParams;
-use qrace_backend_results::{NativeConfig, QuantumJob, save_job};
+use qrace_runner_circuits::CircuitJobParams;
+use qrace_runner_results::{NativeConfig, QuantumJob, save_job};
 use serde::{Deserialize, Serialize};
 
 use crate::{

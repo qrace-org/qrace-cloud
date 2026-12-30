@@ -17,12 +17,12 @@ mod common;
 use std::time::Duration;
 
 use common::{connect, url};
-use qrace_backend_db::{Db, FileLock};
+use qrace_runner_db::{Db, FileLock};
 
 #[tokio::test]
 async fn a_sqlite_file_is_written_ahead_and_synced_at_checkpoints() {
     let folder = tempfile::tempdir().unwrap();
-    let (_, pool) = connect(&url(folder.path(), "qrace-backend.db")).await;
+    let (_, pool) = connect(&url(folder.path(), "qrace-runner.db")).await;
 
     let journal_mode: String = sqlx::query_scalar("PRAGMA journal_mode")
         .fetch_one(&pool)

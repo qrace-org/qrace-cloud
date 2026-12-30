@@ -1,4 +1,4 @@
-# Contributing to qrace-backend
+# Contributing to qrace-runner
 
 **This project is not accepting pull requests from the general public yet.**
 
@@ -90,7 +90,7 @@ cargo test --workspace --locked
   node, takes minutes, so it is ignored unless asked for. CI runs it on a tag, and in a pipeline started by hand. On your machine:
 
   ```shell
-  cargo test --release --locked -p qrace-backend-executor --test recalibration -- --ignored
+  cargo test --release --locked -p qrace-runner-executor --test recalibration -- --ignored
   ```
 
 ### Where the tests are
@@ -99,23 +99,23 @@ Each crate's tests are in its `tests/` folder, with shared helpers in `tests/com
 beside their code in `src/`. `tests/fixtures/` holds the configs of the simulated devices and
 the reference data the crates share.
 
-- `crates/backend/tests/` drives each route through the app, with a mock MSS.
+- `crates/runner/tests/` drives each route through the app, with a mock MSS.
 - `crates/libs/circuits/tests/schedule_snapshots.rs` checks that random circuits still play what
   they did before the v2026.11 refactor.
-- `crates/backend/tests/openapi.rs` checks that `crates/backend/openapi/openapi.json`, the schema MSS and
+- `crates/runner/tests/openapi.rs` checks that `crates/runner/openapi/openapi.json`, the schema MSS and
   the SDK generate their models from, is served unchanged.
 
 ### Before a merge request
 
 - the full test suite;
 - tergite-frontend's [`dev/e2e_native_test.sh`](https://github.com/tergite/tergite-frontend/blob/main/dev/e2e_native_test.sh)
-  against this checkout: `BACKEND_PATH=../qrace/qrace-backend ./dev/e2e_native_test.sh`;
+  against this checkout: `BACKEND_PATH=../qrace/qrace-runner ./dev/e2e_native_test.sh`;
 - the change tried on a running backend with a simulated device and MSS.
 - for a change that may touch speed or memory, the performance suite, on the machine its
   baseline was recorded on, which fails if any measure is more than a tenth worse:
-  `cargo test --release -p qrace-backend --test performance -- --ignored --nocapture`. A baseline
-  belongs to one machine: record one of your own with `QRACE_BACKEND_PERF_RECORD=1` into a file that
-  `QRACE_BACKEND_PERF_BASELINE` names, before the change, and compare after it. Or compare with a commit
+  `cargo test --release -p qrace-runner --test performance -- --ignored --nocapture`. A baseline
+  belongs to one machine: record one of your own with `QRACE_RUNNER_PERF_RECORD=1` into a file that
+  `QRACE_RUNNER_PERF_BASELINE` names, before the change, and compare after it. Or compare with a commit
   in one go: `./dev/compare_performance.sh origin/main` builds both and measures them in turn.
 
 CI runs the tests that a change can break, as [the page for all components](../CONTRIBUTING.md#tests) says. Its job
@@ -125,11 +125,11 @@ CI runs the tests that a change can break, as [the page for all components](../C
 
 | Task | Where |
 | --- | --- |
-| New endpoint | a route in `crates/backend/src/http/routes/`, its entry in `crates/backend/openapi/openapi.json`, and a test in `crates/backend/tests/` |
+| New endpoint | a route in `crates/runner/src/http/routes/`, its entry in `crates/runner/openapi/openapi.json`, and a test in `crates/runner/tests/` |
 | New setting | a field of `DeviceSettings` in `crates/libs/config/src/settings.rs` **and** an entry in `examples/env.example` |
 | New table | the queries in the service that owns it, `crates/services/<service>/src/`, and a new revision in `crates/libs/db/src/migrations.rs` with its SQL for both databases |
 | New event to MSS | the events in `crates/libs/mss/src/events.rs`; see [docs/mss_events.md](./docs/mss_events.md#changing-an-events-schema) |
-| New job stage or scheduling rule | `crates/services/jobs/src/steps.rs` and `queue.rs`, and the order a worker takes them in, `crates/backend/src/cli/worker/dispatcher.rs`; see [docs/dispatcher.md](./docs/dispatcher.md) |
+| New job stage or scheduling rule | `crates/services/jobs/src/steps.rs` and `queue.rs`, and the order a worker takes them in, `crates/runner/src/cli/worker/dispatcher.rs`; see [docs/dispatcher.md](./docs/dispatcher.md) |
 | New executor | [docs/executors.md](./docs/executors.md#adding-an-executor) |
 
 Read [docs/design.md](./docs/design.md) first for how the code is laid out.
@@ -140,14 +140,14 @@ Read [docs/design.md](./docs/design.md) first for how the code is laid out.
 
 The folders show the architecture, so that how a request travels can be read off the tree.
 
-1. **Three parts.** `crates/backend` is the **interface**: every way a user reaches the backend,
+1. **Three parts.** `crates/runner` is the **interface**: every way a user reaches the backend,
    its HTTP routes and its commands. `crates/services` holds the **services**, the backend's
    business, a folder each: access, bookings, jobs, recalibration, devices. `crates/libs`
    holds the **libs**, what the business uses but is not about: the scheduler, the
    supervisor, circuits, the executor, results, MSS, the database, the config.
 2. **Follow the user.** Something a user reaches directly, with a request or a command, is
    interface. Something only reached through other code is a service, if it is what the
-   backend is for, or a lib, if it is plumbing. A worker is started by `qrace-backend start`, so it is
+   backend is for, or a lib, if it is plumbing. A worker is started by `qrace-runner start`, so it is
    not interface: `cli/worker` hands the jobs and recalibration services to the scheduler
    lib, which runs them.
 3. **Inward only.** The interface calls services and libs; services call libs, and other
@@ -181,7 +181,7 @@ rules, and code a change touches is brought in line with them.
    declares for what it is given, as the scheduler's `Work`.
 5. **Dependencies arrive as arguments.** Nothing reads a global or the environment, except
    where a process starts up (see [docs/design.md](./docs/design.md#startup)).
-6. **One home per kind of thing.** Status codes only in `crates/backend/src/http`; the crates below return
+6. **One home per kind of thing.** Status codes only in `crates/runner/src/http`; the crates below return
    their own errors.
 7. **Everything a device owns is keyed by the device.** One process serves several devices.
 8. **Prefer a reputable library to our own code.** The commit that adds our own says why.
@@ -254,7 +254,7 @@ it.
 ### Releases
 
 A release bumps the version of every component, as [qrace's page](../CONTRIBUTING.md#versions) says, and the
-`info.version` of `crates/backend/openapi/openapi.json`.
+`info.version` of `crates/runner/openapi/openapi.json`.
 
 ## References
 

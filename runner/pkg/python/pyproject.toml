@@ -3,7 +3,7 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "qrace-backend"
+name = "qrace-runner"
 description = "Runs quantum circuits on a quantum computer, or on a simulated one: a server of jobs"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,7 +24,7 @@ Changelog = "https://github.com/qrace-org/qrace/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 bindings = "bin"
-manifest-path = "../../crates/backend/Cargo.toml"
+manifest-path = "../../crates/runner/Cargo.toml"
 # What pkg/wheel.sh gathers: it lands beside the program's folder, in share.
 data = "data"
 strip = true

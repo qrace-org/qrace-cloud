@@ -13,7 +13,7 @@
 //! The frames a device publishes for its pulse-level jobs, named after their ports: each
 //! qubit's drive and readout, and each coupler's flux
 
-use qrace_backend_config::device_parameters::FrameKind;
+use qrace_runner_config::device_parameters::FrameKind;
 
 /// A frame the device publishes, its qubits by the numbers in their ids
 #[derive(Debug, Clone, PartialEq, Eq)]

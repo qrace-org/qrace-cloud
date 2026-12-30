@@ -13,9 +13,9 @@
 //! The memory of gate-level jobs, from their acquisitions and readouts
 
 use num_complex::Complex64;
-use qrace_backend_circuits::{CircuitReadout, Measurement};
-use qrace_backend_config::device_parameters::DeviceCalibration;
-use qrace_backend_results::{
+use qrace_runner_circuits::{CircuitReadout, Measurement};
+use qrace_runner_config::device_parameters::DeviceCalibration;
+use qrace_runner_results::{
     Acquisitions, Dataset, MeasLevel, MeasReturn, Memory, QuantumJob, ResultsError,
     apply_linear_discriminator, discriminate_circuit_results, get_circuit_iq_memory,
     get_job_result, read_job, save_job,

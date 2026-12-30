@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The supervisor that `qrace-backend start` runs the API and the workers under, and what tells
+//! The supervisor that `qrace-runner start` runs the API and the workers under, and what tells
 //! systemd that a process is alive
 
 mod supervise;

@@ -17,7 +17,7 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::{context, test_environment};
-use qrace_backend_config::{ConfigError, Devices, Environment};
+use qrace_runner_config::{ConfigError, Devices, Environment};
 
 /// Serves a device of each name, each with its own booking database and the given values in
 /// its env file
@@ -28,8 +28,8 @@ fn load_test_devices(
     variables: &[(&str, &str)],
 ) -> Result<Devices, ConfigError> {
     let mut environment: Environment = test_environment(folder);
-    environment.remove("QRACE_BACKEND_DEFAULT_PREFIX");
-    environment.remove("QRACE_BACKEND_BOOKING_DB_URL");
+    environment.remove("QRACE_RUNNER_DEFAULT_PREFIX");
+    environment.remove("QRACE_RUNNER_BOOKING_DB_URL");
     for (key, value) in variables {
         if value.is_empty() {
             environment.remove(*key);
@@ -41,7 +41,7 @@ fn load_test_devices(
         .iter()
         .map(|name| {
             let mut lines = format!(
-                "QRACE_BACKEND_DEFAULT_PREFIX={name}\nQRACE_BACKEND_BOOKING_DB_URL=sqlite:///{}/{name}.db\n",
+                "QRACE_RUNNER_DEFAULT_PREFIX={name}\nQRACE_RUNNER_BOOKING_DB_URL=sqlite:///{}/{name}.db\n",
                 folder.display()
             );
             for (key, value) in file_values {
@@ -72,19 +72,19 @@ fn load_devices_serves_each_device_settings() {
 }
 
 #[test]
-fn qrace_backend_env_file_names_each_device_an_api_worker_serves() {
+fn qrace_runner_env_file_names_each_device_an_api_worker_serves() {
     let folder = tempfile::tempdir().unwrap();
     let mut environment = test_environment(folder.path());
-    environment.remove("QRACE_BACKEND_DEFAULT_PREFIX");
+    environment.remove("QRACE_RUNNER_DEFAULT_PREFIX");
     let env_files: Vec<String> = ["Alpha", "Beta"]
         .iter()
         .map(|name| {
             let file = folder.path().join(format!("{name}.env"));
-            std::fs::write(&file, format!("QRACE_BACKEND_DEFAULT_PREFIX={name}\n")).unwrap();
+            std::fs::write(&file, format!("QRACE_RUNNER_DEFAULT_PREFIX={name}\n")).unwrap();
             file.display().to_string()
         })
         .collect();
-    environment.insert("QRACE_BACKEND_ENV_FILE".to_owned(), env_files.join(":"));
+    environment.insert("QRACE_RUNNER_ENV_FILE".to_owned(), env_files.join(":"));
 
     let devices = Devices::load_from_environment(&context(folder.path(), environment)).unwrap();
 
@@ -100,9 +100,9 @@ fn device_env_variables_override_the_shared_ones() {
         &["sim", "sim_2q"],
         &[],
         &[
-            ("QRACE_BACKEND_MAX_IDLE_TIME", "7"),
-            ("QRACE_BACKEND_SIM_2Q_MAX_IDLE_TIME", "42"),
-            ("QRACE_BACKEND_MAX_SLOTS_PER_DAY", ""),
+            ("QRACE_RUNNER_MAX_IDLE_TIME", "7"),
+            ("QRACE_RUNNER_SIM_2Q_MAX_IDLE_TIME", "42"),
+            ("QRACE_RUNNER_MAX_SLOTS_PER_DAY", ""),
             ("MAX_SLOTS_PER_DAY", "3"),
         ],
     )
@@ -110,19 +110,19 @@ fn device_env_variables_override_the_shared_ones() {
 
     assert_eq!(devices.get(Some("sim")).unwrap().max_idle_time, 7);
     assert_eq!(devices.get(Some("sim_2q")).unwrap().max_idle_time, 42);
-    // the default, as MAX_SLOTS_PER_DAY is not QRACE_BACKEND_ prefixed
+    // the default, as MAX_SLOTS_PER_DAY is not QRACE_RUNNER_ prefixed
     assert_eq!(devices.get(Some("sim_2q")).unwrap().max_slots_per_day, 1);
 }
 
 #[test]
 fn env_file_keys_are_backend_prefixed() {
     let folder = tempfile::tempdir().unwrap();
-    let no_port = [("QRACE_BACKEND_PORT", "")];
+    let no_port = [("QRACE_RUNNER_PORT", "")];
 
     let devices = load_test_devices(
         folder.path(),
         &["sim"],
-        &[("QRACE_BACKEND_PORT", "8123")],
+        &[("QRACE_RUNNER_PORT", "8123")],
         &no_port,
     )
     .unwrap();
@@ -133,7 +133,7 @@ fn env_file_keys_are_backend_prefixed() {
     assert!(
         error
             .to_string()
-            .contains("PORT must be written QRACE_BACKEND_<NAME>")
+            .contains("PORT must be written QRACE_RUNNER_<NAME>")
     );
 }
 
@@ -141,8 +141,8 @@ fn env_file_keys_are_backend_prefixed() {
 fn settings_of_other_programs_are_left_alone() {
     let folder = tempfile::tempdir().unwrap();
     let file_values = [
-        ("QRACE_BACKEND_NAME_OF_ANOTHER_PROGRAM", "x"),
-        ("QRACE_BACKEND_REDIS_PORT", "6379"),
+        ("QRACE_RUNNER_NAME_OF_ANOTHER_PROGRAM", "x"),
+        ("QRACE_RUNNER_REDIS_PORT", "6379"),
     ];
 
     let devices = load_test_devices(folder.path(), &["sim"], &file_values, &[]).unwrap();

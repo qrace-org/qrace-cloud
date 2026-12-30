@@ -90,7 +90,7 @@ async function start(url: string) {
 async function startBackend(): Promise<ChildProcess> {
   const backend = startQrace(
     ...["backend", "start", "--host", "127.0.0.1"],
-    ...["--port", `${BACKEND_PORT}`, "--env-file", `${DEVICE}/backend.env`],
+    ...["--port", `${BACKEND_PORT}`, "--env-file", `${DEVICE}/runner.env`],
   );
   const token = runQrace("cloud", "token", WATCHER).trim();
   await waitFor(
@@ -132,7 +132,7 @@ policy_url = "https://example.com/privacy"
 
 [[devices]]
 name = "${DEVICE}"
-public_key = "${DEVICE}/public-backend-key.pem"
+public_key = "${DEVICE}/public-runner-key.pem"
 
 [[logins]]
 name = "test"
@@ -149,8 +149,8 @@ async function connectBackend() {
   const key = await fetch(`${API}/public-key`);
   writeFileSync(join(folder, DEVICE, "public-mss-key.pem"), await key.text());
   appendFileSync(
-    join(folder, DEVICE, "backend.env"),
-    `QRACE_BACKEND_CLOUD_URL=${API}\n`,
+    join(folder, DEVICE, "runner.env"),
+    `QRACE_RUNNER_CLOUD_URL=${API}\n`,
   );
 }
 

@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Forgets the unit. /etc/qrace-backend, /var/lib/qrace-backend and the qrace-backend account stay, even on purge: they hold
+# Forgets the unit. /etc/qrace-runner, /var/lib/qrace-runner and the qrace-runner account stay, even on purge: they hold
 # the only copy of the instances' secrets and their bookings.
 
 set -e

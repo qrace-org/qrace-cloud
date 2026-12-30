@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Builds the backend's Python wheel, which holds the program: from `qrace-backend`, `pkg/wheel.sh [folder]`,
+# Builds the backend's Python wheel, which holds the program: from `qrace-runner`, `pkg/wheel.sh [folder]`,
 # the folder being dist if none is given, with uv and what `pkg/build.sh` needs.
 
 set -e
@@ -20,7 +20,7 @@ pkg/build.sh >&2
 data=pkg/python/data
 rm -rf "$data"
 mkdir -p "$data/data/share/man/man1"
-cp -R build/share "$data/data/share/qrace-backend"
+cp -R build/share "$data/data/share/qrace-runner"
 cp build/manual/*.1 "$data/data/share/man/man1/"
 cp LICENSE.txt pkg/python/LICENSE
 cp NOTICE pkg/python/NOTICE

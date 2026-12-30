@@ -23,14 +23,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use qrace_backend_config::device_parameters::{
-    BackendConfig, CalibrationValue, CouplerCalibration, DeviceCalibration, QubitCalibration,
-};
-use qrace_backend_config::hardware::load_hardware_config;
-use qrace_backend_config::{ConfigError, DeviceSettings};
 use qrace_control::qasm;
 use qrace_control::qblox::{self, HardwareConfig};
 use qrace_control::schedule::{self, ConversionOptions, QuantumDevice};
+use qrace_runner_config::device_parameters::{
+    BackendConfig, CalibrationValue, CouplerCalibration, DeviceCalibration, QubitCalibration,
+};
+use qrace_runner_config::hardware::load_hardware_config;
+use qrace_runner_config::{ConfigError, DeviceSettings};
 use serde_json::Value;
 
 use crate::compile::SetupError;
@@ -71,13 +71,13 @@ struct GateCompiler {
 
 /// Checks the configs a device's settings name for gate-level jobs
 pub fn check_device(settings: &DeviceSettings) -> Result<Vec<Finding>, SetupError> {
-    let backend_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)
+    let runner_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)
         .map_err(to_setup_error)?;
     let hardware = load_hardware_config(&settings.hardware_config_file).map_err(to_setup_error)?;
-    check_configs(&backend_config, &hardware)
+    check_configs(&runner_config, &hardware)
 }
 
-/// What `qrace-backend check-gate-level` prints of the device of each env file, and whether it found an
+/// What `qrace-runner check-gate-level` prints of the device of each env file, and whether it found an
 /// error
 pub fn report(env_file: &Path, findings: &[Finding]) -> (String, bool) {
     let errors = findings.iter().filter(|finding| finding.is_error).count();
@@ -395,7 +395,7 @@ fn read_lo_frequencies(hardware_config: &Value) -> IndexMap<String, f64> {
 impl GateCompiler {
     /// A compiler of the device's configs
     fn new(config: &BackendConfig, hardware_config: &Value) -> Result<Self, SetupError> {
-        let text = qrace_backend_config::pyjson::to_dumps(hardware_config)
+        let text = qrace_runner_config::pyjson::to_dumps(hardware_config)
             .map_err(|error| SetupError::Config(error.to_string()))?;
         Ok(Self {
             dt: config.general_config.dt,
