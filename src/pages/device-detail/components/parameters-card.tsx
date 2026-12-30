@@ -22,71 +22,72 @@ import {
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Calibration, Device } from "@/lib/api/devices";
-import { CalibrationBarChart } from "./calibration-bar-chart";
-import { CalibrationDataTable } from "./calibration-data-table";
-import {
-  getMeasuredProperties,
-  getPoints,
-  type Property,
-} from "./calibration-values";
 import { ChipMap } from "./chip-map";
-import { PropSelector } from "./prop-selector";
+import { ParameterTitle } from "./parameter-title";
+import {
+  getMeasuredParameters,
+  getPoints,
+  type Parameter,
+} from "./parameter-values";
+import { ParametersBarChart } from "./parameters-bar-chart";
+import { ParametersTable } from "./parameters-table";
 
-/** Draws the chip, and shows what its last calibration found: on the drawing, as bars and in a table. */
-export function CalibrationCard({ device, calibration }: Props) {
+/** Draws the chip, and shows its measured parameters: on the drawing, as bars and in a table. */
+export function ParametersCard({ device, calibration }: Props) {
   const qubits = calibration?.qubits ?? [];
-  const properties = getMeasuredProperties(qubits);
+  const parameters = getMeasuredParameters(qubits);
   const [view, setView] = useState("map");
-  const [chosen, setChosen] = useState<Property>();
-  const property = properties.find((name) => name === chosen) ?? properties[0];
-  const points = property && getPoints(qubits, property);
+  const [chosen, setChosen] = useState<Parameter>();
+  const parameter = parameters.find((name) => name === chosen) ?? parameters[0];
+  const points = parameter && getPoints(qubits, parameter);
+  const isOneShown = view !== "table" || parameters.length === 1;
 
   return (
     <Card>
       <Tabs value={view} onValueChange={setView}>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
           <div className="grid gap-1.5">
-            <CardTitle>Calibration</CardTitle>
+            {parameter && isOneShown ? (
+              <ParameterTitle
+                parameters={parameters}
+                value={parameter}
+                onValueChange={setChosen}
+              />
+            ) : (
+              <CardTitle>Chip parameters</CardTitle>
+            )}
             <CardDescription>
-              {calibration ? (
+              {calibration && parameter ? (
                 <>
-                  Calibrated <RelativeTime time={calibration.last_calibrated} />
+                  Last calibrated{" "}
+                  <RelativeTime time={calibration.last_calibrated} />
                 </>
               ) : (
-                "Not calibrated yet"
+                "This chip has no measured parameters yet"
               )}
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {property && view !== "table" && (
-              <PropSelector
-                properties={properties}
-                value={property}
-                onValueChange={setChosen}
-              />
-            )}
-            <TabsList>
-              <TabsTrigger value="map">Map</TabsTrigger>
-              <TabsTrigger value="bars" disabled={!points}>
-                Bars
-              </TabsTrigger>
-              <TabsTrigger value="table" disabled={!points}>
-                Table
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList>
+            <TabsTrigger value="map">Map</TabsTrigger>
+            <TabsTrigger value="bars" disabled={!points}>
+              Bars
+            </TabsTrigger>
+            <TabsTrigger value="table" disabled={!points}>
+              Table
+            </TabsTrigger>
+          </TabsList>
         </CardHeader>
         <CardContent>
           <TabsContent value="map">
-            <ChipMap device={device} property={property} points={points} />
+            <ChipMap device={device} parameter={parameter} points={points} />
           </TabsContent>
           {points && (
             <>
               <TabsContent value="bars">
-                <CalibrationBarChart property={property} points={points} />
+                <ParametersBarChart parameter={parameter} points={points} />
               </TabsContent>
               <TabsContent value="table">
-                <CalibrationDataTable qubits={qubits} properties={properties} />
+                <ParametersTable qubits={qubits} parameters={parameters} />
               </TabsContent>
             </>
           )}

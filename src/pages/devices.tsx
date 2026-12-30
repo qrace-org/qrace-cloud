@@ -38,7 +38,7 @@ export function DevicesPage() {
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Chips</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Choose a chip to see its calibration and when it is booked.
+          Choose a chip to see its parameters and when it is booked.
         </p>
       </header>
       {devices.length === 0 && (

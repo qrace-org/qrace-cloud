@@ -5,7 +5,7 @@ interface. They use nothing but its public API, so you can write pages of your o
 
 They began as the dashboard of [tergite-frontend](https://github.com/tergite/tergite-frontend), and move to `qrace-cloud` one
 page at a time. Today one can sign in, choose a project, see the time it has left, and look at the chips and their
-calibration. The pages that have not moved yet are in [`old/`](./old).
+parameters. The pages that have not moved yet are in [`old/`](./old).
 
 qrace-ui is installed apart from qrace, and works with **qrace 2027.1.0-rc.5**.
 

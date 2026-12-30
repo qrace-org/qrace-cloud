@@ -11,7 +11,7 @@ All notable changes to qrace-ui are listed here. The format follows
 - Signing in and out, with all the ways that the cloud offers.
 - The bars around the pages: the menu, the choice of project and the time it has left, light and dark.
 - Pages show what changes in the cloud without a reload.
-- The chips of the cloud, and a page for each with its state, its qubits, its calibration and its next bookings.
+- The chips of the cloud, and a page for each with its state, its qubits, its parameters and its next bookings.
 
 ### Changed
 

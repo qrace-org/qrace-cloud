@@ -30,7 +30,7 @@ test("lists the chips, and opens one", async ({ page }) => {
   await expect(page.getByText("There are none.")).toBeVisible();
 });
 
-test("shows the calibration of a chip on a drawing, as bars and in a table", async ({
+test("shows the parameters of a chip on a drawing, as bars and in a table", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -39,7 +39,7 @@ test("shows the calibration of a chip on a drawing, as bars and in a table", asy
   });
   await logIn(page, "mary@example.com");
   await page.goto("/devices/sim_2q");
-  await expect(page.getByText(/Calibrated .* ago/)).toBeVisible();
+  await expect(page.getByText(/Last calibrated .* ago/)).toBeVisible();
 
   await page.getByRole("img", { name: "Qubit 0" }).hover();
   await expect(page.getByRole("tooltip")).toContainText(/Frequency: [\d.]+ GHz/);

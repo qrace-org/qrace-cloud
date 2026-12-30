@@ -17,10 +17,10 @@ import { useParentSize } from "@visx/responsive";
 import { scaleBand, scaleLinear } from "@visx/scale";
 import {
   formatValue,
+  PARAMETERS,
   type Point,
-  PROPERTIES,
-  type Property,
-} from "./calibration-values";
+  type Parameter,
+} from "./parameter-values";
 import { PointTooltip } from "./point-tooltip";
 
 const MARGIN = { top: 16, right: 8, bottom: 48, left: 72 };
@@ -35,7 +35,7 @@ const TEXT = {
 };
 
 /** Shows what was measured of each qubit as a bar. A chip with many qubits is scrolled sideways. */
-export function CalibrationBarChart({ property, points }: Props) {
+export function ParametersBarChart({ parameter, points }: Props) {
   const { parentRef, width: parentWidth, height } = useParentSize();
   const width = Math.max(
     parentWidth,
@@ -62,7 +62,7 @@ export function CalibrationBarChart({ property, points }: Props) {
         width={width}
         height={height}
         role="group"
-        aria-label={`${PROPERTIES[property]} of each qubit`}
+        aria-label={`${PARAMETERS[parameter]} of each qubit`}
       >
         <GridRows
           scale={yScale}
@@ -72,7 +72,7 @@ export function CalibrationBarChart({ property, points }: Props) {
           className="[&_line]:stroke-border"
         />
         {points.map((point) => (
-          <PointTooltip key={point.index} point={point} property={property}>
+          <PointTooltip key={point.index} point={point} parameter={parameter}>
             <g
               tabIndex={0}
               role="img"
@@ -109,7 +109,7 @@ export function CalibrationBarChart({ property, points }: Props) {
         <AxisLeft
           scale={yScale}
           left={MARGIN.left}
-          label={unit ? `${PROPERTIES[property]} (${unit})` : PROPERTIES[property]}
+          label={unit ? `${PARAMETERS[parameter]} (${unit})` : PARAMETERS[parameter]}
           labelProps={TEXT}
           labelOffset={44}
           tickLabelProps={TEXT}
@@ -123,6 +123,6 @@ export function CalibrationBarChart({ property, points }: Props) {
 }
 
 interface Props {
-  property: Property;
+  parameter: Parameter;
   points: Point[];
 }

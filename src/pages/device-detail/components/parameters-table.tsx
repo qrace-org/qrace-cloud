@@ -19,38 +19,38 @@ import type { Qubit } from "@/lib/api/devices";
 import {
   formatNumber,
   getPoints,
+  PARAMETERS,
   type Point,
-  PROPERTIES,
-  type Property,
-} from "./calibration-values";
+  type Parameter,
+} from "./parameter-values";
 
 /** Lists what was measured of each qubit. */
-export function CalibrationDataTable({ qubits, properties }: Props) {
-  const rows = useMemo(() => makeRows(qubits, properties), [qubits, properties]);
-  const columns = useMemo(() => makeColumns(rows, properties), [rows, properties]);
+export function ParametersTable({ qubits, parameters }: Props) {
+  const rows = useMemo(() => makeRows(qubits, parameters), [qubits, parameters]);
+  const columns = useMemo(() => makeColumns(rows, parameters), [rows, parameters]);
   return <DataTable columns={columns} data={rows} />;
 }
 
 interface Props {
   qubits: Qubit[];
-  properties: Property[];
+  parameters: Parameter[];
 }
 
-/** What was measured of a qubit, by property. */
-type Row = { index: number; name: string } & Partial<Record<Property, Point>>;
+/** What was measured of a qubit, by parameter. */
+type Row = { index: number; name: string } & Partial<Record<Parameter, Point>>;
 
-function makeRows(qubits: Qubit[], properties: Property[]): Row[] {
-  const points = properties.map((property) => getPoints(qubits, property));
+function makeRows(qubits: Qubit[], parameters: Parameter[]): Row[] {
+  const points = parameters.map((parameter) => getPoints(qubits, parameter));
   return qubits.map((qubit, index) => ({
     index,
     name: String(qubit.name ?? ""),
     ...Object.fromEntries(
-      properties.map((property, column) => [property, points[column][index]]),
+      parameters.map((parameter, column) => [parameter, points[column][index]]),
     ),
   }));
 }
 
-function makeColumns(rows: Row[], properties: Property[]): ColumnDef<Row>[] {
+function makeColumns(rows: Row[], parameters: Parameter[]): ColumnDef<Row>[] {
   return [
     {
       accessorKey: "index",
@@ -62,22 +62,22 @@ function makeColumns(rows: Row[], properties: Property[]): ColumnDef<Row>[] {
         </>
       ),
     },
-    ...properties.map((property) => makeColumn(rows, property)),
+    ...parameters.map((parameter) => makeColumn(rows, parameter)),
   ];
 }
 
-function makeColumn(rows: Row[], property: Property): ColumnDef<Row> {
-  const unit = rows.find((row) => row[property]?.unit)?.[property]?.unit;
-  const label = PROPERTIES[property];
+function makeColumn(rows: Row[], parameter: Parameter): ColumnDef<Row> {
+  const unit = rows.find((row) => row[parameter]?.unit)?.[parameter]?.unit;
+  const label = PARAMETERS[parameter];
   return {
-    id: property,
-    accessorFn: (row) => row[property]?.value,
+    id: parameter,
+    accessorFn: (row) => row[parameter]?.value,
     sortUndefined: "last",
     header: ({ column }) => (
       <SortHeader label={unit ? `${label} (${unit})` : label} column={column} />
     ),
     cell: ({ row }) => {
-      const { value, date } = row.original[property]!;
+      const { value, date } = row.original[parameter]!;
       if (value === undefined) return "–";
       return (
         <>

@@ -15,10 +15,10 @@ import type { Device } from "@/lib/api/devices";
 import { cn } from "@/lib/utils";
 import {
   formatValue,
+  PARAMETERS,
   type Point,
-  PROPERTIES,
-  type Property,
-} from "./calibration-values";
+  type Parameter,
+} from "./parameter-values";
 import { PointTooltip } from "./point-tooltip";
 
 // one step between two qubits is 1, and the drawing is as large as there is room for
@@ -30,7 +30,7 @@ const MIN_STRENGTH = 0.12;
 const MAX_STRENGTH = 0.55;
 
 /** Draws the qubits of a chip where they are, with the couplers between them. The larger a value, the stronger the colour of its qubit. */
-export function ChipMap({ device, property, points = [] }: Props) {
+export function ChipMap({ device, parameter, points = [] }: Props) {
   const places = getPlaces(device);
   const width = Math.max(MIN_WIDTH, ...places.map(({ x }) => x + 1));
   const height = Math.max(MIN_HEIGHT, ...places.map(({ y }) => y + 1));
@@ -47,8 +47,8 @@ export function ChipMap({ device, property, points = [] }: Props) {
         className="h-[55vh] w-full"
         role="group"
         aria-label={
-          property
-            ? `${PROPERTIES[property]} of each qubit`
+          parameter
+            ? `${PARAMETERS[parameter]} of each qubit`
             : `The qubits of ${device.name}`
         }
       >
@@ -66,12 +66,12 @@ export function ChipMap({ device, property, points = [] }: Props) {
         {places.map(({ x, y }, index) => {
           const point = points[index] ?? { index, name: "", unit: "" };
           return (
-            <PointTooltip key={index} point={point} property={property}>
+            <PointTooltip key={index} point={point} parameter={parameter}>
               <g
                 tabIndex={0}
                 role="img"
                 aria-label={
-                  property
+                  parameter
                     ? `Qubit ${index}: ${formatValue(point)}`
                     : `Qubit ${index}`
                 }
@@ -115,7 +115,7 @@ export function ChipMap({ device, property, points = [] }: Props) {
 interface Props {
   device: Device;
   /** What was measured, if anything was. */
-  property?: Property;
+  parameter?: Parameter;
   points?: Point[];
 }
 

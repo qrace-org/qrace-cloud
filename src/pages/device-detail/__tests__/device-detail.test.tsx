@@ -87,9 +87,34 @@ it("draws the qubits of a chip that was never calibrated", async () => {
 
   renderPage();
 
-  expect(await screen.findByText("Not calibrated yet")).toBeVisible();
+  expect(await screen.findByText("This chip has no measured parameters yet")).toBeVisible();
   expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
   expect(screen.getByRole("tab", { name: "Table" })).toBeDisabled();
+});
+
+it("has the parameter that is shown as its heading, and as the menu to choose another", async () => {
+  const [q1, ...others] = CALIBRATION.qubits;
+  const qubits = [{ ...q1, t1_decoherence: { value: 1e-5, unit: "s" } }, ...others];
+  answer({ ...ANSWERS, "/calibrations/loke": { ...CALIBRATION, qubits } });
+  renderPage();
+  expect(await screen.findByRole("heading", { name: "T1" })).toBeVisible();
+
+  screen.getByRole("combobox", { name: "Parameter" }).focus();
+  await userEvent.keyboard("{Enter}{ArrowDown}{Enter}");
+
+  expect(screen.getByRole("heading", { name: "Anharmonicity" })).toBeVisible();
+  await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+  expect(screen.getByRole("heading", { name: "Chip parameters" })).toBeVisible();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+});
+
+it("has a plain heading if there is one parameter", async () => {
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "Anharmonicity" })).toBeVisible();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("tab", { name: "Table" }));
+  expect(screen.getByRole("heading", { name: "Anharmonicity" })).toBeVisible();
 });
 
 it("sorts the table by value, and not as text", async () => {

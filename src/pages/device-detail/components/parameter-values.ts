@@ -21,7 +21,7 @@ const UNITS: Record<string, [unit: string, factor: number]> = {
 };
 
 /** What the pages show of a qubit, by the names that a calibration has for it. */
-export const PROPERTIES = {
+export const PARAMETERS = {
   t1_decoherence: "T1",
   t2_decoherence: "T2",
   frequency: "Frequency",
@@ -29,7 +29,7 @@ export const PROPERTIES = {
   readout_assignment_error: "Readout error",
 };
 
-export type Property = keyof typeof PROPERTIES;
+export type Parameter = keyof typeof PARAMETERS;
 
 /** What was measured of one qubit. */
 export interface Point {
@@ -58,9 +58,9 @@ export function orderQubits(
 }
 
 /** Finds what was measured of each qubit, in the units to show. */
-export function getPoints(qubits: Qubit[], property: Property): Point[] {
+export function getPoints(qubits: Qubit[], parameter: Parameter): Point[] {
   return qubits.map((qubit, index) => {
-    const measurement = qubit[property] as Measurement | null | undefined;
+    const measurement = qubit[parameter] as Measurement | null | undefined;
     const point = { index, name: String(qubit.name ?? ""), unit: "" };
     if (typeof measurement?.value !== "number") return point;
 
@@ -70,22 +70,22 @@ export function getPoints(qubits: Qubit[], property: Property): Point[] {
   });
 }
 
-/** Finds the properties that were measured of at least one qubit. */
-export function getMeasuredProperties(qubits: Qubit[]): Property[] {
-  const properties = Object.keys(PROPERTIES) as Property[];
-  return properties.filter((property) => getValues(qubits, property).length);
+/** Finds the parameters that were measured of at least one qubit. */
+export function getMeasuredParameters(qubits: Qubit[]): Parameter[] {
+  const parameters = Object.keys(PARAMETERS) as Parameter[];
+  return parameters.filter((parameter) => getValues(qubits, parameter).length);
 }
 
 /** Calculates the median of what was measured, with its unit, or nothing if it was not. */
 export function calculateMedian(
   qubits: Qubit[],
-  property: Property,
+  parameter: Parameter,
 ): Pick<Point, "value" | "unit"> | undefined {
-  const measured = getPoints(qubits, property).find(
+  const measured = getPoints(qubits, parameter).find(
     ({ value }) => value !== undefined,
   );
   if (!measured) return undefined;
-  const values = getValues(qubits, property).sort((a, b) => a - b);
+  const values = getValues(qubits, parameter).sort((a, b) => a - b);
 
   const middle = values.length / 2;
   const value =
@@ -103,6 +103,6 @@ export function formatNumber(value: number): string {
   return value.toLocaleString("en", { maximumSignificantDigits: MAX_DIGITS });
 }
 
-function getValues(qubits: Qubit[], property: Property): number[] {
-  return getPoints(qubits, property).flatMap(({ value }) => value ?? []);
+function getValues(qubits: Qubit[], parameter: Parameter): number[] {
+  return getPoints(qubits, parameter).flatMap(({ value }) => value ?? []);
 }

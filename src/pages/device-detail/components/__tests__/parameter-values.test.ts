@@ -16,10 +16,10 @@ import type { Device, Qubit } from "@/lib/api/devices";
 import {
   calculateMedian,
   formatValue,
-  getMeasuredProperties,
+  getMeasuredParameters,
   getPoints,
   orderQubits,
-} from "../calibration-values";
+} from "../parameter-values";
 
 describe("orderQubits", () => {
   const chip = { number_of_qubits: 2, qubit_ids: ["q12", "q13"] } as Device;
@@ -81,8 +81,8 @@ describe("calculateMedian", () => {
   });
 });
 
-it("finds the properties that were measured", () => {
-  expect(getMeasuredProperties(makeT1s([null, 1e-6]))).toEqual(["t1_decoherence"]);
+it("finds the parameters that were measured", () => {
+  expect(getMeasuredParameters(makeT1s([null, 1e-6]))).toEqual(["t1_decoherence"]);
 });
 
 function makeT1s(values: (number | null)[]): Qubit[] {

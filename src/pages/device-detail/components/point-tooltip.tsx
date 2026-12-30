@@ -18,10 +18,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatValue, type Point, PROPERTIES, type Property } from "./calibration-values";
+import { formatValue, type Point, PARAMETERS, type Parameter } from "./parameter-values";
 
 /** Tells what was measured of a qubit when its mark in a chart is pointed at, or reached with the keyboard. */
-export function PointTooltip({ point, property, children }: Props) {
+export function PointTooltip({ point, parameter, children }: Props) {
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -29,9 +29,9 @@ export function PointTooltip({ point, property, children }: Props) {
         <p className="text-muted-foreground">
           Qubit {point.index} {point.name && `(${point.name})`}
         </p>
-        {property && (
+        {parameter && (
           <p>
-            {PROPERTIES[property]}: <strong>{formatValue(point)}</strong>
+            {PARAMETERS[parameter]}: <strong>{formatValue(point)}</strong>
           </p>
         )}
         {point.date && (
@@ -47,7 +47,7 @@ export function PointTooltip({ point, property, children }: Props) {
 interface Props {
   point: Point;
   /** What was measured, if anything was. */
-  property?: Property;
+  parameter?: Parameter;
   /** The mark in the chart. */
   children: ReactElement;
 }

@@ -19,14 +19,14 @@ import {
 } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { Calibration, Device } from "@/lib/api/devices";
+import { DetailItem } from "./detail-item";
 import {
   calculateMedian,
   formatValue,
-  type Property,
-} from "./calibration-values";
-import { DetailItem } from "./detail-item";
+  type Parameter,
+} from "./parameter-values";
 
-const MEDIANS: [Property, label: string][] = [
+const MEDIANS: [Parameter, label: string][] = [
   ["t1_decoherence", "Median T1"],
   ["t2_decoherence", "Median T2"],
   ["readout_assignment_error", "Median readout error"],
@@ -55,11 +55,11 @@ export function DeviceSummary({ device, calibration }: Props) {
             {device.open_pulse ? "Allowed" : "Not allowed"}
           </DetailItem>
           <DetailItem label="Version">{device.version}</DetailItem>
-          {MEDIANS.map(([property, label]) => {
-            const median = calculateMedian(calibration?.qubits ?? [], property);
+          {MEDIANS.map(([parameter, label]) => {
+            const median = calculateMedian(calibration?.qubits ?? [], parameter);
             return (
               median && (
-                <DetailItem key={property} label={label}>
+                <DetailItem key={parameter} label={label}>
                   {formatValue(median)}
                 </DetailItem>
               )

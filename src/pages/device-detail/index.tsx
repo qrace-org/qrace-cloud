@@ -19,12 +19,12 @@ import {
   getDeviceQuery,
   getDeviceStatus,
 } from "@/lib/api/devices";
-import { CalibrationCard } from "./components/calibration-card";
-import { orderQubits } from "./components/calibration-values";
 import { DeviceSummary } from "./components/device-summary";
 import { NextBookings } from "./components/next-bookings";
+import { orderQubits } from "./components/parameter-values";
+import { ParametersCard } from "./components/parameters-card";
 
-/** Shows a chip: its state, its qubits and what its last calibration found of them, and who has it next. */
+/** Shows a chip: its state, its qubits and their parameters, and who has it next. */
 export function DeviceDetailPage() {
   const { name = "" } = useParams();
   const { data: device } = useSuspenseQuery(getDeviceQuery(name));
@@ -50,7 +50,7 @@ export function DeviceDetailPage() {
         )}
       </header>
       <div className="grid items-start gap-6 xl:grid-cols-[3fr_1fr]">
-        <CalibrationCard device={device} calibration={calibration} />
+        <ParametersCard device={device} calibration={calibration} />
         <div className="grid gap-6">
           <DeviceSummary device={device} calibration={calibration} />
           <NextBookings device={device} />
