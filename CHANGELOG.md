@@ -12,7 +12,7 @@ tergite-backend.
 
 - **Cloud**: many chips behind one address on the internet, for people who sign in with their organization: with projects, time on
   the chips, bookings, requests and notices, over a documented HTTP API. The runners connect to it, and open no port.
-- **Cloud**: administrators add, move and delete chips while it runs, and `qrace-cloud new-chip` does so on the server.
+- **Cloud**: administrators add, move and delete chips while it runs. `qrace-cloud new-chip` adds one on the server.
 - **Runner**: `qrace-runner register` connects it to a cloud with a token that works once.
 - **Cloud**: it says which of one's circuits a chip would not run, in which line and why, before there is a job of them.
 - **Cloud**: it takes jobs only for chips that are online, and says of another that it is not available now.

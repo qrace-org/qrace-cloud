@@ -126,12 +126,16 @@ a token:
   sudo -u qrace-cloud qrace-cloud new-chip loke --config /etc/qrace-cloud/cloud.toml
   ```
 
-Both show the command to run on the computer beside the chip. Its token works once, for 30 minutes.
+The second needs a cloud that has started once. Both show the command to run on the computer beside the chip. Its token works once, for 30 minutes.
 
 - **For another computer**, make a new token on the chip's page. The runner before it goes on until the token is used, and is
-  refused from then on. The jobs and calibrations stay.
+  refused from then on. The cloud keeps the calibration and the jobs that have ended. Jobs that the old runner still has fail, and
+  the bookings [stay with it](../runner/cloud.md#register-it).
 - **When a chip is deleted**, its runner is refused and its jobs that have not ended fail. The other jobs stay, and no new chip can
   have the name until they are deleted.
+
+Erase a computer that no longer runs a chip: the cloud cannot have it forget the users who delete their accounts, and the
+privacy policy says that you erase it.
 
 The cloud keeps its own key in `private-key.pem` in `server.folder`, which it makes for itself alone. Keep a copy: with another
 key, every runner has to register again. The files of the jobs are there too, so it needs space.
