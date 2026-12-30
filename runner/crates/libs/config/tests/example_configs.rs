@@ -15,9 +15,12 @@
 mod common;
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
-use common::root;
+use common::{fixture, root};
 use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::{Devices, SettingsContext};
+use serde_json::{Map, Value};
 
 #[test]
 fn example_runner_config_and_seed_are_one_device() {
@@ -49,4 +52,43 @@ fn example_runner_config_and_seed_are_one_device() {
         .map(|(first, second)| format!("{first}_{second}"))
         .collect();
     assert_eq!(couplers, expected);
+}
+
+#[test]
+fn the_example_env_file_has_each_setting_with_its_default() {
+    let folder = tempfile::tempdir().unwrap();
+    let key = folder.path().join("private-runner-key.pem");
+    std::fs::copy(fixture("private-runner-key.pem"), key).unwrap();
+    let key = folder.path().join("public-mss-key.pem");
+    std::fs::copy(fixture("mss_public_key.pem"), key).unwrap();
+    let example = std::fs::read_to_string(root().join("examples/env.example")).unwrap();
+
+    let defaults = read_settings(
+        folder.path(),
+        "QRACE_RUNNER_DEFAULT_PREFIX=default\nQRACE_RUNNER_JWT_SECRET=secret\n",
+    );
+    let settings = read_settings(folder.path(), &example);
+
+    for (name, value) in &defaults {
+        // the example's are for the reader to change
+        if !["jwt_secret", "storage_root"].contains(&name.as_str()) {
+            assert_eq!(settings.get(name), Some(value), "{name}");
+        }
+        let key = name.trim_end_matches("_name").to_uppercase();
+        assert!(example.contains(&format!("QRACE_RUNNER_{key}=")), "{name}");
+    }
+}
+
+/// The settings of the device that an env file with the text describes
+fn read_settings(folder: &Path, text: &str) -> Map<String, Value> {
+    let file = folder.join("runner.env");
+    std::fs::write(&file, text).unwrap();
+    let context = SettingsContext {
+        environment: Default::default(),
+        current_dir: folder.to_owned(),
+        app_root: folder.to_owned(),
+    };
+    let devices = Devices::load(&[file], &context).unwrap();
+    let settings = serde_json::to_value(devices.default_device()).unwrap();
+    settings.as_object().unwrap().clone()
 }

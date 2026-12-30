@@ -351,9 +351,11 @@ mod tests {
 
     #[test]
     fn the_example_has_the_defaults() {
-        let config = Config::parse(include_str!("../../../examples/cloud.toml")).unwrap();
+        let example = include_str!("../../../examples/cloud.toml");
+        let config = Config::parse(example).unwrap();
 
-        assert_eq!((config.logins.len(), config.devices.len()), (2, 1));
+        assert_eq!((config.logins.len(), config.devices.len()), (0, 0));
+        assert!(config.mail.is_none());
         assert_eq!(
             format!("{:?}", config.limits),
             format!("{:?}", Limits::default())
@@ -371,6 +373,21 @@ mod tests {
             format!("{:?}", Accounts::default())
         );
         assert_eq!(config.server.address, get_default_address());
+    }
+
+    #[test]
+    fn what_is_off_in_the_example_can_be_turned_on() {
+        let example = include_str!("../../../examples/cloud.toml");
+        let lines = example.lines().map(|line| match line.strip_prefix('#') {
+            Some(setting) if !setting.is_empty() && !setting.starts_with(' ') => setting,
+            _ => line,
+        });
+        let config = Config::parse(&lines.collect::<Vec<_>>().join("\n")).unwrap();
+
+        assert_eq!((config.logins.len(), config.devices.len()), (2, 1));
+        assert!(config.mail.is_some());
+        assert_eq!(config.retention.unused_account_days, Some(730));
+        assert_eq!(config.retention.job_days, Some(365));
     }
 
     #[test]

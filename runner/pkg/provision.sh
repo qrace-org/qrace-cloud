@@ -11,14 +11,13 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Creates a backend instance: `qrace-runner provision <name> [--device D] [--port P] [--mss-url URL]
+# Creates an instance of the runner: `qrace-runner provision <name> [--device D] [--port P] [--mss-url URL]
 # [--folder F]`, D being cluster, a device on Qblox clusters, or sim_1q or sim_2q, a simulated one with
-# one transmon, or two and their coupler. Writes runner.env, a key pair and the example configs, and
-# leaves an existing instance alone.
+# one transmon, or two and their coupler. Writes runner.env, which has every setting with what it does,
+# a key pair and the example configs, and leaves an existing instance alone.
 #
-# As root it makes a service: <name> is its DEFAULT_PREFIX, which names /etc/qrace-runner/<name>,
-# /var/lib/qrace-runner/<name> and the qrace-runner@<name> service, or on macOS
-# /usr/local/etc/qrace-runner/<name>, /usr/local/var/qrace-runner/<name> and a LaunchDaemon. With
+# As root on Linux it makes a service: <name> is its DEFAULT_PREFIX, which names
+# /etc/qrace-runner/<name>, /var/lib/qrace-runner/<name> and the qrace-runner@<name> service. With
 # --folder anyone makes an instance of their own in F/<name>, which they alone can read. Started with
 # --host 127.0.0.1 it answers this computer alone, and the key client.key is taken from nowhere else.
 
@@ -27,17 +26,10 @@ set -e
 unset CDPATH
 
 share_dir=$(cd "$(dirname "$0")" && pwd)
-if [ "$(uname -s)" = Darwin ]; then
-	etc_dir=/usr/local/etc/qrace-runner
-	var_dir=/usr/local/var/qrace-runner
-	mss_dir=/usr/local/etc/tergite-mss
-	group=_qrace_runner
-else
-	etc_dir=/etc/qrace-runner
-	var_dir=/var/lib/qrace-runner
-	mss_dir=/etc/tergite-mss
-	group=qrace-runner
-fi
+etc_dir=/etc/qrace-runner
+var_dir=/var/lib/qrace-runner
+mss_dir=/etc/tergite-mss
+group=qrace-runner
 examples=$share_dir/examples
 
 main() {
@@ -95,13 +87,13 @@ main() {
 		chown -R "$group:$group" "$data"
 	fi
 	copy_examples "$device"
-	# MSS knows the backend by its DEFAULT_PREFIX; the first name is [general_config]'s
+	# MSS knows the runner by its DEFAULT_PREFIX; the first name is [general_config]'s
 	awk -v name="$name" '!is_named && /^name = / { print "name = \"" name "\""; is_named = 1; next } { print }' \
 		"$dir/runner_config.toml" >"$dir/runner_config.toml.new"
 	mv "$dir/runner_config.toml.new" "$dir/runner_config.toml"
 
 	key_password=$(get_secret)
-	# its progress dots kept quiet, as macOS's LibreSSL has no -quiet
+	# its progress dots kept quiet, as the LibreSSL of macOS has no -quiet
 	errors=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc \
 		-pass "pass:$key_password" -out "$dir/private-runner-key.pem" 2>&1 >/dev/null) || fail "$errors"
 	openssl rsa -pubout -passin "pass:$key_password" \
@@ -112,19 +104,12 @@ main() {
 	if [ -f "$mss_dir/public-mss-key.pem" ]; then
 		cp "$mss_dir/public-mss-key.pem" "$dir/public-mss-key.pem"
 	elif [ -n "$folder" ]; then
-		# the backend starts with a key of MSS's only; until there is one, its own stands in
+		# the runner starts with a key of MSS's only; until there is one, its own stands in
 		cp "$dir/public-runner-key.pem" "$dir/public-mss-key.pem"
 	fi
-	clients=
-	if [ -n "$folder" ]; then
-		register_owner
-		clients="QRACE_RUNNER_CLIENTS_FILE=$dir/clients.toml"
-	fi
+	[ -z "$folder" ] || register_owner
 
-	# written last and whole: its existence is what says the instance is provisioned
-	cat >"$dir/runner.env.new" <<-EOF
-		# Written by qrace-runner provision. Every other setting, and what it does, is in
-		# $share_dir/env.example.
+	cat >"$dir/values" <<-EOF
 		QRACE_RUNNER_DEFAULT_PREFIX=$name
 		QRACE_RUNNER_APP_SETTINGS=production
 		QRACE_RUNNER_PORT=$port
@@ -138,7 +123,6 @@ main() {
 		QRACE_RUNNER_PRIVATE_KEY_FILE=$dir/private-runner-key.pem
 		QRACE_RUNNER_PRIVATE_KEY_PASSWORD=$key_password
 		QRACE_RUNNER_MSS_PUBLIC_KEY_PATH=$dir/public-mss-key.pem
-		$clients
 
 		QRACE_RUNNER_CONFIG=$dir/runner_config.toml
 		QRACE_RUNNER_CALIBRATION_SEED=$data/calibration.seed.toml
@@ -148,6 +132,10 @@ main() {
 		QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE=$dir/node_config.calib.toml
 		QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE=$dir/spi_config.calib.toml
 	EOF
+	[ -z "$folder" ] || echo "QRACE_RUNNER_CLIENTS_FILE=$dir/clients.toml" >>"$dir/values"
+	# written last and whole: its existence is what says the instance is provisioned
+	fill_in "$dir/values" "$share_dir/env.example" >"$dir/runner.env.new"
+	rm "$dir/values"
 	if [ -n "$folder" ]; then
 		chmod -R go= "$dir"
 	else
@@ -164,25 +152,17 @@ main() {
 		exit 0
 	fi
 
-	if [ "$(uname -s)" = Darwin ]; then
-		plist=/Library/LaunchDaemons/se.chalmersnextlabs.qrace-runner.$name.plist
-		sed "s/@NAME@/$name/g" "$share_dir/launchd.plist" >"$plist"
-		chmod 0644 "$plist"
-		start="launchctl bootstrap system $plist"
-	else
-		start="systemctl enable --now qrace-runner@$name"
-	fi
-
 	cat <<-EOF
 		qrace-runner: provisioned '$name' in $dir.
-		- Give MSS this backend: copy $dir/public-runner-key.pem to the MSS machine and add
+		- Give MSS this runner: copy $dir/public-runner-key.pem to the MSS machine and add
 		  [[backends]]
 		  name = "$name"
 		  url = "http://$host:$port"
 		  public_key_path = "<where you copied public-runner-key.pem>"
 		- Copy MSS's public-mss-key.pem to $dir/public-mss-key.pem, unless it is there already.
 		- Edit the configs in $dir for the device, and its starting calibration in
-		  $data/calibration.seed.toml, which recalibrations rewrite; then start it: $start
+		  $data/calibration.seed.toml, which recalibrations rewrite; then start it, now and
+		  whenever this computer starts: systemctl enable --now qrace-runner@$name
 	EOF
 }
 
@@ -199,8 +179,20 @@ check_values() {
 	done
 }
 
+# prints the settings of the second file with the values of the first
+fill_in() {
+	awk '
+		{ key = $0; sub(/^#? ?/, "", key); sub(/=.*/, "", key) }
+		NR == FNR { if (key != "") values[key] = $0; next }
+		key in values { print values[key]; delete values[key]; next }
+		{ print }
+		END { for (key in values) { print "there is no setting " key > "/dev/stderr"; exit 1 } }
+	' "$1" "$2"
+}
+
 # refuses to make a service where there is none of root's, or of the package's, to run it
 check_service() {
+	[ "$(uname -s)" = Linux ] || fail "a service is for Linux: give a --folder of yours"
 	[ "$(id -u)" = 0 ] || fail "a service is made by root: run it with sudo, or give a --folder of yours"
 	probe=$(mktemp)
 	chgrp "$group" "$probe" 2>/dev/null || {
@@ -250,7 +242,7 @@ copy_examples() {
 	esac
 }
 
-# a simulated device's dummy clusters, whose chip its backend config holds, and the configs
+# a simulated device's dummy clusters, whose chip its runner config holds, and the configs
 # qrace-tuner recalibrates it with
 copy_simulator_examples() {
 	install -m 0640 "$examples/dummy-hardware-config.json" "$dir/hardware-config.json"

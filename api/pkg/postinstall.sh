@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Gives the cloud its folders, and starts one that runs again after an upgrade.
+# Gives the cloud its folders and, if it has none, its configuration, and starts one that runs again after an upgrade.
 
 set -eu
 
@@ -19,6 +19,9 @@ set -eu
 chown root:qrace-cloud /etc/qrace-cloud
 chmod 0750 /etc/qrace-cloud
 install -d -m 0750 -o qrace-cloud -g qrace-cloud /var/lib/qrace-cloud
+if [ ! -e /etc/qrace-cloud/cloud.toml ]; then
+    install -m 0640 -g qrace-cloud /usr/share/qrace-cloud/cloud.toml /etc/qrace-cloud/cloud.toml
+fi
 
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
