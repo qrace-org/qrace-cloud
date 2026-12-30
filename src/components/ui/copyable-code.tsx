@@ -15,12 +15,18 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /** A text to take elsewhere, with a button that copies it. */
-export function CopyableCode({ label, code }: Props) {
-  const [isCopied, setIsCopied] = useState(false);
+export function CopyableCode({ label, code, onCopy }: Props) {
+  const [result, setResult] = useState<"copied" | "refused">();
 
   async function copy() {
-    await navigator.clipboard.writeText(code);
-    setIsCopied(true);
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      setResult("refused");
+      return;
+    }
+    setResult("copied");
+    onCopy?.();
   }
 
   return (
@@ -36,13 +42,22 @@ export function CopyableCode({ label, code }: Props) {
             aria-label={`Copy: ${label}`}
             onClick={copy}
           >
-            {isCopied ? "Copied" : "Copy"}
+            {result === "copied" ? "Copied" : "Copy"}
           </Button>
         )}
       </div>
       <pre className="select-all whitespace-pre-wrap break-all rounded-md border bg-muted p-3 text-xs">
         {code}
       </pre>
+      {/* the name of a button that changes is not read out */}
+      <p
+        role="status"
+        className={result === "refused" ? "text-sm text-destructive" : "sr-only"}
+      >
+        {result === "copied" && "Copied"}
+        {result === "refused" &&
+          "The browser did not allow it. Select the text above and copy it yourself."}
+      </p>
     </section>
   );
 }
@@ -50,4 +65,6 @@ export function CopyableCode({ label, code }: Props) {
 interface Props {
   label: string;
   code: string;
+  /** Called once it is copied. */
+  onCopy?: () => void;
 }
