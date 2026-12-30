@@ -423,6 +423,33 @@ async fn max_slots_per_day_is_per_user() {
     assert_eq!(response.status, 200);
 }
 
+#[tokio::test]
+async fn past_bookings_are_deleted_after_their_days_if_these_are_set() {
+    let api = TestApi::start().await;
+    let mut worker = TestWorker::start(&api).await;
+    let user = api.new_user().await;
+    let (now, days) = (Utc::now(), TimeDelta::days);
+    for ago in [3, 1] {
+        let start = now - days(ago) - TimeDelta::hours(1);
+        api.insert_booking(&user, start, start + TimeDelta::minutes(5))
+            .await;
+    }
+    let coming = api
+        .insert_booking(&user, now + days(1), now + days(2))
+        .await;
+
+    worker.run().await;
+    assert_eq!(api.stored_bookings().await.len(), 3);
+    worker.set(|settings| settings.past_booking_days = Some(2));
+    worker.run().await;
+    assert_eq!(api.stored_bookings().await.len(), 2);
+    worker.set(|settings| settings.past_booking_days = Some(1));
+    worker.run().await;
+
+    let kept = api.stored_bookings().await;
+    assert_eq!((kept.len(), &kept[0].id), (1, &coming));
+}
+
 /// QRACE_RUNNER_CURRENT_DATE stands in for now, so a time before it is in the past
 #[tokio::test]
 async fn bookings_are_validated_against_runner_current_date() {

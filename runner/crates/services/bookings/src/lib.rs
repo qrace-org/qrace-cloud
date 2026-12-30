@@ -15,7 +15,7 @@
 mod rules;
 mod store;
 
-pub use rules::{BookingError, book, cancel, change};
+pub use rules::{BookingError, book, cancel, change, delete_expired};
 pub use store::{
     Booking, BookingColumn, BookingQuery, active, booker_active_at, delete, get, insert, list,
     next, overlapping,

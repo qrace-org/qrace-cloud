@@ -71,7 +71,7 @@ fn the_example_env_file_has_each_setting_with_its_default() {
 
     for (name, value) in &defaults {
         // the example's are for the reader to change
-        if !["jwt_secret", "storage_root"].contains(&name.as_str()) {
+        if !["jwt_secret", "storage_root", "past_booking_days"].contains(&name.as_str()) {
             assert_eq!(settings.get(name), Some(value), "{name}");
         }
         let key = name.trim_end_matches("_name").to_uppercase();

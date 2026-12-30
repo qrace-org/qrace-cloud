@@ -47,11 +47,30 @@ max_project_bytes = 10737418240
 # How far ahead a device can be booked.
 max_booking_days = 30
 
-# Who is responsible for what the cloud holds about people, for them to read at /api/v1/privacy.
+# What the privacy policy says that the cloud cannot know. It is left out where a line is not set, and the log names those
+# lines when the cloud starts. Let whoever answers for data protection where you are read the policy before others sign in.
 [privacy]
-controller = "The Lab, 1 Street, Town"
-contact = "privacy@example.com"
-policy_url = "https://example.com/privacy"
+# Who is responsible for what the cloud holds about people.
+#controller = "The Lab, 1 Street, Town"
+# Whom to write to about it.
+#contact = "privacy@example.com"
+# A policy of your own for the cloud. It takes the place of the cloud's, and nothing else here is needed then.
+#policy_url = "https://example.com/privacy"
+# What of the law lets you use the data to run jobs, and to manage accounts, projects, bookings and time.
+#legal_basis.service = "Contract, Article 6(1)(b) GDPR"
+# The same, to keep the cloud secure and to find faults.
+#legal_basis.security = "Legitimate interest, Article 6(1)(f) GDPR"
+# The same, for statistics on the use of the devices.
+#legal_basis.statistics = "Legitimate interest, Article 6(1)(f) GDPR"
+# Who else gets any of the data, in whole sentences: whoever hosts the cloud, sends its mail or signs people in.
+#recipients = "The Hosting Company runs our servers, and The Mail Company sends our email. We do not sell your data."
+# Where data goes outside the EU and the EEA, and what protects it there.
+#transfers = "None."
+# Whom people can complain to.
+#authority = "Integritetsskyddsmyndigheten, imy.se"
+# How many days you keep the cloud's log, which has IP addresses. The cloud does not delete it: set the same in what keeps
+# it, such as MaxRetentionSec of systemd's journal.
+#log_days = 30
 
 # How many days the cloud keeps what is no longer of use. Without a line it keeps an unused account and a job until someone
 # deletes them.

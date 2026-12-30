@@ -100,6 +100,8 @@ The pages are an interface, not a text to read:
   readers.
 - **Data** goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says "No tokens".
 - **Numbers and times** are short: "2 h", "5 min ago". There is no full stop after labels and short messages.
+- **The privacy policy** is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
+  others or logged changes it too.
 
 ### Bring a page back from `ui/old`
 

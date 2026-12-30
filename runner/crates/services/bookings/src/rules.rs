@@ -19,7 +19,7 @@ use qrace_runner_config::pyjson::float_repr;
 use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 use qrace_runner_validation::values::{python_naive_time, python_time};
 
-use crate::store::take;
+use crate::store::{delete_ended_before, take};
 use crate::{Booking, delete, get, insert, overlapping};
 
 /// Why a booking was refused
@@ -98,6 +98,18 @@ pub async fn cancel(
     let booking = find_own_booking(db, device_name, booking_id, user_id, is_admin).await?;
     check_not_started(&booking, settings.utc_now())?;
     delete(db, device_name, booking_id).await?;
+    Ok(())
+}
+
+/// Deletes the device's bookings that ended over QRACE_RUNNER_PAST_BOOKING_DAYS ago, if it is set
+pub async fn delete_expired(db: &Db, settings: &DeviceSettings) -> Result<(), DbError> {
+    let expired_at = settings
+        .past_booking_days
+        .and_then(TimeDelta::try_days)
+        .and_then(|days| settings.utc_now().checked_sub_signed(days));
+    if let Some(expired_at) = expired_at {
+        delete_ended_before(db, &settings.default_prefix, expired_at).await?;
+    }
     Ok(())
 }
 

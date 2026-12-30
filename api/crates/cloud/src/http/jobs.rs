@@ -21,7 +21,9 @@ use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
 use qrace_cloud_accounts::Project;
 use qrace_cloud_devices::{Asker, Fault};
-use qrace_cloud_jobs::{Data, JobFilter, JobResult, JobStatus, NewJob, Timestamps, find_faults};
+use qrace_cloud_jobs::{
+    Data, Delivery, JobFilter, JobResult, JobStatus, NewJob, Timestamps, find_faults,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use utoipa::{IntoParams, ToSchema};
@@ -71,6 +73,9 @@ pub struct Job {
     /// The time that it took of its project, once that is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     qpu_seconds: Option<f64>,
+    /// Where the file of its circuits is, once they are there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    circuits_url: Option<String>,
     /// Where the file of all that it measured is, once there is one.
     #[serde(skip_serializing_if = "Option::is_none")]
     download_url: Option<String>,
@@ -146,7 +151,9 @@ impl Shared {
     pub fn show(&self, job: qrace_cloud_jobs::Job) -> Job {
         let reason_if = |status| job.reason.clone().filter(|_| job.status == status);
         let has_data = matches!(job.data, Data::Remote | Data::Kept);
+        let has_circuits = job.delivery != Delivery::Awaited;
         Job {
+            circuits_url: has_circuits.then(|| self.get_url(&format!("/jobs/{}/circuits", job.id))),
             download_url: has_data.then(|| self.get_url(&format!("/jobs/{}/data", job.id))),
             failure_reason: reason_if(JobStatus::Failed),
             cancellation_reason: reason_if(JobStatus::Cancelled),

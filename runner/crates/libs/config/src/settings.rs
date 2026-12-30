@@ -91,6 +91,8 @@ pub struct DeviceSettings {
     /// the file of the clients that may use the device without a cloud; none takes no client
     pub clients_file: Option<PathBuf>,
     pub jobs_store_ttl: f64,
+    /// how many days a booking is kept after its end; none keeps it for good
+    pub past_booking_days: Option<i64>,
     pub private_key_file: PathBuf,
     pub private_key_password: Option<Secret>,
     pub hardware_config_file: PathBuf,
@@ -116,6 +118,13 @@ pub struct DeviceSettings {
     pub log_level: String,
     /// stands in for the time now of bookings; none in production
     pub current_date: Option<DateTime<FixedOffset>>,
+}
+
+impl DeviceSettings {
+    /// How many days a job that has ended is kept, a begun one counting as a whole one
+    pub fn get_job_days(&self) -> i64 {
+        (self.jobs_store_ttl.max(0.0) / 86_400.0).ceil() as i64
+    }
 }
 
 /// The devices a process serves, the first being the default one
@@ -541,6 +550,7 @@ impl<'a> Source<'a> {
                 .get_raw("CLIENTS_FILE")
                 .map(|given| resolve_path(&context.current_dir, Path::new(&given))),
             jobs_store_ttl: self.read_float("jobs_store_ttl", 14.0 * 86_400.0),
+            past_booking_days: self.read_past_booking_days(),
             private_key_file: self.read_key_file(
                 "private_key_file",
                 root.join("private-runner-key.pem"),
@@ -746,6 +756,21 @@ impl<'a> Source<'a> {
             )),
         })
         .unwrap_or(Calibrator::QraceTuner)
+    }
+
+    /// The days that past bookings are kept, if there is a limit; at least 1, as those of a day are counted
+    fn read_past_booking_days(&mut self) -> Option<i64> {
+        let raw = self.get_raw("PAST_BOOKING_DAYS")?;
+        let days = self.read_int("past_booking_days", 1);
+        if days < 1 {
+            self.note_error(
+                "past_booking_days",
+                "greater_than_equal",
+                "Input should be greater than or equal to 1".to_owned(),
+                Some(&raw),
+            );
+        }
+        Some(days)
     }
 
     /// The seconds a worker waits at most, which must be above 0

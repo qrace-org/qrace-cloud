@@ -16,16 +16,70 @@ use qrace_cloud_accounts::{AccountError, Sessions, Tokens, UserChange};
 use crate::utils::{Accounts, get_identity};
 
 #[tokio::test]
-async fn someone_who_comes_back_is_the_same_user_though_their_email_changed() {
+async fn someone_who_comes_back_with_another_email_is_the_same_user_and_has_it_now() {
     let accounts = Accounts::create().await;
     let first = accounts.add_user("Ada@example.com").await;
+    accounts
+        .projects
+        .ensure_personal(&first, 1.0)
+        .await
+        .unwrap();
     let mut identity = get_identity("university", "ada@example.com");
-    identity.email = "lovelace@example.com".to_owned();
+    identity.email = "Lovelace@example.com".to_owned();
 
     let again = accounts.users.sign_in(&identity, false).await.unwrap();
 
-    assert_eq!(again.id, first.id);
+    let kept = accounts.users.get(&first.id).await.unwrap();
+    let project = accounts.projects.get_personal(&first).await.unwrap();
     assert_eq!(first.email, "ada@example.com");
+    assert_eq!((again.id, kept.id), (first.id.clone(), first.id));
+    for email in [again.email, kept.email, project.name] {
+        assert_eq!(email, "lovelace@example.com");
+    }
+}
+
+#[tokio::test]
+async fn logins_with_different_emails_change_nothing_unless_one_of_them_changes() {
+    let accounts = Accounts::create().await;
+    accounts.add_user("ada@example.com").await;
+    let old = get_identity("university", "ada@example.com");
+    let mut other = get_identity("elsewhere", "ada@example.com");
+    accounts.users.sign_in(&other, true).await.unwrap();
+    other.email = "lovelace@example.com".to_owned();
+
+    let mut emails = Vec::new();
+    for identity in [&other, &old, &other, &old] {
+        let user = accounts.users.sign_in(identity, false).await.unwrap();
+        emails.push(user.email);
+    }
+
+    assert_eq!(emails, ["lovelace@example.com"; 4]);
+}
+
+#[tokio::test]
+async fn nobody_gets_the_email_of_another_user() {
+    let accounts = Accounts::create().await;
+    let ada = accounts.add_user("ada@example.com").await;
+    let eve = accounts.add_user("eve@example.com").await;
+    let mut identity = get_identity("university", "eve@example.com");
+    identity.email = "ada@example.com".to_owned();
+
+    let again = accounts.users.sign_in(&identity, true).await.unwrap();
+
+    let found = accounts
+        .users
+        .get_by_email("ada@example.com")
+        .await
+        .unwrap();
+    assert_eq!((again.id, again.email), (eve.id, eve.email));
+    assert_eq!(found.id, ada.id);
+
+    let mut moved = get_identity("university", "ada@example.com");
+    moved.email = "lovelace@example.com".to_owned();
+    accounts.users.sign_in(&moved, false).await.unwrap();
+    let freed = accounts.users.sign_in(&identity, false).await.unwrap();
+
+    assert_eq!(freed.email, "ada@example.com");
 }
 
 #[tokio::test]

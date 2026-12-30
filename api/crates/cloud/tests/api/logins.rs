@@ -17,7 +17,7 @@ use axum::http::{Method, Request, StatusCode, header};
 use serde_json::json;
 
 use crate::utils::TestCloud;
-use crate::utils::browser::{SharedCloud, ask, read_cookie, visit};
+use crate::utils::browser::{SharedCloud, ask, get_person, read_cookie, visit};
 
 #[tokio::test]
 async fn someone_signs_in_and_out() {
@@ -35,6 +35,23 @@ async fn someone_signs_in_and_out() {
     assert_eq!(out.status, StatusCode::NO_CONTENT);
     assert_eq!(read_cookie(&out, "qrace-session"), "qrace-session=");
     assert_eq!(ada.get("/api/v1/me").await.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn someone_rules_with_their_new_email_only_if_it_is_theirs_alone() {
+    let shared = SharedCloud::start().await;
+    let mut found = Vec::new();
+    for name in ["ada", "eve"] {
+        shared.sign_in(name).await;
+        let mut person = get_person(name);
+        person.email = "root@example.com".to_owned();
+        let me = shared.sign_in_as(person).await.get("/api/v1/me").await;
+        let me = me.json();
+        found.push((me["email"].clone(), me["is_admin"].clone()));
+    }
+
+    assert_eq!(found[0], (json!("root@example.com"), json!(true)));
+    assert_eq!(found[1], (json!("eve@example.com"), json!(false)));
 }
 
 #[tokio::test]

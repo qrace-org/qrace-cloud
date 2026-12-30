@@ -41,6 +41,12 @@ pub struct Properties {
     pub open_pulse: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pulse_limits: Option<PulseLimits>,
+    /// How many days its runner keeps a job that has ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_days: Option<i64>,
+    /// How many days its runner keeps a booking after its end. Without it, for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub past_booking_days: Option<i64>,
     #[serde(flatten)]
     pub others: Map<String, Value>,
 }

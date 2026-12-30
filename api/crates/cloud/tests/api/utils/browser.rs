@@ -59,7 +59,12 @@ impl SharedCloud {
 
     /// Signs in someone by the first part of their email.
     pub async fn sign_in(&self, name: &str) -> Browser<'_> {
-        self.provider.set(get_person(name), Fault::None);
+        self.sign_in_as(get_person(name)).await
+    }
+
+    /// Signs in whom the provider says it is.
+    pub async fn sign_in_as(&self, person: Person) -> Browser<'_> {
+        self.provider.set(person, Fault::None);
         let begun = self
             .cloud
             .get("/api/v1/auth/university/login?return_to=/jobs")
@@ -173,7 +178,8 @@ pub fn ask(path: &str, cookie: &str) -> Request<Body> {
         .unwrap()
 }
 
-fn get_person(name: &str) -> Person {
+/// Someone with a checked email, by the first part of it.
+pub fn get_person(name: &str) -> Person {
     // A subject for each name.
     let subject = name
         .bytes()

@@ -122,8 +122,32 @@ pub struct Privacy {
     pub controller: Option<String>,
     /// Whom to ask about it, such as an email.
     pub contact: Option<String>,
-    /// Where their whole policy is.
+    /// Where a policy of their own for the cloud is, instead of the page of the cloud.
     pub policy_url: Option<Url>,
+    pub legal_basis: LegalBasis,
+    /// Who else gets any of it, such as the company that sends the mail.
+    pub recipients: Option<String>,
+    /// Where it goes outside the EU and the EEA.
+    pub transfers: Option<String>,
+    /// Whom to complain to, such as `Integritetsskyddsmyndigheten, imy.se`.
+    pub authority: Option<String>,
+    /// How many days the log is kept, which is not up to the cloud but to the machine that it runs on.
+    pub log_days: Option<u32>,
+}
+
+/// What of the law lets the cloud use data about people, for each purpose, such as `Contract, Article 6(1)(b) GDPR`.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields, default)]
+pub struct LegalBasis {
+    /// To run jobs, and to manage accounts, projects, bookings and time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub service: Option<String>,
+    /// To keep the cloud secure, and to find faults.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub security: Option<String>,
+    /// For statistics on the use of the devices.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub statistics: Option<String>,
 }
 
 /// How many days the cloud keeps things. What has no number is kept until someone deletes it.
@@ -207,6 +231,30 @@ impl Config {
             return Err(ConfigError::Untold);
         }
         Ok(config)
+    }
+}
+
+impl Privacy {
+    /// The settings that the policy needs and that are not there. An operator with a policy of their own needs none.
+    pub(crate) fn list_missing(&self) -> Vec<&'static str> {
+        if self.policy_url.is_some() {
+            return Vec::new();
+        }
+        let basis = &self.legal_basis;
+        [
+            ("controller", self.controller.is_some()),
+            ("contact", self.contact.is_some()),
+            ("legal_basis.service", basis.service.is_some()),
+            ("legal_basis.security", basis.security.is_some()),
+            ("legal_basis.statistics", basis.statistics.is_some()),
+            ("recipients", self.recipients.is_some()),
+            ("transfers", self.transfers.is_some()),
+            ("authority", self.authority.is_some()),
+            ("log_days", self.log_days.is_some()),
+        ]
+        .into_iter()
+        .filter_map(|(name, is_set)| (!is_set).then_some(name))
+        .collect()
     }
 }
 
@@ -382,12 +430,23 @@ mod tests {
             Some(setting) if !setting.is_empty() && !setting.starts_with(' ') => setting,
             _ => line,
         });
-        let config = Config::parse(&lines.collect::<Vec<_>>().join("\n")).unwrap();
+        let mut config = Config::parse(&lines.collect::<Vec<_>>().join("\n")).unwrap();
 
         assert_eq!((config.logins.len(), config.devices.len()), (2, 1));
         assert!(config.mail.is_some());
         assert_eq!(config.retention.unused_account_days, Some(730));
         assert_eq!(config.retention.job_days, Some(365));
+        assert!(config.privacy.policy_url.take().is_some());
+        assert_eq!(config.privacy.list_missing(), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn the_policy_of_an_operator_needs_no_other_setting() {
+        let mut privacy = Privacy::default();
+        assert_eq!(privacy.list_missing().len(), 9);
+
+        privacy.policy_url = Some("https://example.com/privacy".parse().unwrap());
+        assert_eq!(privacy.list_missing(), Vec::<&str>::new());
     }
 
     #[test]

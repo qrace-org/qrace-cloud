@@ -13,14 +13,14 @@
 
 import { expect, test } from "@playwright/test";
 
-test("shows without a sign-in who runs the cloud, and how long it keeps things", async ({
-  page,
-}) => {
+test("shows the privacy policy without a sign-in", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Privacy" }).click();
+  await page.getByRole("link", { name: "Privacy policy" }).click();
 
   await expect(page).toHaveURL("/privacy");
-  await expect(page.getByText("The Test Laboratory")).toBeVisible();
-  await expect(page.getByRole("link", { name: "privacy@example.com" })).toBeVisible();
-  await expect(page.getByText("Until deleted").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
+  await expect(page.getByText("The Test Laboratory is responsible")).toBeVisible();
+  await expect(page.getByRole("link", { name: "privacy@example.com" }).first()).toBeVisible();
+  await expect(page.getByRole("row", { name: "Jobs Until you delete them" })).toBeVisible();
+  await expect(page.getByText("The Test Authority")).toBeVisible();
 });

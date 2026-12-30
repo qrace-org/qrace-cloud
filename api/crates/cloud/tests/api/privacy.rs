@@ -51,13 +51,16 @@ async fn erase(user: &Browser<'_>, path: &str) -> StatusCode {
 
 #[tokio::test]
 async fn people_read_who_holds_what_about_them_and_for_how_long() {
-    let settings = "privacy.controller = \"The Lab\"\nretention.job_days = 7\n";
+    let settings = "retention.job_days = 7\nprivacy = { controller = \"The Lab\", log_days = 30, \
+                    legal_basis.service = \"Contract\" }\n";
     let shared = SharedCloud::start_with(settings).await;
 
     let told = shared.cloud.get("/api/v1/privacy").await.json();
 
     assert_eq!(told["controller"], "The Lab");
     assert_eq!(told["contact"], Value::Null);
+    assert_eq!(told["log_days"], 30);
+    assert_eq!(told["legal_basis"], json!({"service": "Contract"}));
     let retention = json!({
         "warning_days": 30, "job_days": 7, "request_days": 365, "notice_days": 90, "audit_days": 365,
     });
@@ -65,24 +68,112 @@ async fn people_read_who_holds_what_about_them_and_for_how_long() {
 }
 
 #[tokio::test]
+async fn people_read_the_longest_time_that_a_device_keeps_things_if_each_tells() {
+    let thor = SETTINGS.replace("loke\"", "thor\"");
+    let shared = SharedCloud::start_with(&format!("{SETTINGS}{thor}")).await;
+    let address = shared.cloud.serve().await;
+    let mut found = Vec::new();
+
+    for (name, days) in [("loke", 14), ("thor", 30)] {
+        let mut events = Socket::open(address, "ws", name).await.unwrap();
+        for days in [None, Some(days)] {
+            let mut device = describe_device(name);
+            device["job_days"] = json!(days);
+            device["past_booking_days"] = json!(days.map(|days| days * 10));
+            events.tell("initialized", device).await;
+            let told = shared.cloud.get("/api/v1/privacy").await.json();
+            let told = &told["device_retention"];
+            found.push((
+                told["job_days"].as_i64(),
+                told["past_booking_days"].as_i64(),
+            ));
+        }
+    }
+
+    let none = (None, None);
+    let expected = [none, (Some(14), Some(140)), none, (Some(30), Some(300))];
+    assert_eq!(found, expected);
+}
+
+#[tokio::test]
 async fn a_user_gets_all_that_is_held_about_them_and_nothing_of_another() {
-    let (shared, _events, _link) = start("").await;
+    let (shared, _events, link) = start("").await;
     let ada = shared.sign_in("ada").await;
     let eve = shared.sign_in("eve").await;
     let job = create_job(&ada).await;
     create_job(&eve).await;
     ada.create_token(None).await;
+    link.close().await;
 
     let data = ada.get(&format!("{ME}/data")).await.json();
 
     assert_eq!(data["user"]["email"], "ada@example.com");
     assert_eq!(data["logins"][0]["provider"], "university");
+    assert_eq!(data["logins"][0]["email"], "ada@example.com");
     assert_eq!(data["sessions_end_at"].as_array().unwrap().len(), 1);
     assert_eq!(data["projects"].as_array().unwrap().len(), 1);
     assert_eq!(data["tokens"][0]["title"], "laptop");
     let jobs = data["jobs"].as_array().unwrap();
     assert_eq!((jobs.len(), &jobs[0]["job_id"]), (1, &json!(job)));
     assert!(!data.to_string().contains("eve@"), "{data}");
+}
+
+#[tokio::test]
+async fn a_user_gets_where_the_circuits_of_a_job_are_and_a_result_that_no_file_has() {
+    let (shared, _events, link) = start("").await;
+    let ada = shared.sign_in("ada").await;
+    let id = create_job(&ada).await;
+    link.close().await;
+    let get_job = async || ada.get(&format!("{ME}/data")).await.json()["jobs"][0].clone();
+
+    let waiting = get_job().await;
+    let end = r#"UPDATE jobs SET delivery = 'delivered', data = 'missing', result = '{"memory":[["0x1"]]}'"#;
+    shared.cloud.run_sql(end).await;
+    let ended = get_job().await;
+
+    let address = format!("http://127.0.0.1:8012/api/v1/jobs/{id}/circuits");
+    assert_eq!(waiting["circuits_url"], Value::Null);
+    assert_eq!(ended["circuits_url"], address);
+    assert_eq!(ended["download_url"], Value::Null);
+    assert_eq!(ended["result"]["memory"], json!([["0x1"]]));
+}
+
+#[tokio::test]
+async fn a_user_gets_all_their_bookings_and_the_names_of_devices_that_do_not_tell_them() {
+    let thor = SETTINGS.replace("loke\"", "thor\"");
+    let (shared, _events, mut link) = start(&thor).await;
+    let address = shared.cloud.serve().await;
+    let mut of_thor = Socket::open(address, "ws", "thor").await.unwrap();
+    of_thor.tell("initialized", describe_device("thor")).await;
+    let ada = shared.sign_in("ada").await;
+    let id = ada.get(ME).await.json()["id"].as_str().unwrap().to_owned();
+    let booking = json!({
+        "id": "1", "user_id": id, "start_utc": "2020-01-01T00:00:00Z", "end_utc": "2020-01-01T01:00:00Z",
+    });
+
+    let path = format!("{ME}/data");
+    let (data, asked) = tokio::join!(ada.get(&path), async {
+        let mut asked = Vec::new();
+        for count in [200, 1] {
+            let request = link.read_request().await;
+            let page = json!({"data": vec![&booking; count]}).to_string();
+            link.answer(&request, 200, page.as_bytes()).await;
+            asked.push(request.what());
+        }
+        asked
+    });
+
+    let data = data.json();
+    assert_eq!(data["missing_devices"], json!(["thor"]));
+    assert_eq!(data["bookings"].as_array().unwrap().len(), 1);
+    assert_eq!(data["bookings"][0]["device"], "loke");
+    let bookings = data["bookings"][0]["bookings"].as_array().unwrap();
+    assert_eq!(bookings.len(), 201);
+    assert_eq!(bookings[0]["ends_at"], "2020-01-01T01:00:00Z");
+    for (asked, skip) in asked.iter().zip([0, 200]) {
+        let query = format!("sort=start_utc&skip={skip}&limit=200&user_id={id}");
+        assert_eq!(asked, &format!("GET /loke/bookings?{query}"));
+    }
 }
 
 #[tokio::test]

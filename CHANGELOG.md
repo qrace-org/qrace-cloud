@@ -17,6 +17,8 @@ tergite-backend.
 - **Cloud**: `qrace-cloud sign-in` prints an address that signs a browser in without a provider, for trying the pages on one's own
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
+- **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
+- **Cloud**: what one exports has one's bookings, past ones too, and names the chips that were offline.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
   what it does and its recommended value, and an upgrade leaves it as it is.
 - **Runner**: jobs on one or more chips with bookings, a queue and recalibration on a schedule or by recipe, for a cloud or for
@@ -26,6 +28,8 @@ tergite-backend.
 - **Runner**: a package for Debian and Ubuntu, with a service for each instance. `runner.env` has every setting with what it does
   and its recommended value.
 - **Runner**: it tells the cloud its version when it connects, and both log it if their minor versions differ.
+- **Runner**: it deletes bookings `QRACE_RUNNER_PAST_BOOKING_DAYS` days after their end, and keeps them for good without that
+  setting. It tells the cloud how long it keeps jobs and bookings, for the privacy policy.
 - An archive with the programs for macOS on Apple silicon, to try them.
 - **Pages**: the version of the cloud that serves them.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.
@@ -42,4 +46,5 @@ tergite-backend.
   before it is asked.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
 - **Pages**: settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
-- **Pages**: a page on privacy that needs no sign-in, with what the cloud's operator says and how long the cloud keeps things.
+- **Pages**: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in
+  `[privacy]`. The log names what is not set there.

@@ -13,8 +13,12 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
+import type { components } from "./schema";
 
-/** Who runs the cloud, and how long it keeps things. It is there for everyone, also before they sign in. */
+/** What the privacy policy needs that depends on the cloud. */
+export type PrivacyInfo = components["schemas"]["PrivacyInfo"];
+
+/** What the operator says about privacy, and how long the cloud keeps things. Nobody has to sign in for it. */
 export const privacyQuery = queryOptions({
   queryKey: ["privacy"],
   queryFn: async () => (await client.GET("/privacy")).data!,

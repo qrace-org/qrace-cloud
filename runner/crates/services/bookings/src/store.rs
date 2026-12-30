@@ -109,6 +109,20 @@ pub async fn delete(db: &Db, device_name: &str, id: &str) -> Result<(), DbError>
     Ok(())
 }
 
+/// Deletes the device's bookings that ended before the time
+pub(crate) async fn delete_ended_before(
+    db: &Db,
+    device_name: &str,
+    time: DateTime<Utc>,
+) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND end_utc < $2",
+        &[device_name.into(), time.into()],
+    )
+    .await?;
+    Ok(())
+}
+
 /// The device's bookings that the query asks for
 pub async fn list(
     db: &Db,

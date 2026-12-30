@@ -11,17 +11,21 @@
 // that they have been altered from the originals.
 
 
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { privacyQuery } from "@/lib/api/privacy";
 
-/** The line below every page, with what one is to find without signing in. */
+/** The line below every page, with the privacy policy, which is the operator's own if they have one. */
 export function Footer() {
+  const { data } = useQuery(privacyQuery);
+
   return (
     <footer className="px-4 py-4 text-xs text-muted-foreground sm:px-7">
       <Link
-        to="/privacy"
+        to={data?.policy_url ?? "/privacy"}
         className="underline-offset-4 hover:text-foreground hover:underline"
       >
-        Privacy
+        Privacy policy
       </Link>
     </footer>
   );

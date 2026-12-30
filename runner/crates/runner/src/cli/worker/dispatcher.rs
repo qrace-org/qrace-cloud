@@ -169,6 +169,7 @@ async fn clean_up(device: &DeviceResources) -> Result<(), DispatchError> {
     upkeep::fail_queued_too_long(device).await?;
     nonces::delete_expired(&device.db).await?;
     upkeep::delete_expired(device).await?;
+    qrace_runner_bookings::delete_expired(&device.db, &device.settings).await?;
     qrace_runner_recalibration::delete_expired(device).await?;
     Ok(())
 }
