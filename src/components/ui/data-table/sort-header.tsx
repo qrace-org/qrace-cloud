@@ -13,10 +13,11 @@
 
 import type { Column } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const ICONS = { asc: ArrowUp, desc: ArrowDown, unsorted: ArrowUpDown };
 
-/** The header of a column, which sorts by it. */
+/** The header of a column, which sorts by it. The others show that they can when one points at them. */
 export function SortHeader<TData, TValue>({
   column,
   label,
@@ -27,11 +28,18 @@ export function SortHeader<TData, TValue>({
   return (
     <button
       type="button"
-      className="flex items-center gap-1"
+      className="group flex items-center gap-1"
       onClick={() => column.toggleSorting(order === "asc")}
     >
       {label}
-      <Icon className="h-4 w-4" aria-hidden />
+      <Icon
+        aria-hidden
+        className={cn(
+          "h-4 w-4",
+          order === "unsorted" &&
+            "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+        )}
+      />
     </button>
   );
 }
