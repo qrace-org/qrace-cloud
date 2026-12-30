@@ -12,13 +12,31 @@
 
 
 import { describe, expect, it } from "vitest";
-import type { Qubit } from "@/lib/api/devices";
+import type { Device, Qubit } from "@/lib/api/devices";
 import {
   calculateMedian,
   formatValue,
   getMeasuredProperties,
   getPoints,
+  orderQubits,
 } from "../calibration-values";
+
+describe("orderQubits", () => {
+  const chip = { number_of_qubits: 2, qubit_ids: ["q12", "q13"] } as Device;
+
+  it("finds each qubit by its name, in any order and among others", () => {
+    const [q12, q13, q14] = ["q12", "q13", "q14"].map((name) => ({ name }));
+
+    expect(orderQubits(chip, [q14, q13, q12])).toEqual([q12, q13]);
+  });
+
+  it("keeps the place of a qubit that was not measured", () => {
+    expect(orderQubits(chip, [{ name: "q13", id: 1 }])).toEqual([
+      { name: "q12" },
+      { name: "q13", id: 1 },
+    ]);
+  });
+});
 
 describe("getPoints", () => {
   it("gives what was measured in the units to show", () => {

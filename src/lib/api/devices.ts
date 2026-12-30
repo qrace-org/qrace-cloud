@@ -19,7 +19,10 @@ import type { components } from "./schema";
 const LIMIT = 200;
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
-export type Device = components["schemas"]["Device"];
+export type Device = components["schemas"]["Device"] & {
+  /** The chip's names for its qubits, in the order in which circuits count them. The API passes them on untyped. */
+  qubit_ids?: string[];
+};
 export type Booking = components["schemas"]["Booking"];
 
 /** Something that a calibration measured. */

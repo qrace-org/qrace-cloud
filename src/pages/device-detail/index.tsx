@@ -20,6 +20,7 @@ import {
   getDeviceStatus,
 } from "@/lib/api/devices";
 import { CalibrationCard } from "./components/calibration-card";
+import { orderQubits } from "./components/calibration-values";
 import { DeviceSummary } from "./components/device-summary";
 import { NextBookings } from "./components/next-bookings";
 
@@ -27,7 +28,11 @@ import { NextBookings } from "./components/next-bookings";
 export function DeviceDetailPage() {
   const { name = "" } = useParams();
   const { data: device } = useSuspenseQuery(getDeviceQuery(name));
-  const { data: calibration } = useSuspenseQuery(getCalibrationQuery(name));
+  const { data: measured } = useSuspenseQuery(getCalibrationQuery(name));
+  const calibration = measured && {
+    ...measured,
+    qubits: orderQubits(device, measured.qubits),
+  };
 
   return (
     <main className="grid gap-6 p-4 sm:p-7">

@@ -33,6 +33,7 @@ const DEVICE = {
   name: "loke",
   version: "1.0.0",
   number_of_qubits: 3,
+  qubit_ids: ["q1", "q2", "q3"],
   is_simulator: false,
   is_online: true,
   is_switched_off: false,
@@ -68,6 +69,17 @@ it("draws the qubits, with each coupler once", async () => {
   expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
   expect(container.querySelectorAll("svg line")).toHaveLength(2);
   expect(screen.getByRole("figure")).toHaveTextContent("-1.9 GHz-0.21 GHz");
+});
+
+it("shows a value at its own qubit, whatever the order of the calibration", async () => {
+  const qubits = [{ name: "q9" }, ...CALIBRATION.qubits].reverse();
+  answer({ ...ANSWERS, "/calibrations/loke": { ...CALIBRATION, qubits } });
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("tab", { name: "Table" }));
+
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows.map((row) => row.textContent)).toEqual(["0 q1-0.21", "1 q2-1.9", "2 q3–"]);
 });
 
 it("draws the qubits of a chip that was never calibrated", async () => {

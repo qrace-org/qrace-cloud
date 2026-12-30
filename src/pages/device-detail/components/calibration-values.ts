@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import type { Measurement, Qubit } from "@/lib/api/devices";
+import type { Device, Measurement, Qubit } from "@/lib/api/devices";
 
 const MAX_DIGITS = 4;
 /** The units that are easier to read than those that a chip gives, and what a value is multiplied by. */
@@ -40,6 +40,21 @@ export interface Point {
   value?: number;
   unit: string;
   date?: string | null;
+}
+
+/**
+ * Puts what a calibration found of the qubits in the order in which circuits count them. It may have another order, and
+ * qubits that the chip does not offer.
+ */
+export function orderQubits(
+  { number_of_qubits, qubit_ids = [] }: Device,
+  qubits: Qubit[],
+): Qubit[] {
+  return Array.from({ length: number_of_qubits }, (_, index) => {
+    const name = qubit_ids[index];
+    const measured = name && qubits.find((qubit) => qubit.name === name);
+    return measured || { name: name ?? "" };
+  });
 }
 
 /** Finds what was measured of each qubit, in the units to show. */
