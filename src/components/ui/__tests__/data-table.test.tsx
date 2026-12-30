@@ -37,20 +37,55 @@ describe("DataTable", () => {
   });
 });
 
-it("opens a panel with more of the row that is clicked", async () => {
-  render(
+describe("the panel", () => {
+  const table = (data: Item[]) => (
     <DataTable
       columns={columns}
-      data={[{ id: "a", name: "Alpha" }]}
+      data={data}
       getDrawerContent={({ original }) => (
         <SheetTitle>More of {original.name}</SheetTitle>
       )}
-    />,
+    />
   );
 
-  await userEvent.click(screen.getByText("Alpha"));
+  it("shows more of the row that is clicked, for as long as it is there", async () => {
+    const { rerender } = render(table([{ id: "a", name: "Alpha" }]));
 
-  expect(screen.getByRole("dialog", { name: "More of Alpha" })).toBeVisible();
+    await userEvent.click(screen.getByText("Alpha"));
+    expect(screen.getByRole("dialog", { name: "More of Alpha" })).toBeVisible();
+
+    rerender(table([{ id: "b", name: "Bravo" }]));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens and closes with the keyboard", async () => {
+    render(table([{ id: "a", name: "Alpha" }]));
+
+    await userEvent.keyboard("{Tab}{Enter}");
+    expect(screen.getByRole("dialog", { name: "More of Alpha" })).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+it("finds rows by what one types", async () => {
+  const data = [
+    { id: "a", name: "Alpha" },
+    { id: "b", name: "Bravo" },
+  ];
+  render(<DataTable columns={columns} data={data} searchLabel="Search names" />);
+
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search names" }), "bra");
+
+  expect(screen.getByText("Bravo")).toBeVisible();
+  expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+});
+
+it("says that there is nothing yet", () => {
+  render(<DataTable columns={columns} data={[]} emptyText="You have no names yet." />);
+
+  expect(screen.getByText("You have no names yet.")).toBeVisible();
 });
 
 describe("findSelectedRow", () => {

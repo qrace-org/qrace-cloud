@@ -1,5 +1,6 @@
 import { Row, flexRender } from "@tanstack/react-table";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import React from "react";
 
 export const DataTableRow = React.forwardRef(function <TData>(
@@ -9,9 +10,20 @@ export const DataTableRow = React.forwardRef(function <TData>(
   return (
     <TableRow
       ref={ref}
-      className="cursor-pointer"
+      className={cn(
+        onClick &&
+          "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      )}
       data-state={row.getIsSelected() && "selected"}
-      onClick={() => onClick && onClick(row)}
+      tabIndex={onClick && 0}
+      onClick={() => onClick?.(row)}
+      onKeyDown={(event) => {
+        // a button in the row has its own answer to Enter
+        if (event.key !== "Enter" || event.target !== event.currentTarget) return;
+        // or else the same press reaches what opens
+        event.preventDefault();
+        onClick?.(row);
+      }}
       data-id={row.index}
     >
       {row.getVisibleCells().map((cell) => (

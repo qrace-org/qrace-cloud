@@ -21,14 +21,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import React, { Fragment } from "react";
+import React from "react";
 import { IconButton } from "../button";
 import { ChevronLeft, ChevronRight, Filter, RefreshCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { DataFilterForm, DataTableFormConfig } from "./filter-form";
 import { DataTableRow } from "./table-row";
-import { Sheet, SheetContent, SheetTrigger } from "../sheet";
-import { cn } from "@/lib/utils";
+import { Input } from "../input";
+import { Sheet, SheetContent } from "../sheet";
 export type { DataTableFormConfig, DataTableFilterField } from "./filter-form";
 export { SortHeader } from "./sort-header";
 
@@ -39,12 +39,17 @@ export function DataTable<TData, TValue>({
   onRefreshData,
   onRowClick,
   getDrawerContent,
+  searchLabel,
+  emptyText = "No results.",
   options = {},
 }: Props<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   );
+  const [search, setSearch] = React.useState("");
+  const [drawerRowId, setDrawerRowId] = React.useState("");
+  const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
   const currentFiltersMap: {
     [k: string]: string | number | readonly string[] | undefined;
   } = React.useMemo(
@@ -71,9 +76,18 @@ export function DataTable<TData, TValue>({
     state: {
       sorting,
       columnFilters,
+      globalFilter: search,
       ...(options.state || {}),
     },
   });
+
+  // a row that is gone closes its panel
+  const drawerRow = table.getCoreRowModel().rowsById[drawerRowId];
+
+  function openDrawer({ id }: Row<TData>) {
+    setDrawerRowId(id);
+    setIsDrawerOpen(true);
+  }
 
   const isFilterFormAvailable = !!filterFormProps;
 
@@ -86,6 +100,16 @@ export function DataTable<TData, TValue>({
   return (
     <div>
       <div className="flex justify-end gap-2">
+        {searchLabel && (
+          <Input
+            type="search"
+            aria-label={searchLabel}
+            placeholder={searchLabel}
+            className="mb-3 mr-auto max-w-xs"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        )}
         {onRefreshData && (
           <IconButton
             variant="outline"
@@ -146,15 +170,11 @@ export function DataTable<TData, TValue>({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <Fragment key={row.id}>
-                  {getDrawerContent !== undefined ? (
-                    <DetailDrawer row={row} getDrawerContent={getDrawerContent}>
-                      <DataTableRow row={row} onClick={onRowClick} />
-                    </DetailDrawer>
-                  ) : (
-                    <DataTableRow row={row} onClick={onRowClick} />
-                  )}
-                </Fragment>
+                <DataTableRow
+                  key={row.id}
+                  row={row}
+                  onClick={getDrawerContent ? openDrawer : onRowClick}
+                />
               ))
             ) : (
               <TableRow>
@@ -162,29 +182,43 @@ export function DataTable<TData, TValue>({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  {data.length === 0 ? emptyText : "No results."}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-2">
-        <IconButton
-          Icon={ChevronLeft}
-          className="h-8 w-8 rounded-lg"
-          variant="outline"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        />
-        <IconButton
-          Icon={ChevronRight}
-          variant="outline"
-          className="h-8 w-8 rounded-lg"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        />
-      </div>
+      {table.getPageCount() > 1 && (
+        <div className="mt-3 flex items-center justify-end gap-2">
+          <IconButton
+            Icon={ChevronLeft}
+            aria-label="Previous page"
+            className="h-8 w-8 rounded-lg"
+            variant="outline"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+          />
+          <IconButton
+            Icon={ChevronRight}
+            aria-label="Next page"
+            variant="outline"
+            className="h-8 w-8 rounded-lg"
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+          />
+        </div>
+      )}
+      {getDrawerContent && (
+        <Sheet open={isDrawerOpen && !!drawerRow} onOpenChange={setIsDrawerOpen}>
+          <SheetContent
+            aria-describedby={undefined}
+            className="overflow-y-auto sm:max-w-md"
+          >
+            {drawerRow && getDrawerContent(drawerRow)}
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -197,29 +231,11 @@ interface Props<TData, TValue> {
   /** What a panel at the side shows of a row that is clicked, with a `SheetTitle`. */
   getDrawerContent?: (row: Row<TData>) => React.ReactElement;
   onRowClick?: (row: Row<TData>) => void;
+  /** Names a field that finds rows by any of their texts. There is none without it. */
+  searchLabel?: string;
+  /** What to say if there is no data at all. */
+  emptyText?: string;
   options?: Partial<TableOptions<TData>>;
-}
-
-function DetailDrawer<TData>({
-  row,
-  drawerClassName,
-  getDrawerContent,
-  children,
-}: React.PropsWithChildren<DetailDrawerProps<TData>>) {
-  return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className={cn("overflow-y-auto", drawerClassName)}>
-        {getDrawerContent(row)}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-interface DetailDrawerProps<TData> {
-  row: Row<TData>;
-  drawerClassName?: string;
-  getDrawerContent: (row: Row<TData>) => React.ReactElement;
 }
 
 function getAriaSort(order: SortDirection | false) {
