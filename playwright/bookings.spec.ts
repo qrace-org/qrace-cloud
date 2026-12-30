@@ -80,6 +80,21 @@ test("says that somebody has booked a time before one asks for it", async ({
   await other.request.delete(`${API}/${id}`, { headers });
 });
 
+test("says in one's own time that somebody was faster", async ({ page, browser }) => {
+  const start = getDay(2).set({ hour: 14 });
+  await logIn(page, "chandra@example.com");
+  await page.goto(ADDRESS);
+  await page.getByRole("button", { name: "New booking" }).click();
+  await page.getByLabel("Starts").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
+  const other = await openBookings(browser, "vera.r@example.com");
+  const id = await book(other, start);
+
+  await page.getByRole("button", { name: "Book", exact: true }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(/^The chip is booked then: 2:00.*3:00/);
+  await other.request.delete(`${API}/${id}`, { headers });
+});
+
 test("shows an administrator who has booked, and lets them cancel it", async ({
   page,
   browser,

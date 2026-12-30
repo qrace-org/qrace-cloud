@@ -57,16 +57,15 @@ export function NewBookingForm({
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
   const today = DateTime.utc().startOf("day");
-  const { data: others = [] } = useQuery(
-    // one of yesterday may last until today, and one that is over still counts for its day
-    getBookingsQuery(
-      deviceName,
-      Interval.fromDateTimes(
-        today.minus({ days: 1 }),
-        today.plus({ days: rules.max_days_ahead + 1 }),
-      ) as Interval<true>,
-    ),
+  // one of yesterday may last until today, and one that is over still counts for its day
+  const othersQuery = getBookingsQuery(
+    deviceName,
+    Interval.fromDateTimes(
+      today.minus({ days: 1 }),
+      today.plus({ days: rules.max_days_ahead + 1 }),
+    ) as Interval<true>,
   );
+  const { data: others = [] } = useQuery(othersQuery);
   const schema = z
     .object({
       start: z.string(),
@@ -91,11 +90,18 @@ export function NewBookingForm({
   });
   const [startText, length] = form.watch(["start", "minutes"]);
   const { mutate, isPending, error } = useMutation({
-    mutationFn: ({ start, minutes }: z.output<typeof schema>) =>
-      createBooking(
-        deviceName,
-        Interval.after(DateTime.fromISO(start), { minutes }) as Interval<true>,
-      ),
+    mutationFn: async ({ start, minutes }: z.output<typeof schema>) => {
+      const startsAt = DateTime.fromISO(start);
+      const time = Interval.after(startsAt, { minutes }) as Interval<true>;
+      try {
+        return await createBooking(deviceName, time);
+      } catch (error) {
+        // the chip has its own words for it, with times in UTC
+        const others = await queryClient.fetchQuery(othersQuery);
+        const problem = findProblem(startsAt, minutes, rules, others, me.id);
+        throw problem ? new Error(problem.message) : error;
+      }
+    },
     onSuccess: onCreated,
     // somebody else may have been faster, so also if it fails
     onSettled: () =>
