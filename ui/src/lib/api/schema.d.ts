@@ -1452,6 +1452,8 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
             title: string;
+            /** @description Whom it is for. Nothing if it is for everyone. */
+            user_id?: string | null;
         };
         /**
          * @description What a notice is about.
@@ -1575,6 +1577,8 @@ export interface components {
                 /** Format: date-time */
                 starts_at: string;
                 title: string;
+                /** @description Whom it is for. Nothing if it is for everyone. */
+                user_id?: string | null;
             }[];
             /** Format: int64 */
             limit: number;
@@ -3926,6 +3930,8 @@ export interface operations {
             query?: {
                 /** @description Only those that one has not read. */
                 unread?: boolean;
+                /** @description All that administrators have announced, to whomever, also what is for later or over. For administrators. */
+                all?: boolean;
                 /** @description How many to leave out at the start. */
                 skip?: number;
                 /** @description How many to give. */
@@ -3946,6 +3952,14 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

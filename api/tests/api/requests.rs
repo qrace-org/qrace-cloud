@@ -327,6 +327,33 @@ async fn an_announcement_reaches_whom_it_is_for_while_it_lasts() {
 }
 
 #[tokio::test]
+async fn an_administrator_lists_what_is_announced_to_anyone_at_any_time() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let ada_id = ada.get("/api/v1/me").await.json()["id"].clone();
+    for new in [
+        json!({"title": "Later", "body": "a", "starts_at": "2999-01-01T00:00:00Z"}),
+        json!({"title": "For Ada", "body": "b", "emails": ["ada@example.com"]}),
+        json!({"title": "Over", "body": "c", "starts_at": "2020-01-01T00:00:00Z", "ends_at": "2020-01-02T00:00:00Z"}),
+    ] {
+        let announced = root.change(POST, "/api/v1/notices", &new).await;
+        assert_eq!(announced.status, StatusCode::CREATED, "{}", announced.body);
+    }
+
+    let path = "/api/v1/notices?all=true";
+    let found = root.get(path).await.json()["data"].clone();
+    let refused = ada.get(path).await;
+
+    let found: Vec<_> = found.as_array().unwrap().iter().collect();
+    let titles: Vec<_> = found.iter().map(|notice| read(&notice["title"])).collect();
+    assert_eq!(titles, ["Later", "For Ada", "Over"]);
+    assert_eq!(found[0]["user_id"], Value::Null);
+    assert_eq!(found[1]["user_id"], ada_id);
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
 async fn one_chooses_which_mail_one_gets_but_for_that_of_ones_account() {
     let shared = SharedCloud::start().await;
     let ada = shared.sign_in("ada").await;

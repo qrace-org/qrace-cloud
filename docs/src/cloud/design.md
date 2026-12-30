@@ -111,6 +111,7 @@ asked is told how much. A user asks for at most 20 things a day, as each is a ma
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
 no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
 `/api/v1/notices`, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
+With `?all=true`, administrators see all that was announced, also what is for later or over.
 
 A mail waits in the database until the server takes it. One that it does not take is tried five times within half an hour.
 
@@ -120,7 +121,7 @@ only what to ask for again, so nothing is shown there that the one who listens m
 | `kind` | What has changed | Who hears of it |
 | --- | --- | --- |
 | `job` | The job `id` | The one whose it is |
-| `notice` | There is a new notice | The one it is for |
+| `notice` | There is a new notice, or one was taken back | The one it is for |
 | `device` | The device `name`, or its calibration | Everyone |
 | `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
 | `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |
