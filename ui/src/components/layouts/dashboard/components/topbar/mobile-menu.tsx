@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { PanelLeft } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/ui/button";
@@ -22,6 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { AdminNav } from "../admin-nav";
 import { useNavLinks } from "../nav-items";
 import { QpuMeter } from "../qpu-meter";
 
@@ -56,6 +56,7 @@ export function MobileMenu() {
           {links.map((link) => (
             <NavItem key={link.to} {...link} />
           ))}
+          <AdminNav />
         </nav>
         <div
           className="mt-auto grid justify-items-center py-5"

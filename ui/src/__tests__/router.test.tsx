@@ -12,7 +12,7 @@
 
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { Suspense } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -182,6 +182,29 @@ it("says so too when a chip is deleted while its page is open", async () => {
   queryClient.invalidateQueries();
 
   expect(await screen.findByText("Not found")).toBeVisible();
+});
+
+it("leads administrators to their pages, and nobody else", async () => {
+  const users = { data: [{ id: "grace", email: "grace@example.com" }] };
+  answer({
+    ...ANSWERS,
+    "/me": { id: "grace", is_admin: true },
+    "/users": users,
+    "/requests": { data: [] },
+  });
+  renderAt("/admin/users");
+  expect(await screen.findByRole("heading", { name: "Users" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Administration" })).toBeVisible();
+  cleanup();
+  queryClient.clear();
+
+  answer(ANSWERS);
+  renderAt("/admin/users");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "only administrators can view this page",
+  );
+  expect(screen.queryByRole("heading", { name: "Administration" })).not.toBeInTheDocument();
 });
 
 it("says why an answer failed", async () => {

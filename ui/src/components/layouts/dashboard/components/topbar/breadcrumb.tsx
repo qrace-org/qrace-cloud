@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { Fragment } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -20,10 +19,12 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { NAV_LINKS } from "../nav-items";
+import { ADMIN_LINKS, NAV_LINKS } from "../nav-items";
 
+const LINKS = [...NAV_LINKS, ...ADMIN_LINKS];
 /** What the parts of an address are called that no menu leads to. */
 const PARTS: Record<string, string> = {
+  admin: "Administration",
   bookings: "Bookings",
   settings: "Settings",
 };
@@ -34,7 +35,7 @@ export function TopbarBreadcrumb() {
   const parts = pathname.split("/").filter(Boolean);
   const pages = parts.map((part, index) => {
     const address = `/${parts.slice(0, index + 1).join("/")}`;
-    const link = NAV_LINKS.find(({ to }) => to === address);
+    const link = LINKS.find(({ to }) => to === address);
     return { address, text: link?.text ?? PARTS[part] ?? part };
   });
 

@@ -44,8 +44,8 @@ verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule befor
 - **An answer that fails** is shown by `pages/error-alert.tsx` in place of the page, inside the bars if they have theirs. If
   nobody is signed in, it sends them to the sign-in, which leads back to the same address.
 - **`lib/api/events.ts` hears what changes** in the cloud, and has react-query ask again for what that touches. A page does
-  nothing for it, and nothing asks at intervals. A hidden tab does not listen, and catches up when it is shown. A new kind of
-  query gets its place in the list there.
+  nothing for it. Only calibrations are asked for again by time, as no event tells that one began. A hidden tab does not listen,
+  and catches up when it is shown. A new kind of query gets its place in the list there.
 
 `lib/api/schema.d.ts` is made from `api/openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
 something that the cloud lacks does not build.
@@ -86,6 +86,8 @@ look is in the file of the component.
   opens it, so other pages link to it and people can send each other the link.
 - **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
   row opens the panel at the side with more of it.
+- **What only administrators see** is below `/admin`, where `AdminOnly` keeps others out, and in the group "Administration" of the menu.
+  Its lists of projects, users and announcements are read whole with `getWholeList`, as they may be longer than the cloud gives at once.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
 - **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
   `projectsQuery` and `useNamedRequests` see to it.

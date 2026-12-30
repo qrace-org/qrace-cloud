@@ -11,8 +11,14 @@
 // that they have been altered from the originals.
 
 
-import { createRoutesFromElements, Route } from "react-router-dom";
+import { createRoutesFromElements, Navigate, Route } from "react-router-dom";
+import { AdminOnly } from "./components/layouts/admin-only";
 import { Dashboard } from "./components/layouts/dashboard";
+import { AdminAnnouncementsPage } from "./pages/admin-announcements";
+import { AdminChipPage } from "./pages/admin-chip";
+import { AdminChipsPage } from "./pages/admin-chips";
+import { AdminProjectsPage } from "./pages/admin-projects";
+import { AdminUsersPage } from "./pages/admin-users";
 import { ApprovalsPage } from "./pages/approvals";
 import { BookingsPage } from "./pages/bookings";
 import { ChipDetailPage } from "./pages/chip-detail";
@@ -44,6 +50,14 @@ export const routes = createRoutesFromElements(
         <Route path="join/:projectId" element={<JoinPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="tokens" element={<TokensPage />} />
+        <Route path="admin" element={<AdminOnly />}>
+          <Route index element={<Navigate to="chips" replace />} />
+          <Route path="chips" element={<AdminChipsPage />} />
+          <Route path="chips/:name" element={<AdminChipPage />} />
+          <Route path="projects" element={<AdminProjectsPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="announcements" element={<AdminAnnouncementsPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Route>

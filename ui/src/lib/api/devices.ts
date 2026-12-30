@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { queryOptions } from "@tanstack/react-query";
 import { client, isMissing } from "./client";
 import type { components } from "./schema";
@@ -89,6 +88,14 @@ export async function createRegistration(name: string): Promise<Registration> {
     params: { path: { name } },
   });
   return data!;
+}
+
+/** Lets a chip take jobs, or has it take none. */
+export async function switchDevice(name: string, is_on: boolean) {
+  await client.PUT("/devices/{name}/switch", {
+    params: { path: { name } },
+    body: { is_on },
+  });
 }
 
 /** Deletes a chip, whose runner gets in no more. */

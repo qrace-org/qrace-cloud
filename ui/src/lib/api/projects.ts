@@ -10,16 +10,18 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 import type { components } from "./schema";
+import { getWholeList } from "./whole-list";
 
 // the most that the cloud gives at once
 const LIMIT = 200;
 
 export type Project = components["schemas"]["Project"];
 export type Member = components["schemas"]["Member"];
+export type NewProject = components["schemas"]["NewProject"];
+export type ProjectPatch = components["schemas"]["ProjectPatch"];
 
 /** One's own projects: "Personal", whose name in the cloud is one's email, and then the others by name. */
 export const projectsQuery = queryOptions({
@@ -35,6 +37,18 @@ export const projectsQuery = queryOptions({
       ...shared,
     ];
   },
+});
+
+/** The projects of everyone, by name. Only administrators may ask. */
+export const allProjectsQuery = queryOptions({
+  queryKey: ["projects", "all"],
+  queryFn: () =>
+    getWholeList(async (part) => {
+      const { data } = await client.GET("/projects", {
+        params: { query: { ...part, all: true } },
+      });
+      return data!.data;
+    }),
 });
 
 /** The members of a project, by email. */
@@ -78,11 +92,16 @@ export async function removeMember(projectId: string, userId: string) {
   });
 }
 
-/** Gives a project to another owner. */
-export async function setOwner(projectId: string, userId: string) {
+/** Makes a project for somebody who has signed in to the cloud before. Only administrators may. */
+export async function createProject(project: NewProject) {
+  await client.POST("/projects", { body: project });
+}
+
+/** Changes a project. Its owner may give it another name, description or owner, and an administrator the rest too. */
+export async function updateProject(id: string, patch: ProjectPatch) {
   await client.PATCH("/projects/{id}", {
-    params: { path: { id: projectId } },
-    body: { owner_id: userId },
+    params: { path: { id } },
+    body: patch,
   });
 }
 

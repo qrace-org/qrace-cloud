@@ -10,16 +10,18 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 import type { components } from "./schema";
+import { getWholeList } from "./whole-list";
 
 // the most that the cloud gives at once
 const LIMIT = 200;
 
 export type Notice = components["schemas"]["Notice"];
 export type NoticeKind = components["schemas"]["NoticeKind"];
+export type NewAnnouncement = components["schemas"]["NewAnnouncement"];
+export type Severity = components["schemas"]["Severity"];
 
 /** What one was told, the newest first. The pages call it notifications, and announcements if everyone was told. */
 export const noticesQuery = queryOptions({
@@ -31,6 +33,34 @@ export const noticesQuery = queryOptions({
     return data!.data;
   },
 });
+
+/** All that was announced to anyone, also what is for later or over, the latest first. Only administrators may ask. */
+export const announcementsQuery = queryOptions({
+  queryKey: ["notices", "announcements"],
+  queryFn: () =>
+    getWholeList(async (part) => {
+      const { data } = await client.GET("/notices", {
+        params: { query: { ...part, all: true } },
+      });
+      return data!.data;
+    }),
+});
+
+/** Announces something to everyone, or to some. */
+export async function createAnnouncement(announcement: NewAnnouncement) {
+  await client.POST("/notices", { body: announcement });
+}
+
+/** Takes an announcement back. */
+export async function deleteAnnouncement(id: string) {
+  await client.DELETE("/notices/{id}", { params: { path: { id } } });
+}
+
+export function getAnnouncementStatus({ starts_at, ends_at }: Notice) {
+  const now = Date.now();
+  if (ends_at && Date.parse(ends_at) <= now) return "expired";
+  return Date.parse(starts_at) > now ? "scheduled" : "active";
+}
 
 /** Notes that one has read a notice. */
 export async function markAsRead(id: string) {

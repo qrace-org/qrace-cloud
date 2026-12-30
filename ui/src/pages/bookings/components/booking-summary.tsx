@@ -24,13 +24,13 @@ import {
   getBookingsKey,
 } from "@/lib/api/bookings";
 import { formatDateTime } from "@/lib/time";
-import { useBookers } from "./use-bookers";
+import { useEmails } from "@/hooks/use-emails";
 
 /** Shows a booking in the panel at the side, where the one who made it or an administrator can cancel it. */
 export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
-  const bookers = useBookers();
+  const bookers = useEmails();
   const isMine = booking.user_id === me.id;
   const name = booking.user_id && bookers.get(booking.user_id);
   const hasBegun = DateTime.fromISO(booking.starts_at) <= DateTime.now();

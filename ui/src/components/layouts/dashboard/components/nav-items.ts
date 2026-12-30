@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   ClipboardCheck,
@@ -20,7 +19,9 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MailQuestion,
+  Megaphone,
   Play,
+  Users,
 } from "lucide-react";
 import { meQuery } from "@/lib/api/auth";
 import { projectsQuery } from "@/lib/api/projects";
@@ -39,13 +40,23 @@ export const NAV_LINKS: NavLink[] = [
   { to: "/tokens", text: "Tokens", Icon: KeyRound },
 ];
 
+/** The pages that only administrators have. */
+export const ADMIN_LINKS: NavLink[] = [
+  { to: "/admin/chips", text: "Chips", Icon: Cpu },
+  { to: "/admin/projects", text: "Projects", Icon: FolderOpen },
+  { to: "/admin/users", text: "Users", Icon: Users },
+  { to: "/admin/announcements", text: "Announcements", Icon: Megaphone },
+];
+
 /** Finds the pages that the menu has for the one who is signed in, with how much waits for them on each. */
 export function useNavLinks(): NavLink[] {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: projects } = useSuspenseQuery(projectsQuery);
   const isDecider =
     me.is_admin ||
-    projects.some((project) => !project.is_personal && project.owner_id === me.id);
+    projects.some(
+      (project) => !project.is_personal && project.owner_id === me.id,
+    );
   const { data: pending } = useQuery({
     ...pendingRequestsQuery,
     enabled: isDecider,
