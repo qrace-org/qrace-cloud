@@ -49,7 +49,7 @@ deletes what it kept. The first build of the runner takes a few minutes.
 
 ## Tests
 
-Run those of what you change, such as `cargo test services::jobs` after a change to the jobs, and one package after a change to
+Run those of what you change, such as `cargo test jobs` after a change to the jobs, and one package after a change to
 its scripts. Everything runs once, before a branch is merged into `main`. GitLab and GitHub do the same: a push runs the tests
 of the folders that it touches, and a pipeline that is started by hand, or by a tag, runs everything. Nothing runs on a
 schedule.
@@ -153,9 +153,9 @@ first.
 
 **Layout**
 
-1. **Three parts.** `src/http`, and `src/cli` of the runner, are the interface: every way a user reaches the program, its routes and
-   its commands. `src/services` holds what the program is for, a folder for each topic. `src/libs` holds what the services use but
-   are not about.
+1. **Three parts.** The interface is every way a user reaches the program: its routes, `src/http`, and its commands, `src/cli`
+   of the runner and `src/program.rs` of the cloud. `src/services` holds what the program is for, a folder for each topic.
+   `src/libs` holds what the services use but are not about.
 2. **Inward only.** The interface calls services and libs; services call libs, and other services without a cycle; libs call
    neither. A lib that needs a service's behaviour takes it as an argument.
 3. **A service owns its data.** The queries of its tables are in its folder.
