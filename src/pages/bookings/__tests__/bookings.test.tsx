@@ -62,7 +62,7 @@ it("tells the rules, and sends nothing that breaks them", async () => {
   renderPage();
   await userEvent.click(await screen.findByRole("button", { name: "New booking" }));
 
-  await userEvent.click(screen.getByRole("button", { name: "About Duration" }));
+  await userEvent.click(screen.getByRole("button", { name: "About the rules" }));
   expect(await screen.findByRole("tooltip")).toHaveTextContent(
     "2 min to 6 hOne booking per day (UTC)Max 30 days aheadOpen to others after 15 min idle",
   );

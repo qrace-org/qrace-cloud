@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { SheetTitle } from "@/components/ui/sheet";
@@ -113,15 +114,9 @@ export function NewBookingForm({
         onSubmit={form.handleSubmit((values) => mutate(values))}
         className="grid gap-6"
       >
-        <SheetTitle>New booking</SheetTitle>
-        <FormRow control={form.control} name="start" label="Start">
-          {(field) => <Input {...field} type="datetime-local" />}
-        </FormRow>
-        <FormRow
-          control={form.control}
-          name="minutes"
-          label="Duration"
-          info={
+        <div className="flex items-center gap-2">
+          <SheetTitle>New booking</SheetTitle>
+          <InfoTooltip label="the rules" side="right">
             <ul className="grid gap-1">
               <li>
                 {formatLength(rules.min_length)} to{" "}
@@ -133,8 +128,12 @@ export function NewBookingForm({
                 Open to others after {formatLength(rules.max_idle_time)} idle
               </li>
             </ul>
-          }
-        >
+          </InfoTooltip>
+        </div>
+        <FormRow control={form.control} name="start" label="Start">
+          {(field) => <Input {...field} type="datetime-local" />}
+        </FormRow>
+        <FormRow control={form.control} name="minutes" label="Duration">
           {(field) => (
             <NumberInput
               {...field}

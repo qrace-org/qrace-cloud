@@ -66,7 +66,7 @@ export function NewTokenForm({ onSubmit, isPending, error }: Props) {
           control={form.control}
           name="project"
           label="Project"
-          info="Its jobs use the time of this project. Without one, it cannot run jobs."
+          info="Without a project, it cannot run jobs"
         >
           {(field) => (
             <SelectInput

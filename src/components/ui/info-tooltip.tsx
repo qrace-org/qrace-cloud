@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/tooltip";
 
 /** An icon beside a label, with a hint on what someone could not know. It opens by mouse, keyboard and touch. */
-export function InfoTooltip({ label, children }: Props) {
+export function InfoTooltip({ label, side, align, children }: Props) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -37,7 +37,9 @@ export function InfoTooltip({ label, children }: Props) {
       >
         <Info className="h-4 w-4" />
       </TooltipTrigger>
-      <TooltipContent>{children}</TooltipContent>
+      <TooltipContent side={side} align={align}>
+        {children}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -45,6 +47,9 @@ export function InfoTooltip({ label, children }: Props) {
 interface Props {
   /** What the hint is about, for those who cannot see where the icon is. */
   label: string;
+  /** Where it opens, which is above if nothing is said. In a form it is to cover no field. */
+  side?: "top" | "right";
+  align?: "center" | "end";
   /** The hint. */
   children: ReactNode;
 }

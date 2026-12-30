@@ -41,7 +41,11 @@ export function FormRow<
         <FormItem>
           <div className="flex items-center gap-1.5">
             <FormLabel>{label}</FormLabel>
-            {info && <InfoTooltip label={label}>{info}</InfoTooltip>}
+            {info && (
+              <InfoTooltip label={label} side="right" align="end">
+                {info}
+              </InfoTooltip>
+            )}
           </div>
           <FormControl>{children(field)}</FormControl>
           <FormMessage />
