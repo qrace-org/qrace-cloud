@@ -1,0 +1,20 @@
+[package]
+name = "qrace-backend-scheduler"
+description = "The scheduling of a backend worker's work"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rustix = { version = "1", features = ["net", "process"] }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["net"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

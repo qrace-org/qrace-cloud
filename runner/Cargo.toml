@@ -1,0 +1,74 @@
+[workspace]
+resolver = "3"
+members = ["crates/backend", "crates/libs/*", "crates/services/*"]
+
+[workspace.package]
+version = "2027.1.0-rc.5"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/qrace-org/qrace"
+rust-version = "1.94"
+publish = false
+
+[workspace.dependencies]
+qrace-backend-access = { path = "crates/services/access" }
+qrace-backend-bookings = { path = "crates/services/bookings" }
+qrace-backend-calibrator = { path = "crates/libs/calibrator" }
+qrace-backend-circuits = { path = "crates/libs/circuits" }
+qrace-backend-config = { path = "crates/libs/config" }
+qrace-backend-db = { path = "crates/libs/db" }
+qrace-backend-devices = { path = "crates/services/devices" }
+qrace-backend-executor = { path = "crates/libs/executor" }
+qrace-backend-jobs = { path = "crates/services/jobs" }
+qrace-backend-mss = { path = "crates/libs/mss" }
+qrace-backend-recalibration = { path = "crates/services/recalibration" }
+qrace-backend-results = { path = "crates/libs/results" }
+qrace-backend-scheduler = { path = "crates/libs/scheduler" }
+qrace-backend-supervisor = { path = "crates/libs/supervisor" }
+qrace-backend-validation = { path = "crates/libs/validation" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4.6", features = ["derive"] }
+indexmap = { version = "2", features = ["serde"] }
+regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
+qrace-control = { path = "../qrace-control/crates/interface/rust", version = "2027.1.0-rc.5" }
+qrace-tuner = { path = "../qrace-tuner/crates/tuner", version = "2027.1.0-rc.5" }
+qrace-twin = { path = "../qrace-control/crates/twin/twin", version = "2027.1.0-rc.5" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+serde_yaml_ng = "0.10"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "sqlite", "postgres"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
+toml = { version = "1", features = ["preserve_order"] }
+
+# dependencies' full debug info made linking the tests on Linux, where it goes into every test
+# binary, run out of memory with 8 GB; line tables keep their backtraces
+[profile.dev.package."*"]
+debug = "line-tables-only"
+
+# RSA is too slow to sign and check signatures without optimisation
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+# the twin computes every sample of a run: unoptimised, the tests on it take minutes
+[profile.dev.package.qrace-control-emulator]
+opt-level = 3
+
+[profile.dev.package.qrace-twin]
+opt-level = 3
+
+[profile.dev.package.nalgebra]
+opt-level = 3
+
+[profile.dev.package.num-complex]
+opt-level = 3
+
+[profile.dev.package.rand]
+opt-level = 3
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

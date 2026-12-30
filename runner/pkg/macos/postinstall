@@ -1,0 +1,19 @@
+#!/bin/sh
+# Gives the _qrace_backend account its directories, and restarts this binary's instances after an upgrade
+
+set -e
+
+# each instance's folder in /usr/local/etc/qrace-backend holds its secrets: root's, readable by _qrace_backend alone
+mkdir -p /usr/local/etc/qrace-backend /usr/local/var/qrace-backend /usr/local/var/log/qrace-backend
+chown root:_qrace_backend /usr/local/etc/qrace-backend
+chmod 0750 /usr/local/etc/qrace-backend
+chown _qrace_backend:_qrace_backend /usr/local/var/qrace-backend /usr/local/var/log/qrace-backend
+chmod 0750 /usr/local/var/qrace-backend /usr/local/var/log/qrace-backend
+
+for plist in /Library/LaunchDaemons/se.chalmersnextlabs.qrace-backend.*.plist; do
+	[ -e "$plist" ] || continue
+	label=$(basename "$plist" .plist)
+	launchctl kickstart -k "system/$label" 2>/dev/null || true
+done
+
+echo "qrace-backend: create an instance with: sudo qrace-backend provision <name>"

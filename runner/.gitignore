@@ -1,0 +1,62 @@
+# build outputs of cargo and of pkg/
+/target/
+build/
+dist/
+
+# logs and temporary files
+*.log
+tmp/
+*.swp
+*~
+.idea
+.DS_Store
+
+# environment files and secrets
+.env
+*.env
+# ssh keys
+*.pem
+!tests/fixtures/*.pem
+!tests/fixtures/reference/mss/*.pem
+
+# the keys and the file of registered clients
+*.key
+clients.toml
+
+# the device's configs and calibration, which are each installation's own
+backend_config.toml
+backend_config.**.toml
+!**/fixtures/backend_config**.toml
+!examples/backend_config.example.toml
+hardware-config.json
+instruments.yml
+calibration.seed.toml
+node_config.toml
+node_config.calib.toml
+device_config.calib.toml
+spi_config.calib.toml
+calib_device_config.toml
+spi_config.toml
+
+# databases and data
+*.db
+**.db-shm
+**.db-wal
+*.npz
+tests/data/
+data/
+
+# Qblox programs
+*.hex
+*.q1asm
+Labber/
+
+# left by the Python backend of earlier releases, in a checkout that ran it
+__pycache__/
+.venv/
+*.egg-info/
+
+# what pkg/wheel.sh gathers
+/pkg/python/data/
+/pkg/python/LICENSE
+/pkg/python/NOTICE

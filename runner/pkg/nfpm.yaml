@@ -1,0 +1,75 @@
+name: qrace-backend
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: science
+maintainer: Chalmers Next Labs AB <contact@quantum.chalmersnextlabs.se>
+vendor: Chalmers Next Labs AB
+homepage: https://github.com/qrace-org/qrace
+license: Apache-2.0
+description: The backend of qrace, between MSS and a quantum computer or its simulator.
+
+scripts:
+  preinstall: pkg/preinstall.sh
+  postinstall: pkg/postinstall.sh
+  preremove: pkg/preremove.sh
+  postremove: pkg/postremove.sh
+
+deb:
+  scripts:
+    templates: pkg/debian/templates
+    config: pkg/debian/config
+
+depends:
+  - openssl
+
+overrides:
+  deb:
+    # openssl for the keys that provisioning makes; pkg/package.sh writes the glibc that the binary needs
+    depends:
+      - openssl
+      - libc6 (>= @glibc@)
+
+contents:
+  # the qrace-backend binary, which finds its folder through the link
+  - src: build/qrace-backend/
+    dst: /usr/lib/qrace-backend/
+    type: tree
+  - src: /usr/lib/qrace-backend/qrace-backend
+    dst: /usr/bin/qrace-backend
+    type: symlink
+
+  # one instance a DEFAULT_PREFIX, e.g. qrace-backend@lab1 reads /etc/qrace-backend/lab1/backend.env
+  - src: pkg/qrace-backend@.service
+    dst: /lib/systemd/system/qrace-backend@.service
+    packager: deb
+  - src: pkg/qrace-backend@.service
+    dst: /lib/systemd/system/qrace-backend@.service
+    packager: rpm
+
+  - src: build/manual/
+    dst: /usr/share/man/man1/
+    type: tree
+  - src: build/completions/bash
+    dst: /usr/share/bash-completion/completions/qrace-backend
+  - src: build/completions/zsh
+    dst: /usr/share/zsh/vendor-completions/_qrace-backend
+  - src: build/completions/fish
+    dst: /usr/share/fish/vendor_completions.d/qrace-backend.fish
+
+  # what `qrace-backend provision` runs, and copies into an instance
+  - src: build/share/
+    dst: /usr/share/qrace-backend/
+    type: tree
+  - src: build/LICENSE.txt
+    dst: /usr/share/doc/qrace-backend/LICENSE.txt
+  - src: build/NOTICE
+    dst: /usr/share/doc/qrace-backend/NOTICE
+
+  # each instance's folder in it holds the only copy of its secrets
+  - dst: /etc/qrace-backend
+    type: dir
+    file_info:
+      mode: 0750
+      owner: root
+      group: qrace-backend

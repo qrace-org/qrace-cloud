@@ -1,0 +1,1278 @@
+{
+ "0001": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE booking (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\tstart_event_id VARCHAR NOT NULL, \n\tend_event_id VARCHAR NOT NULL, \n\tidle_timer_id VARCHAR NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE user (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tpassword VARCHAR NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0002": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE booking (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\tstart_event_id VARCHAR NOT NULL, \n\tend_event_id VARCHAR NOT NULL, \n\tidle_timer_id VARCHAR NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0003": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE booking (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\tstart_event_id VARCHAR NOT NULL, \n\tend_event_id VARCHAR NOT NULL, \n\tidle_timer_id VARCHAR NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE job (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0004": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE booking (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\tstart_event_id VARCHAR NOT NULL, \n\tend_event_id VARCHAR NOT NULL, \n\tidle_timer_id VARCHAR NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0005": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0006": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0007": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0008": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_mss_nonce_expires_at",
+   "CREATE INDEX ix_mss_nonce_expires_at ON mss_nonce (expires_at)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "mss_nonce",
+   "CREATE TABLE mss_nonce (\n\tdevice_name VARCHAR NOT NULL, \n\tnonce VARCHAR NOT NULL, \n\texpires_at DATETIME NOT NULL, \n\tPRIMARY KEY (device_name, nonce)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_nonce_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0009": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_mss_event_device_name",
+   "CREATE INDEX ix_mss_event_device_name ON mss_event (device_name)"
+  ],
+  [
+   "ix_mss_nonce_expires_at",
+   "CREATE INDEX ix_mss_nonce_expires_at ON mss_nonce (expires_at)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "mss_event",
+   "CREATE TABLE mss_event (\n\tsequence INTEGER NOT NULL, \n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tclaimed_at DATETIME, \n\tPRIMARY KEY (sequence), \n\tUNIQUE (id)\n)"
+  ],
+  [
+   "mss_nonce",
+   "CREATE TABLE mss_nonce (\n\tdevice_name VARCHAR NOT NULL, \n\tnonce VARCHAR NOT NULL, \n\texpires_at DATETIME NOT NULL, \n\tPRIMARY KEY (device_name, nonce)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_event_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_nonce_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0010": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_device_name",
+   "CREATE INDEX ix_booking_device_name ON booking (device_name)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_mss_event_device_name",
+   "CREATE INDEX ix_mss_event_device_name ON mss_event (device_name)"
+  ],
+  [
+   "ix_mss_nonce_expires_at",
+   "CREATE INDEX ix_mss_nonce_expires_at ON mss_nonce (expires_at)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "mss_event",
+   "CREATE TABLE mss_event (\n\tsequence INTEGER NOT NULL, \n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tclaimed_at DATETIME, \n\tPRIMARY KEY (sequence), \n\tUNIQUE (id)\n)"
+  ],
+  [
+   "mss_nonce",
+   "CREATE TABLE mss_nonce (\n\tdevice_name VARCHAR NOT NULL, \n\tnonce VARCHAR NOT NULL, \n\texpires_at DATETIME NOT NULL, \n\tPRIMARY KEY (device_name, nonce)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_event_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_nonce_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0011": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_device_name",
+   "CREATE INDEX ix_booking_device_name ON booking (device_name)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_mss_event_device_name",
+   "CREATE INDEX ix_mss_event_device_name ON mss_event (device_name)"
+  ],
+  [
+   "ix_mss_nonce_expires_at",
+   "CREATE INDEX ix_mss_nonce_expires_at ON mss_nonce (expires_at)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, experiment_folder VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "mss_event",
+   "CREATE TABLE mss_event (\n\tsequence INTEGER NOT NULL, \n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tclaimed_at DATETIME, \n\tPRIMARY KEY (sequence), \n\tUNIQUE (id)\n)"
+  ],
+  [
+   "mss_nonce",
+   "CREATE TABLE mss_nonce (\n\tdevice_name VARCHAR NOT NULL, \n\tnonce VARCHAR NOT NULL, \n\texpires_at DATETIME NOT NULL, \n\tPRIMARY KEY (device_name, nonce)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_event_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_nonce_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ],
+ "0012": [
+  [
+   "alembic_version",
+   "CREATE TABLE alembic_version (\n\tversion_num VARCHAR(32) NOT NULL, \n\tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)"
+  ],
+  [
+   "booking",
+   "CREATE TABLE \"booking\" (\n\tid VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstart_utc DATETIME NOT NULL, \n\tend_utc DATETIME NOT NULL, \n\ttotal_duration FLOAT NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (id), \n\tFOREIGN KEY(user_id) REFERENCES user (id) ON DELETE SET NULL\n)"
+  ],
+  [
+   "device_parameters",
+   "CREATE TABLE device_parameters (\n\tbackend_name VARCHAR NOT NULL, \n\tdevice_info VARCHAR NOT NULL, \n\tcalibration_info VARCHAR NOT NULL, \n\tPRIMARY KEY (backend_name)\n)"
+  ],
+  [
+   "ix_booking_device_name",
+   "CREATE INDEX ix_booking_device_name ON booking (device_name)"
+  ],
+  [
+   "ix_booking_end_utc",
+   "CREATE INDEX ix_booking_end_utc ON booking (end_utc)"
+  ],
+  [
+   "ix_booking_id",
+   "CREATE INDEX ix_booking_id ON booking (id)"
+  ],
+  [
+   "ix_booking_start_utc",
+   "CREATE INDEX ix_booking_start_utc ON booking (start_utc)"
+  ],
+  [
+   "ix_booking_user_id",
+   "CREATE INDEX ix_booking_user_id ON booking (user_id)"
+  ],
+  [
+   "ix_job_created_at",
+   "CREATE INDEX ix_job_created_at ON job (created_at)"
+  ],
+  [
+   "ix_job_stage",
+   "CREATE INDEX ix_job_stage ON job (stage)"
+  ],
+  [
+   "ix_job_status",
+   "CREATE INDEX ix_job_status ON job (status)"
+  ],
+  [
+   "ix_job_updated_at",
+   "CREATE INDEX ix_job_updated_at ON job (updated_at)"
+  ],
+  [
+   "ix_job_user_id",
+   "CREATE INDEX ix_job_user_id ON job (user_id)"
+  ],
+  [
+   "ix_mss_event_device_name",
+   "CREATE INDEX ix_mss_event_device_name ON mss_event (device_name)"
+  ],
+  [
+   "ix_mss_nonce_expires_at",
+   "CREATE INDEX ix_mss_nonce_expires_at ON mss_nonce (expires_at)"
+  ],
+  [
+   "ix_recalibration_device_name",
+   "CREATE INDEX ix_recalibration_device_name ON recalibration (device_name)"
+  ],
+  [
+   "ix_recalibration_due_at",
+   "CREATE INDEX ix_recalibration_due_at ON recalibration (due_at)"
+  ],
+  [
+   "ix_recalibration_status",
+   "CREATE INDEX ix_recalibration_status ON recalibration (status)"
+  ],
+  [
+   "ix_user_email",
+   "CREATE UNIQUE INDEX ix_user_email ON user (email)"
+  ],
+  [
+   "ix_user_id",
+   "CREATE INDEX ix_user_id ON user (id)"
+  ],
+  [
+   "job",
+   "CREATE TABLE \"job\" (\n\tdevice_name VARCHAR NOT NULL, \n\tjob_id VARCHAR NOT NULL, \n\tuser_id VARCHAR, \n\tstatus VARCHAR NOT NULL, \n\tupdated_at DATETIME NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tstage VARCHAR DEFAULT '' NOT NULL, \n\testimated_duration FLOAT, \n\tcreated_at DATETIME, \n\tclaimed_at DATETIME, \n\texecuted_at DATETIME, \n\tis_booking_excluded BOOLEAN DEFAULT 0 NOT NULL, \n\tresults_file VARCHAR, experiment_folder VARCHAR, \n\tPRIMARY KEY (device_name, job_id)\n)"
+  ],
+  [
+   "mss_event",
+   "CREATE TABLE mss_event (\n\tsequence INTEGER NOT NULL, \n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\tdata VARCHAR NOT NULL, \n\tclaimed_at DATETIME, \n\tPRIMARY KEY (sequence), \n\tUNIQUE (id)\n)"
+  ],
+  [
+   "mss_nonce",
+   "CREATE TABLE mss_nonce (\n\tdevice_name VARCHAR NOT NULL, \n\tnonce VARCHAR NOT NULL, \n\texpires_at DATETIME NOT NULL, \n\tPRIMARY KEY (device_name, nonce)\n)"
+  ],
+  [
+   "recalibration",
+   "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, recipe VARCHAR, is_cancel_requested BOOLEAN DEFAULT 0 NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ],
+  [
+   "sqlite_autoindex_alembic_version_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_booking_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_device_parameters_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_job_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_event_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_mss_nonce_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_switched_off_device_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_user_1",
+   null
+  ],
+  [
+   "switched_off_device",
+   "CREATE TABLE switched_off_device (\n\tdevice_name VARCHAR NOT NULL, \n\tPRIMARY KEY (device_name)\n)"
+  ],
+  [
+   "user",
+   "CREATE TABLE \"user\" (\n\tid VARCHAR NOT NULL, \n\tname VARCHAR NOT NULL, \n\temail VARCHAR NOT NULL, \n\tis_admin BOOLEAN NOT NULL, \n\tPRIMARY KEY (id)\n)"
+  ]
+ ]
+}

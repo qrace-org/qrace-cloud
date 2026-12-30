@@ -1,0 +1,66 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" width="760" height="500" role="img" aria-label="In an active booking the booker&#x27;s oldest job that fits runs. If there is none, others&#x27; jobs run only once the booker has been idle long enough. Before the next booking, only jobs that end before it run.">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--tuner:#fdebc8;--backend:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--tuner:#5f4817;--backend:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}.drawing .tuner{fill:var(--tuner)}
+.drawing .backend{fill:var(--backend)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="500" rx="12"/>
+<rect class="box other" x="230" y="16" width="300" height="44" rx="8"/>
+<text class="name" x="380" y="43">Is a booking active now?</text>
+<rect class="box other" x="20" y="100" width="330" height="62" rx="8"/>
+<text class="name" x="185" y="118">Has the booker a job that fits</text>
+<text class="soft" x="185" y="136">in the time left, and is not</text>
+<text class="soft" x="185" y="154">marked force_normal_queue?</text>
+<rect class="box backend" x="450" y="106" width="270" height="50" rx="8"/>
+<text class="name" x="585" y="136">Run the booker&#x27;s oldest such job</text>
+<rect class="box other" x="20" y="214" width="330" height="48" rx="8"/>
+<text class="name" x="185" y="234">Has the booker been idle for long?</text>
+<text class="soft" x="185" y="252">QRACE_BACKEND_MAX_IDLE_TIME</text>
+<rect class="box backend" x="20" y="316" width="200" height="48" rx="8"/>
+<text class="name" x="120" y="345">Run nothing</text>
+<rect class="box other" x="450" y="214" width="270" height="48" rx="8"/>
+<text class="name" x="585" y="243">Is a booking coming?</text>
+<rect class="box backend" x="250" y="420" width="260" height="60" rx="8"/>
+<text class="name" x="380" y="446">Run anyone&#x27;s oldest job</text>
+<text class="soft" x="380" y="464">that ends before the booking</text>
+<rect class="box backend" x="540" y="420" width="200" height="60" rx="8"/>
+<text class="name" x="640" y="446">Run the oldest job</text>
+<text class="soft" x="640" y="464">of anyone</text>
+<path class="line" d="M230 38 L120 38 L120 100"/>
+<path class="tip" d="M120 100 L115.5 91 L124.5 91Z"/>
+<text class="soft halo" x="120" y="74">yes</text>
+<path class="line" d="M530 38 L744 38 L744 238 L720 238"/>
+<path class="tip" d="M720 238 L729 233.5 L729 242.5Z"/>
+<text class="soft halo" x="744" y="74">no</text>
+<path class="line" d="M350 131 L450 131"/>
+<path class="tip" d="M450 131 L441 135.5 L441 126.5Z"/>
+<text class="soft halo" x="400" y="135">yes</text>
+<path class="line" d="M185 162 L185 214"/>
+<path class="tip" d="M185 214 L180.5 205 L189.5 205Z"/>
+<text class="soft halo" x="185" y="192">no</text>
+<path class="line" d="M350 238 L450 238"/>
+<path class="tip" d="M450 238 L441 242.5 L441 233.5Z"/>
+<text class="soft halo" x="400" y="242">yes</text>
+<path class="line" d="M120 262 L120 316"/>
+<path class="tip" d="M120 316 L115.5 307 L124.5 307Z"/>
+<text class="soft halo" x="120" y="293">no</text>
+<path class="line" d="M490 262 L490 420"/>
+<path class="tip" d="M490 420 L485.5 411 L494.5 411Z"/>
+<text class="soft halo" x="490" y="345">yes</text>
+<path class="line" d="M640 262 L640 420"/>
+<path class="tip" d="M640 420 L635.5 411 L644.5 411Z"/>
+<text class="soft halo" x="640" y="345">no</text>
+</svg>

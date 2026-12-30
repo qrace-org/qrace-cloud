@@ -1,0 +1,367 @@
+[
+  {
+    "ok": {
+      "default_prefix": "system_test",
+      "app_settings": "test",
+      "storage_root": "{cwd}/storage",
+      "storage_prefix_dirname": "system_test",
+      "logfile_download_pool_dirname": "logfile_download_pool",
+      "job_upload_pool_dirname": "job_upload_pool",
+      "job_pre_proc_pool_dirname": "job_pre_proc_pool",
+      "job_supervisor_log_name": "job_supervisor.log",
+      "job_supervisor_log_max_bytes": 10485760,
+      "job_supervisor_log_backup_count": 5,
+      "executor_data_dirname": "test_executor_data",
+      "config": "{root}/tests/fixtures/backend_config.toml",
+      "calibration_seed": "{root}/tests/fixtures/dummy_system.seed.toml",
+      "calibrator": "qrace-tuner",
+      "calibration_node_config_file": "{root}/examples/node_config.example.toml",
+      "calibration_device_config_file": "{root}/examples/calib_device_config.example.toml",
+      "calibration_spi_config_file": "{root}/tests/fixtures/dummy_spi_config.calib.toml",
+      "mss_machine_root_url": "http://localhost:8005",
+      "mss_device_events_endpoint": "ws://localhost:8005/devices/ws/system_test",
+      "mss_connection_timeout": 2.0,
+      "mss_connection_max_attempts": 1,
+      "mss_response_timeout": 10.0,
+      "mss_max_reconnection_delay": 0.0,
+      "machine_root_url": "http://localhost:8010",
+      "port": 8010,
+      "mss_public_key_path": "{root}/tests/fixtures/mss_public_key.pem",
+      "mss_nonce_ttl": 200.0,
+      "jobs_store_ttl": 1209600.0,
+      "private_key_file": "{root}/tests/fixtures/private-backend-key.pem",
+      "private_key_password": "secret",
+      "hardware_config_file": "{root}/tests/fixtures/dummy-hardware-config.json",
+      "instruments_file": "{root}/tests/fixtures/dummy-instruments.yml",
+      "max_time_slot_length": 3600.0,
+      "min_time_slot_length": 2.0,
+      "max_slots_per_day": 2,
+      "max_idle_time": 1,
+      "max_execution_time": 600,
+      "max_preprocessing_time": 300,
+      "max_postprocessing_time": 180,
+      "max_recalibration_queue_time": 4,
+      "max_execution_queue_time": 86400,
+      "max_worker_start_time": 600,
+      "max_worker_wait_time": 5.0,
+      "default_recalibration_interval": 10.0,
+      "recalibrations_ttl": 1209600.0,
+      "should_recalibrate_at_start": true,
+      "booking_db_url": "sqlite:///{cwd}/booking.db",
+      "jwt_secret": "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc",
+      "jwt_ttl": 120.0,
+      "cors_origins": [
+        "testclient",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "log_level": "ERROR",
+      "current_date": null
+    }
+  },
+  {
+    "ok": {
+      "default_prefix": "system_test",
+      "app_settings": "test",
+      "storage_root": "{cwd}/data/x",
+      "storage_prefix_dirname": "shared",
+      "logfile_download_pool_dirname": "logfile_download_pool",
+      "job_upload_pool_dirname": "job_upload_pool",
+      "job_pre_proc_pool_dirname": "job_pre_proc_pool",
+      "job_supervisor_log_name": "job_supervisor.log",
+      "job_supervisor_log_max_bytes": 10485760,
+      "job_supervisor_log_backup_count": 5,
+      "executor_data_dirname": "test_executor_data",
+      "config": "{root}/tests/fixtures/backend_config.toml",
+      "calibration_seed": "{root}/tests/fixtures/dummy_system.seed.toml",
+      "calibrator": "qrace-tuner",
+      "calibration_node_config_file": "{root}/examples/node_config.example.toml",
+      "calibration_device_config_file": "{root}/examples/calib_device_config.example.toml",
+      "calibration_spi_config_file": "{root}/tests/fixtures/dummy_spi_config.calib.toml",
+      "mss_machine_root_url": "HTTPS://user@MSS.Example.com:8443/path",
+      "mss_device_events_endpoint": "wss://mss.example.com:8443/devices/ws/system_test",
+      "mss_connection_timeout": 2.0,
+      "mss_connection_max_attempts": 1,
+      "mss_response_timeout": 10.0,
+      "mss_max_reconnection_delay": 0.0,
+      "machine_root_url": "http://localhost:8010",
+      "port": 9000,
+      "mss_public_key_path": "{root}/tests/fixtures/mss_public_key.pem",
+      "mss_nonce_ttl": 200.0,
+      "jobs_store_ttl": 1209600.0,
+      "private_key_file": "{root}/tests/fixtures/private-backend-key.pem",
+      "private_key_password": "secret",
+      "hardware_config_file": "{root}/tests/fixtures/dummy-hardware-config.json",
+      "instruments_file": "{root}/tests/fixtures/dummy-instruments.yml",
+      "max_time_slot_length": 3600.0,
+      "min_time_slot_length": 2.0,
+      "max_slots_per_day": 2,
+      "max_idle_time": 900,
+      "max_execution_time": 600,
+      "max_preprocessing_time": 300,
+      "max_postprocessing_time": 180,
+      "max_recalibration_queue_time": 4,
+      "max_execution_queue_time": 86400,
+      "max_worker_start_time": 600,
+      "max_worker_wait_time": 5.0,
+      "default_recalibration_interval": 10.0,
+      "recalibrations_ttl": 1209600.0,
+      "should_recalibrate_at_start": true,
+      "booking_db_url": "sqlite:///{cwd}/booking.db",
+      "jwt_secret": "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc",
+      "jwt_ttl": 0.0,
+      "cors_origins": [
+        "a",
+        "b"
+      ],
+      "log_level": "INFO",
+      "current_date": null
+    }
+  },
+  {
+    "ok": {
+      "default_prefix": "sim-2q",
+      "app_settings": "test",
+      "storage_root": "{cwd}/data/x",
+      "storage_prefix_dirname": "shared",
+      "logfile_download_pool_dirname": "logfile_download_pool",
+      "job_upload_pool_dirname": "job_upload_pool",
+      "job_pre_proc_pool_dirname": "job_pre_proc_pool",
+      "job_supervisor_log_name": "s.log",
+      "job_supervisor_log_max_bytes": 10485760,
+      "job_supervisor_log_backup_count": 5,
+      "executor_data_dirname": "test_executor_data",
+      "config": "{root}/tests/fixtures/backend_config.toml",
+      "calibration_seed": "{root}/tests/fixtures/dummy_system.seed.toml",
+      "calibrator": "none",
+      "calibration_node_config_file": "{root}/examples/node_config.example.toml",
+      "calibration_device_config_file": "{root}/examples/calib_device_config.example.toml",
+      "calibration_spi_config_file": "{root}/tests/fixtures/dummy_spi_config.calib.toml",
+      "mss_machine_root_url": "HTTPS://user@MSS.Example.com:8443/path",
+      "mss_device_events_endpoint": "wss://mss.example.com:8443/devices/ws/sim-2q",
+      "mss_connection_timeout": 2.0,
+      "mss_connection_max_attempts": 1,
+      "mss_response_timeout": 10.0,
+      "mss_max_reconnection_delay": 0.0,
+      "machine_root_url": "http://localhost:8010",
+      "port": 8001,
+      "mss_public_key_path": "{root}/tests/fixtures/mss_public_key.pem",
+      "mss_nonce_ttl": 200.0,
+      "jobs_store_ttl": 1209600.0,
+      "private_key_file": "{root}/tests/fixtures/private-backend-key.pem",
+      "private_key_password": "secret",
+      "hardware_config_file": "{root}/tests/fixtures/dummy-hardware-config.json",
+      "instruments_file": "{root}/tests/fixtures/dummy-instruments.yml",
+      "max_time_slot_length": 3600.0,
+      "min_time_slot_length": 2.0,
+      "max_slots_per_day": 0,
+      "max_idle_time": 900,
+      "max_execution_time": 12,
+      "max_preprocessing_time": 300,
+      "max_postprocessing_time": 180,
+      "max_recalibration_queue_time": 4,
+      "max_execution_queue_time": 86400,
+      "max_worker_start_time": 600,
+      "max_worker_wait_time": 5.0,
+      "default_recalibration_interval": 10.0,
+      "recalibrations_ttl": 1209600.0,
+      "should_recalibrate_at_start": true,
+      "booking_db_url": "sqlite:///{cwd}/booking.db",
+      "jwt_secret": "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc",
+      "jwt_ttl": 0.0,
+      "cors_origins": [
+        "a",
+        "b"
+      ],
+      "log_level": "INFO",
+      "current_date": "2030-01-01T10:00:00+02:00"
+    }
+  },
+  {
+    "ok": {
+      "default_prefix": "system_test",
+      "app_settings": "production",
+      "storage_root": "{cwd}/storage",
+      "storage_prefix_dirname": "system_test",
+      "logfile_download_pool_dirname": "logfile_download_pool",
+      "job_upload_pool_dirname": "job_upload_pool",
+      "job_pre_proc_pool_dirname": "job_pre_proc_pool",
+      "job_supervisor_log_name": "job_supervisor.log",
+      "job_supervisor_log_max_bytes": 10485760,
+      "job_supervisor_log_backup_count": 5,
+      "executor_data_dirname": "test_executor_data",
+      "config": "{root}/tests/fixtures/backend_config.toml",
+      "calibration_seed": "{root}/tests/fixtures/dummy_system.seed.toml",
+      "calibrator": "qrace-tuner",
+      "calibration_node_config_file": "{root}/examples/node_config.example.toml",
+      "calibration_device_config_file": "{root}/examples/calib_device_config.example.toml",
+      "calibration_spi_config_file": "{root}/tests/fixtures/dummy_spi_config.calib.toml",
+      "mss_machine_root_url": "http://localhost:8005",
+      "mss_device_events_endpoint": "ws://localhost:8005/devices/ws/system_test",
+      "mss_connection_timeout": 2.0,
+      "mss_connection_max_attempts": 1,
+      "mss_response_timeout": 10.0,
+      "mss_max_reconnection_delay": 0.0,
+      "machine_root_url": "http://localhost:8010",
+      "port": 8010,
+      "mss_public_key_path": "{root}/tests/fixtures/mss_public_key.pem",
+      "mss_nonce_ttl": 200.0,
+      "jobs_store_ttl": 1209600.0,
+      "private_key_file": "{root}/tests/fixtures/private-backend-key.pem",
+      "private_key_password": "secret",
+      "hardware_config_file": "{root}/tests/fixtures/dummy-hardware-config.json",
+      "instruments_file": "{root}/tests/fixtures/dummy-instruments.yml",
+      "max_time_slot_length": 3600.0,
+      "min_time_slot_length": 2.0,
+      "max_slots_per_day": 2,
+      "max_idle_time": 1,
+      "max_execution_time": 600,
+      "max_preprocessing_time": 300,
+      "max_postprocessing_time": 180,
+      "max_recalibration_queue_time": 4,
+      "max_execution_queue_time": 86400,
+      "max_worker_start_time": 600,
+      "max_worker_wait_time": 5.0,
+      "default_recalibration_interval": 10.0,
+      "recalibrations_ttl": 1209600.0,
+      "should_recalibrate_at_start": true,
+      "booking_db_url": "sqlite:///{cwd}/booking.db",
+      "jwt_secret": "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc",
+      "jwt_ttl": 120.0,
+      "cors_origins": [
+        "testclient",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "log_level": "ERROR",
+      "current_date": null
+    }
+  },
+  {
+    "ok": {
+      "default_prefix": "system_test",
+      "app_settings": "test",
+      "storage_root": "{cwd}/storage",
+      "storage_prefix_dirname": "system_test",
+      "logfile_download_pool_dirname": "logfile_download_pool",
+      "job_upload_pool_dirname": "job_upload_pool",
+      "job_pre_proc_pool_dirname": "job_pre_proc_pool",
+      "job_supervisor_log_name": "job_supervisor.log",
+      "job_supervisor_log_max_bytes": 10485760,
+      "job_supervisor_log_backup_count": 5,
+      "executor_data_dirname": "test_executor_data",
+      "config": "{root}/tests/fixtures/backend_config.toml",
+      "calibration_seed": "{root}/tests/fixtures/dummy_system.seed.toml",
+      "calibrator": "qrace-tuner",
+      "calibration_node_config_file": "{root}/examples/node_config.example.toml",
+      "calibration_device_config_file": "{root}/examples/calib_device_config.example.toml",
+      "calibration_spi_config_file": "{root}/tests/fixtures/dummy_spi_config.calib.toml",
+      "mss_machine_root_url": "http://localhost:8005",
+      "mss_device_events_endpoint": "ws://localhost:8005/devices/ws/system_test",
+      "mss_connection_timeout": 2.0,
+      "mss_connection_max_attempts": 1,
+      "mss_response_timeout": 10.0,
+      "mss_max_reconnection_delay": 0.0,
+      "machine_root_url": "http://localhost:8010",
+      "port": 8010,
+      "mss_public_key_path": "{root}/tests/fixtures/mss_public_key.pem",
+      "mss_nonce_ttl": 200.0,
+      "jobs_store_ttl": 1209600.0,
+      "private_key_file": "{root}/tests/fixtures/private-backend-key.pem",
+      "private_key_password": "secret",
+      "hardware_config_file": "{root}/tests/fixtures/dummy-hardware-config.json",
+      "instruments_file": "{root}/tests/fixtures/dummy-instruments.yml",
+      "max_time_slot_length": 3600.0,
+      "min_time_slot_length": 2.0,
+      "max_slots_per_day": 2,
+      "max_idle_time": 1,
+      "max_execution_time": 600,
+      "max_preprocessing_time": 300,
+      "max_postprocessing_time": 180,
+      "max_recalibration_queue_time": 4,
+      "max_execution_queue_time": 86400,
+      "max_worker_start_time": 600,
+      "max_worker_wait_time": 5.0,
+      "default_recalibration_interval": 10.0,
+      "recalibrations_ttl": 1209600.0,
+      "should_recalibrate_at_start": true,
+      "booking_db_url": "postgresql://u:p%40@db/x",
+      "jwt_secret": "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc",
+      "jwt_ttl": 120.0,
+      "cors_origins": [
+        "testclient",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "log_level": "ERROR",
+      "current_date": null
+    }
+  },
+  {
+    "errors": [
+      [
+        [
+          "job_supervisor_log_max_bytes"
+        ],
+        "greater_than_equal",
+        "Input should be greater than or equal to 0"
+      ],
+      [
+        [
+          "calibrator"
+        ],
+        "literal_error",
+        "Input should be 'qrace-tuner' or 'none'"
+      ],
+      [
+        [
+          "port"
+        ],
+        "int_parsing",
+        "Input should be a valid integer, unable to parse string as an integer"
+      ],
+      [
+        [
+          "mss_public_key_path"
+        ],
+        "value_error",
+        "Value error, {cwd}/no-such.pem does not exist"
+      ],
+      [
+        [
+          "private_key_file"
+        ],
+        "value_error",
+        "Value error, private key file '{cwd}/no-such.pem' does not exist"
+      ],
+      [
+        [
+          "max_idle_time"
+        ],
+        "int_parsing",
+        "Input should be a valid integer, unable to parse string as an integer"
+      ],
+      [
+        [
+          "max_worker_wait_time"
+        ],
+        "greater_than",
+        "Input should be greater than 0"
+      ],
+      [
+        [
+          "should_recalibrate_at_start"
+        ],
+        "bool_parsing",
+        "Input should be a valid boolean, unable to interpret input"
+      ],
+      [
+        [
+          "jwt_secret"
+        ],
+        "missing",
+        "Field required"
+      ]
+    ]
+  }
+]

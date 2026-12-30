@@ -1,0 +1,226 @@
+[
+  {
+    "errors": [
+      [
+        [
+          "num_qubits"
+        ],
+        "int_parsing",
+        "Input should be a valid integer, unable to parse string as an integer"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "num_qubits"
+        ],
+        "int_from_float",
+        "Input should be a valid integer, got a number with a fractional part"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "max_clbits"
+        ],
+        "greater_than_equal",
+        "Input should be greater than or equal to 1"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "name"
+        ],
+        "string_type",
+        "Input should be a valid string"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "is_active"
+        ],
+        "bool_parsing",
+        "Input should be a valid boolean, unable to interpret input"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "qubit_ids"
+        ],
+        "value_error",
+        "Value error, qubit_ids ['q13', 'q12'] are not in the order of their numbers"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [],
+        "value_error",
+        "Value error, phase_directions names qubits ['q99'] the device lacks"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "phase_directions",
+          "q12"
+        ],
+        "literal_error",
+        "Input should be 'ahead' or 'behind'"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "pulse_limits",
+          "max_amplitude",
+          "drive"
+        ],
+        "greater_than_equal",
+        "Input should be greater than or equal to 0"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_frequency_offset"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_energy_per_shot"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_energy_per_job"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_pulse_duration"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_samples_per_waveform"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "max_capture_duration"
+        ],
+        "missing",
+        "Field required"
+      ],
+      [
+        [
+          "pulse_limits",
+          "extra"
+        ],
+        "extra_forbidden",
+        "Extra inputs are not permitted"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "simulator",
+          "chip",
+          "qubits",
+          "q12"
+        ],
+        "value_error",
+        "Value error, t2 1.0 is longer than twice t1 6e-05"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "simulator",
+          "chip",
+          "qubits",
+          "q12",
+          "t1"
+        ],
+        "greater_than",
+        "Input should be greater than 0"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "simulator",
+          "chip",
+          "flux_phase_bins"
+        ],
+        "value_error",
+        "Value error, flux_phase_bins 2 is neither 0 nor at least 4"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "simulator",
+          "chip",
+          "couplers",
+          "q12_q13",
+          "asymmetry"
+        ],
+        "less_than_equal",
+        "Input should be less than or equal to 1"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [
+          "simulator"
+        ],
+        "value_error",
+        "Value error, a simulator section's seed is its chip's noise_seed, under [simulator.chip]; see docs/configuration.md"
+      ]
+    ]
+  }
+]

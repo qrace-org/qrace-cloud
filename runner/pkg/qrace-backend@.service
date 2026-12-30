@@ -1,0 +1,58 @@
+# Installed as qrace-backend@.service: %p, the part before the @, is the binary, and %i is the
+# instance's DEFAULT_PREFIX, e.g. `systemctl enable --now qrace-backend@lab1`
+[Unit]
+Description=qrace-backend %i
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/qrace-backend/%i/backend.env
+
+[Service]
+Type=exec
+User=qrace-backend
+Group=qrace-backend
+# the SPI rack is a USB serial device
+SupplementaryGroups=dialout
+
+Environment=QRACE_BACKEND_ENV_FILE=/etc/qrace-backend/%i/backend.env
+ExecStart=/usr/bin/%p start
+Restart=on-failure
+# qrace-backend start tells systemd it is alive every 5 s while the API runs, restarting a stopped or stuck
+# worker alone; a hang of qrace-backend start or of the API restarts it
+WatchdogSec=60s
+NotifyAccess=main
+RestartSec=10s
+# the workers finish their running job on SIGTERM
+TimeoutStopSec=5min
+
+StateDirectory=qrace-backend/%i
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/qrace-backend/%i
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=%p@%i
+
+# no PrivateDevices, for the SPI rack
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

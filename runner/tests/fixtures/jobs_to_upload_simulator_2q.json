@@ -1,0 +1,20 @@
+[
+  {
+    "job_id": "aaf5cca8-cd3d-4e9b-b468-d74ae52b2360",
+    "params": {
+      "circuits": [
+        {
+          "name": "bell",
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[2] c;\nrz(-pi/2) $0;\nrx(-pi/2) $0;\nrz(-pi/2) $0;\nrz(-pi/2) $1;\nrx(-pi/2) $1;\nrz(-pi/2) $1;\ncz $0, $1;\nrz(-pi/2) $1;\nrx(-pi/2) $1;\nrz(-pi/2) $1;\nc[0] = measure $0;\nc[1] = measure $1;\n",
+          "num_clbits": 2,
+          "metadata": {
+            "test_duration": 10
+          }
+        }
+      ],
+      "shots": 1024,
+      "meas_level": 2,
+      "meas_return": "single"
+    }
+  }
+]

@@ -1,0 +1,65 @@
+[
+  {
+    "ok": {
+      "names": [
+        "clusterA",
+        "spi_rack"
+      ],
+      "experiment_delay": 0.0
+    }
+  },
+  {
+    "ok": {
+      "names": [
+        "clusterA"
+      ],
+      "experiment_delay": 0.0
+    }
+  },
+  {
+    "ok": {
+      "names": [
+        "clusterA"
+      ],
+      "experiment_delay": 0.0
+    }
+  },
+  {
+    "errors": [
+      [
+        [
+          "wrong_format",
+          "instrument_type"
+        ],
+        "missing",
+        "Field required"
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [],
+        "value_error",
+        "Value error, Cluster name 'rack' does not match expected pattern 'cluster<number>'."
+      ]
+    ]
+  },
+  {
+    "errors": [
+      [
+        [],
+        "value_error",
+        "Value error, Cluster 'clusterA' must specify an ip_address."
+      ]
+    ]
+  },
+  {
+    "ok": {
+      "names": [
+        "clusterA"
+      ],
+      "experiment_delay": 2.0
+    }
+  }
+]

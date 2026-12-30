@@ -1,0 +1,25 @@
+[package]
+name = "qrace-backend-recalibration"
+description = "The recalibrations of the backend's devices"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+qrace-backend-circuits.workspace = true
+qrace-backend-config.workspace = true
+qrace-backend-db.workspace = true
+qrace-backend-devices.workspace = true
+qrace-backend-executor.workspace = true
+qrace-backend-scheduler.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true

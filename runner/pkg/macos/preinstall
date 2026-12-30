@@ -1,0 +1,23 @@
+#!/bin/sh
+# Creates the hidden _qrace_backend account the instances run as
+
+set -e
+
+if ! dscl . -read /Users/_qrace_backend >/dev/null 2>&1; then
+	# the first id below 500, macOS's range for system accounts, that no user or group has
+	for id in $(seq 400 499); do
+		if [ -z "$(dscl . -search /Users UniqueID "$id")" ] &&
+			[ -z "$(dscl . -search /Groups PrimaryGroupID "$id")" ]; then
+			break
+		fi
+	done
+	dscl . -create /Groups/_qrace_backend PrimaryGroupID "$id"
+	dscl . -create /Groups/_qrace_backend Password '*'
+	dscl . -create /Users/_qrace_backend UniqueID "$id"
+	dscl . -create /Users/_qrace_backend PrimaryGroupID "$id"
+	dscl . -create /Users/_qrace_backend UserShell /usr/bin/false
+	dscl . -create /Users/_qrace_backend NFSHomeDirectory /var/empty
+	dscl . -create /Users/_qrace_backend RealName "qrace backend"
+	dscl . -create /Users/_qrace_backend Password '*'
+	dscl . -create /Users/_qrace_backend IsHidden 1
+fi

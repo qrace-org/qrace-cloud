@@ -1,0 +1,73 @@
+{
+  "name": "sim_1q",
+  "version": "1.0.0",
+  "number_of_qubits": 1,
+  "last_online": "2024-09-11T18:07:31",
+  "is_online": true,
+  "basis_gates": [
+    "rz",
+    "sx",
+    "x",
+    "rx",
+    "measure",
+    "reset",
+    "delay"
+  ],
+  "coupling_map": [
+    [
+      0,
+      0
+    ]
+  ],
+  "coordinates": [
+    [
+      0,
+      0
+    ]
+  ],
+  "is_simulator": true,
+  "coupling_dict": {},
+  "characterized": true,
+  "open_pulse": true,
+  "meas_map": [
+    [
+      0
+    ]
+  ],
+  "description": "A simulated transmon",
+  "number_of_couplers": 0,
+  "number_of_resonators": 1,
+  "dt": 1e-09,
+  "dtm": 1e-09,
+  "qubit_ids": [
+    "q12"
+  ],
+  "meas_lo_freq": null,
+  "qubit_lo_freq": null,
+  "gates": {
+    "u": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    },
+    "h": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    },
+    "x": {
+      "qubits": [
+        0
+      ],
+      "qasm_def": "gate id q { U(0, 0, 0) q; }",
+      "parameters": []
+    }
+  },
+  "is_active": true,
+  "qubit_ids_coupler_map": [],
+  "pulse_limits": null
+}
