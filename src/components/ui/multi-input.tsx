@@ -119,6 +119,7 @@ function _MultiInput({
               className="rounded-l-none focus:mr-[1px] disabled:text-muted-foreground disabled:bg-muted col-span-1"
               data-cy-multi-input-close-btn={index}
               Icon={X}
+              aria-label="Remove"
               type="button"
               onClick={() => handleCloseBtnClick(index)}
             />
@@ -131,6 +132,7 @@ function _MultiInput({
         className="disabled:text-muted-foreground disabled:bg-muted"
         data-cy-multi-input-add-btn
         Icon={Plus}
+        aria-label="Add"
         onClick={handleAddBtnClick}
         disabled={disabled}
       />

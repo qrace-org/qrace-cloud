@@ -22,18 +22,18 @@ const SKIPPED_DIRS = new Set(["__tests__", "node_modules"]);
 // a new verb is added here in review, never to the baseline
 const VERBS = new Set([
   "accept", "add", "apply", "approve", "authenticate", "build", "calculate",
-  "cancel", "check", "choose", "clear", "close", "collect", "compare",
-  "compute", "confirm", "connect", "convert", "copy", "count", "create",
-  "decode", "delete", "derive", "dismiss", "edit", "emit", "encode", "ensure", "erase",
-  "extend", "extract", "fetch", "filter", "find", "format", "forward",
+  "cancel", "capitalize", "check", "choose", "clear", "close", "collect", "compare",
+  "compute", "confirm", "connect", "convert", "copy", "count", "create", "decide",
+  "decode", "delete", "derive", "describe", "disconnect", "dismiss", "edit", "emit", "encode", "ensure", "erase",
+  "extend", "extract", "fetch", "filter", "find", "focus", "format", "forward",
   "generate", "get", "group", "handle", "hide", "init", "insert", "is",
-  "load", "log", "login", "logout", "make", "map", "mark", "merge", "move",
+  "list", "load", "log", "login", "logout", "make", "map", "mark", "merge", "move",
   "navigate", "normalize", "notify", "open", "order", "parse", "pick",
-  "prepare", "refresh", "reject", "remove", "render", "replace", "request",
-  "require", "reset", "resolve", "respond", "revalidate", "run", "save",
+  "prepare", "refresh", "refuse", "reject", "remove", "render", "replace", "request",
+  "require", "reset", "resolve", "respond", "restore", "revalidate", "round", "run", "save",
   "search", "select", "send", "serialize", "set", "should", "show", "sort",
   "split", "start", "stop", "submit", "switch", "toggle", "transform", "try",
-  "update", "upload", "use", "validate", "verify", "view", "wait", "write",
+  "update", "upload", "use", "validate", "verify", "view", "wait", "watch", "withdraw", "write",
 ]);
 const HOOK_PREFIX = "on";
 // the name react-router gives a route's data function, which every page exports

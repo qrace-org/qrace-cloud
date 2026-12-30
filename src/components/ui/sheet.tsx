@@ -3,6 +3,11 @@ import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { Cross2Icon } from "@radix-ui/react-icons"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 const Sheet = SheetPrimitive.Root
@@ -54,22 +59,42 @@ interface SheetContentProps
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
-  <SheetPortal>
-    <SheetOverlay />
-    <SheetPrimitive.Content
-      ref={ref}
-      className={cn(sheetVariants({ side }), className)}
-      {...props}
-    >
-      {children}
-      <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-        <Cross2Icon className="h-4 w-4" />
-        <span className="sr-only">Close</span>
-      </SheetPrimitive.Close>
-    </SheetPrimitive.Content>
-  </SheetPortal>
-))
+>(({ side = "right", className, children, onCloseAutoFocus, ...props }, ref) => {
+  const opener = React.useRef<Element | null>(null)
+
+  return (
+    <SheetPortal>
+      <SheetOverlay />
+      <SheetPrimitive.Content
+        ref={ref}
+        className={cn(sheetVariants({ side }), className)}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement
+          event.preventDefault()
+          focusStart(event.currentTarget as HTMLElement)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          // Radix would give the focus to a `SheetTrigger` only
+          event.preventDefault()
+          restoreFocus(opener.current)
+        }}
+        {...props}
+      >
+        {children}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+              <Cross2Icon className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </SheetPrimitive.Close>
+          </TooltipTrigger>
+          <TooltipContent>Close</TooltipContent>
+        </Tooltip>
+      </SheetPrimitive.Content>
+    </SheetPortal>
+  )
+})
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({
@@ -100,16 +125,26 @@ const SheetFooter = ({
 )
 SheetFooter.displayName = "SheetFooter"
 
+/** The title of a panel. It gets the focus when it takes the place of what had it. */
 const SheetTitle = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Title
-    ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  const title = React.useRef<HTMLHeadingElement>(null)
+  React.useImperativeHandle(ref, () => title.current!)
+  React.useEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus()
+  }, [])
+
+  return (
+    <SheetPrimitive.Title
+      ref={title}
+      tabIndex={-1}
+      className={cn("text-lg font-semibold text-foreground outline-none", className)}
+      {...props}
+    />
+  )
+})
 SheetTitle.displayName = SheetPrimitive.Title.displayName
 
 const SheetDescription = React.forwardRef<
@@ -135,4 +170,20 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+/** Gives the focus to the first field of a panel, or else to its title. */
+function focusStart(panel: HTMLElement) {
+  const title = panel.getAttribute("aria-labelledby")
+  const start =
+    panel.querySelector<HTMLElement>("input, textarea, [role=combobox]") ??
+    document.getElementById(title ?? "")
+  start?.focus()
+}
+
+/** Gives the focus to what opened a panel, or if that is gone, to the list of the page. */
+function restoreFocus(opener: Element | null) {
+  const isThere = opener?.isConnected && opener !== document.body
+  const target = isThere ? opener : document.querySelector("[data-list]")
+  if (target instanceof HTMLElement) target.focus()
 }

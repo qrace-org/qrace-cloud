@@ -1,6 +1,6 @@
 import React, { MouseEvent } from "react";
 import { Button } from "../button";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ControllerRenderProps, Resolver, useForm } from "react-hook-form";
 import {

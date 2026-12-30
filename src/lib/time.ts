@@ -6,8 +6,14 @@ import {
   DurationUnit,
 } from "luxon";
 
-// luxon's relative format gives up past about 273,000 years
-const MAX_YEARS = 273_000;
+/** The units of time that people read, with how many seconds each has. */
+const UNITS: [name: string, seconds: number, plural?: string][] = [
+  ["year", 31_536_000, "years"],
+  ["month", 2_592_000, "months"],
+  ["day", 86_400, "days"],
+  ["h", 3600],
+  ["min", 60],
+];
 
 /** @returns undefined where the string holds no integer */
 export function parseOptionalInt(value: string): number | undefined {
@@ -54,9 +60,35 @@ export function formatTime({
   return `${paddedHour}:${paddedMinute}${secondsAndMilliseconds}`;
 }
 
-/** A relative datetime string like 'in 5 days', even where luxon gives up */
+/** Writes how far away a time is, as "just now", "5 min ago" or "in 3 days". */
 export function formatRelative(date: DateTime): string {
-  return date.toRelative() ?? `in +${MAX_YEARS.toLocaleString()} years`;
+  const seconds = date.diffNow().as("seconds");
+  const distance = Math.abs(seconds);
+  const unit = UNITS.find(([, length]) => distance >= length);
+  if (!unit) return "just now";
+
+  const [name, length, plural = name] = unit;
+  const count = Math.floor(distance / length);
+  const text = `${count} ${count === 1 ? name : plural}`;
+  return seconds < 0 ? `${text} ago` : `in ${text}`;
+}
+
+/** Writes the day of a time in ISO 8601, as "Jan 29, 2027". */
+export function formatDay(time: string): string {
+  return DateTime.fromISO(time).toLocaleString(DateTime.DATE_MED);
+}
+
+/** Writes a time in ISO 8601 where the reader is, as "Jan 29, 2027, 9:00 AM". */
+export function formatDateTime(time: string): string {
+  return DateTime.fromISO(time).toLocaleString(DateTime.DATETIME_MED);
+}
+
+/** Writes a length of time in the largest unit of which there is at least one, as "1.5 h". */
+export function formatSeconds(seconds: number): string {
+  if (seconds <= 0) return "0 h";
+  if (seconds >= 3600) return `${roundToTenth(seconds / 3600)} h`;
+  if (seconds >= 60) return `${roundToTenth(seconds / 60)} min`;
+  return `${roundToTenth(seconds)} s`;
 }
 
 /** Combines a date and a time into one DateTime */
@@ -114,3 +146,7 @@ export type InputDuration = {
   seconds?: number;
   milliseconds?: number;
 };
+
+function roundToTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}

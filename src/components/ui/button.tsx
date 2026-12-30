@@ -2,6 +2,11 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { LucideProps } from "lucide-react";
 
@@ -14,6 +19,8 @@ const buttonVariants = cva(
           "bg-primary text-primary-foreground shadow-sm hover:bg-primary/92 hover:-translate-y-px",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        "destructive-outline":
+          "border border-input bg-background/80 text-destructive shadow-sm hover:border-destructive/25 hover:bg-destructive/10",
         outline:
           "border border-input bg-background/80 shadow-sm hover:border-primary/25 hover:bg-accent hover:text-accent-foreground",
         secondary:
@@ -57,27 +64,38 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export interface IconButtonProps extends ButtonProps {
+  "aria-label": string;
   Icon: React.ForwardRefExoticComponent<
     Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
   >;
   iconClassName?: string;
+  /** What it does, in a word. Its `aria-label`, unless that says more. */
+  tooltip?: string;
 }
 
+/** A button that is an icon alone, with a tooltip that says what it does. */
 const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ Icon, size = "icon", className, iconClassName, ...props }, ref) => (
-    <Button
-      {...props}
-      ref={ref}
-      className={cn(
-        "focus:ring-1 transform active:scale-75 transition-transform",
-        className
-      )}
-      size={size}
-      aria-label={props["aria-label"] ?? Icon.displayName ?? Icon.name}
-    >
-      <Icon className={cn("h-4 w-4", iconClassName)} />
-    </Button>
-  )
+  (
+    { Icon, size = "icon", className, iconClassName, tooltip, ...props },
+    ref,
+  ) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          {...props}
+          ref={ref}
+          className={cn(
+            "focus:ring-1 focus:ring-ring transform active:scale-75 transition-transform",
+            className,
+          )}
+          size={size}
+        >
+          <Icon className={cn("h-4 w-4", iconClassName)} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{tooltip ?? props["aria-label"]}</TooltipContent>
+    </Tooltip>
+  ),
 );
 IconButton.displayName = "IconButton";
 

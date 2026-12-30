@@ -10,12 +10,16 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { useAppStore } from "./lib/app-state";
 import { queryClient } from "./lib/query-client";
-import { CloudPage } from "./pages/cloud";
+import { routes } from "./router";
+
+const router = createBrowserRouter(routes);
 
 /** The pages of a cloud. */
 export function App() {
@@ -28,7 +32,9 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CloudPage />
+      <Suspense>
+        <RouterProvider router={router} />
+      </Suspense>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );

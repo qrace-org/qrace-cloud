@@ -13,9 +13,12 @@ old/                what has not moved to qrace-cloud's API yet, outside the bui
 src/
   main.tsx          puts the app in the page
   app.tsx           the app
+  router.tsx        which page is at which address
   index.css         the colours, light and dark
   pages/            one file or folder for each page
-  components/ui/    parts that know no page
+  components/
+    layouts/        the bars around the pages
+    ui/             parts that know no page
   hooks/            hooks that know no page
   lib/api/          asks the cloud
   lib/              the rest that several pages share
@@ -37,8 +40,13 @@ verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule befor
 
 - **`lib/api/client.ts`** is the only file that speaks HTTP. An answer that says what is wrong is thrown as a `CloudError`.
 - **`lib/api/<resource>.ts`** has what pages ask of one part of the API, such as `healthQuery`.
-- **A page asks through react-query**: `useQuery` to read and `useMutation` to change. It never calls `fetch`. So
-  pages share what was answered, and know whether an answer is on its way or failed.
+- **A page asks through react-query**: `useSuspenseQuery` to read and `useMutation` to change. It never calls `fetch`. So
+  pages share what was answered, and a page is only shown once it has its answers.
+- **An answer that fails** is shown by `pages/error-alert.tsx` in place of the page, inside the bars if they have theirs. If
+  nobody is signed in, it sends them to the sign-in, which leads back to the same address.
+- **`lib/api/events.ts` hears what changes** in the cloud, and has react-query ask again for what that touches. A page does
+  nothing for it, and nothing asks at intervals. A hidden tab does not listen, and catches up when it is shown. A new kind of
+  query gets its place in the list there.
 
 `lib/api/schema.d.ts` is made from `openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
 something that the cloud lacks does not build.
@@ -51,17 +59,40 @@ A cloud tells browsers to load nothing from anywhere else (`Content-Security-Pol
 pictures are therefore files of the build, and never `data:` addresses or links to other sites, and a page has no `<script>`
 or `<style>` with content in it. The development server does not say so, so look at a part in a cloud too.
 
-`QasmEditor` and `EventCalendar` still add a `<style>` of their own, and look broken in a cloud. That has to be solved before a
-page uses them.
+Radix keeps a page still behind a dialog or a menu with the package `react-style-singleton`, which adds a `<style>`. The build
+puts `lib/style-singleton.ts` in its place, which makes a style sheet from the script, as the policy allows. Its select adds
+another `<style>`, which `vite.config.ts` takes out. Zod would make functions from text, so schemas import it from `lib/zod.ts`,
+which has it do without.
+
+`QasmEditor` still adds a `<style>` of its own, and looks broken in a cloud. That has to be solved before a page uses it.
+`EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 
 ## How it looks
 
 - **Tailwind**, with the parts of [shadcn/ui](https://ui.shadcn.com) copied to `components/ui/`, to be changed there.
 - **Colours have names** such as `bg-background`, from `tailwind.config.js` and `index.css`, and are never written out. The
   class `dark` on the document changes them all.
+- **Green is for the main action, for focus and for what is chosen**, orange (`signal`) for the rare thing to notice, and red
+  for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
+  are shades of the logo's two colours.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
+- **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
+  gets its line in the list there.
+- **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they
+  say it](./CONTRIBUTING.md#words) is short.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
-- **A list of records** is a `DataTable`, with its columns in `columns.tsx` and its filters in `filter-form.tsx`.
+- **A form** opens in the panel at the side when a button asks for it, and has a `FormRow` for each field.
+- **All that people ask for** is asked with the one form on the page of the requests. `makeRequestAddress` gives the address that
+  opens it, so other pages link to it and people can send each other the link.
+- **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
+  row opens the panel at the side with more of it.
+- **A page** begins with a `PageHeader`, which has the one main button at its right.
+- **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
+  `projectsQuery` and `useNamedRequests` see to it.
+- **A word that not everyone knows**, such as T1, has an `InfoTooltip` beside it. The words that several pages explain are in
+  `lib/explanations.ts`.
+- **An icon that stands alone** is an `IconButton`, whose `aria-label` is also its tooltip.
+- **What cannot be undone** asks first with a `ConfirmDialog`, in one sentence that says what happens.
 
 ## Tests
 

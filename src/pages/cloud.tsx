@@ -10,31 +10,29 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery } from "@tanstack/react-query";
+
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { healthQuery } from "@/lib/api/health";
 
 /** Says which cloud serves these pages. */
 export function CloudPage() {
-  const { data: health, error } = useQuery(healthQuery);
+  const { data: health } = useSuspenseQuery(healthQuery);
 
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <Card className="w-full max-w-sm">
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader title="Dashboard" />
+      <Card className="max-w-md">
         <CardHeader>
           <CardTitle>qrace-cloud</CardTitle>
-          <CardDescription>Many chips behind one interface</CardDescription>
         </CardHeader>
-        <CardContent>
-          {health && <p>Version {health.version}</p>}
-          {error && <p role="alert">{error.message}</p>}
-        </CardContent>
+        <CardContent>Version {health.version}</CardContent>
       </Card>
     </main>
   );
