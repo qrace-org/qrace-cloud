@@ -65,7 +65,7 @@ beforeEach(() => {
 it("draws the qubits, with each coupler once", async () => {
   const { container } = renderPage();
 
-  expect(await screen.findByRole("img", { name: "Qubit 2" })).toBeInTheDocument();
+  expect(await screen.findByRole("img", { name: "Qubit 2: Not measured" })).toBeInTheDocument();
   expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
   expect(container.querySelectorAll("svg line")).toHaveLength(2);
   expect(screen.getByRole("figure")).toHaveTextContent("-1.9 GHz-0.21 GHz");
@@ -104,6 +104,7 @@ it("sorts the table by value, and not as text", async () => {
     "-0.21",
     "–",
   ]);
+  expect(screen.getAllByRole("columnheader")[1]).toHaveAttribute("aria-sort", "ascending");
 });
 
 it("lists the bookings that are not over, and says which are one's own", async () => {

@@ -2,6 +2,7 @@ import {
   ColumnDef,
   ColumnFiltersState,
   Row,
+  SortDirection,
   SortingState,
   TableOptions,
   flexRender,
@@ -125,6 +126,7 @@ export function DataTable<TData, TValue>({
                   return (
                     <TableHead
                       key={header.id}
+                      aria-sort={getAriaSort(header.column.getIsSorted())}
                       className={
                         header.column.columnDef.meta?.headerClassName ?? ""
                       }
@@ -218,6 +220,11 @@ interface DetailDrawerProps<TData> {
   row: Row<TData>;
   drawerClassName?: string;
   getDrawerContent: (row: Row<TData>) => React.ReactElement;
+}
+
+function getAriaSort(order: SortDirection | false) {
+  if (!order) return undefined;
+  return order === "asc" ? "ascending" : "descending";
 }
 
 function getRowKey<TData>(row: TData, index: number): string {

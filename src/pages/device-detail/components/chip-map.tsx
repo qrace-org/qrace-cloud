@@ -13,7 +13,12 @@
 
 import type { Device } from "@/lib/api/devices";
 import { cn } from "@/lib/utils";
-import { formatValue, type Point, type Property } from "./calibration-values";
+import {
+  formatValue,
+  type Point,
+  PROPERTIES,
+  type Property,
+} from "./calibration-values";
 import { PointTooltip } from "./point-tooltip";
 
 // one step between two qubits is 1, and the drawing is as large as there is room for
@@ -41,7 +46,11 @@ export function ChipMap({ device, property, points = [] }: Props) {
         viewBox={`${left} ${top} ${width} ${height}`}
         className="h-[55vh] w-full"
         role="group"
-        aria-label={`The qubits of ${device.name}`}
+        aria-label={
+          property
+            ? `${PROPERTIES[property]} of each qubit`
+            : `The qubits of ${device.name}`
+        }
       >
         {getCouplers(device).map(([one, other]) => (
           <line
@@ -61,7 +70,11 @@ export function ChipMap({ device, property, points = [] }: Props) {
               <g
                 tabIndex={0}
                 role="img"
-                aria-label={`Qubit ${index}`}
+                aria-label={
+                  property
+                    ? `Qubit ${index}: ${formatValue(point)}`
+                    : `Qubit ${index}`
+                }
                 transform={`translate(${x} ${y})`}
                 className="outline-none [&:focus-visible>.mark]:stroke-foreground [&:focus-visible>.mark]:[stroke-width:0.05]"
               >
