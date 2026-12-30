@@ -32,6 +32,26 @@ async fn a_device_is_not_asked_to_forget_someone_whom_the_cloud_still_knows() {
 }
 
 #[tokio::test]
+async fn a_device_that_was_deleted_is_not_waited_for() {
+    let accounts = Accounts::create().await;
+    let erasures = Erasures::new(accounts.db.clone());
+    let ada = accounts.add_user("ada@example.com").await;
+    sqlx::query("INSERT INTO devices (name, public_key, registered_at) VALUES ('loke', '', 0)")
+        .execute(accounts.db.pool())
+        .await
+        .unwrap();
+    let devices = ["loke".to_owned(), "deleted".to_owned()];
+    erasures.begin(&ada.id, &devices, None).await.unwrap();
+    erasures.finish(&ada.id).await.unwrap();
+
+    erasures.leave_deleted_devices().await.unwrap();
+
+    assert_eq!(erasures.list_at_device("loke").await.unwrap(), [ada.id]);
+    let gone = erasures.list_at_device("deleted").await.unwrap();
+    assert!(gone.is_empty(), "{gone:?}");
+}
+
+#[tokio::test]
 async fn someone_who_comes_back_in_time_is_not_forgotten() {
     let accounts = Accounts::create().await;
     let erasures = Erasures::new(accounts.db.clone());

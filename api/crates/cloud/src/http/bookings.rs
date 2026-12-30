@@ -19,7 +19,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use qrace_cloud_accounts::User;
-use qrace_cloud_devices::Request;
+use qrace_cloud_devices::{DeviceError, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::form_urlencoded::Serializer;
@@ -301,10 +301,11 @@ impl Shared {
             let is_last = page.data.len() < PAGE_LENGTH;
             bookings.extend(page.data.into_iter().map(|booking| booking.show_to(asker)));
             if is_last {
-                break;
+                return Ok(bookings);
             }
         }
-        Ok(bookings)
+        let reason = format!("it has more than {MAX_OWN_BOOKINGS} bookings of one user");
+        Err(DeviceError::Unreadable(reason).into())
     }
 
     /// Refuses a user who may run nothing, or anyone who can sign in could keep a device from those who have time on it.

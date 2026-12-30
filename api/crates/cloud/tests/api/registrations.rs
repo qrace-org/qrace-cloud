@@ -210,6 +210,31 @@ async fn a_deleted_device_loses_its_runner_and_its_open_jobs_fail() {
 }
 
 #[tokio::test]
+async fn a_deletion_that_broke_off_is_finished_later() {
+    let shared = SharedCloud::start_with_devices("", &["loke", "thor"]).await;
+    let address = shared.cloud.serve().await;
+    let root = shared.sign_in("root").await;
+    let project = root.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let mut paths = Vec::new();
+    let mut links = Vec::new();
+    for name in ["loke", "thor"] {
+        links.push(Socket::open(address, "links", name).await.unwrap());
+        let new = json!({"device": name, "project_id": project});
+        let job = root.change(POST, "/api/v1/jobs", &new).await.json();
+        paths.push(format!("/api/v1/jobs/{}", job["job_id"].as_str().unwrap()));
+    }
+    shared
+        .cloud
+        .run_sql("DELETE FROM devices WHERE name = 'loke'")
+        .await;
+
+    shared.cloud.cloud.clean_up().await;
+
+    assert_eq!(root.get(&paths[0]).await.json()["status"], "failed");
+    assert_eq!(root.get(&paths[1]).await.json()["status"], "pending");
+}
+
+#[tokio::test]
 async fn a_name_that_does_not_fit_or_is_taken_is_refused() {
     let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let root = shared.sign_in("root").await;
