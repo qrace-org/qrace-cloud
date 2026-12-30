@@ -54,7 +54,7 @@ export function NextBookings({ device }: Props) {
         <ul className="grid gap-3">
           {bookings?.slice(0, MAX_SHOWN).map((booking) => (
             <li key={booking.id} className="flex justify-between gap-4">
-              {formatTimes(booking)}
+              <BookingTimes booking={booking} />
               {booking.user_id === me.id && (
                 <span className="font-medium text-primary">Yours</span>
               )}
@@ -70,9 +70,19 @@ interface Props {
   device: Device;
 }
 
-function formatTimes({ starts_at, ends_at }: Booking): string {
-  return Interval.fromDateTimes(
-    DateTime.fromISO(starts_at),
-    DateTime.fromISO(ends_at),
-  ).toLocaleString(DateTime.DATETIME_MED);
+/** Shows the day of a booking, or its days, and the hours below. */
+function BookingTimes({ booking }: { booking: Booking }) {
+  const start = DateTime.fromISO(booking.starts_at);
+  const end = DateTime.fromISO(booking.ends_at);
+  const days = Interval.fromDateTimes(start, end);
+
+  return (
+    <div>
+      <p>{days.toLocaleString(DateTime.DATE_MED)}</p>
+      <p className="whitespace-nowrap text-muted-foreground">
+        {start.toLocaleString(DateTime.TIME_SIMPLE)} –{" "}
+        {end.toLocaleString(DateTime.TIME_SIMPLE)}
+      </p>
+    </div>
+  );
 }

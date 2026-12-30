@@ -14,6 +14,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Settings } from "luxon";
 import { Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -55,7 +56,10 @@ const ANSWERS = {
   "/devices/loke/bookings": { data: [] },
 };
 
-beforeEach(() => answer(ANSWERS));
+beforeEach(() => {
+  Settings.defaultLocale = "en-US";
+  answer(ANSWERS);
+});
 
 it("draws the qubits, with each coupler once", async () => {
   const { container } = renderPage();
@@ -102,6 +106,20 @@ it("lists the bookings that are not over, and says which are one's own", async (
 
   const mine = (await screen.findByText("Yours")).closest("li")!;
   expect(within(mine.closest("ul")!).getAllByRole("listitem")).toHaveLength(2);
+});
+
+it("shows the days of a booking above its hours", async () => {
+  const night = {
+    id: "night",
+    starts_at: new Date(2099, 0, 31, 23).toISOString(),
+    ends_at: new Date(2099, 1, 1, 1).toISOString(),
+  };
+  answer({ ...ANSWERS, "/devices/loke/bookings": { data: [night] } });
+
+  renderPage();
+
+  const hours = await screen.findByText("11:00 PM – 1:00 AM");
+  expect(hours.previousSibling).toHaveTextContent("Jan 31 – Feb 1, 2099");
 });
 
 it("says that an offline chip cannot tell its bookings", async () => {
