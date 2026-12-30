@@ -127,7 +127,11 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             control={form.control}
             name="projectId"
             label="Id of the project"
-            hint="Someone in the project can send you a link that has it."
+            hint={
+              projectId
+                ? "It is from the link. If you do not know which project it is, ask whoever sent you the link."
+                : "Someone in the project can send you a link that has it."
+            }
           >
             {(field) => <Input {...field} />}
           </FormRow>
