@@ -40,7 +40,7 @@ export function findProblem(
     return { field: "start", message: "Give a day and a time." };
   }
   if (start < DateTime.now()) {
-    return { field: "start", message: "This time is over." };
+    return { field: "start", message: "This time has passed." };
   }
   if (start > DateTime.now().plus({ days: max_days_ahead })) {
     const message = `A booking starts within ${max_days_ahead} days.`;
@@ -61,7 +61,9 @@ export function findProblem(
       booking.user_id === userId && day.overlaps(getInterval(booking)),
   );
   if (mine.length >= max_per_day) {
-    const message = `You have booked that day already, and may do so ${formatTimes(max_per_day)}. A day is counted in UTC.`;
+    const bookings =
+      mine.length === 1 ? "a booking" : `${mine.length} bookings`;
+    const message = `You already have ${bookings} that day. A chip can be booked ${formatTimes(max_per_day)}, counted in UTC.`;
     return { field: "start", message };
   }
   return undefined;

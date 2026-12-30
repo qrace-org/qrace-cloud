@@ -38,7 +38,7 @@ afterEach(() => {
 
 it.each([
   ["", 60, "start", "Give a day and a time."],
-  ["2027-01-04T10:59", 60, "start", "This time is over."],
+  ["2027-01-04T10:59", 60, "start", "This time has passed."],
   ["2027-02-04T11:00", 60, "start", "A booking starts within 30 days."],
   ["2027-01-05T11:00", 1, "minutes", "A booking lasts from 2 minutes to 6 hours."],
   ["2027-01-05T11:00", 361, "minutes", "A booking lasts from 2 minutes to 6 hours."],
@@ -60,7 +60,9 @@ it("counts one's own bookings of a day in UTC", () => {
   const mine = [makeBooking("2027-01-05T22:00:00Z", "2027-01-05T22:30:00Z", "grace")];
 
   // half past midnight in Stockholm is still the day before in UTC
-  expect(findBookingProblem("2027-01-06T00:30", 15, mine)?.message).toContain("once a day");
+  expect(findBookingProblem("2027-01-06T00:30", 15, mine)?.message).toBe(
+    "You already have a booking that day. A chip can be booked once a day, counted in UTC.",
+  );
   expect(findBookingProblem("2027-01-06T01:30", 15, mine)).toBeUndefined();
 });
 
