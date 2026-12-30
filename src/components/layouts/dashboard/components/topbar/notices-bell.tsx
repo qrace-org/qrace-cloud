@@ -1,99 +1,98 @@
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, CheckCheck } from "lucide-react";
+import { useState } from "react";
+import { IconButton } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/error-text";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  dismissAllMyNotices,
-  getMyNoticesQuery,
-  getNoticeCountQuery,
-  refreshMyNotices,
-} from "@/lib/api/notices";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellIcon } from "lucide-react";
-import { NotificationItem } from "./notification-item";
+import { markAllAsRead, noticesQuery } from "@/lib/api/notices";
+import { NoticeItem } from "./notice-item";
 
-export function NotificationsBell({ userId }: Props) {
+const MAX_COUNT = 99;
+
+/** The bell, with the number of notifications that one has not read. It opens a panel with all of them. */
+export function NoticesBell() {
   const queryClient = useQueryClient();
-  const { data: notices = [] } = useQuery(
-    getMyNoticesQuery({ limit: 20, is_read: false })
-  );
-  // user_id, or a superuser would count everyone's notices
-  const { data: unreadCount = 0 } = useQuery(
-    getNoticeCountQuery({ user_id: userId, is_read: false }),
-  );
-
-  const markAll = useMutation({
-    mutationFn: dismissAllMyNotices,
-    onSuccess: async () => await refreshMyNotices(queryClient),
-    throwOnError: true,
+  const { data: notices = [], error } = useQuery(noticesQuery);
+  const [isOpen, setIsOpen] = useState(false);
+  const reading = useMutation({
+    mutationFn: markAllAsRead,
+    onSettled: () => queryClient.invalidateQueries(noticesQuery),
   });
+  const count = notices.filter(({ is_read }) => !is_read).length;
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        {/* a plain Button rather than IconButton, which renders no children */}
-        <Button
-          data-cy-notifications-bell
-          aria-label="Notifications"
-          variant="outline"
-          size="icon"
-          className="relative rounded-full bg-card"
-        >
-          <BellIcon className="h-4 w-4" data-testid="notices-bell-icon" />
-          {unreadCount > 0 && (
-            <Badge
-              data-cy-unread-count
-              variant="default"
-              className="absolute -right-1.5 -top-1.5 px-1.5 py-0 text-[10px]"
-            >
-              {unreadCount}
-            </Badge>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        id="notifications-panel"
-        align="end"
-        className="max-h-[28rem] w-96 overflow-y-auto rounded-xl p-0 shadow-card"
-      >
-        <div className="sticky top-0 flex items-center justify-between border-b bg-popover px-4 py-3">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Notifications
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <div className="relative">
+        <PopoverTrigger asChild>
+          <IconButton
+            variant="outline"
+            className="rounded-full bg-card"
+            Icon={Bell}
+            tooltip="Notifications"
+            aria-label={count ? `Notifications, ${count} unread` : "Notifications"}
+          />
+        </PopoverTrigger>
+        {count > 0 && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-signal px-1.5 text-center text-xs font-semibold leading-5 text-background"
+          >
+            {count > MAX_COUNT ? `${MAX_COUNT}+` : count}
           </span>
-          {unreadCount > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-cy-mark-all-read
-              className="text-xs"
-              onClick={() => markAll.mutate()}
-              disabled={markAll.isPending}
-            >
-              Mark all read
-            </Button>
-          )}
-        </div>
-
-        {notices.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground text-center">
-            Nothing to show yet
-          </p>
-        ) : (
-          <ul>
-            {notices.map((notice) => (
-              <NotificationItem key={notice.id} notice={notice} />
-            ))}
-          </ul>
         )}
+      </div>
+      <PopoverContent
+        align="end"
+        aria-label="Notifications"
+        className="max-h-[28rem] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto p-0"
+      >
+        <header className="sticky top-0 flex h-12 items-center justify-between border-b bg-popover pl-4 pr-2">
+          <h2 className="text-sm font-medium">Notifications</h2>
+          {count > 0 && (
+            <IconButton
+              variant="ghost"
+              className="h-8 w-8"
+              Icon={CheckCheck}
+              aria-label="Mark all as read"
+              onClick={() => reading.mutate()}
+            />
+          )}
+        </header>
+        {(error || reading.error) && (
+          <div className="p-4">
+            <ErrorText error={error ?? reading.error} />
+          </div>
+        )}
+        {notices.length === 0 && !error && (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            No notifications
+          </p>
+        )}
+        <ul className="divide-y">
+          {notices.map((notice) => (
+            <li key={notice.id}>
+              <NoticeItem notice={notice} onOpen={() => setIsOpen(false)} />
+            </li>
+          ))}
+        </ul>
       </PopoverContent>
     </Popover>
   );
-}
-
-interface Props {
-  userId: string;
 }

@@ -28,6 +28,7 @@ import {
   type Request,
   requestsQuery,
 } from "@/lib/api/requests";
+import { noticesQuery } from "@/lib/api/notices";
 import { projectsQuery } from "@/lib/api/projects";
 
 const MAX_COMMENT = 2000;
@@ -48,6 +49,8 @@ export function Approval({ request, next, onNext }: Props) {
       Promise.all([
         queryClient.invalidateQueries(requestsQuery),
         queryClient.invalidateQueries(projectsQuery),
+        // that somebody asked goes with it
+        queryClient.invalidateQueries(noticesQuery),
       ]),
   });
 

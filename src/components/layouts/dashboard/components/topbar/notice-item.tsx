@@ -1,116 +1,97 @@
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { formatRelative } from "@/lib/time";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DateTime } from "luxon";
-import { useCallback } from "react";
-import type { Notice } from "@/lib/api/types";
-import {
-  approveMyRequest,
-  refreshDecisionQueries,
-  rejectMyRequest,
-} from "@/lib/api/requests";
-import { dismissNotice, refreshMyNotices } from "@/lib/api/notices";
-import { ReloadIcon } from "@radix-ui/react-icons";
-import { getNotificationMeta } from "./notice-type-styles";
+import { Link } from "react-router-dom";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { markAsRead, type Notice, noticesQuery } from "@/lib/api/notices";
+import { NOTICE_KINDS } from "@/lib/notice-kinds";
+import { cn } from "@/lib/utils";
 
-export function NotificationItem({ notice }: Props) {
+const COLOURS = {
+  info: "text-muted-foreground",
+  warning: "text-signal",
+  critical: "text-destructive",
+};
+
+/** A notification in the panel of the bell. A click marks it as read, and leads to the page that it is about. */
+export function NoticeItem({ notice, onOpen }: Props) {
   const queryClient = useQueryClient();
-  const { Icon, label, iconClassName, isActionable } = getNotificationMeta(
-    notice.type,
-  );
-  // what can be acted on are the prompts to decide a request, which they refer to
-  const requestId = isActionable ? notice.ref_id : undefined;
-  const canAct = isActionable && !!requestId;
-
-  const refreshAll = useCallback(async () => {
-    await refreshDecisionQueries(queryClient);
-  }, [queryClient]);
-
-  const approval = useMutation({
-    mutationFn: approveMyRequest,
-    onSuccess: refreshAll,
-    throwOnError: true,
+  const { mutate } = useMutation({
+    mutationFn: () => markAsRead(notice.id),
+    onSettled: () => queryClient.invalidateQueries(noticesQuery),
   });
-
-  const rejection = useMutation({
-    mutationFn: rejectMyRequest,
-    onSuccess: refreshAll,
-    throwOnError: true,
-  });
-
-  const dismissal = useMutation({
-    mutationFn: dismissNotice,
-    onSuccess: async () => await refreshMyNotices(queryClient),
-    throwOnError: true,
-  });
-
-  const isPending = approval.isPending || rejection.isPending;
-
-  return (
-    <li
-      data-cy-notification={notice.type}
-      className={cn(
-        "flex gap-3 px-4 py-3 text-sm border-b last:border-b-0 bg-muted/50",
-        // an accent border marks the ones the reader can do something about
-        canAct && "border-l-2 border-l-primary",
-      )}
-    >
-      <Icon className={cn("h-4 w-4 mt-0.5 shrink-0", iconClassName)} />
-      <div className="grid gap-1 w-full">
-        <div className="flex items-start justify-between gap-2">
-          <span className="font-medium">{notice.title}</span>
-          <span className="text-xs text-muted-foreground shrink-0">
-            {formatRelative(DateTime.fromISO(notice.created_at))}
+  // a newer cloud may have more kinds
+  const { Icon, page } =
+    NOTICE_KINDS[notice.kind] ?? NOTICE_KINDS.announcement;
+  const className =
+    "flex w-full gap-3 px-4 py-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
+  const content = (
+    <>
+      <Icon
+        className={cn("mt-0.5 h-4 w-4 shrink-0", COLOURS[notice.severity])}
+        aria-hidden
+      />
+      <span className="grid min-w-0 grow gap-1">
+        <span className="flex items-start justify-between gap-3">
+          <span
+            className={cn(
+              "[overflow-wrap:anywhere]",
+              !notice.is_read && "font-medium",
+            )}
+          >
+            {notice.title}
           </span>
-        </div>
-        <span className="text-muted-foreground">{notice.body}</span>
-        <span className="text-xs text-muted-foreground">{label}</span>
-
-        {canAct && (
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => approval.mutate(requestId)}
-              disabled={isPending}
-            >
-              {approval.isPending && (
-                <ReloadIcon className="mr-2 h-3 w-3 animate-spin" />
-              )}
-              Approve
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="text-destructive border-destructive"
-              onClick={() => rejection.mutate({ id: requestId })}
-              disabled={isPending}
-            >
-              {rejection.isPending && (
-                <ReloadIcon className="mr-2 h-3 w-3 animate-spin" />
-              )}
-              Reject
-            </Button>
-          </div>
-        )}
-
-        <button
-          type="button"
-          data-cy-mark-read
-          className="text-xs text-left underline text-muted-foreground w-fit"
-          onClick={() => dismissal.mutate(notice.id)}
-          disabled={dismissal.isPending}
+          <span className="flex shrink-0 items-center gap-2 text-xs leading-5 text-muted-foreground">
+            <RelativeTime time={notice.starts_at} />
+            {!notice.is_read && (
+              <span className="h-2 w-2 rounded-full bg-signal">
+                <span className="sr-only">Unread</span>
+              </span>
+            )}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "text-muted-foreground [overflow-wrap:anywhere]",
+            // where a click leads there is all of it
+            page ? "line-clamp-3" : "whitespace-pre-line",
+          )}
         >
-          Mark as read
-        </button>
-      </div>
-    </li>
+          {notice.body}
+        </span>
+      </span>
+    </>
+  );
+
+  function handleClick() {
+    if (!notice.is_read) mutate();
+    if (page) onOpen();
+  }
+
+  return page ? (
+    <Link to={page} className={className} onClick={handleClick}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" className={className} onClick={handleClick}>
+      {content}
+    </button>
   );
 }
 
 interface Props {
-  // one of the reader's unread notices, as the bell lists no others
   notice: Notice;
+  /** Called when it leads to a page. */
+  onOpen: () => void;
 }

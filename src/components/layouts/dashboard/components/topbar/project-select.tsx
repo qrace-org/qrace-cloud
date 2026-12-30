@@ -28,7 +28,7 @@ export function ProjectSelect() {
     <Select value={project?.id ?? ""} onValueChange={chooseProject}>
       <SelectTrigger
         aria-label="Project"
-        className="w-fit max-w-40 gap-2 rounded-lg bg-card sm:max-w-72"
+        className="w-fit max-w-32 gap-2 rounded-lg bg-card sm:max-w-72"
       >
         <SelectValue placeholder="No project" />
       </SelectTrigger>

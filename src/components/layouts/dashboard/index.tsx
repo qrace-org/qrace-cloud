@@ -16,6 +16,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { watchChanges } from "@/lib/api/events";
 import { cn } from "@/lib/utils";
+import { Announcement } from "./components/announcement";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
 
@@ -39,6 +40,7 @@ export function Dashboard() {
         )}
       >
         <Topbar />
+        <Announcement />
         <Suspense>
           <Outlet />
         </Suspense>

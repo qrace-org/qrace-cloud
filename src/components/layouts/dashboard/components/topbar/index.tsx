@@ -15,6 +15,7 @@ import { DarkToggleBtn } from "@/components/ui/dark-toggle-btn";
 import { AccountMenu } from "./account-menu";
 import { TopbarBreadcrumb } from "./breadcrumb";
 import { MobileMenu } from "./mobile-menu";
+import { NoticesBell } from "./notices-bell";
 import { ProjectSelect } from "./project-select";
 
 /** The bar above a page: where one is, which project one works in, and who one is. */
@@ -25,6 +26,7 @@ export function Topbar() {
       <TopbarBreadcrumb />
       <div className="ml-auto flex items-center gap-3">
         <DarkToggleBtn />
+        <NoticesBell />
         <ProjectSelect />
         <AccountMenu />
       </div>

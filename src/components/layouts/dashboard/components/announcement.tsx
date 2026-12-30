@@ -1,72 +1,71 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Megaphone, X } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { dismissNotice, refreshMyNotices } from "@/lib/api/notices";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
-import { useMemo } from "react";
-import type { NoticeSeverity, Notice } from "@/lib/api/types";
+import { ErrorText } from "@/components/ui/error-text";
+import { markAsRead, noticesQuery } from "@/lib/api/notices";
+import { cn } from "@/lib/utils";
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const SEVERITY_LABELS: Record<NoticeSeverity, string> = {
-  3: "Info",
-  2: "Warning",
-  1: "Critical",
+const SEVERITIES = ["critical", "warning", "info"];
+const COLOURS = {
+  info: "border-primary/25 bg-accent",
+  warning: "border-signal/30 bg-signal/10",
+  critical: "border-destructive/30 bg-destructive/10",
 };
 
-const SEVERITY_BADGE_CLASSES: Record<NoticeSeverity, string> = {
-  3:
-    "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  2:
-    "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  1:
-    "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
-};
-
-export function NoticeBanner({ notice }: Props) {
-  const { toast } = useToast();
+/** What the administrators announce to everyone, in a line above the page: the gravest that one has not closed. */
+export function Announcement() {
   const queryClient = useQueryClient();
-  const severityClass = SEVERITY_BADGE_CLASSES[notice.severity];
-  const title = useMemo(
-    () => (notice.user_id ? "" : " · All users"),
-    [notice.user_id],
-  );
-
-  const noticeDismissal = useMutation({
-    mutationKey: ["me", "notices", "dismiss", notice.id],
-    async mutationFn(id: string) {
-      return await dismissNotice(id);
-    },
-    async onSuccess(data) {
-      await refreshMyNotices(queryClient);
-      toast({ title: `Notice dismissal: ${data.status}` });
-    },
-    throwOnError: true,
+  const { data: notices = [] } = useQuery(noticesQuery);
+  const closing = useMutation({
+    mutationFn: markAsRead,
+    onSettled: () => queryClient.invalidateQueries(noticesQuery),
   });
+  const [notice] = notices
+    .filter(
+      ({ kind, is_for_everyone, is_read }) =>
+        kind === "announcement" && is_for_everyone && !is_read,
+    )
+    .sort(
+      (a, b) =>
+        SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity),
+    );
+  if (!notice) return null;
 
   return (
-    <div className={`rounded-md border p-3 ${severityClass} border-current/20`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between gap-2">
-            <div className="text-xs font-medium uppercase tracking-wide mb-1 opacity-70">
-              {SEVERITY_LABELS[notice.severity]} {title}
-            </div>
-            <IconButton
-              Icon={X}
-              size="xs"
-              variant="ghost"
-              aria-label="Dismiss notice"
-              className="rounded-full text-xs"
-              onClick={() => noticeDismissal.mutate(notice.id)}
-            />
-          </div>
-          <p className="text-sm">{notice.body}</p>
-        </div>
+    <section
+      aria-label="Announcement"
+      className={cn(
+        "flex items-start gap-3 border-b px-4 py-2 text-sm sm:px-7",
+        COLOURS[notice.severity],
+      )}
+    >
+      <Megaphone className="mt-1.5 h-4 w-4 shrink-0" aria-hidden />
+      <div className="grow whitespace-pre-line py-1 [overflow-wrap:anywhere]">
+        <strong className="mr-2 font-medium">{notice.title}</strong>
+        {notice.body}
+        <ErrorText error={closing.error} />
       </div>
-    </div>
+      <IconButton
+        variant="ghost"
+        className="h-7 w-7 shrink-0"
+        Icon={X}
+        tooltip="Close"
+        aria-label="Close announcement"
+        onClick={() => closing.mutate(notice.id)}
+      />
+    </section>
   );
-}
-
-interface Props {
-  notice: Notice;
 }
