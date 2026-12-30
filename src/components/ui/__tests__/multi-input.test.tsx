@@ -49,7 +49,7 @@ describe("multi-input", () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    await user.click(screen.getByRole("button", { name: /plus/i }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
 
     expect(rows()).toHaveLength(2);
   });

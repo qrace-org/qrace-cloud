@@ -18,7 +18,6 @@ import { Settings } from "luxon";
 import { Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { DeviceDetailPage } from "..";
 
 // the client takes `fetch` when it is imported
@@ -96,10 +95,10 @@ it("explains the words that not everyone knows", async () => {
   renderPage();
 
   await userEvent.click(
-    await screen.findByRole("button", { name: "What is this: Your own pulses?" }),
+    await screen.findByRole("button", { name: "About Your own pulses" }),
   );
 
-  expect(await screen.findByText(/which microwave pulses it plays/)).toBeVisible();
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("microwave pulses");
 });
 
 it("has the parameter that is shown as its heading, and as the menu to choose another", async () => {
@@ -230,15 +229,13 @@ function renderPage() {
   });
   const page = render(
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <MemoryRouter initialEntries={["/devices/loke"]}>
-          <Suspense>
-            <Routes>
-              <Route path="/devices/:name" element={<DeviceDetailPage />} />
-            </Routes>
-          </Suspense>
-        </MemoryRouter>
-      </TooltipProvider>
+      <MemoryRouter initialEntries={["/devices/loke"]}>
+        <Suspense>
+          <Routes>
+            <Route path="/devices/:name" element={<DeviceDetailPage />} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { ...page, queryClient };

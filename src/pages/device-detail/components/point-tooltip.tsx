@@ -25,7 +25,7 @@ export function PointTooltip({ point, parameter, children }: Props) {
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent className="border bg-popover p-3 text-sm text-popover-foreground shadow-md">
+      <TooltipContent className="p-3 text-sm">
         <p className="text-muted-foreground">
           Qubit {point.index} {point.name && `(${point.name})`}
         </p>

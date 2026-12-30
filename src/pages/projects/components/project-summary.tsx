@@ -67,7 +67,7 @@ export function ProjectSummary({ project, myId }: Props) {
         </DetailItem>
         <DetailItem
           label="Your own pulses"
-          explanation={EXPLANATIONS.pulses}
+          info={EXPLANATIONS.pulses}
         >
           {project.is_pulse_allowed ? "Allowed" : "Not allowed"}
         </DetailItem>

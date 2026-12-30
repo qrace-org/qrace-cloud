@@ -54,7 +54,7 @@ export function DeviceSummary({ device, calibration }: Props) {
           <DetailItem label="Gates">{device.basis_gates.join(", ")}</DetailItem>
           <DetailItem
             label="Your own pulses"
-            explanation={EXPLANATIONS.pulses}
+            info={EXPLANATIONS.pulses}
           >
             {device.open_pulse ? "Allowed" : "Not allowed"}
           </DetailItem>
@@ -66,7 +66,7 @@ export function DeviceSummary({ device, calibration }: Props) {
                 <DetailItem
                   key={parameter}
                   label={label}
-                  explanation={explanation}
+                  info={explanation}
                 >
                   {formatValue(median)}
                 </DetailItem>

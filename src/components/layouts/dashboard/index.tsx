@@ -14,7 +14,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { watchChanges } from "@/lib/api/events";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./components/sidebar";
@@ -28,24 +27,22 @@ export function Dashboard() {
   useEffect(() => watchChanges(queryClient), [queryClient]);
 
   return (
-    <TooltipProvider>
-      <div className="quantum-grid min-h-screen bg-background">
-        <Sidebar
-          isExpanded={isExpanded}
-          onToggle={() => setIsExpanded(!isExpanded)}
-        />
-        <div
-          className={cn(
-            "transition-[padding] duration-300",
-            isExpanded ? "sm:pl-60" : "sm:pl-20",
-          )}
-        >
-          <Topbar />
-          <Suspense>
-            <Outlet />
-          </Suspense>
-        </div>
+    <div className="quantum-grid min-h-screen bg-background">
+      <Sidebar
+        isExpanded={isExpanded}
+        onToggle={() => setIsExpanded(!isExpanded)}
+      />
+      <div
+        className={cn(
+          "transition-[padding] duration-300",
+          isExpanded ? "sm:pl-60" : "sm:pl-20",
+        )}
+      >
+        <Topbar />
+        <Suspense>
+          <Outlet />
+        </Suspense>
       </div>
-    </TooltipProvider>
+    </div>
   );
 }

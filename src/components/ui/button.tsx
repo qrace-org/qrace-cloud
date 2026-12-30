@@ -2,6 +2,11 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { LucideProps } from "lucide-react";
 
@@ -57,27 +62,38 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export interface IconButtonProps extends ButtonProps {
+  "aria-label": string;
   Icon: React.ForwardRefExoticComponent<
     Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
   >;
   iconClassName?: string;
+  /** What it does, in a word. Its `aria-label`, unless that says more. */
+  tooltip?: string;
 }
 
+/** A button that is an icon alone, with a tooltip that says what it does. */
 const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ Icon, size = "icon", className, iconClassName, ...props }, ref) => (
-    <Button
-      {...props}
-      ref={ref}
-      className={cn(
-        "focus:ring-1 focus:ring-ring transform active:scale-75 transition-transform",
-        className
-      )}
-      size={size}
-      aria-label={props["aria-label"] ?? Icon.displayName ?? Icon.name}
-    >
-      <Icon className={cn("h-4 w-4", iconClassName)} />
-    </Button>
-  )
+  (
+    { Icon, size = "icon", className, iconClassName, tooltip, ...props },
+    ref,
+  ) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          {...props}
+          ref={ref}
+          className={cn(
+            "focus:ring-1 focus:ring-ring transform active:scale-75 transition-transform",
+            className,
+          )}
+          size={size}
+        >
+          <Icon className={cn("h-4 w-4", iconClassName)} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{tooltip ?? props["aria-label"]}</TooltipContent>
+    </Tooltip>
+  ),
 );
 IconButton.displayName = "IconButton";
 

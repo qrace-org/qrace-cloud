@@ -3,6 +3,11 @@ import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { Cross2Icon } from "@radix-ui/react-icons"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 const Sheet = SheetPrimitive.Root
@@ -63,8 +68,10 @@ const SheetContent = React.forwardRef<
       <SheetPrimitive.Content
         ref={ref}
         className={cn(sheetVariants({ side }), className)}
-        onOpenAutoFocus={() => {
+        onOpenAutoFocus={(event) => {
           opener.current = document.activeElement
+          event.preventDefault()
+          focusStart(event.currentTarget as HTMLElement)
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event)
@@ -75,10 +82,15 @@ const SheetContent = React.forwardRef<
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-          <Cross2Icon className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </SheetPrimitive.Close>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+              <Cross2Icon className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </SheetPrimitive.Close>
+          </TooltipTrigger>
+          <TooltipContent>Close</TooltipContent>
+        </Tooltip>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
@@ -158,6 +170,15 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+}
+
+/** Gives the focus to the first field of a panel, or else to its title. */
+function focusStart(panel: HTMLElement) {
+  const title = panel.getAttribute("aria-labelledby")
+  const start =
+    panel.querySelector<HTMLElement>("input, textarea, [role=combobox]") ??
+    document.getElementById(title ?? "")
+  start?.focus()
 }
 
 /** Gives the focus to what opened a panel, or if that is gone, to the list of the page. */

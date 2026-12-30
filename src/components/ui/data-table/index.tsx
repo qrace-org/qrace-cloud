@@ -115,6 +115,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             className="mb-3 rounded-lg"
             Icon={RefreshCcw}
+            aria-label="Refresh"
             onClick={onRefreshData}
           />
         )}
@@ -125,6 +126,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 className="mb-3 rounded-lg"
                 Icon={Filter}
+                aria-label="Filter"
                 iconClassName={isFiltered ? "fill-secondary-foreground" : ""}
               />
             </PopoverTrigger>

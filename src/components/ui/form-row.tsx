@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type {
   Control,
   ControllerRenderProps,
@@ -26,20 +26,24 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 
-/** One field of a form, with its label above, and below it a hint and what is wrong with it. */
+/** One field of a form, with its label above, and below it what is wrong with it. */
 export function FormRow<
   Values extends FieldValues,
   Name extends FieldPath<Values>,
   Checked,
->({ control, name, label, hint, children }: Props<Values, Name, Checked>) {
+>({ control, name, label, info, hint, children }: Props<Values, Name, Checked>) {
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <div className="flex items-center gap-1.5">
+            <FormLabel>{label}</FormLabel>
+            {info && <InfoTooltip label={label}>{info}</InfoTooltip>}
+          </div>
           <FormControl>{children(field)}</FormControl>
           {hint && <FormDescription>{hint}</FormDescription>}
           <FormMessage />
@@ -57,6 +61,8 @@ interface Props<
   control: Control<Values, unknown, Checked>;
   name: Name;
   label: string;
+  /** What someone could not know of it, for a tooltip beside the label. */
+  info?: ReactNode;
   hint?: string;
   /** Makes what one types in or chooses from. */
   children: (field: ControllerRenderProps<Values, Name>) => ReactElement;

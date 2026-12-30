@@ -19,7 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Explanation } from "@/components/ui/explanation";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Calibration, Device } from "@/lib/api/devices";
@@ -64,7 +64,9 @@ export function ParametersCard({ device, calibration }: Props) {
                   onValueChange={setChosen}
                 />
                 {explanation && (
-                  <Explanation word={PARAMETERS[parameter]} text={explanation} />
+                  <InfoTooltip label={PARAMETERS[parameter]}>
+                    {explanation}
+                  </InfoTooltip>
                 )}
               </div>
             ) : (

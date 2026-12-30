@@ -13,22 +13,20 @@
 
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-/** A link of the menu, which shows whether one is there. Without its text it is named by a hint. */
+/** A link of the menu, which shows whether one is there. Without its text it has a tooltip. */
 export function NavItem({ to, text, Icon, count, isTextShown = true }: Props) {
-  return (
+  const link = (
     <NavLink
       to={to}
-      title={isTextShown ? undefined : text}
-      className={({ isActive }) =>
-        cn(
-          "relative flex h-10 items-center gap-2 rounded-lg px-3 text-sm transition-all hover:bg-sidebar-highlight/[0.06] hover:text-sidebar-highlight",
-          isActive
-            ? "bg-sidebar-highlight/[0.1] text-sidebar-highlight shadow-nav-active"
-            : "text-sidebar-muted",
-        )
-      }
+      // NavLink's own function for a class name does not get through a tooltip
+      className="relative flex h-10 items-center gap-2 rounded-lg px-3 text-sm text-sidebar-muted transition-all hover:bg-sidebar-highlight/[0.06] hover:text-sidebar-highlight aria-[current=page]:bg-sidebar-highlight/[0.1] aria-[current=page]:text-sidebar-highlight aria-[current=page]:shadow-nav-active"
     >
       <Icon className="h-4 w-4 shrink-0" />
       <span className={cn(!isTextShown && "sr-only")}>{text}</span>
@@ -44,6 +42,13 @@ export function NavItem({ to, text, Icon, count, isTextShown = true }: Props) {
         </span>
       )}
     </NavLink>
+  );
+  if (isTextShown) return link;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{text}</TooltipContent>
+    </Tooltip>
   );
 }
 
