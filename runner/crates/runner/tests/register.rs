@@ -172,7 +172,33 @@ async fn a_runner_that_is_refused_stays_as_it_was() {
     }
 
     assert_eq!(lab.read("runner.env"), before);
+    let files = std::fs::read_dir(lab.folder.path().join("loke")).unwrap();
+    assert_eq!(files.count(), 1, "nothing is left beside the settings");
     assert!(lab.registrations.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_in_another_place_are_named_and_are_of_the_device_of_the_token() {
+    let lab = Lab::start().await;
+    let env_file = lab.folder.path().join("lab.env");
+    std::fs::rename(lab.folder.path().join("loke/runner.env"), &env_file).unwrap();
+    let register = |token| {
+        Command::new(PROGRAM)
+            .args(["register", "--url", &lab.url, "--token", token])
+            .arg("--env-file")
+            .arg(&env_file)
+            .output()
+            .unwrap()
+    };
+
+    let error = read_error(&register("qrace_reg_thor.secret"));
+    let output = register(TOKEN);
+
+    assert!(error.contains("the token is for 'thor'"), "{error}");
+    assert!(output.status.success(), "{output:?}");
+    let settings = std::fs::read_to_string(&env_file).unwrap();
+    let expected = format!("\n{SETTING}={}/api/v1\n", lab.url);
+    assert!(settings.contains(&expected), "{settings}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

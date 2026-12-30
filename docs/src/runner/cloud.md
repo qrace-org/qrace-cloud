@@ -28,6 +28,7 @@ connects to it, and it never connects to the runner, so the laboratory opens no 
 
    Without `--token`, it asks for the token, which then stays out of the shell's history. If this computer has no instance of the
    chip's name, one is made first, with the same `--device` and `--port` as for [`provision`](deployment.md#install-as-a-service).
+   Settings in another place are named with `--env-file`.
 
 3. Configure a new instance for its chip, as [Deployment](deployment.md#install-as-a-service) says, and start it. If it was running
    already, restart it:
@@ -43,7 +44,8 @@ alone. It writes the cloud's address and public key into its settings, `QRACE_RU
 `QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH`. The fingerprint is the SHA-256 of the cloud's key: if it is another, nothing is sent.
 
 To move a chip to another computer, make a **New token** on its page and register there. The old computer is refused as soon as
-the token is used.
+the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. Stop it when no
+job is waiting, and then erase it. Nobody tells it any more which users to forget.
 
 The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the minor version
 differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.
@@ -51,7 +53,8 @@ differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same
 A link that is lost is opened again after a second, and then ever later, up to `QRACE_RUNNER_CLOUD_MAX_RECONNECTION_DELAY`.
 A cloud without `https` is refused, but for one on the same machine.
 
-A device has one cloud.
+A device has one cloud, and a private key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
+at another within five minutes. Make a new key before you register it at another cloud.
 
 ## What the cloud can do
 

@@ -12,15 +12,16 @@
 
 //! `qrace-runner register`: makes this computer the runner of a device of a cloud
 
-use std::fs::{self, OpenOptions, Permissions};
+use std::fs::{self, Permissions};
 use std::io::{self, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt, chown};
+use std::os::unix::fs::{MetadataExt, PermissionsExt, chown};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use qrace_runner_cloud::PublicKey;
 use qrace_runner_cloud::registration::{fetch_cloud_key, register};
 use qrace_runner_config::{SettingsContext, check_cloud_url, read_device_settings};
+use tempfile::NamedTempFile;
 
 use super::args::{ProvisionArgs, RegisterArgs};
 use super::provision::make_instance;
@@ -46,15 +47,15 @@ pub fn run(args: &RegisterArgs) -> Result<ExitCode, String> {
     check_fingerprint(&cloud_key, args.fingerprint.as_deref())?;
 
     let env_file = find_env_file(args, name);
-    let is_new = !env_file.exists();
+    let is_new = args.env_file.is_none() && !env_file.exists();
     if is_new {
         make_instance(&ProvisionArgs {
             name: name.to_owned(),
             instance: args.instance.clone(),
         })?;
     }
-    register_instance(&env_file, &api_url, &token, &cloud_key)?;
-    println!("{}", describe_next_step(args, name, is_new));
+    register_instance(name, &env_file, &api_url, &token, &cloud_key)?;
+    println!("{}", describe_next_step(args, name, &env_file, is_new));
     Ok(ExitCode::SUCCESS)
 }
 
@@ -101,12 +102,17 @@ fn check_fingerprint(key: &PublicKey, expected: Option<&str>) -> Result<(), Stri
 
 /// Where the settings of the instance are, whether or not there is one
 fn find_env_file(args: &RegisterArgs, name: &str) -> PathBuf {
+    if let Some(env_file) = &args.env_file {
+        return env_file.clone();
+    }
     let folder = args.instance.folder.as_deref().unwrap_or(SERVICES_FOLDER);
     Path::new(folder).join(name).join("runner.env")
 }
 
-/// Registers the runner that has these settings, and writes there where its cloud is and by which key it knows it
+/// Registers the runner that has these settings, and writes there where its cloud is and by which key it knows it. The files
+/// are ready before the token is used, which works only once
 fn register_instance(
+    name: &str,
     env_file: &Path,
     api_url: &str,
     token: &str,
@@ -114,14 +120,25 @@ fn register_instance(
 ) -> Result<(), String> {
     let context = SettingsContext::from_process().map_err(|error| error.to_string())?;
     let settings = read_device_settings(env_file, &context).map_err(|error| error.to_string())?;
+    let prefix = &settings.default_prefix;
+    if prefix != name {
+        return Err(format!(
+            "the token is for '{name}', and {} is of '{prefix}'",
+            env_file.display()
+        ));
+    }
     let key = load_private_key(&settings).map_err(|error| error.to_string())?;
     let cloud_pem = cloud_key.to_pem().map_err(|error| error.to_string())?;
     let text = fs::read_to_string(env_file).map_err(|error| describe(env_file, &error))?;
 
+    let key_file = &settings.cloud_public_key_path;
+    let new_key = prepare_like(env_file, key_file, &cloud_pem)?;
+    let new_settings = prepare_like(env_file, env_file, &set_cloud_url(&text, api_url))?;
+
     register(api_url, token, &key, cloud_key).map_err(|error| error.to_string())?;
 
-    write_like(env_file, &settings.cloud_public_key_path, &cloud_pem)?;
-    write_like(env_file, env_file, &set_cloud_url(&text, api_url))
+    put_in_place(new_key, key_file)?;
+    put_in_place(new_settings, env_file)
 }
 
 /// The settings with the address of the cloud, in place of the one before it or of the comment about it
@@ -144,30 +161,38 @@ fn set_cloud_url(settings: &str, api_url: &str) -> String {
     lines.join("\n") + "\n"
 }
 
-/// Writes a file whole or not at all, for those who may read the model: the service is not the user who registers it
-fn write_like(model: &Path, path: &Path, text: &str) -> Result<(), String> {
-    let new = path.with_extension("new");
-    let write = || {
+/// Writes what a file is to be beside it, for those who may read the model: the service is not the user who registers it. It is
+/// gone again unless it is put in place
+fn prepare_like(model: &Path, path: &Path, text: &str) -> Result<NamedTempFile, String> {
+    let prepare = || {
         let model = fs::metadata(model)?;
-        let mut options = OpenOptions::new();
-        options.write(true).create(true).truncate(true).mode(0o600);
-        options.open(&new)?.write_all(text.as_bytes())?;
-        chown(&new, Some(model.uid()), Some(model.gid()))?;
-        fs::set_permissions(&new, Permissions::from_mode(model.mode()))?;
-        fs::rename(&new, path)
+        let folder = path.parent().filter(|folder| *folder != Path::new(""));
+        let mut new = NamedTempFile::new_in(folder.unwrap_or(Path::new(".")))?;
+        new.write_all(text.as_bytes())?;
+        chown(new.path(), Some(model.uid()), Some(model.gid()))?;
+        fs::set_permissions(new.path(), Permissions::from_mode(model.mode()))?;
+        Ok(new)
     };
-    write().map_err(|error| describe(path, &error))
+    prepare().map_err(|error| describe(path, &error))
+}
+
+/// Replaces a file by what was prepared for it, whole or not at all
+fn put_in_place(new: NamedTempFile, path: &Path) -> Result<(), String> {
+    let put = new.persist(path);
+    put.map(|_| ())
+        .map_err(|error| describe(path, &error.error))
 }
 
 /// What is left to do, as commands to copy
-fn describe_next_step(args: &RegisterArgs, name: &str, is_new: bool) -> String {
-    let command = match &args.instance.folder {
-        Some(folder) => format!(
+fn describe_next_step(args: &RegisterArgs, name: &str, env_file: &Path, is_new: bool) -> String {
+    let is_service = args.env_file.is_none() && args.instance.folder.is_none();
+    let command = match (is_service, is_new) {
+        (true, true) => format!("sudo systemctl enable --now qrace-runner@{name}"),
+        (true, false) => format!("sudo systemctl restart qrace-runner@{name}"),
+        (false, _) => format!(
             "qrace-runner start --host 127.0.0.1 --env-file {}",
-            Path::new(folder).join(name).join("runner.env").display()
+            env_file.display()
         ),
-        None if is_new => format!("sudo systemctl enable --now qrace-runner@{name}"),
-        None => format!("sudo systemctl restart qrace-runner@{name}"),
     };
     format!(
         "qrace-runner: '{name}' is registered at {}. Start it with\n  {command}",

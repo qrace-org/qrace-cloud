@@ -121,6 +121,9 @@ pub struct RegisterArgs {
     /// The fingerprint of the cloud's key, to refuse any other cloud.
     #[arg(long)]
     pub fingerprint: Option<String>,
+    /// The settings of an instance that is there already, if they are in no folder of its name.
+    #[arg(long, value_name = "ENV_FILE", conflicts_with_all = ["device", "port", "folder"])]
+    pub env_file: Option<PathBuf>,
     #[command(flatten)]
     pub instance: InstanceArgs,
 }

@@ -34,6 +34,7 @@ md-5 = "0.10"
 rand = "0.8"
 serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "net", "signal"] }
 tower = { version = "0.5", features = ["util"] }
@@ -48,7 +49,6 @@ num-complex = "0.4"
 rsa = { version = "0.9", features = ["pem", "sha2"] }
 sha2 = "0.10"
 sqlx = { workspace = true }
-tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 tokio-tungstenite = "0.26"
 toml.workspace = true
