@@ -33,7 +33,7 @@ export function NavItem({ to, text, Icon, count, isTextShown = true }: Props) {
       {!!count && (
         <span
           className={cn(
-            "rounded-full bg-sidebar-signal px-1.5 text-xs font-semibold leading-5 text-sidebar",
+            "min-w-5 rounded-full bg-sidebar-signal px-1.5 text-center text-xs font-semibold leading-5 text-sidebar",
             isTextShown ? "ml-auto" : "absolute right-0 top-0",
           )}
         >
