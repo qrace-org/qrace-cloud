@@ -63,13 +63,13 @@ export function ChipMap({ device, property, points = [] }: Props) {
                 role="img"
                 aria-label={`Qubit ${index}`}
                 transform={`translate(${x} ${y})`}
-                className="outline-none [&:focus-visible>circle]:stroke-foreground"
+                className="outline-none [&:focus-visible>.mark]:stroke-foreground [&:focus-visible>.mark]:[stroke-width:0.05]"
               >
                 <circle r={RADIUS} className="fill-card" />
                 <circle
                   r={RADIUS}
                   className={cn(
-                    "fill-primary stroke-primary",
+                    "mark fill-primary stroke-primary",
                     point.value === undefined && "fill-none stroke-border",
                   )}
                   fillOpacity={getStrength(point, measured)}
