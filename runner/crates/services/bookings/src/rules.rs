@@ -247,7 +247,7 @@ fn get_not_found(booking_id: &str) -> BookingError {
     BookingError::NotFound(format!("the booking of id {booking_id} was not found"))
 }
 
-/// Refuses to cancel a booking that is under way or over
+/// Refuses to touch a booking that is under way or over
 fn check_not_started(booking: &Booking, now: DateTime<Utc>) -> Result<(), BookingError> {
     let booking_id = &booking.id;
     if booking.start_utc <= now && now <= booking.end_utc {
