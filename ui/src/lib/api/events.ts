@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { meQuery } from "./auth";
 import { getBookingsKey } from "./bookings";
 import type { components } from "./schema";
@@ -35,8 +35,8 @@ export function watchChanges(queryClient: QueryClient): () => void {
   let isBehind = false;
 
   function refresh(change: Change) {
-    for (const queryKey of findChanged(change)) {
-      queryClient.invalidateQueries({ queryKey });
+    for (const queries of findChanged(change)) {
+      queryClient.invalidateQueries(queries);
     }
   }
 
@@ -77,23 +77,32 @@ export function watchChanges(queryClient: QueryClient): () => void {
 }
 
 /** Finds what to ask for again after a change. What a newer cloud tells of, and these pages do not know, is nothing to them. */
-function findChanged(change: Change): QueryKey[] {
+function findChanged(change: Change): QueryFilters[] {
   switch (change.kind) {
     case "job":
-      // it takes time from its project
-      return [["jobs"], ["projects"]];
+      return [
+        { queryKey: ["jobs"] },
+        // it takes time from its project
+        { queryKey: ["projects"] },
+        // how many jobs wait for each chip, and not what each chip keeps itself
+        { queryKey: ["devices"], exact: true },
+      ];
     case "notice":
       // of a project that one joins or leaves, whose tokens go too, or of a request that is decided
-      return [["notices"], ["projects"], ["requests"], ["tokens"]];
+      return [
+        { queryKey: ["notices"] },
+        { queryKey: ["projects"] },
+        { queryKey: ["requests"] },
+        { queryKey: ["tokens"] },
+      ];
     case "device":
-      return [["devices"]];
+      return [{ queryKey: ["devices"] }];
     case "booking":
-      return [getBookingsKey(change.device)];
+      return [{ queryKey: getBookingsKey(change.device) }];
     case "project":
-      return [["projects"]];
+      return [{ queryKey: ["projects"] }];
     case "everything":
-      // every key begins with nothing
-      return [[]];
+      return [{}];
     default:
       return [];
   }

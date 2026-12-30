@@ -74,6 +74,16 @@ it("asks again for the bookings of the chip that a change names", () => {
   expect(queries.map(({ queryKey }) => queryKey)).toEqual([["devices", "loke", "bookings"]]);
 });
 
+it("asks again how many jobs wait for the chips after a change of a job, but not for their bookings", () => {
+  queryClient.setQueryData(["devices", "loke", "bookings"], []);
+
+  FakeEventSource.all[0].onmessage({
+    data: JSON.stringify({ kind: "job", id: "1" }),
+  });
+
+  expect(findStale()).toEqual(["projects", "devices"]);
+});
+
 it("goes on after a change of a kind that it does not know", () => {
   FakeEventSource.all[0].onmessage({ data: JSON.stringify({ kind: "weather" }) });
   expect(findStale()).toEqual([]);
