@@ -1,70 +1,73 @@
-import { expect, readFixture, test, waitForApi } from "./fixtures";
-import { NoticeType, type User } from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-// preferences behave identically for everyone, so one representative user is enough
-const [user] = readFixture<User[]>("users");
-// one type the recipient can act on, one that only reports an outcome
-const SAMPLE_TYPES = [NoticeType.PROJECT_ACCESS_REQUESTED, NoticeType.QPU_SECONDS_GRANTED];
-const PREFERENCES_PATH = "/me/notices/preferences/";
 
-test.describe(`settings for ${user.email.split("@")[0]}`, () => {
-  test.beforeEach(async ({ page, loginAs }) => {
-    await Promise.all([waitForApi(page, "GET", PREFERENCES_PATH), loginAs(user, "settings")]);
-  });
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
-  test("is reachable from the user menu", async ({ page }) => {
-    await page.goto("./");
-    await page.locator("[data-testid='topbar'] [aria-label='UserRound']").click({ force: true });
-    await page.locator("[data-cy-settings-link]").click();
+test("chooses the mail that one gets, and whether one is in the statistics", async ({
+  page,
+}) => {
+  await logIn(page, "rosalind@example.com");
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL("/settings");
 
-    await expect(page).toHaveURL(/\/settings/);
-    await expect(page.getByText("Email notifications").first()).toBeVisible();
-  });
-
-  test("shows an email switch for every notice type", async ({ page }) => {
-    const switches = page.locator("[data-cy-email-switch]");
-    await expect(switches).toHaveCount(Object.values(NoticeType).length);
-    for (const element of await switches.all()) {
-      await expect(element).toHaveAttribute("data-state", "checked");
-    }
-  });
-
-  for (const type of SAMPLE_TYPES) {
-    test(`turns email off for ${type}`, async ({ page }) => {
-      const emailSwitch = page.locator(`[data-cy-email-switch='${type}']`);
-      await Promise.all([waitForApi(page, "PUT", PREFERENCES_PATH), emailSwitch.click()]);
-
-      await expect(emailSwitch).toHaveAttribute("data-state", "unchecked");
-    });
-
-    test(`keeps the opt-out for ${type} after a reload`, async ({ page }) => {
-      const emailSwitch = page.locator(`[data-cy-email-switch='${type}']`);
-      await Promise.all([waitForApi(page, "PUT", PREFERENCES_PATH), emailSwitch.click()]);
-
-      await Promise.all([waitForApi(page, "GET", PREFERENCES_PATH), page.reload()]);
-
-      await expect(emailSwitch).toHaveAttribute("data-state", "unchecked");
-    });
+  for (const name of ["Email: Announcements", "Statistics"]) {
+    const isSaved = page.waitForResponse((response) => response.request().method() === "PUT");
+    await page.getByRole("switch", { name }).click();
+    expect((await isSaved).ok()).toBe(true);
   }
+  await page.reload();
 
-  test("leaves the other types alone", async ({ page }) => {
-    const [changed, untouched] = SAMPLE_TYPES;
-    await Promise.all([
-      waitForApi(page, "PUT", PREFERENCES_PATH),
-      page.locator(`[data-cy-email-switch='${changed}']`).click(),
-    ]);
-
-    await expect(page.locator(`[data-cy-email-switch='${untouched}']`)).toHaveAttribute(
-      "data-state",
-      "checked",
-    );
-  });
+  await expect(page.getByRole("switch", { name: "Email: Announcements" })).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Email: Requests" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Statistics" })).not.toBeChecked();
 });
 
-test.describe("settings when unauthenticated", () => {
-  test("redirects to login", async ({ page }) => {
-    await page.goto("settings");
+test("exports what the cloud holds about one", async ({ page }) => {
+  await logIn(page, "barbara@example.com");
+  await page.goto("/settings");
 
-    await expect(page).toHaveURL(/\/login/);
-  });
+  const isDownloaded = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Export" }).click();
+  const download = await isDownloaded;
+
+  expect(download.suggestedFilename()).toBe("qrace-data.json");
+  const data = JSON.parse(readFileSync(await download.path(), "utf-8"));
+  expect(data.user.email).toBe("barbara@example.com");
+});
+
+test("deletes one's account, once nobody needs its projects", async ({
+  page,
+  browser,
+}) => {
+  await logIn(page, "emmy@example.com");
+  await createProject(browser, "Symmetry", "emmy@example.com");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByText("Transfer or delete “Symmetry” first.")).toBeVisible();
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("row", { name: "Symmetry" }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  await expect(page).toHaveURL("/login");
+  expect((await page.request.get("/api/v1/me")).status()).toBe(401);
 });

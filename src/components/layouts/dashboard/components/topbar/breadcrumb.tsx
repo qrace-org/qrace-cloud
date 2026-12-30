@@ -23,7 +23,10 @@ import {
 import { NAV_LINKS } from "../nav-items";
 
 /** What the parts of an address are called that no menu leads to. */
-const PARTS: Record<string, string> = { bookings: "Bookings" };
+const PARTS: Record<string, string> = {
+  bookings: "Bookings",
+  settings: "Settings",
+};
 
 /** Shows where one is, with a link to each page above. */
 export function TopbarBreadcrumb() {

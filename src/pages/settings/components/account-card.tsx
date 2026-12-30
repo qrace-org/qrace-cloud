@@ -1,101 +1,98 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { eraseMe } from "@/lib/api/auth";
-import type { ErrorInfo } from "@/lib/api/client";
-import { useAppStore } from "@/lib/app-state";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { deleteMe, meQuery } from "@/lib/api/auth";
+import { projectsQuery } from "@/lib/api/projects";
 
-export function DeleteAccountDialog({ email }: Props) {
-  const queryClient = useQueryClient();
-  const appState = useAppStore();
-  const navigate = useNavigate();
-  const [typedEmail, setTypedEmail] = useState("");
-  const [error, setError] = useState<ErrorInfo | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const isConfirmed = typedEmail.trim().toLowerCase() === email.toLowerCase();
-
-  const handleDelete = useCallback(async () => {
-    setIsDeleting(true);
-    setError(null);
-    try {
-      await eraseMe(typedEmail.trim(), queryClient, appState);
-      navigate("/login");
-    } catch (exp) {
-      setError(exp as ErrorInfo);
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [typedEmail, queryClient, appState, navigate]);
+/** Says who one is here, and deletes the account. */
+export function AccountCard() {
+  const { data: me } = useSuspenseQuery(meQuery);
 
   return (
-    <Dialog onOpenChange={() => setError(null)}>
-      <DialogTrigger asChild>
-        <Button variant="destructive" data-cy-delete-account>
-          Delete
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete your account?</DialogTitle>
-          <DialogDescription>
-            Your account, app tokens, personal project and its jobs, requests
-            and notices are erased. Jobs you ran on shared projects stay with
-            those projects, without your name, circuits or results.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="confirm-email">
-            Type your email, {email}, to confirm
-          </Label>
-          <Input
-            id="confirm-email"
-            data-cy-confirm-email
-            autoComplete="off"
-            value={typedEmail}
-            onChange={(event) => setTypedEmail(event.target.value)}
-          />
+    <Card>
+      <CardHeader>
+        <CardTitle>Account</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-4 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          Email
+          <span className="text-muted-foreground [overflow-wrap:anywhere]">
+            {me.email}
+          </span>
         </div>
-        {error && (
-          <div role="alert" className="text-sm text-destructive grid gap-1">
-            <p>{error.message}</p>
-            {error.status === 409 && (
-              <p>
-                Ask for each project to be transferred on the{" "}
-                <Link to="/projects" className="underline">
-                  projects page
-                </Link>
-                .
-              </p>
-            )}
-          </div>
-        )}
-        <DialogFooter>
-          <Button
-            variant="destructive"
-            data-cy-confirm-delete-account
-            disabled={!isConfirmed || isDeleting}
-            onClick={handleDelete}
-          >
-            Delete my account
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <div className="flex items-center justify-between">
+          Delete account
+          <DeleteAccount userId={me.id} />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
-interface Props {
-  email: string;
+/** The button to delete one's account. Whoever owns a project that others may need is sent to give it away first. */
+function DeleteAccount({ userId }: DeleteAccountProps) {
+  const navigate = useNavigate();
+  const { data: projects } = useSuspenseQuery(projectsQuery);
+  const owned = projects
+    .filter(({ is_personal, owner_id }) => !is_personal && owner_id === userId)
+    .map(({ name }) => `“${name}”`);
+  const trigger = (
+    <Button variant="destructive-outline" aria-label="Delete account">
+      <Trash2 className="mr-2 h-4 w-4" />
+      Delete
+    </Button>
+  );
+
+  async function handleDelete() {
+    await deleteMe();
+    // a page that is loaded anew has forgotten all that it knew of the person
+    window.location.assign("/login");
+  }
+
+  if (owned.length > 0) {
+    return (
+      <ConfirmDialog
+        trigger={trigger}
+        title="Projects need another owner"
+        description={`Transfer or delete ${owned.join(", ")} first.`}
+        confirmText="Projects"
+        onConfirm={async () => navigate("/projects")}
+      />
+    );
+  }
+  return (
+    <ConfirmDialog
+      trigger={trigger}
+      title="Delete account?"
+      description="Your jobs, tokens, requests, bookings and personal project are lost for good. Only records without your name stay."
+      confirmText="Delete"
+      isDestructive
+      onConfirm={handleDelete}
+    />
+  );
+}
+
+interface DeleteAccountProps {
+  userId: string;
 }

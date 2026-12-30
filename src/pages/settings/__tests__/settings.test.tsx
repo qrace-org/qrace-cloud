@@ -1,76 +1,104 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import "@testing-library/jest-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { vi, describe, it, expect, beforeEach } from "vitest";
-import { DeleteAccountDialog } from "../delete-account-dialog";
+import { Suspense } from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
+import { SettingsPage } from "..";
 
-const eraseMe = vi.fn();
-const navigate = vi.fn();
+// the client takes `fetch` when it is imported
+const fetch = vi.hoisted(() => {
+  const fetch = vi.fn<(request: Request) => Promise<Response>>();
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+});
 
-vi.mock("react-router-dom", () => ({
-  useNavigate: () => navigate,
-  Link: ({ to, children }: { to: string; children: ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+const PERSONAL = { id: "1", name: "x", owner_id: "grace", is_personal: true };
+const OWNED = { ...PERSONAL, id: "2", name: "Chemistry", is_personal: false };
+const JOINED = { ...OWNED, id: "3", name: "Physics", owner_id: "hedy" };
 
-vi.mock("@/lib/api/auth", () => ({
-  eraseMe: (...args: unknown[]) => eraseMe(...args),
-}));
+let projects: object[];
+let sent: unknown[];
 
-const EMAIL = "ann.doe@example.com";
+beforeEach(() => {
+  projects = [PERSONAL, JOINED];
+  sent = [];
+  fetch.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname.replace("/api/v1", "");
+    if (request.method === "PUT") sent.push(await request.json());
+    if (request.method === "DELETE") sent.push(`delete ${path}`);
+    const answers: Record<string, unknown> = {
+      "/me": { id: "grace", email: "grace@example.com", is_in_statistics: true },
+      "/me/mail": { refused: ["time"] },
+      "/projects": { data: projects },
+    };
+    return new Response(JSON.stringify(answers[path]));
+  });
+});
 
-function renderDialog() {
+it("sends the whole choice of mail with each change, one after the other", async () => {
+  renderPage();
+
+  expect(await screen.findByRole("switch", { name: "Email: Time" })).not.toBeChecked();
+  await userEvent.click(screen.getByRole("switch", { name: "Email: Approvals" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Email: Time" }));
+
+  expect(screen.getByRole("switch", { name: "Email: Approvals" })).not.toBeChecked();
+  expect(screen.getByRole("switch", { name: "Email: Time" })).toBeChecked();
+  await vi.waitFor(() =>
+    expect(sent).toEqual([{ refused: ["time", "request"] }, { refused: ["request"] }]),
+  );
+});
+
+it("deletes the account once one confirms", async () => {
+  vi.spyOn(window.location, "assign").mockImplementation(() => {});
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+  expect(screen.getByRole("dialog", { name: "Delete account?" })).toBeVisible();
+  expect(sent).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+  await vi.waitFor(() => expect(window.location.assign).toHaveBeenCalledWith("/login"));
+  expect(sent).toEqual(["delete /me"]);
+});
+
+it("sends an owner to give their projects away first", async () => {
+  projects = [PERSONAL, OWNED, JOINED];
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+  expect(screen.getByText("Transfer or delete “Chemistry” first.")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Projects" }));
+
+  expect(await screen.findByText("the projects")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DeleteAccountDialog email={EMAIL} />
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Suspense>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/projects" element={<p>the projects</p>} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
-
-async function openAndType(email: string) {
-  renderDialog();
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Delete" }));
-  await user.type(screen.getByLabelText(/type your email/i), email);
-  return user;
-}
-
-describe("DeleteAccountDialog", () => {
-  beforeEach(() => {
-    eraseMe.mockReset();
-    eraseMe.mockResolvedValue(undefined);
-    navigate.mockReset();
-  });
-
-  it("deletes only once the user's own email is typed", async () => {
-    await openAndType("someone.else@example.com");
-
-    expect(screen.getByRole("button", { name: /delete my account/i })).toBeDisabled();
-  });
-
-  it("deletes the account and goes to the login page", async () => {
-    const user = await openAndType(EMAIL.toUpperCase());
-    await user.click(screen.getByRole("button", { name: /delete my account/i }));
-
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/login"));
-    expect(eraseMe.mock.calls[0][0]).toBe(EMAIL.toUpperCase());
-  });
-
-  it("says which projects to transfer when the user administers some", async () => {
-    eraseMe.mockRejectedValue(
-      Object.assign(new Error("transfer these projects to another admin first: shared"), {
-        status: 409,
-      }),
-    );
-
-    const user = await openAndType(EMAIL);
-    await user.click(screen.getByRole("button", { name: /delete my account/i }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("shared");
-    expect(screen.getByRole("link", { name: /projects page/i })).toBeInTheDocument();
-    expect(navigate).not.toHaveBeenCalled();
-  });
-});

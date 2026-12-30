@@ -41,3 +41,14 @@ export async function markAsRead(id: string) {
 export async function markAllAsRead() {
   await client.POST("/notices/read");
 }
+
+/** The kinds of notices that one gets no mail of. */
+export const refusedMailQuery = queryOptions({
+  queryKey: ["mail"],
+  queryFn: async () => (await client.GET("/me/mail")).data!.refused,
+});
+
+/** Chooses all the kinds of notices that one gets no mail of. */
+export async function refuseMail(refused: NoticeKind[]) {
+  await client.PUT("/me/mail", { body: { refused } });
+}

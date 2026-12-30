@@ -1,93 +1,85 @@
-import { Label } from "@/components/ui/label";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { ErrorText } from "@/components/ui/error-text";
 import { Switch } from "@/components/ui/switch";
 import {
-  noticePreferencesQuery,
-  updateNoticePreferences,
+  type NoticeKind,
+  refusedMailQuery,
+  refuseMail,
 } from "@/lib/api/notices";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
-import type { NoticeType } from "@/lib/api/types";
-import {
-  getNotificationMeta,
-} from "@/components/layouts/dashboard/components/notifications/notice-type-styles";
+import { NOTICE_KINDS } from "@/lib/notice-kinds";
 
-// in the order they matter to a user: things awaiting them, then outcomes
-const ORDERED_TYPES: NoticeType[] = [
-  "project-access-requested",
-  "qpu-seconds-requested",
-  "pulse-access-requested",
-  "project-create-requested",
-  "project-close-requested",
-  "project-transfer-requested",
-  "project-access-approved",
-  "project-access-rejected",
-  "qpu-seconds-granted",
-  "qpu-seconds-denied",
-  "pulse-access-granted",
-  "pulse-access-denied",
-  "project-create-approved",
-  "project-create-rejected",
-  "project-close-approved",
-  "project-close-rejected",
-  "project-transfer-approved",
-  "project-transfer-rejected",
-  "qpu-seconds-low",
-  "qpu-seconds-depleted",
-  "project-membership-granted",
-  "project-membership-revoked",
-  "project-admin-assigned",
-  "custom",
-  "custom-broadcast",
-];
+// that one's account is to be deleted is mailed in any case
+const KINDS = (Object.keys(NOTICE_KINDS) as NoticeKind[]).filter(
+  (kind) => kind !== "account",
+);
 
-export function NotificationPreferencesForm() {
+/** Chooses which notifications come by mail too. */
+export function NotificationsCard() {
   const queryClient = useQueryClient();
-  const { data: prefs } = useQuery(noticePreferencesQuery);
-
-  const update = useMutation({
-    mutationFn: updateNoticePreferences,
-    // the response is the full, server-resolved set, so trust it over the toggle
-    onSuccess: (data) =>
-      queryClient.setQueryData(noticePreferencesQuery.queryKey, data),
-    throwOnError: true,
+  const { data: refused } = useSuspenseQuery(refusedMailQuery);
+  const { mutate, error } = useMutation({
+    mutationFn: refuseMail,
+    // one after the other, as each sends the whole choice
+    scope: { id: "mail" },
+    onMutate: (refused: NoticeKind[]) => {
+      queryClient.setQueryData(refusedMailQuery.queryKey, refused);
+    },
+    onError: () => queryClient.invalidateQueries(refusedMailQuery),
   });
 
-  const handleChange = useCallback(
-    (type: NoticeType, isEmailOn: boolean) =>
-      update.mutate({ [type]: isEmailOn }),
-    [update],
-  );
-
-  if (!prefs) {
-    return null;
+  function handleChange(kind: NoticeKind, isMailed: boolean) {
+    const others = refused.filter((other) => other !== kind);
+    mutate(isMailed ? others : [...others, kind]);
   }
 
   return (
-    <ul className="grid gap-5">
-      {ORDERED_TYPES.map((type) => {
-        const { Icon, label, iconClassName } = getNotificationMeta(type);
-        const isEmailOn = prefs[type];
-        if (isEmailOn === undefined) {
-          return null;
-        }
-
-        return (
-          <li key={type} className="flex items-center gap-3">
-            <Icon className={`h-4 w-4 shrink-0 ${iconClassName}`} />
-            <Label htmlFor={`email-${type}`} className="mr-auto font-normal">
-              {label}
-            </Label>
-            <Switch
-              id={`email-${type}`}
-              data-cy-email-switch={type}
-              aria-label={`Email me about ${label}`}
-              checked={isEmailOn}
-              disabled={update.isPending}
-              onCheckedChange={(isOn) => handleChange(type, isOn)}
-            />
-          </li>
-        );
-      })}
-    </ul>
+    <Card>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle>Notifications</CardTitle>
+        <span className="text-sm text-muted-foreground">Email</span>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <ul className="grid gap-4 text-sm">
+          {KINDS.map((kind) => {
+            const { Icon, text } = NOTICE_KINDS[kind];
+            return (
+              <li key={kind} className="flex items-center gap-3">
+                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                <span className="grow">{text}</span>
+                <Switch
+                  aria-label={`Email: ${text}`}
+                  checked={!refused.includes(kind)}
+                  onCheckedChange={(isMailed) => handleChange(kind, isMailed)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+        <ErrorText error={error} />
+      </CardContent>
+    </Card>
   );
 }

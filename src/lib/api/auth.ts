@@ -14,6 +14,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 
+/** Where a browser gets all that the cloud holds about the one who is signed in. */
+export const MY_DATA_ADDRESS = "/api/v1/me/data";
+
 /** Who is signed in. */
 export const meQuery = queryOptions({
   queryKey: ["me"],
@@ -40,4 +43,14 @@ export function makeLoginAddress(provider: string, returnTo: string): string {
 /** Signs this browser out. */
 export async function logOut() {
   await client.POST("/auth/logout");
+}
+
+/** Chooses whether the statistics tell which jobs are of the same user, for one's own. */
+export async function setInStatistics(is_in_statistics: boolean) {
+  await client.PUT("/me/statistics", { body: { is_in_statistics } });
+}
+
+/** Deletes one's account, with all that belongs to it. */
+export async function deleteMe() {
+  await client.DELETE("/me");
 }

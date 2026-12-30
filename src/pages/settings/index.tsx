@@ -1,54 +1,29 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { noticePreferencesQuery } from "@/lib/api/notices";
-import { loadOrRedirectIfAuthErr } from "@/lib/loaders";
-import { QueryClient } from "@tanstack/react-query";
-import { currentUserQuery } from "@/lib/api/auth";
-import {
-  NotificationPreferencesForm,
-} from "./components/notification-preferences-form";
-import { YourData } from "./components/your-data";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function Settings() {
+
+import { PageHeader } from "@/components/ui/page-header";
+import { AccountCard } from "./components/account-card";
+import { DataCard } from "./components/data-card";
+import { NotificationsCard } from "./components/notifications-card";
+
+/** Shows which mail one gets, what one can do with one's data, and one's account. */
+export function SettingsPage() {
   return (
-    <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 max-w-2xl">
-      <Card>
-        <CardHeader>
-          <CardTitle>Email notifications</CardTitle>
-          <CardDescription>
-            Anything awaiting your action always shows in the dashboard; these
-            switches only decide whether it is also emailed to you.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <NotificationPreferencesForm />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Your data</CardTitle>
-          <CardDescription>
-            What this service holds about you, and your say over it.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <YourData />
-        </CardContent>
-      </Card>
+    <main className="grid max-w-3xl grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader title="Settings" />
+      <NotificationsCard />
+      <DataCard />
+      <AccountCard />
     </main>
   );
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function loader(queryClient: QueryClient) {
-  return loadOrRedirectIfAuthErr(async () => {
-    await queryClient.ensureQueryData(noticePreferencesQuery);
-    await queryClient.ensureQueryData(currentUserQuery);
-    return {};
-  });
 }

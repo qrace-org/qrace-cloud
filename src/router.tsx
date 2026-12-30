@@ -24,6 +24,7 @@ import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { ProjectsPage } from "./pages/projects";
 import { RequestsPage } from "./pages/requests";
+import { SettingsPage } from "./pages/settings";
 import { TokensPage } from "./pages/tokens";
 
 export const routes = createRoutesFromElements(
@@ -38,6 +39,7 @@ export const routes = createRoutesFromElements(
         <Route path="requests" element={<RequestsPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />
         <Route path="join/:projectId" element={<JoinPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="tokens" element={<TokensPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

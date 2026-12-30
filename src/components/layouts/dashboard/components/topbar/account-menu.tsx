@@ -13,6 +13,7 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +26,7 @@ import {
 import { useSignOut } from "@/hooks/use-sign-out";
 import { meQuery } from "@/lib/api/auth";
 
-/** Says who is signed in, and signs them out. */
+/** Says who is signed in, leads to their settings, and signs them out. */
 export function AccountMenu() {
   const { data: me } = useSuspenseQuery(meQuery);
   const { mutate: signOut, error } = useSignOut();
@@ -44,6 +45,9 @@ export function AccountMenu() {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>{me.email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/settings">Settings</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => signOut()}>Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
