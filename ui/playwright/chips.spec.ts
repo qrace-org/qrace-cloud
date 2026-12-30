@@ -62,12 +62,12 @@ test("shows that a chip goes offline and comes back while one looks at it", asyn
   await expect(page.getByRole("main").getByText("online")).toBeVisible();
 
   try {
-    await page.request.post(`${CONTROL_URL}/stop-backend`);
+    await page.request.post(`${CONTROL_URL}/stop-runner`);
 
     await expect(page.getByRole("main").getByText("offline", { exact: true })).toBeVisible();
     await expect(page.getByText("Last online")).toBeVisible();
   } finally {
-    await page.request.post(`${CONTROL_URL}/start-backend`);
+    await page.request.post(`${CONTROL_URL}/start-runner`);
   }
   await expect(page.getByRole("main").getByText("online", { exact: true })).toBeVisible();
 });

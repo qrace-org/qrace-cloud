@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 /**
- * Starts all that the pages need, until Ctrl+C: a cloud with the built pages, a backend with a simulated chip, and a place
+ * Starts all that the pages need, until Ctrl+C: a cloud with the built pages, a runner with a simulated chip, and a place
  * to sign in. What they keep is in a temporary folder, which goes with them.
  *
  *   node playwright/cloud/start.ts [address that people type, if it is not the cloud's own]
@@ -29,7 +29,7 @@ import { delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ADMINISTRATOR,
-  BACKEND_PORT,
+  RUNNER_PORT,
   CLOUD_PORT,
   CLOUD_URL,
   CONTROL_PORT,
@@ -40,7 +40,7 @@ import { type Client, startSignIn } from "./sign-in.ts";
 const PAGES = resolve(import.meta.dirname, "../../dist");
 const API = `${CLOUD_URL}/api/v1`;
 const DEVICE = "sim_2q";
-// asks whether the backend is there, before anyone signs in
+// asks whether the runner is there, before anyone signs in
 const WATCHER = "watcher@example.com";
 const START_SECONDS = 60;
 
@@ -78,20 +78,20 @@ async function start(url: string) {
 
   startProgram("qrace-cloud", "start");
   await waitFor(`${API}/health`, () => true);
-  await connectBackend();
-  startControl(await startBackend());
+  await connectRunner();
+  startControl(await startRunner());
 
   console.log(`The cloud is ready at ${url}`);
   console.log(`Sign in at ${url}/api/v1/auth/test/login with any email`);
   console.log(`${ADMINISTRATOR} is an administrator`);
 }
 
-/** Starts the backend, and waits until the cloud knows. */
-async function startBackend(): Promise<ChildProcess> {
-  const backend = startProgram(
+/** Starts the runner, and waits until the cloud knows. */
+async function startRunner(): Promise<ChildProcess> {
+  const runner = startProgram(
     "qrace-runner",
     ...["start", "--host", "127.0.0.1"],
-    ...["--port", `${BACKEND_PORT}`, "--env-file", `${DEVICE}/runner.env`],
+    ...["--port", `${RUNNER_PORT}`, "--env-file", `${DEVICE}/runner.env`],
   );
   const token = runToEnd("qrace-cloud", "token", WATCHER).trim();
   await waitFor(
@@ -99,17 +99,17 @@ async function startBackend(): Promise<ChildProcess> {
     (device) => device.is_online === true,
     token,
   );
-  return backend;
+  return runner;
 }
 
-/** Lets a test stop the backend and start it again, to see what the pages show meanwhile. */
-function startControl(backend: ChildProcess) {
+/** Lets a test stop the runner and start it again, to see what the pages show meanwhile. */
+function startControl(runner: ChildProcess) {
   createServer(async (request, response) => {
-    if (request.url === "/stop-backend") {
-      programs.delete(backend);
-      await end(backend);
+    if (request.url === "/stop-runner") {
+      programs.delete(runner);
+      await end(runner);
     } else {
-      backend = await startBackend();
+      runner = await startRunner();
     }
     response.end();
   }).listen(CONTROL_PORT, "127.0.0.1");
@@ -145,8 +145,8 @@ client_secret = "${client.secret}"
 `;
 }
 
-/** Tells the backend where the cloud is, and by which key to know it. */
-async function connectBackend() {
+/** Tells the runner where the cloud is, and by which key to know it. */
+async function connectRunner() {
   const key = await fetch(`${API}/public-key`);
   writeFileSync(join(folder, DEVICE, "public-mss-key.pem"), await key.text());
   appendFileSync(

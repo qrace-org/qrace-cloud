@@ -26,7 +26,7 @@ use qrace_runner_calibrator::{
     to_compact_json,
 };
 use qrace_runner_config::Calibrator;
-use qrace_runner_config::device_parameters::{BackendConfig, Recipe, Scalar};
+use qrace_runner_config::device_parameters::{Recipe, RunnerConfig, Scalar};
 use serde_json::json;
 
 /// The tuner's device state of the JSON
@@ -204,7 +204,7 @@ fn the_state_is_written_compact_with_its_keys_sorted() {
 }
 
 /// The test device's config with one recipe of the nodes
-fn config_with_recipe(nodes: &[&str]) -> BackendConfig {
+fn config_with_recipe(nodes: &[&str]) -> RunnerConfig {
     let mut config = gate_level_config();
     let recipe = Recipe {
         label: "A recipe".to_owned(),

@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The SQL database of the backend, SQLite or PostgreSQL, in the schema and
+//! The SQL database of the runner, SQLite or PostgreSQL, in the schema and
 //! formats the Python backend keeps, so that either can run on it: its connection, its
 //! migrations, the statements the services run on it, and the file locks
 

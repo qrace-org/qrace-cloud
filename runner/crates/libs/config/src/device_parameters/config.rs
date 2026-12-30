@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The backend config, runner_config.toml, with its calibration seed
+//! The runner config, runner_config.toml, with its calibration seed
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -38,7 +38,7 @@ pub enum PhaseDirection {
     Behind,
 }
 
-/// The basic config of the backend
+/// The basic config of the runner
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GeneralConfig {
     pub name: String,
@@ -58,7 +58,7 @@ pub struct GeneralConfig {
     pub online_date: String,
 }
 
-/// The device config of the backend
+/// The device config of the runner
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DeviceConfig {
     pub qubit_ids: Vec<String>,
@@ -99,9 +99,9 @@ pub struct PulseLimits {
     pub max_capture_duration: f64,
 }
 
-/// The configuration of a backend, as read from its file and its calibration seed
+/// The configuration of a runner, as read from its file and its calibration seed
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct BackendConfig {
+pub struct RunnerConfig {
     pub name: String,
     pub general_config: GeneralConfig,
     pub device_config: DeviceConfig,
@@ -364,8 +364,8 @@ impl PulseLimits {
     }
 }
 
-impl BackendConfig {
-    /// Reads the backend config TOML file and the calibration seed, whose calibration is left
+impl RunnerConfig {
+    /// Reads the runner config TOML file and the calibration seed, whose calibration is left
     /// out if the file or its section is missing
     pub fn from_toml(file: &Path, seed_file: &Path) -> Result<Self, ConfigError> {
         let config = read_toml(file)?.ok_or_else(|| {
@@ -398,7 +398,7 @@ impl BackendConfig {
         simulator: Option<&Value>,
         recalibration: Option<&Value>,
     ) -> Result<Self, ValidationError> {
-        const TITLE: &str = "BackendConfig";
+        const TITLE: &str = "RunnerConfig";
         let (pulse_limits, simulator, recipes) = validate(TITLE, |errors| {
             // all are read before any is refused, so that all their errors are listed
             let pulse_limits = pulse_limits.map(|value| {
@@ -719,7 +719,7 @@ fn read_calibration_seed(file: &Path) -> Result<Option<CalibrationConfig>, Confi
 
 /// The `[gates]` tables
 fn read_gates(value: &Value) -> Result<IndexMap<String, Map<String, Value>>, ValidationError> {
-    validate("BackendConfig", |errors| {
+    validate("RunnerConfig", |errors| {
         read_entries(value, vec!["gates".into()], errors, |value, loc, errors| {
             read_entries(value, loc, errors, |value, _, _| Some(value.clone()))
                 .map(|gate| gate.into_iter().collect::<Map<String, Value>>())

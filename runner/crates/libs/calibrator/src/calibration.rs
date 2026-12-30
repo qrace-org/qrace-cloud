@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use qrace_runner_config::device_parameters::{
-    BackendConfig, CalibrationConfig, CouplerCalibration, DeviceCalibration,
+    CalibrationConfig, CouplerCalibration, DeviceCalibration, RunnerConfig,
 };
 use qrace_tuner::DeviceState;
 use serde_json::Value;
@@ -30,7 +30,7 @@ use crate::CalibratorError;
 /// others keep the calibration the device has; all of the state's if none.
 pub fn get_calibration(
     state: &DeviceState,
-    runner_config: &BackendConfig,
+    runner_config: &RunnerConfig,
     coupler_roles: &BTreeMap<String, (String, String)>,
     tuned_couplers: Option<&BTreeSet<String>>,
 ) -> Result<DeviceCalibration, CalibratorError> {
@@ -60,7 +60,7 @@ pub fn get_calibration(
 
 /// Each coupler's id, by its qubits' names joined as the tuner names it
 fn index_coupler_ids(
-    runner_config: &BackendConfig,
+    runner_config: &RunnerConfig,
 ) -> Result<BTreeMap<String, i64>, CalibratorError> {
     let mut coupler_ids = BTreeMap::new();
     for (key, (first, second)) in &runner_config.device_config.coupling_dict {
@@ -106,7 +106,7 @@ fn parse_role(name: &str) -> Option<(String, String)> {
 /// refused, as its measurements could not be counted.
 fn read_calibration(
     state: &DeviceState,
-    runner_config: &BackendConfig,
+    runner_config: &RunnerConfig,
 ) -> Result<DeviceCalibration, CalibratorError> {
     let refuse = |reason: String| CalibratorError::Invalid(format!("the tuner's seed: {reason}"));
     let seed: Value =
@@ -117,7 +117,7 @@ fn read_calibration(
     if let Some(name) = state.transmons.keys().find(|name| lda.get(name).is_none()) {
         return Err(refuse(format!("the states of {name} were not told apart")));
     }
-    let seeded_config = BackendConfig {
+    let seeded_config = RunnerConfig {
         calibration_config: Some(config),
         ..runner_config.clone()
     };
@@ -126,7 +126,7 @@ fn read_calibration(
 
 /// The calibrations that the device has of the couplers that were not tuned
 fn collect_kept_couplers(
-    runner_config: &BackendConfig,
+    runner_config: &RunnerConfig,
     is_tuned: impl Fn(&str) -> bool,
 ) -> Result<Vec<CouplerCalibration>, CalibratorError> {
     if runner_config.calibration_config.is_none() {

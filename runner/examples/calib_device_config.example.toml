@@ -6,7 +6,7 @@
 # device at hand.
 #
 # Note: This device configuration follows a standard, such that
-# it can be read by other backend components as well
+# it can be read by other runner components as well
 
 [device]
 # The items of this section describe general device properties known
@@ -206,7 +206,7 @@ cz_pulse_width = 4e-9
 # the mixer the CZ's pulse plays through, which its frequency is an offset from
 cz_mixer_frequency = 4.4e9
 
-# A recalibration tunes each coupler of the backend config's coupling_dict, under the name
+# A recalibration tunes each coupler of the runner config's coupling_dict, under the name
 # of its two qubits, so each needs a section here with its control and target qubits: the
 # control's |2> is the one the CZ passes through. A coupler without them, or one whose SPI
 # configuration has no DAC, stops the recalibration before anything is measured.

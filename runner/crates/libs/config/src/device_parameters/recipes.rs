@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The recalibration recipes of the backend config: named lists of the calibrator's nodes,
+//! The recalibration recipes of the runner config: named lists of the calibrator's nodes,
 //! which an admin runs by hand or on a schedule
 
 use std::collections::BTreeMap;
@@ -56,7 +56,7 @@ impl Recipe {
 }
 
 /// The recipes of the `[recalibration]` section, by name
-// the errors go to the list the backend config collects all of its sections' in
+// the errors go to the list the runner config collects all of its sections' in
 pub(super) fn read_recipes(
     section: &Value,
     errors: &mut Vec<ErrorDetail>,

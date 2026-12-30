@@ -425,7 +425,7 @@ async fn max_slots_per_day_is_per_user() {
 
 /// QRACE_RUNNER_CURRENT_DATE stands in for now, so a time before it is in the past
 #[tokio::test]
-async fn bookings_are_validated_against_backend_current_date() {
+async fn bookings_are_validated_against_runner_current_date() {
     let folder = tempfile::tempdir().unwrap();
     let mock = mss::MockMss::start().await;
     let current = [("CURRENT_DATE", "2025-10-01T00:00:00Z")];

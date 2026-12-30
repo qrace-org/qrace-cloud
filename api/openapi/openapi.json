@@ -66,7 +66,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Signs a browser in with an address that `qrace cloud sign-in` printed, which is good for once.",
+        "summary": "Signs a browser in with an address that `qrace-cloud sign-in` printed, which is good for once.",
         "description": "It is there only while the cloud is for its own machine alone.",
         "operationId": "sign_in",
         "parameters": [
@@ -2912,7 +2912,7 @@
         "tags": [
           "devices"
         ],
-        "summary": "Gets the public key of the cloud, which a backend needs to know that a request is from it.",
+        "summary": "Gets the public key of the cloud, which a runner needs to know that a request is from it.",
         "operationId": "get_public_key",
         "responses": {
           "200": {
@@ -4288,7 +4288,7 @@
       },
       "Done": {
         "type": "object",
-        "description": "That it was done, in the words of a backend.",
+        "description": "That it was done, in the words of a runner.",
         "required": [
           "detail"
         ],
@@ -5934,7 +5934,7 @@
       },
       "Properties": {
         "type": "object",
-        "description": "What a device is, as its backend tells. What this version of the cloud does not know is passed on as it came.",
+        "description": "What a device is, as its runner tells. What this version of the cloud does not know is passed on as it came.",
         "required": [
           "name",
           "version",

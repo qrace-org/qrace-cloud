@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What a backend tells of its device.
+//! What a runner tells of its device.
 
 use std::collections::BTreeMap;
 
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use utoipa::ToSchema;
 
-/// What a device is, as its backend tells. What this version of the cloud does not know is passed on as it came.
+/// What a device is, as its runner tells. What this version of the cloud does not know is passed on as it came.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Properties {
     pub name: String,

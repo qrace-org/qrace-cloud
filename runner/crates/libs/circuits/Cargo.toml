@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner-circuits"
-description = "A device's circuits, as the backend reads and compiles them"
+description = "A device's circuits, as the runner reads and compiles them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

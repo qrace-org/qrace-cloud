@@ -193,7 +193,7 @@ pub async fn finish_login(
     Ok((cookies, Redirect::to(&return_to)).into_response())
 }
 
-/// Signs a browser in with an address that `qrace cloud sign-in` printed, which is good for once.
+/// Signs a browser in with an address that `qrace-cloud sign-in` printed, which is good for once.
 ///
 /// It is there only while the cloud is for its own machine alone.
 #[utoipa::path(

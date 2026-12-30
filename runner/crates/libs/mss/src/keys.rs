@@ -44,11 +44,11 @@ pub enum KeyError {
     Rsa(#[from] rsa::Error),
 }
 
-/// This backend's private key
+/// This runner's private key
 #[derive(Debug, Clone)]
 pub struct PrivateKey(RsaPrivateKey);
 
-/// The public key of MSS, or of this backend
+/// The public key of MSS, or of this runner
 #[derive(Debug, Clone)]
 pub struct PublicKey(RsaPublicKey);
 

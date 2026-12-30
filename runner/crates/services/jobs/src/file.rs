@@ -20,7 +20,7 @@ use serde_json::{Map, Value};
 use qrace_runner_validation::json::{self, Dialect, Json};
 use qrace_runner_validation::values::{Coerced, Refusal, to_bool, to_int, to_str};
 
-const QOBJ_REFUSAL: &str = "the backend takes OpenQASM 3 circuits only, not a qobj; \
+const QOBJ_REFUSAL: &str = "the runner takes OpenQASM 3 circuits only, not a qobj; \
                             upgrade the tergite SDK to send them";
 
 /// A job file

@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What a backend finds wrong with circuits.
+//! What a runner finds wrong with circuits.
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;

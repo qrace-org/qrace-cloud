@@ -32,7 +32,7 @@ use crate::properties::{Calibration, Properties};
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceConfig {
-    /// The name that its backend has for it.
+    /// The name that its runner has for it.
     pub name: String,
     /// The file of its public key.
     pub public_key: PathBuf,
@@ -40,7 +40,7 @@ pub struct DeviceConfig {
 
 /// How many changes may wait for one who watches.
 const MAX_UNSEEN: usize = 256;
-/// The fields of [`Device`] that the cloud decides, whatever the backend says of them.
+/// The fields of [`Device`] that the cloud decides, whatever the runner says of them.
 const OWN_FIELDS: [&str; 4] = [
     "is_online",
     "last_online",

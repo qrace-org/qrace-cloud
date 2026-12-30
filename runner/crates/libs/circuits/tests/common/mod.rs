@@ -21,7 +21,7 @@ pub mod env;
 use std::sync::Arc;
 
 use qrace_runner_circuits::{Compiler, QasmCircuit, ReadCircuit, read_circuit};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::hardware::load_hardware_config;
 use serde_json::{Value, json};
 
@@ -44,7 +44,7 @@ pub fn circuit(name: &str, body: &str, num_clbits: u64) -> QasmCircuit {
 
 /// Reads a circuit named test of the statements
 pub fn read(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     statements: &str,
     num_clbits: u64,
 ) -> Result<ReadCircuit, String> {
@@ -81,17 +81,17 @@ pub fn gate_level_seed() -> Value {
     seed
 }
 
-/// The backend config of the fixtures' TOML file, with the seed
-pub fn config_of(backend: &str, seed: &Value) -> BackendConfig {
+/// The runner config of the fixtures' TOML file, with the seed
+pub fn config_of(runner: &str, seed: &Value) -> RunnerConfig {
     let folder = tempfile::tempdir().expect("a folder");
     let seed_file = folder.path().join("seed.toml");
     save_toml(&seed_file, seed);
-    BackendConfig::from_toml(&fixture(backend), &seed_file).expect("a backend config")
+    RunnerConfig::from_toml(&fixture(runner), &seed_file).expect("a runner config")
 }
 
-/// The test backend config, of q12, q13 and q14, q12 coupled to both others, with the seed
+/// The test runner config, of q12, q13 and q14, q12 coupled to both others, with the seed
 /// the gate-level jobs run on
-pub fn gate_level_config() -> BackendConfig {
+pub fn gate_level_config() -> RunnerConfig {
     config_of("runner_config.toml", &gate_level_seed())
 }
 
@@ -101,6 +101,6 @@ pub fn hardware_config() -> Value {
 }
 
 /// A compiler of the config for the fixtures' hardware
-pub fn compiler(config: BackendConfig) -> Compiler {
+pub fn compiler(config: RunnerConfig) -> Compiler {
     Compiler::new(Arc::new(config), hardware_config()).expect("a compiler")
 }

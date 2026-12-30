@@ -70,7 +70,7 @@ pub struct ChipConfig {
     pub flux_phase_bins: i64,
 }
 
-/// A simulated device's section of the backend config
+/// A simulated device's section of the runner config
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SimulatorConfig {
     pub chip: ChipConfig,
@@ -291,7 +291,7 @@ fn read_chip_resonator(
         && (table.contains_key("amplitude") || table.contains_key("phase"))
     {
         let message = "a resonator takes no amplitude or phase since its chip is \
-                       tergite-twin's; see docs/configuration.md";
+                       tergite-twin's; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html";
         push_value_error(errors, loc, message);
         return None;
     }
@@ -420,12 +420,12 @@ fn find_retired_key_message(section: &Value) -> Option<&'static str> {
     if table.contains_key("seed") {
         Some(
             "a simulator section's seed is its chip's noise_seed, under \
-             [simulator.chip]; see docs/configuration.md",
+             [simulator.chip]; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html",
         )
     } else if table.contains_key("readout_iq") || table.contains_key("readout_noise") {
         Some(
             "a simulator section takes a chip, its readout_iq and readout_noise \
-             going with the QuTiP simulators; see docs/configuration.md",
+             going with the QuTiP simulators; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html",
         )
     } else {
         None

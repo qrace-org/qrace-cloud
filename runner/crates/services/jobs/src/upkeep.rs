@@ -98,7 +98,7 @@ pub async fn next_change_at(device: &DeviceResources) -> Result<Option<DateTime<
 }
 
 /// Sends the preprocessed jobs that have no experiments' metadata, as those the Python
-/// backend pickled, back to preprocessing, from their uploaded files
+/// runner pickled, back to preprocessing, from their uploaded files
 pub async fn requeue_without_metadata(device: &DeviceResources) -> Result<(), DbError> {
     let pool = device.settings.preprocessed_job_pool();
     for job_id in queue::waiting_ids(&device.db, device.name(), Stage::ExecQ).await? {

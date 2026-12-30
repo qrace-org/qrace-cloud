@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner-access"
-description = "Access to the backend: users, signatures, job tokens and registered clients"
+description = "Access to the runner: users, signatures, job tokens and registered clients"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

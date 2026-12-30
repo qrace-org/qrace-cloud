@@ -219,7 +219,7 @@
           "simulator"
         ],
         "value_error",
-        "Value error, a simulator section's seed is its chip's noise_seed, under [simulator.chip]; see docs/configuration.md"
+        "Value error, a simulator section's seed is its chip's noise_seed, under [simulator.chip]; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html"
       ]
     ]
   }

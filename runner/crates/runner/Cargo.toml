@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner"
-description = "The backend of qrace: its REST API and its commands"
+description = "The runner of qrace: its REST API and its commands"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

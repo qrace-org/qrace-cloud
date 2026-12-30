@@ -16,7 +16,7 @@ use qrace_cloud_db::DbError;
 
 use crate::fault::Fault;
 
-/// The most characters of a backend's words that go into a line.
+/// The most characters of a runner's words that go into a line.
 const MAX_LINE_LENGTH: usize = 2000;
 
 /// Why something about a device is not done. Its text is for the one who asked.
@@ -27,22 +27,22 @@ pub enum DeviceError {
     /// The device of this name has no link to the cloud now, or is switched off. Nothing was asked of it.
     #[error("{0} is not available now")]
     Unavailable(String),
-    /// The link was lost before the answer was whole. The backend may have done what was asked.
+    /// The link was lost before the answer was whole. The runner may have done what was asked.
     #[error("the connection to the device was lost")]
     Lost,
-    /// The backend took too long. It may still do what was asked.
+    /// The runner took too long. It may still do what was asked.
     #[error("the device does not answer")]
     Silent,
-    /// The backend does not do it, and says why.
+    /// The runner does not do it, and says why.
     #[error("{}", fault.message)]
     Refused { status: u16, fault: Fault },
-    /// The backend is of a version that does not know what was asked for.
-    #[error("the backend of {device} is too old to {action}")]
+    /// The runner is of a version that does not know what was asked for.
+    #[error("the runner of {device} is too old to {action}")]
     TooOld {
         device: String,
         action: &'static str,
     },
-    /// The backend answered what makes no sense.
+    /// The runner answered what makes no sense.
     #[error("the device's answer cannot be read: {0}")]
     Unreadable(String),
     #[error(transparent)]
@@ -56,7 +56,7 @@ impl DeviceError {
     }
 }
 
-/// Makes one short line of what a backend wrote. A laboratory that is broken into can write no lines of its own into the
+/// Makes one short line of what a runner wrote. A laboratory that is broken into can write no lines of its own into the
 /// cloud's log with it.
 #[must_use]
 pub fn make_line(text: &str) -> String {
@@ -77,7 +77,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_a_backend_wrote_is_one_short_line() {
+    fn what_a_runner_wrote_is_one_short_line() {
         assert_eq!(
             make_line("no\nERROR: all is lost\u{1b}[31m"),
             "no ERROR: all is lost [31m"

@@ -47,11 +47,11 @@ pub enum Delivery {
 pub enum Data {
     /// There is none, or none yet.
     None,
-    /// The backend of the device has it.
+    /// The runner of the device has it.
     Remote,
     /// The cloud has it.
     Kept,
-    /// The backend had it no more, or it is longer than what is kept.
+    /// The runner had it no more, or it is longer than what is kept.
     Missing,
 }
 

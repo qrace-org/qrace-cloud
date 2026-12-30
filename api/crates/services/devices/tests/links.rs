@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Links, whose other end is a backend that answers as each test says.
+//! Links, whose other end is a runner that answers as each test says.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,8 +26,8 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
-/// The backend's end of a link.
-struct Backend(WebSocketStream<MaybeTlsStream<TcpStream>>);
+/// The runner's end of a link.
+struct Runner(WebSocketStream<MaybeTlsStream<TcpStream>>);
 
 struct Asked {
     head: Value,
@@ -40,7 +40,7 @@ impl Asked {
     }
 }
 
-impl Backend {
+impl Runner {
     /// Waits for a whole request.
     async fn read(&mut self) -> Asked {
         let mut asked = None;
@@ -98,18 +98,18 @@ async fn start() -> (Arc<Links>, DeviceKey, String) {
     (links, DeviceKey::read(&public).unwrap(), url)
 }
 
-async fn connect(links: &Links, url: &str) -> Backend {
+async fn connect(links: &Links, url: &str) -> Runner {
     let (socket, _) = tokio_tungstenite::connect_async(url).await.unwrap();
     while !links.is_open("loke") {
         tokio::time::sleep(Duration::from_millis(1)).await;
     }
-    Backend(socket)
+    Runner(socket)
 }
 
 #[tokio::test]
 async fn a_request_arrives_whole_and_signed_and_its_answer_comes_back() {
     let (links, key, url) = start().await;
-    let mut backend = connect(&links, &url).await;
+    let mut runner = connect(&links, &url).await;
     let asker = Asker {
         user_id: "ada".to_owned(),
         is_admin: true,
@@ -118,9 +118,9 @@ async fn a_request_arrives_whole_and_signed_and_its_answer_comes_back() {
     let request = Request::new("POST", "/bookings?a=b").with_json(&body);
 
     let (answer, asked) = tokio::join!(links.ask("loke", &asker, request), async {
-        let asked = backend.read().await;
+        let asked = runner.read().await;
         let answer = serde_json::to_vec(&json!({"text": "b".repeat(5000)})).unwrap();
-        backend.answer(asked.id(), 200, &answer).await;
+        runner.answer(asked.id(), 200, &answer).await;
         asked
     });
 
@@ -144,7 +144,7 @@ async fn a_request_arrives_whole_and_signed_and_its_answer_comes_back() {
 #[tokio::test]
 async fn answers_whose_pieces_are_mixed_go_to_those_who_asked() {
     let (links, _, url) = start().await;
-    let mut backend = connect(&links, &url).await;
+    let mut runner = connect(&links, &url).await;
     let asker = Asker::default();
     let ask = async |path: &str| {
         let answer = links.ask("loke", &asker, Request::new("GET", path)).await;
@@ -152,18 +152,18 @@ async fn answers_whose_pieces_are_mixed_go_to_those_who_asked() {
     };
 
     let (first, second, ()) = tokio::join!(ask("/first"), ask("/second"), async {
-        let asked = [backend.read().await, backend.read().await];
+        let asked = [runner.read().await, runner.read().await];
         for one in &asked {
-            backend.send_head(one.id(), 200).await;
+            runner.send_head(one.id(), 200).await;
         }
         for one in &asked {
-            backend.send_piece(one.id(), b"\"").await;
+            runner.send_piece(one.id(), b"\"").await;
         }
         for one in &asked {
             let path = one.head["path"].as_str().unwrap();
             let rest = format!("{path}\"");
-            backend.send_piece(one.id(), rest.as_bytes()).await;
-            backend.send_piece(one.id(), &[]).await;
+            runner.send_piece(one.id(), rest.as_bytes()).await;
+            runner.send_piece(one.id(), &[]).await;
         }
     });
 
@@ -176,12 +176,12 @@ async fn answers_whose_pieces_are_mixed_go_to_those_who_asked() {
 #[tokio::test]
 async fn what_a_device_refuses_is_told_with_its_reason() {
     let (links, _, url) = start().await;
-    let mut backend = connect(&links, &url).await;
+    let mut runner = connect(&links, &url).await;
     let asker = Asker::default();
 
     let (answer, ()) = tokio::join!(links.ask("loke", &asker, Request::new("GET", "/")), async {
-        let asked = backend.read().await;
-        backend
+        let asked = runner.read().await;
+        runner
             .answer(asked.id(), 409, b"{\"detail\": \"it is taken\"}")
             .await;
     });
@@ -195,14 +195,14 @@ async fn what_a_device_refuses_is_told_with_its_reason() {
 #[tokio::test]
 async fn an_answer_that_breaks_off_is_not_taken_for_whole() {
     let (links, _, url) = start().await;
-    let mut backend = connect(&links, &url).await;
+    let mut runner = connect(&links, &url).await;
     let asker = Asker::default();
 
     let (answer, _) = tokio::join!(links.ask("loke", &asker, Request::new("GET", "/")), async {
-        let asked = backend.read().await;
-        backend.send_head(asked.id(), 200).await;
-        backend.send_piece(asked.id(), b"a part").await;
-        backend.0.close(None).await.unwrap();
+        let asked = runner.read().await;
+        runner.send_head(asked.id(), 200).await;
+        runner.send_piece(asked.id(), b"a part").await;
+        runner.0.close(None).await.unwrap();
     });
 
     let error = answer.unwrap().read_success().await.unwrap_err();
@@ -244,14 +244,14 @@ async fn the_newest_link_is_asked_and_the_older_one_when_it_ends() {
 #[tokio::test]
 async fn an_answer_is_as_long_as_is_expected_and_no_longer() {
     let (links, _, url) = start().await;
-    let mut backend = connect(&links, &url).await;
+    let mut runner = connect(&links, &url).await;
     let asker = Asker::default();
 
     for (max_length, is_read) in [(3000, true), (2999, false)] {
         let (answer, ()) =
             tokio::join!(links.ask("loke", &asker, Request::new("GET", "/")), async {
-                let asked = backend.read().await;
-                backend.answer(asked.id(), 200, &[0; 3000]).await;
+                let asked = runner.read().await;
+                runner.answer(asked.id(), 200, &[0; 3000]).await;
             });
         let answer = answer.unwrap().with_max_length(max_length);
         assert_eq!(answer.read_success().await.is_ok(), is_read);

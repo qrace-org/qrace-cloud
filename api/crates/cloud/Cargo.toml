@@ -1,6 +1,6 @@
 [package]
 name = "qrace-cloud"
-description = "Shares quantum devices over the internet: an API for the people who use them and the backends that run them"
+description = "Shares quantum devices over the internet: an API for the people who use them and the runners that run them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -41,7 +41,7 @@ pub enum ExecutorError {
     Calibrator(#[from] CalibratorError),
     #[error(transparent)]
     QraceControl(#[from] qrace_control::Error),
-    /// Instruments and a backend config that do not go together
+    /// Instruments and a runner config that do not go together
     #[error("{0}")]
     Refused(String),
     #[error("{}: {error}", file.display())]
@@ -56,7 +56,7 @@ impl ExecutorError {
     pub fn repr(&self) -> String {
         let message = self.to_string();
         match self {
-            // the backend's own, whose repr is its name and message
+            // the runner's own, whose repr is its name and message
             Self::Circuit(_) => format!("UnsupportedCircuitError: {message}"),
             Self::QraceControl(_) => repr_of("ControlError", &message),
             Self::Calibrator(_) => repr_of("TunerError", &message),

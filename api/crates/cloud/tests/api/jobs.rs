@@ -19,8 +19,8 @@ use axum::http::{Method, Request, StatusCode};
 use serde_json::{Value, json};
 
 use crate::utils::Answer;
-use crate::utils::backend::{Asked, SETTINGS, Socket, describe_device, encrypt};
 use crate::utils::browser::{Browser, SharedCloud};
+use crate::utils::runner::{Asked, SETTINGS, Socket, describe_device, encrypt};
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
@@ -153,7 +153,7 @@ impl Lab {
     }
 }
 
-/// Answers for the backend while the cloud delivers a job, and gives the request for a token and the one with the job.
+/// Answers for the runner while the cloud delivers a job, and gives the request for a token and the one with the job.
 async fn take_job(link: &mut Socket, status: u16, body: &[u8]) -> (Asked, Asked) {
     let claims = give_token(link).await;
     let job = link.read_request().await;
@@ -386,7 +386,7 @@ async fn circuits_are_checked_without_a_job() {
     assert_eq!(nonsense.status, StatusCode::BAD_REQUEST);
     assert_eq!(nonsense.json()["detail"], "Invalid file: params");
     assert_eq!(old.status, StatusCode::BAD_GATEWAY);
-    let too_old = "the backend of loke is too old to check circuits";
+    let too_old = "the runner of loke is too old to check circuits";
     assert_eq!(old.json()["detail"], too_old);
     assert_eq!(busy.status, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(busy.json()["detail"], "too many circuits to check");
@@ -762,7 +762,7 @@ async fn nothing_is_left_of_a_user_who_goes_while_a_file_comes() {
 }
 
 #[tokio::test]
-async fn a_backend_tells_only_of_the_jobs_of_its_device() {
+async fn a_runner_tells_only_of_the_jobs_of_its_device() {
     let lab = Lab::start("").await;
     let _link = lab.open_link().await;
     let job = lab.create_job().await;

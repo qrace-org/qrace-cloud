@@ -572,7 +572,7 @@ async fn a_device_takes_no_client_unless_told_to() {
 }
 
 #[tokio::test]
-async fn a_backend_does_not_start_with_a_clients_file_that_is_wrong() {
+async fn a_runner_does_not_start_with_a_clients_file_that_is_wrong() {
     let with_key = |key: &str| entry_with_key("lab", key, &[EXPIRY, NETWORK]);
     let cases = [
         (entry("lab", &[EXPIRY]), "networks"),
@@ -590,7 +590,7 @@ async fn a_backend_does_not_start_with_a_clients_file_that_is_wrong() {
 }
 
 #[tokio::test]
-async fn a_backend_does_not_start_with_clients_that_others_can_register() {
+async fn a_runner_does_not_start_with_clients_that_others_can_register() {
     let clients = entry("lab", &[EXPIRY, NETWORK]);
     for open in ["clients.toml", "client_public_key.pem", ""] {
         for mode in [0o775, 0o757] {
@@ -602,7 +602,7 @@ async fn a_backend_does_not_start_with_clients_that_others_can_register() {
 }
 
 #[tokio::test]
-async fn a_backend_does_not_start_with_a_link_to_clients_that_others_can_register() {
+async fn a_runner_does_not_start_with_a_link_to_clients_that_others_can_register() {
     let open = tempfile::tempdir().expect("a folder");
     write_clients(open.path(), &entry("lab", &[EXPIRY, NETWORK]));
     set_mode(open.path(), 0o777);

@@ -18,13 +18,13 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use common::{fixture, root};
-use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
 use qrace_runner_config::{Devices, SettingsContext};
 use serde_json::{Map, Value};
 
 #[test]
 fn example_runner_config_and_seed_are_one_device() {
-    let config = BackendConfig::from_toml(
+    let config = RunnerConfig::from_toml(
         &root().join("examples/runner_config.example.toml"),
         &root().join("examples/calibration.seed.example.toml"),
     )

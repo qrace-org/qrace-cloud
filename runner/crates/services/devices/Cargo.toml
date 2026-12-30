@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner-devices"
-description = "The devices of the backend: what each publishes, and its switch"
+description = "The devices of the runner: what each publishes, and its switch"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

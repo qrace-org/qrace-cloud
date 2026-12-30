@@ -17,11 +17,11 @@ mod common;
 
 use common::{config_of, fixture, gate_level_seed, hardware_config, load_toml, save_toml};
 use qrace_runner_circuits::gate_level::{Finding, check_configs};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::hardware::load_hardware_config;
 use serde_json::{Value, json};
 
-/// Checks the test backend config with the seed, and the hardware config
+/// Checks the test runner config with the seed, and the hardware config
 fn check(seed: &Value, hardware: &Value) -> Vec<Finding> {
     check_configs(&config_of("runner_config.toml", seed), hardware).unwrap()
 }
@@ -35,9 +35,9 @@ fn messages<'a>(findings: &'a [Finding], subject: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The backend config of the fixtures, with its seed calibration
-fn seed_config() -> BackendConfig {
-    BackendConfig::from_toml(
+/// The runner config of the fixtures, with its seed calibration
+fn seed_config() -> RunnerConfig {
+    RunnerConfig::from_toml(
         &fixture("runner_config.toml"),
         &fixture("dummy_system.seed.toml"),
     )
@@ -110,7 +110,7 @@ fn frequency_of_nan_is_an_error_like_a_missing_one() {
     // JSON, which the seed is built as, has no `nan`, so it is written into the TOML
     let text = std::fs::read_to_string(&seed_file).unwrap();
     std::fs::write(&seed_file, text.replace(&stand_in.to_string(), "nan")).unwrap();
-    let config = BackendConfig::from_toml(&fixture("runner_config.toml"), &seed_file).unwrap();
+    let config = RunnerConfig::from_toml(&fixture("runner_config.toml"), &seed_file).unwrap();
 
     let findings = check_configs(&config, &hardware_config()).unwrap();
 
@@ -207,7 +207,7 @@ fn device_without_pulse_limits_is_warned_of() {
 
     let findings = check_configs(&config, &hardware_config()).unwrap();
 
-    let warning = "sets no pulse_limits in its backend config, so it refuses pulse-level jobs";
+    let warning = "sets no pulse_limits in its runner config, so it refuses pulse-level jobs";
     assert!(findings.iter().any(|finding| !finding.is_error
         && finding.subject == "device"
         && finding.message == warning));

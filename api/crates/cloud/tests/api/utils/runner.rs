@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The backend of the device `loke`, as a cloud sees it.
+//! The runner of the device `loke`, as a cloud sees it.
 
 use std::net::SocketAddr;
 use std::path::Path;
@@ -39,11 +39,11 @@ pub const SETTINGS: &str = concat!(
     "/tests/api/fixtures/loke.pem\"\n"
 );
 
-/// A WebSocket that the backend has opened.
+/// A WebSocket that the runner has opened.
 pub struct Socket(WebSocketStream<MaybeTlsStream<TcpStream>>);
 
 impl Socket {
-    /// Opens a WebSocket as the backend of a device does: `ws` for its events, or `links`.
+    /// Opens a WebSocket as the runner of a device does: `ws` for its events, or `links`.
     pub async fn open(cloud: SocketAddr, kind: &str, device: &str) -> Result<Self, Error> {
         let request = Self::sign_request(cloud, kind, device)?;
         Ok(Self(connect_async(request).await?.0))
@@ -61,7 +61,7 @@ impl Socket {
     }
 
     fn sign_request(cloud: SocketAddr, kind: &str, device: &str) -> Result<Request, Error> {
-        // A key of a cloud signs as one of a backend does.
+        // A key of a cloud signs as one of a runner does.
         let file = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/api/fixtures/loke-key.pem"
@@ -139,7 +139,7 @@ impl Socket {
     }
 }
 
-/// Something that a cloud asks of a backend, over its link.
+/// Something that a cloud asks of a runner, over its link.
 pub struct Asked {
     pub head: Value,
     pub body: Vec<u8>,
@@ -157,7 +157,7 @@ impl Asked {
     }
 }
 
-/// Encrypts a token for the cloud, as only a backend does.
+/// Encrypts a token for the cloud, as only a runner does.
 pub fn encrypt(token: &str) -> String {
     let file = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -169,7 +169,7 @@ pub fn encrypt(token: &str) -> String {
     STANDARD.encode(encrypted.unwrap())
 }
 
-/// What the backend tells of its device when it starts.
+/// What the runner tells of its device when it starts.
 pub fn describe_device(name: &str) -> Value {
     json!({
         "name": name,
@@ -187,6 +187,6 @@ pub fn describe_device(name: &str) -> Value {
         "open_pulse": false,
         "meas_map": [[0, 1]],
         "last_online": null,
-        "what_a_later_backend_tells": 7,
+        "what_a_later_runner_tells": 7,
     })
 }

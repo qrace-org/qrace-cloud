@@ -18,7 +18,7 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::{context, fixture, load_toml, root, save_toml, test_environment};
-use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
 use qrace_runner_config::instruments::Instruments;
 use qrace_runner_config::{ConfigError, Environment, ValidationError, dotenv, pyjson, pytoml};
 use serde_json::{Map, Value, json};
@@ -53,10 +53,10 @@ fn refusal(error: ConfigError) -> Value {
     }
 }
 
-/// The device's parameters as this backend writes them
+/// The device's parameters as this runner writes them
 fn rust_device_parameters(config: &Path, seed: &Path) -> Value {
     let outcome = || -> Result<Value, ConfigError> {
-        let config = BackendConfig::from_toml(config, seed)?;
+        let config = RunnerConfig::from_toml(config, seed)?;
         let mut calibration = DeviceCalibration::from_config(&config)?;
         calibration.last_calibrated = "NOW".to_owned();
         let device = Device::from_config(&config)?;

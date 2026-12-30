@@ -18,7 +18,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::config::{BackendConfig, CalibrationConfig};
+use super::config::{CalibrationConfig, RunnerConfig};
 use crate::datetime::utc_now_str;
 use crate::lax::{Coerced, parse_int, to_float, to_int, to_str};
 use crate::{ConfigError, ErrorDetail, Loc, ValidationError, pytoml};
@@ -185,10 +185,10 @@ pub struct DeviceCalibration {
 }
 
 impl DeviceCalibration {
-    /// The calibration of the backend config's seed, calibrated now
-    pub fn from_config(config: &BackendConfig) -> Result<Self, ConfigError> {
+    /// The calibration of the runner config's seed, calibrated now
+    pub fn from_config(config: &RunnerConfig) -> Result<Self, ConfigError> {
         let seed = config.calibration_config.as_ref().ok_or_else(|| {
-            ConfigError::Refused("calibration_config is None on backend config".to_owned())
+            ConfigError::Refused("calibration_config is None on runner config".to_owned())
         })?;
         let qubits = read_records(seed, "qubit", &seed.qubit, "QubitCalibration", read_qubit)?;
         let resonators = read_records(
@@ -260,7 +260,7 @@ impl DeviceCalibration {
     }
 }
 
-/// Writes the calibration to the seed file, which the backend config is read with
+/// Writes the calibration to the seed file, which the runner config is read with
 pub fn save_calibration_seed(
     calibration: &DeviceCalibration,
     file: &Path,

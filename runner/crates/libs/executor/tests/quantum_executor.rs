@@ -21,17 +21,17 @@ use common::{device, fixture, get_qasm, logger, on_large_stack};
 use qrace_runner_calibrator::CalibrationFiles;
 use qrace_runner_circuits::{CircuitJobParams, QasmCircuit};
 use qrace_runner_config::Calibrator;
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner_executor::{
     Cancellation, ExecutorError, ExecutorOptions, QraceControlExecutor, Timeouts, UNEXPECTED_ERROR,
     get_expt_metadata_file, preprocess_circuits, run_job,
 };
 use qrace_runner_results::{MeasLevel, get_job_result, read_job};
 
-/// The backend config of the fixtures, with its seed calibration
-fn runner_config() -> BackendConfig {
-    BackendConfig::from_toml(&fixture("runner_config.toml"), &fixture("system.seed.toml"))
-        .expect("a backend config")
+/// The runner config of the fixtures, with its seed calibration
+fn runner_config() -> RunnerConfig {
+    RunnerConfig::from_toml(&fixture("runner_config.toml"), &fixture("system.seed.toml"))
+        .expect("a runner config")
 }
 
 /// The options of an executor of the test device
@@ -176,7 +176,7 @@ fn executor_adds_frames_and_defcals_only_where_the_device_has_pulse_limits() {
     for is_pulse_limited in [true, false] {
         let folder = tempfile::tempdir().unwrap();
         let mut options = options(folder.path());
-        options.runner_config = BackendConfig::from_toml(
+        options.runner_config = RunnerConfig::from_toml(
             &fixture("runner_config.toml"),
             &fixture("dummy_system.seed.toml"),
         )

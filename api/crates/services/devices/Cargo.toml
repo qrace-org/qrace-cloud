@@ -1,6 +1,6 @@
 [package]
 name = "qrace-cloud-devices"
-description = "The devices of a cloud: what they are, and the links that their backends open"
+description = "The devices of a cloud: what they are, and the links that their runners open"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

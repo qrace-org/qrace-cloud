@@ -23,7 +23,7 @@ use std::time::Duration;
 use qrace_control::qblox::HardwareConfig;
 use qrace_runner_config::ConfigError;
 use qrace_runner_config::datetime::utc_now_str;
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_tuner::nodes::Graph;
 use qrace_tuner::{
     DeviceConfig, DeviceState, ErrorKind, NodeConfig, Session, SessionConfig, SpiConfig,
@@ -57,7 +57,7 @@ pub const QUBIT_NODES: [&str; 17] = [
 ];
 /// The couplers' nodes, in order
 pub const COUPLER_NODES: [&str; 4] = ["cz_chevron", "cz_calibration", "cz_local_phases", "cz_rb"];
-/// What measures the qubits' gates, of which the backend keeps nothing: last, as the tuner
+/// What measures the qubits' gates, of which the runner keeps nothing: last, as the tuner
 /// runs no coupler whose qubit fails a node before it
 pub const BENCHMARKING_NODES: [&str; 1] = ["randomized_benchmarking"];
 
@@ -75,8 +75,8 @@ pub struct CalibrationFiles {
 #[derive(Debug, Clone)]
 // `'a`: it only borrows these from the executor, for the time of one recalibration
 pub struct CalibrationHardware<'a> {
-    /// The backend's config, with the calibration the device has now
-    pub runner_config: &'a BackendConfig,
+    /// The runner's config, with the calibration the device has now
+    pub runner_config: &'a RunnerConfig,
     /// The hardware config the executor compiles for
     pub hardware_config: &'a HardwareConfig,
     /// Each cluster's address, by the name the hardware config gives it
@@ -227,7 +227,7 @@ impl QraceTunerCalibrator {
         &self,
         state: &DeviceState,
         results: TunerResults,
-        runner_config: &BackendConfig,
+        runner_config: &RunnerConfig,
         tuned_couplers: &BTreeSet<String>,
     ) -> Result<Recalibrated, CalibratorError> {
         let calibration = get_calibration(

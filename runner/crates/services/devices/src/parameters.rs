@@ -13,7 +13,7 @@
 //! What a device publishes of itself: its properties and its calibration, which the API
 //! serves and MSS is sent
 
-use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
+use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
 use qrace_runner_config::pyjson::to_model_json;
 use qrace_runner_db::{Db, DbError};
 use qrace_runner_mss::{DeviceEvent, EventData, MssClient, send_mss_event};
@@ -76,7 +76,7 @@ pub async fn calibration(db: &Db, backend_name: &str) -> Result<DeviceCalibratio
 pub async fn publish(
     db: &Db,
     mss: &MssClient,
-    runner_config: &BackendConfig,
+    runner_config: &RunnerConfig,
     calibration: &DeviceCalibration,
 ) -> Result<(), DevicesError> {
     let info = Device::from_config(runner_config)?;

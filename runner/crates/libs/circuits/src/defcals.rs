@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use indexmap::IndexMap;
 use qrace_control::schedule::Complex64;
 use qrace_runner_config::device_parameters::{
-    BackendConfig, DeviceCalibration, GateDefcal, PulseFrame,
+    DeviceCalibration, GateDefcal, PulseFrame, RunnerConfig,
 };
 use serde_json::Value;
 
@@ -32,10 +32,10 @@ use crate::waveforms::{
 };
 
 /// Adds to the calibration the frames the device's pulse-level jobs may play on and its gates'
-/// defcals; none if its backend config sets no pulse limits, as it then takes no pulse-level jobs
+/// defcals; none if its runner config sets no pulse limits, as it then takes no pulse-level jobs
 pub fn add_pulse_calibration(
     calibration: DeviceCalibration,
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: Option<&Value>,
 ) -> Result<DeviceCalibration, DeviceError> {
     if config.pulse_limits.is_none() {
@@ -53,7 +53,7 @@ pub fn add_pulse_calibration(
 /// each playing what a job's gate of that name plays on qrace-control; none of either for a device
 /// without a calibration
 pub fn get_pulse_calibration(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: Option<&Value>,
 ) -> Result<(Vec<PulseFrame>, Vec<GateDefcal>), DeviceError> {
     if config.calibration_config.is_none() {

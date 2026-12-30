@@ -17,8 +17,8 @@ use std::collections::BTreeSet;
 use indexmap::IndexMap;
 use qrace_runner_config::ConfigError;
 use qrace_runner_config::device_parameters::{
-    BackendConfig, CalibrationValue, CouplerCalibration, DeviceCalibration, PhaseDirection,
-    QubitCalibration, ResonatorCalibration, Scalar,
+    CalibrationValue, CouplerCalibration, DeviceCalibration, PhaseDirection, QubitCalibration,
+    ResonatorCalibration, RunnerConfig, Scalar,
 };
 use serde_json::Value;
 
@@ -119,7 +119,7 @@ pub fn get_element_name(qubit_id: i64) -> String {
 }
 
 /// The device's calibrated pulses, none of a device not calibrated
-pub fn get_device(config: &BackendConfig) -> Result<Device, DeviceError> {
+pub fn get_device(config: &RunnerConfig) -> Result<Device, DeviceError> {
     if config.calibration_config.is_none() {
         return Ok(Device::default());
     }
@@ -131,7 +131,7 @@ pub fn get_device(config: &BackendConfig) -> Result<Device, DeviceError> {
 
 /// The calibrated frequency of each frame a job may play on; a frame of no calibrated
 /// frequency, or of 0 Hz, is left out
-pub fn get_frame_frequencies(config: &BackendConfig) -> Result<IndexMap<String, f64>, DeviceError> {
+pub fn get_frame_frequencies(config: &RunnerConfig) -> Result<IndexMap<String, f64>, DeviceError> {
     let mut frequencies = get_calibrated_frame_frequencies(config)?;
     frequencies.retain(|_, frequency| *frequency != 0.0 && !frequency.is_nan());
     Ok(frequencies)
@@ -153,10 +153,10 @@ pub fn get_default_phase_direction(
 }
 
 /// The qubits whose carrier a positive phase shift moves ahead, whose phase shifts are
-/// negated: as the backend config says, or else as their LO is
+/// negated: as the runner config says, or else as their LO is
 pub fn get_ahead_qubits(
     device: &Device,
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: Option<&Value>,
 ) -> BTreeSet<i64> {
     let mut directions = IndexMap::new();

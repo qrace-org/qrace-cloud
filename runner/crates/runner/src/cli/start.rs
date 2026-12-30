@@ -12,7 +12,7 @@
 
 //! `qrace-runner start`: the API and the workers as child processes, a stopped worker restarted
 //! alone, and all stopped when the API stops, so that the service manager restarts the
-//! backend whole
+//! runner whole
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ use tokio::signal::unix::{SignalKind, signal};
 use crate::cli::StartArgs;
 use crate::cli::worker::SUPERVISED_ENV;
 
-/// Runs the backend until it is told to stop, or its API stops, which is an error
+/// Runs the runner until it is told to stop, or its API stops, which is an error
 pub fn run(devices: &Devices, args: &StartArgs) -> Result<(), String> {
     let binary = env::current_exe().map_err(|error| error.to_string())?;
     let env_files = resolve_paths(&args.env.env_files)?;

@@ -31,7 +31,7 @@ pub struct Config {
     /// The providers that people sign in with. Without one, nobody can.
     #[serde(default)]
     pub logins: Vec<ProviderConfig>,
-    /// The devices whose backends may connect to it.
+    /// The devices whose runners may connect to it.
     #[serde(default)]
     pub devices: Vec<DeviceConfig>,
     #[serde(default)]

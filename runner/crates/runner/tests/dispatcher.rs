@@ -38,8 +38,8 @@ async fn device_in(
     extra: &[(&str, &str)],
     pool: &CircuitPool,
 ) -> DeviceResources {
-    let (_, backend, seed) = DEVICES[0];
-    let devices: Devices = settings(folder, (name, backend, seed), mss_url, extra);
+    let (_, runner, seed) = DEVICES[0];
+    let devices: Devices = settings(folder, (name, runner, seed), mss_url, extra);
     load(devices.default_device(), false, pool)
         .await
         .expect("the device's resources")

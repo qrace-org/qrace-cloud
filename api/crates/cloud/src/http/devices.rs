@@ -85,7 +85,7 @@ pub async fn get_calibration(
     Ok(Json(shared.devices.get_calibration(&name).await?))
 }
 
-/// Gets the public key of the cloud, which a backend needs to know that a request is from it.
+/// Gets the public key of the cloud, which a runner needs to know that a request is from it.
 #[utoipa::path(
     get,
     path = "/public-key",

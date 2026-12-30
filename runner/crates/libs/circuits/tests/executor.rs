@@ -25,13 +25,13 @@ use qrace_runner_circuits::defcals::{add_pulse_calibration, get_pulse_calibratio
 use qrace_runner_circuits::{
     CircuitExperiment, CompiledProgram, Compiler, QasmCircuit, RELAXATION_DURATION,
 };
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration, PhaseDirection};
+use qrace_runner_config::device_parameters::{DeviceCalibration, PhaseDirection, RunnerConfig};
 use serde_json::{Value, json};
 
 const SHOTS: u64 = 200;
 
-/// A test chip's backend config, both qubits' phases turning the way given
-fn chip_config(seed: &str, phase_direction: Option<PhaseDirection>) -> BackendConfig {
+/// A test chip's runner config, both qubits' phases turning the way given
+fn chip_config(seed: &str, phase_direction: Option<PhaseDirection>) -> RunnerConfig {
     let mut config = config_of("runner_config.simq2.toml", &load_toml(&fixture(seed)));
     if let Some(direction) = phase_direction {
         for qubit in ["q12", "q13"] {
@@ -220,7 +220,7 @@ fn a_published_defcal_plays_what_its_gate_plays() {
     }
 }
 
-/// Where its backend config sets pulse limits, as it then takes pulse-level jobs
+/// Where its runner config sets pulse limits, as it then takes pulse-level jobs
 #[test]
 fn a_device_publishes_its_frames_and_its_gates_defcals() {
     let config = EXECUTOR.runner_config().clone();
@@ -230,7 +230,7 @@ fn a_device_publishes_its_frames_and_its_gates_defcals() {
         serde_json::to_value(&unchanged).unwrap(),
         serde_json::to_value(&calibration).unwrap()
     );
-    let mut limited = BackendConfig::clone(&config);
+    let mut limited = RunnerConfig::clone(&config);
     let limits = load_toml(&fixture("runner_config.toml"))["pulse_limits"].clone();
     limited.pulse_limits = Some(serde_json::from_value(limits).unwrap());
 

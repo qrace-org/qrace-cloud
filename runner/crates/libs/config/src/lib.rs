@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The settings and config files of the backend, read as the Python backend
+//! The settings and config files of the runner, read as the Python backend
 //! reads them: the same names, precedence, defaults and refusals.
 
 pub mod datetime;

@@ -334,7 +334,7 @@ impl Courier {
         }
     }
 
-    /// Gets the token of the backend itself for a job, which some of its answers need, and the user that it is for.
+    /// Gets the token of the runner itself for a job, which some of its answers need, and the user that it is for.
     async fn get_token(&self, job: &Job) -> Result<(Asker, String), JobError> {
         let Some(user_id) = &job.user_id else {
             return Err(JobError::NotFound("user"));
@@ -402,7 +402,7 @@ fn pass_over_refusal(job_id: &str, done: Result<(), JobError>) -> Result<(), Job
     }
 }
 
-/// The request that a program sends a backend itself, with its file in a form.
+/// The request that a program sends a runner itself, with its file in a form.
 fn write_form(content: &[u8]) -> Request {
     let boundary = format!("qrace-{}", Uuid::new_v4());
     let head = format!(

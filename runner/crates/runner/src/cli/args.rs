@@ -58,7 +58,7 @@ pub enum Command {
     Worker(WorkerArgs),
     /// Check that devices' configs can run gate-level jobs, without their instruments
     CheckGateLevel(CheckArgs),
-    /// Create an instance of the backend: its settings and its keys, and a service if you are root
+    /// Create an instance of the runner: its settings and its keys, and a service if you are root
     #[command(after_help = "Examples:
   qrace-runner provision sim1 --device sim_2q --folder .
   sudo qrace-runner provision lab1 --port 8011")]

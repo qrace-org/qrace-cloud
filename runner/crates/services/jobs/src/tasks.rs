@@ -37,7 +37,7 @@ pub enum TaskError {
     Deleted(String),
     #[error("cancelled")]
     Cancelled,
-    /// A job file the backend does not take, with pydantic's message
+    /// A job file the runner does not take, with pydantic's message
     #[error("{0}")]
     Invalid(String),
     #[error(transparent)]
@@ -77,7 +77,7 @@ impl TaskError {
     pub fn repr(&self) -> String {
         let message = self.to_string();
         match self {
-            // the backend's own errors, whose repr is their name and message
+            // the runner's own errors, whose repr is their name and message
             Self::Deleted(_) => format!("ItemNotFoundError: {message}"),
             Self::Cancelled => format!("JobAlreadyCancelled: {message}"),
             Self::Invalid(_) => repr_of("ValidationError", &message),

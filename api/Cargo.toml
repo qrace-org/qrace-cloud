@@ -17,7 +17,6 @@ publish = false
 [workspace.dependencies]
 axum = { version = "0.8", default-features = false, features = ["form", "http1", "http2", "json", "query", "tokio"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
-qrace-cloud = { path = "crates/cloud" }
 qrace-cloud-accounts = { path = "crates/services/accounts" }
 qrace-cloud-devices = { path = "crates/services/devices" }
 qrace-cloud-db = { path = "crates/libs/db" }

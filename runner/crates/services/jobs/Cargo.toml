@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner-jobs"
-description = "The jobs of the backend: their upload, queue, stages and results"
+description = "The jobs of the runner: their upload, queue, stages and results"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

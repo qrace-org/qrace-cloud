@@ -46,7 +46,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Signs a browser in with an address that `qrace cloud sign-in` printed, which is good for once.
+         * Signs a browser in with an address that `qrace-cloud sign-in` printed, which is good for once.
          * @description It is there only while the cloud is for its own machine alone.
          */
         get: operations["sign_in"];
@@ -714,7 +714,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets the public key of the cloud, which a backend needs to know that a request is from it. */
+        /** Gets the public key of the cloud, which a runner needs to know that a request is from it. */
         get: operations["get_public_key"];
         put?: never;
         post?: never;
@@ -1097,7 +1097,7 @@ export interface components {
              */
             waiting_jobs: number;
         };
-        /** @description That it was done, in the words of a backend. */
+        /** @description That it was done, in the words of a runner. */
         Done: {
             detail: string;
         };
@@ -1668,7 +1668,7 @@ export interface components {
             /** @description The user who becomes the owner. */
             owner_id?: string | null;
         };
-        /** @description What a device is, as its backend tells. What this version of the cloud does not know is passed on as it came. */
+        /** @description What a device is, as its runner tells. What this version of the cloud does not know is passed on as it came. */
         Properties: {
             /** @description The names of its gates. */
             basis_gates: string[];

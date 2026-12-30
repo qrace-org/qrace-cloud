@@ -18,7 +18,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use indexmap::IndexMap;
 use qrace_control::schedule::{Complex64, QuantumDevice};
-use qrace_runner_config::device_parameters::{BackendConfig, FrameKind};
+use qrace_runner_config::device_parameters::{FrameKind, RunnerConfig};
 use serde_json::Value;
 
 use crate::device::{
@@ -64,7 +64,7 @@ struct ReadingKey {
 /// A transmon or coupler the calibration says too little of is left without the pulses it lacks,
 /// so that qrace-control refuses a circuit that needs them.
 pub fn get_device_config(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: Option<&Value>,
 ) -> Result<QuantumDevice, BuildError> {
     let device = get_device(config)?;
@@ -230,7 +230,7 @@ fn get_flux_pulse(coupler: &Coupler) -> Result<Doc, DeviceError> {
 
 /// The rules by which qrace-control converts a program for the device
 fn get_program_rules(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     qubit_ids: &[i64],
     ahead: &BTreeSet<i64>,
 ) -> Result<Doc, DeviceError> {
@@ -261,7 +261,7 @@ fn list_element_names(qubit_ids: &[i64]) -> Vec<Doc> {
 }
 
 /// Each published frame of the device's qubits, with its port and clock
-fn get_frames(config: &BackendConfig, ahead: &BTreeSet<i64>) -> Result<Doc, DeviceError> {
+fn get_frames(config: &RunnerConfig, ahead: &BTreeSet<i64>) -> Result<Doc, DeviceError> {
     let qubit_ids = config.device_config.qubit_numbers();
     let mut frames = Vec::new();
     for (name, frequency) in get_frame_frequencies(config)? {

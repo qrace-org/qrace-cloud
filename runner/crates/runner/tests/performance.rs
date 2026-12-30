@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The backend's speed and memory against the baseline recorded on the same machine, so that
+//! The runner's speed and memory against the baseline recorded on the same machine, so that
 //! a change neither slows it nor grows it
 //!
 //! Run by hand before a merge, with a release build, as the numbers are the machine's:
@@ -133,7 +133,7 @@ fn baseline_file() -> PathBuf {
 /// All measures of one run of a `qrace-runner`
 async fn measure(binary: &Path, mss_url: &str) -> Measures {
     let mut measures = api(binary, mss_url).await;
-    measures.extend(backend(binary, mss_url).await);
+    measures.extend(runner(binary, mss_url).await);
     measures
 }
 
@@ -189,7 +189,7 @@ async fn api(binary: &Path, mss_url: &str) -> Measures {
 
 /// `qrace-runner start` of a real device's config and a simulated qubit: its start, memory, and each
 /// device's time from a job's upload to its result, and jobs a second
-async fn backend(binary: &Path, mss_url: &str) -> Measures {
+async fn runner(binary: &Path, mss_url: &str) -> Measures {
     let folder = tempfile::tempdir().expect("a folder");
     let names = [DEVICES[0].0, DEVICES[1].0];
     let env_files: Vec<PathBuf> = [0, 1]
@@ -219,7 +219,7 @@ async fn backend(binary: &Path, mss_url: &str) -> Measures {
         .collect();
     let port = free_port();
     let log = folder.path().join("qrace-runner.log");
-    let mut command = command_backend(
+    let mut command = command_runner(
         binary,
         &["start", "--port", &port.to_string()],
         &env_files,
@@ -241,13 +241,10 @@ async fn backend(binary: &Path, mss_url: &str) -> Measures {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
     wait_for_health(port, started).await;
-    let mut measures = vec![(
-        "backend start s".to_owned(),
-        started.elapsed().as_secs_f64(),
-    )];
+    let mut measures = vec![("runner start s".to_owned(), started.elapsed().as_secs_f64())];
     tokio::time::sleep(Duration::from_secs(3)).await;
     measures.push((
-        "backend memory idle MiB".to_owned(),
+        "runner memory idle MiB".to_owned(),
         resident_mib(process.0.id()),
     ));
     let mut connection = Connection::open(port).await.expect("a connection");
@@ -294,7 +291,7 @@ async fn backend(binary: &Path, mss_url: &str) -> Measures {
         measures.push((format!("{name} queued jobs/s"), rate));
     }
     measures.push((
-        "backend memory after jobs MiB".to_owned(),
+        "runner memory after jobs MiB".to_owned(),
         resident_mib(process.0.id()),
     ));
     measures
@@ -341,7 +338,7 @@ async fn serve(binary: &Path, mss_url: &str) -> (tempfile::TempDir, Running, u16
     settings_of(folder.path(), 0, mss_url, &[]);
     let env_file = folder.path().join(format!("{}.env", DEVICES[0].0));
     let port = free_port();
-    let mut command = command_backend(
+    let mut command = command_runner(
         binary,
         &["serve", "--port", &port.to_string()],
         &[env_file],
@@ -354,7 +351,7 @@ async fn serve(binary: &Path, mss_url: &str) -> (tempfile::TempDir, Running, u16
 }
 
 /// The command of a `qrace-runner` with the arguments and env files, run in the folder
-fn command_backend(
+fn command_runner(
     binary: &Path,
     arguments: &[&str],
     env_files: &[PathBuf],

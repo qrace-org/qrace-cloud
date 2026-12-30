@@ -10,13 +10,13 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The device's information, as the backend sends it MSS
+//! The device's information, as the runner sends it MSS
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::config::{BackendConfig, PulseLimits};
+use super::config::{PulseLimits, RunnerConfig};
 use crate::ConfigError;
 
 /// The gates a gate-level job's circuits are transpiled to; cz too on a device with couplers
@@ -54,8 +54,8 @@ pub struct Device {
 }
 
 impl Device {
-    /// The device's information in the backend config
-    pub fn from_config(config: &BackendConfig) -> Result<Self, ConfigError> {
+    /// The device's information in the runner config
+    pub fn from_config(config: &RunnerConfig) -> Result<Self, ConfigError> {
         let general = &config.general_config;
         let device = &config.device_config;
         let mut basis_gates = GATE_LEVEL_BASIS_GATES.map(str::to_owned).to_vec();
@@ -93,7 +93,7 @@ impl Device {
 }
 
 /// The device config's coupling_dict, each coupler's qubits as a list
-fn get_coupling_dict(config: &BackendConfig) -> IndexMap<String, Value> {
+fn get_coupling_dict(config: &RunnerConfig) -> IndexMap<String, Value> {
     let mut coupling_dict = IndexMap::new();
     for (coupler, (first, second)) in &config.device_config.coupling_dict {
         let qubits = vec![Value::from(first.clone()), second.clone().into()];

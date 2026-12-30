@@ -13,7 +13,6 @@
 //! The API, and the server that serves it.
 
 mod auth;
-mod backends;
 mod body;
 mod bookings;
 mod caller;
@@ -28,6 +27,7 @@ mod page;
 mod privacy;
 mod projects;
 mod requests;
+mod runners;
 mod statistics;
 mod telling;
 mod tokens;
@@ -287,8 +287,8 @@ impl Cloud {
         let (api, description) = quick.merge(files).split_for_parts();
         let api = api
             .route("/openapi.json", get(async move || Json(description)))
-            .route("/devices/ws/{device}", get(backends::take_events))
-            .route("/devices/links/{device}", get(backends::keep_link))
+            .route("/devices/ws/{device}", get(runners::take_events))
+            .route("/devices/links/{device}", get(runners::keep_link))
             .fallback(async || ApiError::NotFound("such path"));
         let mut router = Router::new().nest(API_PATH, api);
         router = match &self.shared.config.server.pages {

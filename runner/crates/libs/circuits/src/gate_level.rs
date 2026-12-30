@@ -27,7 +27,7 @@ use qrace_control::qasm;
 use qrace_control::qblox::{self, HardwareConfig};
 use qrace_control::schedule::{self, ConversionOptions, QuantumDevice};
 use qrace_runner_config::device_parameters::{
-    BackendConfig, CalibrationValue, CouplerCalibration, DeviceCalibration, QubitCalibration,
+    CalibrationValue, CouplerCalibration, DeviceCalibration, QubitCalibration, RunnerConfig,
 };
 use qrace_runner_config::hardware::load_hardware_config;
 use qrace_runner_config::{ConfigError, DeviceSettings};
@@ -71,7 +71,7 @@ struct GateCompiler {
 
 /// Checks the configs a device's settings name for gate-level jobs
 pub fn check_device(settings: &DeviceSettings) -> Result<Vec<Finding>, SetupError> {
-    let runner_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)
+    let runner_config = RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)
         .map_err(to_setup_error)?;
     let hardware = load_hardware_config(&settings.hardware_config_file).map_err(to_setup_error)?;
     check_configs(&runner_config, &hardware)
@@ -98,13 +98,13 @@ pub fn resolve(env_file: &Path, current_dir: &Path) -> PathBuf {
     path.canonicalize().unwrap_or(path)
 }
 
-/// Checks a device's backend config, with its calibration, and its clusters' hardware config
+/// Checks a device's runner config, with its calibration, and its clusters' hardware config
 /// for gate-level jobs
 ///
 /// The compilation of a transmon or coupler whose calibration falls short is not checked, as its
 /// errors would only repeat that.
 pub fn check_configs(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: &Value,
 ) -> Result<Vec<Finding>, SetupError> {
     if config.calibration_config.is_none() {
@@ -119,7 +119,7 @@ pub fn check_configs(
     if config.pulse_limits.is_none() {
         findings.push(Finding::warning(
             "device",
-            "sets no pulse_limits in its backend config, so it refuses pulse-level jobs",
+            "sets no pulse_limits in its runner config, so it refuses pulse-level jobs",
         ));
     }
     let failed = list_failed_subjects(&findings);
@@ -144,7 +144,7 @@ fn format_finding(finding: &Finding) -> String {
 }
 
 /// The calibration each qubit's gates, readout and counts need, that it lacks
-fn check_qubits(config: &BackendConfig, calibration: &DeviceCalibration) -> Vec<Finding> {
+fn check_qubits(config: &RunnerConfig, calibration: &DeviceCalibration) -> Vec<Finding> {
     let mut findings = Vec::new();
     for qubit_id in config.device_config.qubit_numbers() {
         let name = get_element_name(qubit_id);
@@ -256,7 +256,7 @@ fn check_lda_fields(
 /// The coupled pairs that get no CZ, and the couplers whose CZ cannot be played or plays no
 /// pulse
 fn check_couplers(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     calibration: &DeviceCalibration,
 ) -> Result<Vec<Finding>, SetupError> {
     let mut couplers: IndexMap<BTreeSet<i64>, &CouplerCalibration> = IndexMap::new();
@@ -331,7 +331,7 @@ fn list_failed_subjects(findings: &[Finding]) -> BTreeSet<String> {
 /// What the compiler refuses of each port and clock gate-level jobs play, and the NCO
 /// frequencies beyond what a sequencer takes, but of the subjects with errors already
 fn check_compilation(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     hardware_config: &Value,
     calibration: &DeviceCalibration,
     with_errors: &BTreeSet<String>,
@@ -394,7 +394,7 @@ fn read_lo_frequencies(hardware_config: &Value) -> IndexMap<String, f64> {
 
 impl GateCompiler {
     /// A compiler of the device's configs
-    fn new(config: &BackendConfig, hardware_config: &Value) -> Result<Self, SetupError> {
+    fn new(config: &RunnerConfig, hardware_config: &Value) -> Result<Self, SetupError> {
         let text = qrace_runner_config::pyjson::to_dumps(hardware_config)
             .map_err(|error| SetupError::Config(error.to_string()))?;
         Ok(Self {

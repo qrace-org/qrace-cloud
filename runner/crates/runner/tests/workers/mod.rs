@@ -24,7 +24,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use qrace_runner::cli::worker::{Dispatcher, load};
 use qrace_runner_bookings::Booking;
 use qrace_runner_circuits::{CircuitJobParams, CircuitPool};
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner_db::Db;
 use qrace_runner_devices::DeviceResources;
 use qrace_runner_executor::{Cancellation, Executor, ExecutorError, SharedExecutor, share};
@@ -68,15 +68,15 @@ pub type Calibrate = Arc<
 /// Finds the calibration of expected_recalibration.seed.toml, as the Python tests' fake
 /// calibrator does
 pub fn fake_calibration() -> DeviceCalibration {
-    let config = BackendConfig::from_toml(
+    let config = RunnerConfig::from_toml(
         &fixture("runner_config.toml"),
         &fixture("expected_recalibration.seed.toml"),
     )
-    .expect("a backend config");
+    .expect("a runner config");
     DeviceCalibration::from_config(&config).expect("a calibration")
 }
 
-/// An error that is none of the backend's own, as a lost device's
+/// An error that is none of the runner's own, as a lost device's
 pub fn unexpected() -> ExecutorError {
     ExecutorError::Io {
         file: PathBuf::from("device"),
@@ -149,7 +149,7 @@ impl Watched {
 }
 
 impl Executor for Watched {
-    fn runner_config(&self) -> Arc<BackendConfig> {
+    fn runner_config(&self) -> Arc<RunnerConfig> {
         self.inner.lock().unwrap().runner_config()
     }
 

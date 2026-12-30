@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Bookings: times in which a device runs the jobs of one user. Its backend keeps them, and its rules hold.
+//! Bookings: times in which a device runs the jobs of one user. Its runner keeps them, and its rules hold.
 
 use std::sync::Arc;
 
@@ -78,31 +78,31 @@ pub struct Which {
     mine: bool,
 }
 
-/// A booking, as a backend writes it.
+/// A booking, as a runner writes it.
 #[derive(Debug, Deserialize)]
-struct BackendBooking {
+struct RunnerBooking {
     id: String,
     user_id: Option<String>,
     start_utc: DateTime<Utc>,
     end_utc: DateTime<Utc>,
 }
 
-/// The bookings of a device, as its backend lists them.
+/// The bookings of a device, as its runner lists them.
 #[derive(Debug, Deserialize)]
-struct BackendPage {
-    data: Vec<BackendBooking>,
+struct RunnerPage {
+    data: Vec<RunnerBooking>,
 }
 
-/// What a backend says of how its device is booked.
+/// What a runner says of how its device is booked.
 #[derive(Debug, Deserialize)]
-struct BackendRules {
+struct RunnerRules {
     min_time_slot_length: f64,
     max_time_slot_length: f64,
     max_slots_per_day: u64,
     max_idle_time: u64,
 }
 
-impl BackendBooking {
+impl RunnerBooking {
     /// The booking, as one who asks for it may see it.
     fn show_to(self, asker: &SignedIn) -> Booking {
         let is_known = asker.acts_as_admin() || self.user_id.as_ref() == Some(&asker.user.id);
@@ -138,7 +138,7 @@ pub async fn list_bookings(
     let query = write_query(&which, part, &signed_in);
     let request = Request::new("GET", format!("/bookings?{query}"));
     let answer = shared.ask_device(&name, &signed_in, request).await?;
-    let page: BackendPage = answer.read_json().await?;
+    let page: RunnerPage = answer.read_json().await?;
     let bookings = page.data.into_iter();
     let data = bookings
         .map(|booking| booking.show_to(&signed_in))
@@ -174,7 +174,7 @@ pub async fn create_booking(
     let signed_in = SignedIn::from(caller);
     let request = Request::new("POST", "/bookings").with_json(&write_times(&new));
     let answer = shared.ask_device(&name, &signed_in, request).await?;
-    let booking: BackendBooking = answer.read_json().await?;
+    let booking: RunnerBooking = answer.read_json().await?;
     shared.watchers.tell_of_booking(&name);
     Ok((StatusCode::CREATED, Json(booking.show_to(&signed_in))))
 }
@@ -212,7 +212,7 @@ pub async fn change_booking(
     let signed_in = SignedIn::from(caller);
     let request = Request::new("PUT", format!("/bookings/{id}")).with_json(&write_times(&new));
     let answer = shared.ask_device(&name, &signed_in, request).await?;
-    let booking: BackendBooking = answer.read_json().await?;
+    let booking: RunnerBooking = answer.read_json().await?;
     shared.watchers.tell_of_booking(&name);
     Ok(Json(booking.show_to(&signed_in)))
 }
@@ -264,7 +264,7 @@ pub async fn get_booking_rules(
 ) -> Result<Json<BookingRules>, ApiError> {
     let request = Request::new("GET", "/bookings/config");
     let answer = shared.ask_device(&name, &signed_in, request).await?;
-    let rules: BackendRules = answer.read_json().await?;
+    let rules: RunnerRules = answer.read_json().await?;
     Ok(Json(BookingRules {
         min_length: rules.min_time_slot_length,
         max_length: rules.max_time_slot_length,
@@ -298,12 +298,12 @@ fn check_times(new: &NewBooking, max_days: u32) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// The times of a booking as backends read them.
+/// The times of a booking as runners read them.
 fn write_times(new: &NewBooking) -> Value {
     json!({"start_utc": write_time(new.starts_at), "end_utc": write_time(new.ends_at)})
 }
 
-/// The query of a backend's bookings.
+/// The query of a runner's bookings.
 fn write_query(which: &Which, part: Part, asker: &SignedIn) -> String {
     let mut query = Serializer::new(String::new());
     query
@@ -321,7 +321,7 @@ fn write_query(which: &Which, part: Part, asker: &SignedIn) -> String {
     query.finish()
 }
 
-/// A time as backends read it.
+/// A time as runners read it.
 fn write_time(time: DateTime<Utc>) -> String {
     time.to_rfc3339_opts(SecondsFormat::Millis, true)
 }

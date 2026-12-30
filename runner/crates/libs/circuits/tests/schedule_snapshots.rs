@@ -13,8 +13,8 @@
 //! Random circuits play on each qubit what they played before the Python backend's refactor of
 //! v2026.11
 //!
-//! The snapshots are of the schedules the backend at e9f2dea1 compiled with quantify-scheduler
-//! from the PulseQobjs of the SDK of June 2026. That backend delayed each instruction by a
+//! The snapshots are of the schedules the runner at e9f2dea1 compiled with quantify-scheduler
+//! from the PulseQobjs of the SDK of June 2026. That runner delayed each instruction by a
 //! grid interval per instruction before it on its channel, so what is compared is what each
 //! qubit gets, and how long it idles, not exactly when.
 
@@ -28,7 +28,7 @@ use std::sync::LazyLock;
 use common::{compiler, fixture, load_toml};
 use qrace_control::qasm;
 use qrace_control::schedule::{self, ConversionOptions, LoopStrategy, QuantumDevice};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use serde_json::Value;
 use timeline::{
     Timeline, get_differences, get_idle_time, get_qubit_events, get_timeline, get_times_of_flight,
@@ -55,8 +55,8 @@ fn circuits() -> &'static [Value] {
 
 /// What the compiler compiles today of each snapshot's circuit plays, by its name
 static TIMELINES: LazyLock<BTreeMap<String, Timeline>> = LazyLock::new(|| {
-    let config = BackendConfig::from_toml(&fixture("runner_config.toml"), &fixture(SEED))
-        .expect("a backend config");
+    let config = RunnerConfig::from_toml(&fixture("runner_config.toml"), &fixture(SEED))
+        .expect("a runner config");
     let dt = config.general_config.dt;
     let compiler = compiler(config);
     circuits()

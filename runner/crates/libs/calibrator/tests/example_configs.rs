@@ -23,7 +23,7 @@ use qrace_runner_calibrator::{
     CalibrationFiles, CalibrationHardware, CalibratorError, Cancellation, QraceTunerCalibrator,
     qrace_tuner::ErrorKind,
 };
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::hardware::load_hardware_config;
 
 /// The files of one device's recalibration, from the repository's root
@@ -74,7 +74,7 @@ fn check(device: &Device) {
     let folder = tempfile::tempdir().unwrap();
     let seed_file = folder.path().join("seed.toml");
     std::fs::copy(root(device.seed), &seed_file).unwrap();
-    let runner_config = BackendConfig::from_toml(&root(device.runner_config), &seed_file).unwrap();
+    let runner_config = RunnerConfig::from_toml(&root(device.runner_config), &seed_file).unwrap();
     let document = load_hardware_config(&root(device.hardware_config)).unwrap();
     let hardware_config = HardwareConfig::from_json(&document.to_string()).unwrap();
     let calibrator = QraceTunerCalibrator::new(CalibrationFiles {

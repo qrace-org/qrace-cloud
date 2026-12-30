@@ -22,10 +22,10 @@ use crate::keys::DeviceKey;
 
 /// How long a signature is taken, in seconds, and so how long its id is remembered.
 const MAX_AGE: f64 = 300.0;
-/// How far a backend's clock may be ahead, in seconds.
+/// How far a runner's clock may be ahead, in seconds.
 const MAX_LEAD: f64 = 30.0;
 
-/// Tells whether it is a device's backend that opens a WebSocket, by its signature, which it may use once.
+/// Tells whether it is a device's runner that opens a WebSocket, by its signature, which it may use once.
 #[derive(Debug)]
 pub struct Handshakes {
     keys: HashMap<String, DeviceKey>,
@@ -43,7 +43,7 @@ impl Handshakes {
         }
     }
 
-    /// Whether these headers were signed by the backend of a device, lately, and are shown for the first time.
+    /// Whether these headers were signed by the runner of a device, lately, and are shown for the first time.
     #[must_use]
     pub fn is_from(&self, device: &str, headers: &HeaderMap) -> bool {
         let read = |name: &str| headers.get(name)?.to_str().ok();

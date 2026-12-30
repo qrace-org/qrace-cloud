@@ -115,7 +115,7 @@ fn device_env_variables_override_the_shared_ones() {
 }
 
 #[test]
-fn env_file_keys_are_backend_prefixed() {
+fn env_file_keys_are_runner_prefixed() {
     let folder = tempfile::tempdir().unwrap();
     let no_port = [("QRACE_RUNNER_PORT", "")];
 

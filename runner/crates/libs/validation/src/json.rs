@@ -137,7 +137,7 @@ impl Json {
     }
 }
 
-// `Serialize` is how serde writes a value out: as JSON, in the backend.
+// `Serialize` is how serde writes a value out: as JSON, in the runner.
 impl Serialize for Json {
     /// Writes the value, an object in the order of its keys
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

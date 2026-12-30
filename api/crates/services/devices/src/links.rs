@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The links that backends open, on which a cloud asks something of their devices.
+//! The links that runners open, on which a cloud asks something of their devices.
 //!
 //! On a link, a text message is the head of a request, or of its answer:
 //!
@@ -40,9 +40,9 @@ use crate::error::{DeviceError, make_line};
 use crate::fault::Fault;
 use crate::keys::CloudKey;
 
-/// How long a backend may say nothing: it sends a ping every 20 seconds.
+/// How long a runner may say nothing: it sends a ping every 20 seconds.
 const MAX_SILENCE: Duration = Duration::from_secs(60);
-/// How long a backend may take to begin its answer once it has the whole request, and then for each piece.
+/// How long a runner may take to begin its answer once it has the whole request, and then for each piece.
 const MAX_WAIT: Duration = Duration::from_secs(20);
 /// How long a request may take to go out.
 const MAX_SENDING: Duration = Duration::from_secs(600);
@@ -89,11 +89,11 @@ pub struct Answer {
 #[derive(Debug)]
 pub struct Links {
     key: Option<CloudKey>,
-    /// By device, the newest last. A backend that was restarted opens one before the old one is known to be lost.
+    /// By device, the newest last. A runner that was restarted opens one before the old one is known to be lost.
     open: Mutex<HashMap<String, Vec<Arc<Link>>>>,
 }
 
-/// A WebSocket to a backend, as those who ask something use it.
+/// A WebSocket to a runner, as those who ask something use it.
 #[derive(Debug)]
 struct Link {
     messages: mpsc::Sender<Message>,
@@ -279,7 +279,7 @@ impl Links {
         }
     }
 
-    /// Keeps a link that the backend of a device has opened, until it ends, and gives why it did.
+    /// Keeps a link that the runner of a device has opened, until it ends, and gives why it did.
     pub async fn keep(&self, device: &str, socket: WebSocket) -> String {
         let (sink, stream) = socket.split();
         let (messages, to_send) = mpsc::channel(WAITING_MESSAGES);
@@ -355,19 +355,19 @@ async fn send_messages(
 async fn take_answers(mut stream: SplitStream<WebSocket>, link: &Link) -> String {
     loop {
         let message = match tokio::time::timeout(MAX_SILENCE, stream.next()).await {
-            Err(_) => return "the backend is silent".to_owned(),
-            Ok(None | Some(Ok(Message::Close(_)))) => return "the backend closed it".to_owned(),
+            Err(_) => return "the runner is silent".to_owned(),
+            Ok(None | Some(Ok(Message::Close(_)))) => return "the runner closed it".to_owned(),
             Ok(Some(Err(error))) => return error.to_string(),
             Ok(Some(Ok(message))) => message,
         };
         match message {
             Message::Text(text) => match serde_json::from_str::<AnswerHead>(&text) {
                 Ok(head) => link.hand_over(head.id, Part::Head(head)).await,
-                Err(error) => return format!("the backend sent no answer: {error}"),
+                Err(error) => return format!("the runner sent no answer: {error}"),
             },
             Message::Binary(bytes) => {
                 let Some(id) = bytes.get(..ID_LENGTH) else {
-                    return "the backend sent a piece of nothing".to_owned();
+                    return "the runner sent a piece of nothing".to_owned();
                 };
                 let id = Uuid::from_slice(id).expect("an id has 16 bytes");
                 let piece = bytes.slice(ID_LENGTH..);
@@ -399,7 +399,7 @@ async fn send_request(messages: mpsc::Sender<Message>, head: RequestHead, body: 
     }
 }
 
-/// The headers by which a backend knows that a request is this cloud's, and for whom.
+/// The headers by which a runner knows that a request is this cloud's, and for whom.
 fn sign(key: &CloudKey, asker: &Asker, method: &str, path: &str) -> BTreeMap<String, String> {
     let path = path.split('?').next().unwrap_or_default();
     let id = Uuid::new_v4().to_string();
@@ -421,7 +421,7 @@ fn sign(key: &CloudKey, asker: &Asker, method: &str, path: &str) -> BTreeMap<Str
     headers
 }
 
-/// What a backend says is wrong, as its errors do in `detail`.
+/// What a runner says is wrong, as its errors do in `detail`.
 fn read_fault(body: &[u8]) -> Fault {
     let mut body: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
     let mut fault = match body.get_mut("detail").map(serde_json::Value::take) {

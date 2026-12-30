@@ -25,17 +25,17 @@ use qrace_runner_circuits::{
     QasmCircuit, get_ahead_qubits, get_device, get_device_config, get_element_name,
     get_frame_frequencies, read_circuit,
 };
-use qrace_runner_config::device_parameters::{BackendConfig, FrameKind, PhaseDirection};
+use qrace_runner_config::device_parameters::{FrameKind, PhaseDirection, RunnerConfig};
 
 /// What qrace-control plays of the statements, with one bit
-fn get_played(config: &BackendConfig, body: &str, shifts: bool) -> Vec<Played> {
+fn get_played(config: &RunnerConfig, body: &str, shifts: bool) -> Vec<Played> {
     let device = get_device_config(config, None).unwrap();
     let program = get_qasm(&format!("defcalgrammar \"openpulse\";\n{body}"), 1);
     played(&program, &device, shifts)
 }
 
-/// The backend config, a phase shift moving q12's carrier ahead
-fn ahead_config() -> BackendConfig {
+/// The runner config, a phase shift moving q12's carrier ahead
+fn ahead_config() -> RunnerConfig {
     let mut config = gate_level_config();
     config.device_config.phase_directions =
         IndexMap::from([("q12".to_owned(), PhaseDirection::Ahead)]);
@@ -254,7 +254,7 @@ fn a_phase_shift_moves_a_carrier_ahead_whose_lo_sits_below_it_or_as_configured()
         ("q14".to_owned(), PhaseDirection::Behind),
     ]);
     let device = get_device(&config).unwrap();
-    let ahead = |config: &BackendConfig, hardware| -> Vec<i64> {
+    let ahead = |config: &RunnerConfig, hardware| -> Vec<i64> {
         get_ahead_qubits(&device, config, hardware)
             .into_iter()
             .collect()

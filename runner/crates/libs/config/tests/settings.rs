@@ -17,7 +17,7 @@ mod common;
 use std::path::Path;
 
 use common::{context, fixture, fixture_str, test_environment};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::hardware::load_hardware_config;
 use qrace_runner_config::instruments::Instruments;
 use qrace_runner_config::{Devices, Environment};
@@ -83,7 +83,7 @@ fn start_simulator_with_seed(seed: &str) -> String {
     )
     .unwrap();
     let device = devices.default_device();
-    BackendConfig::from_toml(&device.config, &device.calibration_seed)
+    RunnerConfig::from_toml(&device.config, &device.calibration_seed)
         .expect_err("a simulator without a calibration")
         .to_string()
 }

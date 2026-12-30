@@ -16,7 +16,7 @@
 use indexmap::IndexMap;
 use qrace_runner_config::ConfigError;
 use qrace_runner_config::device_parameters::{
-    BackendConfig, DeviceCalibration, FrameKind, PulseLimits,
+    DeviceCalibration, FrameKind, PulseLimits, RunnerConfig,
 };
 
 use crate::device::{get_element_name, parse_qubit_name};
@@ -64,7 +64,7 @@ pub fn check_pulse_limits<'a>(
 /// The calibrated frequency of each frame the device publishes: each qubit's drive and readout,
 /// and each coupler's flux at its CZ's; a frame of no calibrated frequency is left out
 pub fn get_calibrated_frame_frequencies(
-    config: &BackendConfig,
+    config: &RunnerConfig,
 ) -> Result<IndexMap<String, f64>, ConfigError> {
     let mut frequencies = IndexMap::new();
     if config.calibration_config.is_none() {

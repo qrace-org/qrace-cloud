@@ -596,7 +596,7 @@
         "type": "object"
       },
       "Device": {
-        "description": "The device's information, as the backend sends it MSS: these fields alone, as MSS keeps\nonly the fields it declares",
+        "description": "The device's information, as the runner sends it MSS: these fields alone, as MSS keeps\nonly the fields it declares",
         "properties": {
           "basis_gates": {
             "items": {
@@ -1683,7 +1683,7 @@
       },
       "PulseLimits": {
         "additionalProperties": false,
-        "description": "What a device's pulse-level jobs may play, which its operators set in the backend\nconfig's pulse_limits: amplitudes as fractions of full scale, energies in full scale\nsquared times seconds, on one frame. A kind of frame a limit by kind leaves out may not\nbe played",
+        "description": "What a device's pulse-level jobs may play, which its operators set in the runner\nconfig's pulse_limits: amplitudes as fractions of full scale, energies in full scale\nsquared times seconds, on one frame. A kind of frame a limit by kind leaves out may not\nbe played",
         "properties": {
           "max_amplitude": {
             "additionalProperties": {
@@ -2147,7 +2147,7 @@
         "type": "object"
       },
       "RecalibrationRecipe": {
-        "description": "A recalibration recipe of the backend config",
+        "description": "A recalibration recipe of the runner config",
         "properties": {
           "interval": {
             "anyOf": [
@@ -2467,7 +2467,7 @@
         "type": "object"
       },
       "Stage": {
-        "description": "Stage in the backend chain",
+        "description": "Stage in the runner chain",
         "enum": [
           0,
           1,

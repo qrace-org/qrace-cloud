@@ -40,7 +40,7 @@ const DAILY: (&str, &str) = (
     "label = 'Rabi'\nnodes = ['rabi_oscillations']\ntrigger = 'scheduled'\ninterval = 86400",
 );
 
-/// Writes the test device's backend config with the recipes, each a name and its fields
+/// Writes the test device's runner config with the recipes, each a name and its fields
 fn write_config(folder: &std::path::Path, recipes: &[(&str, &str)]) -> String {
     let mut config = std::fs::read_to_string(mss::fixture(DEVICES[0].1)).unwrap();
     for (name, fields) in recipes {

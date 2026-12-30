@@ -78,7 +78,7 @@ impl CloudKey {
         })
     }
 
-    /// The public half, in PEM, which the backends of the devices need.
+    /// The public half, in PEM, which the runners of the devices need.
     #[must_use]
     pub fn public_pem(&self) -> &str {
         &self.public_pem
@@ -95,7 +95,7 @@ impl CloudKey {
         STANDARD.encode(signature)
     }
 
-    /// Decrypts what a backend encrypted for this cloud, in base64. None if it is of no use.
+    /// Decrypts what a runner encrypted for this cloud, in base64. None if it is of no use.
     #[must_use]
     pub fn decrypt(&self, encrypted: &str) -> Option<String> {
         let encrypted = STANDARD.decode(encrypted).ok()?;
@@ -170,7 +170,7 @@ fn check_size<K: PublicKeyParts>(key: Result<K, String>) -> Result<K, String> {
     Ok(key)
 }
 
-/// The scheme of every signature between a cloud and a backend: PSS with the longest salt that fits.
+/// The scheme of every signature between a cloud and a runner: PSS with the longest salt that fits.
 fn get_scheme(key: &impl PublicKeyParts) -> Pss {
     Pss::new_with_salt::<Sha256>(key.size() - Sha256::output_size() - 2)
 }

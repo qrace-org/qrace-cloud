@@ -10,10 +10,10 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The WebSockets that backends open: those of a device's events, and its link.
+//! The WebSockets that runners open: those of a device's events, and its link.
 //!
 //! An event is `{"id": "<uuid>", "name": "<event>", "data": {…}}` in a text message, and is answered with
-//! `{"id": "<its id>", "status": "success" | "error", "detail": "<reason>"}`. A backend sends an event again until it is
+//! `{"id": "<its id>", "status": "success" | "error", "detail": "<reason>"}`. A runner sends an event again until it is
 //! answered, so the same event may come twice.
 
 use std::sync::Arc;
@@ -33,7 +33,7 @@ use serde_json::value::RawValue;
 use super::Shared;
 use crate::error::ApiError;
 
-/// How long a backend may say nothing: it sends a ping every 20 seconds.
+/// How long a runner may say nothing: it sends a ping every 20 seconds.
 const MAX_SILENCE: Duration = Duration::from_secs(60);
 /// The longest message on a link, where a body comes in pieces.
 const MAX_LINK_MESSAGE: usize = 1024 * 1024;
@@ -44,7 +44,7 @@ const MAX_EVENT: usize = MAX_UPDATE + 1024;
 const VERSION_HEADER: &str = "x-qrace-version";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Something that a backend tells.
+/// Something that a runner tells.
 #[derive(Debug, Deserialize)]
 struct Event {
     id: String,
@@ -53,7 +53,7 @@ struct Event {
     data: Box<RawValue>,
 }
 
-/// What a backend is told of its event.
+/// What a runner is told of its event.
 #[derive(Debug, Serialize)]
 struct Reply {
     id: String,
@@ -69,7 +69,7 @@ pub async fn take_events(
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
-    check_backend(&shared, &device, &headers)?;
+    check_runner(&shared, &device, &headers)?;
     let upgrade = upgrade
         .max_message_size(MAX_EVENT)
         .max_frame_size(MAX_EVENT);
@@ -86,7 +86,7 @@ pub async fn keep_link(
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
-    check_backend(&shared, &device, &headers)?;
+    check_runner(&shared, &device, &headers)?;
     check_version(&device, &headers);
     let upgrade = upgrade.max_message_size(MAX_LINK_MESSAGE);
     let mut response = upgrade.on_upgrade(async move |socket| {
@@ -106,14 +106,14 @@ pub async fn keep_link(
     Ok(response)
 }
 
-/// Refuses a connection that the backend of the device has not signed.
-fn check_backend(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(), ApiError> {
+/// Refuses a connection that the runner of the device has not signed.
+fn check_runner(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(), ApiError> {
     if shared.handshakes.is_from(device, headers) {
         return Ok(());
     }
-    tracing::warn!("a connection for {device:?} was refused: its backend did not sign it");
+    tracing::warn!("a connection for {device:?} was refused: its runner did not sign it");
     Err(ApiError::Forbidden(
-        "only the backend of the device may do that".to_owned(),
+        "only the runner of the device may do that".to_owned(),
     ))
 }
 
@@ -146,8 +146,8 @@ async fn note_online(shared: &Shared, device: &str) {
 async fn answer_events(shared: &Shared, device: &str, mut socket: WebSocket) -> String {
     loop {
         let text = match tokio::time::timeout(MAX_SILENCE, socket.recv()).await {
-            Err(_) => return "the backend is silent".to_owned(),
-            Ok(None | Some(Ok(Message::Close(_)))) => return "the backend closed it".to_owned(),
+            Err(_) => return "the runner is silent".to_owned(),
+            Ok(None | Some(Ok(Message::Close(_)))) => return "the runner closed it".to_owned(),
             Ok(Some(Err(error))) => return error.to_string(),
             Ok(Some(Ok(Message::Text(text)))) => text,
             Ok(Some(Ok(_))) => continue,
@@ -155,7 +155,7 @@ async fn answer_events(shared: &Shared, device: &str, mut socket: WebSocket) -> 
         let reply = match answer_event(shared, device, &text).await {
             Ok(reply) => reply,
             Err(error) => {
-                // Without an answer, the backend keeps the event and sends it again.
+                // Without an answer, the runner keeps the event and sends it again.
                 tracing::error!("an event of {device} is not kept: {error}");
                 return "the cloud has a fault".to_owned();
             }
@@ -219,7 +219,7 @@ fn read_data<T: DeserializeOwned>(data: &RawValue) -> Result<T, DeviceError> {
     serde_json::from_str(data.get()).map_err(DeviceError::unreadable)
 }
 
-/// Refuses what a backend says of another's device.
+/// Refuses what a runner says of another's device.
 fn check_name(device: &str, name: &str) -> Result<(), DeviceError> {
     if device == name {
         return Ok(());

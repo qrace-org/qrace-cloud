@@ -6,7 +6,7 @@
 name = "simulated chip"
 owner = "tests"
 
-# no attenuation on any output, as the seeds' amplitudes and the backend's own jobs have none
+# no attenuation on any output, as the seeds' amplitudes and the runner's own jobs have none
 [device.resonator.all]
 attenuation = 0
 

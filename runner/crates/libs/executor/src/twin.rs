@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! A simulated device's chip behind qrace-control's twin of its cluster: the chip of its backend
+//! A simulated device's chip behind qrace-control's twin of its cluster: the chip of its runner
 //! config's simulator section, wired as its hardware config connects the cluster to it
 
 use std::collections::BTreeMap;

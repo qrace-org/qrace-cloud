@@ -40,7 +40,7 @@ use tower::ServiceExt;
 pub const JWT_SECRET: &str = "78e79946910251b0db6237d5eb38ece76225cf613da22b79ff4fe76d534c14fc";
 pub const NONCE_TTL: f64 = 200.0;
 
-/// The test devices, with the backend config and calibration seed of each
+/// The test devices, with the runner config and calibration seed of each
 pub const DEVICES: [(&str, &str, &str); 3] = [
     (
         "system_test",
@@ -166,7 +166,7 @@ pub fn settings(
     mss_url: &str,
     extra: &[(&str, &str)],
 ) -> Devices {
-    let (name, backend, seed) = device;
+    let (name, runner, seed) = device;
     let fixture = |name: &str| fixture(name).display().to_string();
     let root = |name: &str| {
         let root = std::path::PathBuf::from(env!("REPOSITORY_ROOT"));
@@ -178,7 +178,7 @@ pub fn settings(
         ("DEFAULT_PREFIX", name.to_owned()),
         ("STORAGE_ROOT", folder.join("storage").display().to_string()),
         ("STORAGE_PREFIX_DIRNAME", name.to_owned()),
-        ("CONFIG", fixture(backend)),
+        ("CONFIG", fixture(runner)),
         // a copy, which a recalibration writes to
         ("CALIBRATION_SEED", {
             let copy = folder.join(seed);
@@ -512,9 +512,9 @@ pub fn get_upload_form(content: &str) -> ((String, String), String) {
 
 /// Stores what the device's heavy worker would publish of it
 pub async fn publish(db: &Db, settings: &qrace_runner_config::DeviceSettings) {
-    use qrace_runner_config::device_parameters::{BackendConfig, Device, DeviceCalibration};
-    let config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)
-        .expect("a backend config");
+    use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
+    let config = RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)
+        .expect("a runner config");
     let device = Device::from_config(&config).expect("a device");
     let calibration = json!({
         "name": config.name, "version": "1", "qubits": [],

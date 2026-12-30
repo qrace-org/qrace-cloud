@@ -18,7 +18,7 @@ mod common;
 use common::on_large_stack;
 use qrace_runner_calibrator::CalibrationFiles;
 use qrace_runner_config::Calibrator;
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_executor::{ExecutorOptions, QraceControlExecutor, Timeouts};
 
 #[test]
@@ -36,7 +36,7 @@ fn an_executor_starts_on_the_examples_as_they_are() {
         let executor = QraceControlExecutor::new(ExecutorOptions {
             hardware_config_file: root("examples/hardware-config.example.json"),
             instruments_file: root("examples/instruments.example.yml"),
-            runner_config: BackendConfig::from_toml(
+            runner_config: RunnerConfig::from_toml(
                 &root("examples/runner_config.example.toml"),
                 &seed_file,
             )

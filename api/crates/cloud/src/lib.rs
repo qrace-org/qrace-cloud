@@ -12,7 +12,7 @@
 
 //! Shares quantum devices over the internet.
 //!
-//! Backends connect to a cloud and offer their devices; people sign in to it and send them jobs. [`Cloud`] is all of it,
+//! Runners connect to a cloud and offer their devices; people sign in to it and send them jobs. [`Cloud`] is all of it,
 //! started from a [`Config`]. [`blocking`] is it for a program that is not asynchronous, and [`program`] the command line.
 
 pub mod blocking;

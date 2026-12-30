@@ -12,9 +12,9 @@
 
 //! The devices of a cloud.
 //!
-//! The backend of a device opens two kinds of WebSockets to a cloud, each signed with the device's own key. On the one it
+//! The runner of a device opens two kinds of WebSockets to a cloud, each signed with the device's own key. On the one it
 //! sends events, which say what the device is and how its jobs go. The other is the device's link: on it the cloud sends
-//! requests, which the backend answers as if they had come over HTTP. So a laboratory opens no port.
+//! requests, which the runner answers as if they had come over HTTP. So a laboratory opens no port.
 
 mod error;
 mod fault;

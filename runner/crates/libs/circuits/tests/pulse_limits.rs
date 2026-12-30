@@ -20,7 +20,7 @@ use qrace_runner_circuits::{
     CircuitError, CircuitJobParams, PulseUse, QasmCircuit, UploadError, check_pulse_limits,
     check_upload, get_calibrated_frame_frequencies, read_circuit,
 };
-use qrace_runner_config::device_parameters::{BackendConfig, FrameKind, PulseLimits};
+use qrace_runner_config::device_parameters::{FrameKind, PulseLimits, RunnerConfig};
 use serde_json::json;
 
 const FREQUENCIES: [(&str, f64); 3] = [
@@ -53,9 +53,9 @@ fn frequencies() -> IndexMap<String, f64> {
         .collect()
 }
 
-/// The test backend config, its frames of q12 and its coupler to q13 calibrated at the test
+/// The test runner config, its frames of q12 and its coupler to q13 calibrated at the test
 /// frequencies
-fn config() -> BackendConfig {
+fn config() -> RunnerConfig {
     let mut seed = load_toml(&fixture("dummy_system.seed.toml"));
     let calibration = &mut seed["calibration_config"];
     // q12 is the first qubit, and its coupler to q13 the first coupler
@@ -227,9 +227,9 @@ fn a_device_without_limits_takes_no_pulse_level_jobs() {
     );
 }
 
-/// The backend config of the fixtures, with its seed calibration
-fn seeded_config() -> BackendConfig {
-    BackendConfig::from_toml(
+/// The runner config of the fixtures, with its seed calibration
+fn seeded_config() -> RunnerConfig {
+    RunnerConfig::from_toml(
         &fixture("runner_config.toml"),
         &fixture("dummy_system.seed.toml"),
     )

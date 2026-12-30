@@ -1,5 +1,5 @@
 [general_config]
-# general static configuration for the backend
+# general static configuration for the runner
 name = "system_test"
 is_active = true
 characterized = true

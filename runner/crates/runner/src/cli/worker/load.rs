@@ -19,7 +19,7 @@ use qrace_runner_jobs::upkeep;
 
 /// Loads what a worker runs the device's work with; a heavy worker also gets the executor,
 /// fails what recalibrations a worker before left started, sends jobs that the Python
-/// backend preprocessed back to preprocessing, and publishes the device
+/// runner preprocessed back to preprocessing, and publishes the device
 pub async fn load(
     settings: &DeviceSettings,
     should_load_executor: bool,

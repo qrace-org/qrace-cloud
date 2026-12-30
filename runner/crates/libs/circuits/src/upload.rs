@@ -12,7 +12,7 @@
 
 //! The check of an uploaded job's circuits, which the API makes before it takes the job
 
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use serde_json::{Value, json};
 
 use crate::circuit::CircuitJobParams;
@@ -83,7 +83,7 @@ impl UploadError {
 ///
 /// This needs the stack of a [`CircuitPool`](crate::CircuitPool) thread.
 pub fn check_upload(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     params: &CircuitJobParams,
     is_pulse_allowed: bool,
 ) -> Result<(), UploadError> {
@@ -100,7 +100,7 @@ pub fn check_upload(
 ///
 /// This needs the stack of a [`CircuitPool`](crate::CircuitPool) thread.
 pub fn find_faults(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     params: &CircuitJobParams,
     is_pulse_allowed: bool,
     is_wanted: impl Fn() -> bool,
@@ -140,7 +140,7 @@ pub fn find_faults(
 
 /// Reads each circuit for the device, or says why it does not take it
 fn read_circuits(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     params: &CircuitJobParams,
 ) -> impl Iterator<Item = Result<ReadCircuit, UploadError>> {
     let reading = ReadingContext::new(config);
@@ -155,7 +155,7 @@ fn read_circuits(
 
 /// Refuses a job for what its circuits, each of which the device takes, are together
 fn check_job(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     params: &CircuitJobParams,
     circuits: Vec<ReadCircuit>,
     is_pulse_allowed: bool,
@@ -183,7 +183,7 @@ fn refuse_circuit(circuit_index: usize, refusal: Refusal) -> UploadError {
 
 /// Refuses a pulse-level job beyond the device's limits
 fn check_uploaded_limits(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     params: &CircuitJobParams,
     circuits: &[ReadCircuit],
 ) -> Result<(), UploadError> {

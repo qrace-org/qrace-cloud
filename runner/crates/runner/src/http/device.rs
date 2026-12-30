@@ -16,7 +16,7 @@ use std::io;
 use std::sync::Arc;
 
 use qrace_runner_access::clients::{self, ClientsError};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::folders::{create_device_folders, wake_workers};
 use qrace_runner_config::{ConfigError, DeviceSettings};
 use qrace_runner_db::{Db, DbError, FileLock, migrate};
@@ -45,7 +45,7 @@ pub(crate) struct Device {
     pub jobs: JobsStore,
     pub mss: MssClient,
     // an `Arc`, as the threads that read uploaded circuits hold the config too
-    pub runner_config: Arc<BackendConfig>,
+    pub runner_config: Arc<RunnerConfig>,
     pub mss_public_key: PublicKey,
 }
 
@@ -73,7 +73,7 @@ impl Device {
         let db = Db::connect(&settings.booking_db_url).await?;
         migrate(&db, Some(&settings.default_prefix)).await?;
         let private_key = load_private_key(&settings)?;
-        let runner_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?;
+        let runner_config = RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)?;
         qrace_runner_executor::check_recipes(&runner_config, settings.calibrator)?;
         let device = Self {
             jobs: JobsStore::new(db.clone(), &settings.default_prefix),

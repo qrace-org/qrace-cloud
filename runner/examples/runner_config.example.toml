@@ -23,7 +23,7 @@ max_clbits = 1024
 
 [device_config]
 # where a positive phase shift moves each qubit's drive carrier, "ahead" or "behind"; a qubit
-# left out is ahead if its drive's LO sits below its frequency; see docs/configuration.md
+# left out is ahead if its drive's LO sits below its frequency; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html
 phase_directions = { q14 = "ahead" }
 discriminators = [ "lda" ]
 qubit_ids = [ "q12", "q13", "q14" ]
@@ -98,7 +98,7 @@ parameters = [ ]
 
 # Recalibration recipes: named lists of the calibrator's nodes that MSS's admins run from
 # the dashboard, each by hand (trigger = "manual") or also every `interval` seconds
-# (trigger = "scheduled"). See docs/configuration.md.
+# (trigger = "scheduled"). See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html.
 #
 # [recalibration.recipes.benchmark_only]
 # label = "Randomized benchmarking only"
@@ -114,7 +114,7 @@ parameters = [ ]
 # Makes this a simulated device, a chip of these true parameters behind qrace-twin's digital twin of its
 # dummy cluster, which the calibration does not see; tests/fixtures/runner_config.simq2.toml
 # has a whole one.
-# See docs/configuration.md.
+# See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html.
 #
 # [simulator.chip]
 # readout_noise = 0.0067
@@ -137,7 +137,7 @@ parameters = [ ]
 # What the device's pulse-level jobs may play: OpenPulse cal blocks and defcals, from the
 # projects MSS lets send them. Without this section the device refuses them all, so set
 # it only with limits chosen for this chip, its fridge and its amplifiers; the values
-# below are placeholders, from no chip. See docs/configuration.md.
+# below are placeholders, from no chip. See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html.
 #
 # The limits by kind take a kind of frame each: drive, readout or coupler. A kind left out
 # of max_amplitude, max_energy_per_shot or max_energy_per_job may not be played at all;

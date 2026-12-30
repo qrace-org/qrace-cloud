@@ -16,7 +16,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use qrace_runner_circuits::{CircuitPool, PoolError};
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner_config::folders::create_device_folders;
 use qrace_runner_config::{ConfigError, DeviceSettings};
 use qrace_runner_db::{Db, DbError, FileLock, migrate};
@@ -40,8 +40,8 @@ pub struct DeviceResources {
     pub db: Db,
     // the `Arc`s: the resources are cloned for each piece of work, and the clones share these
     pub mss: Arc<MssClient>,
-    /// the backend config, of its executor where it has one
-    pub runner_config: Arc<BackendConfig>,
+    /// the runner config, of its executor where it has one
+    pub runner_config: Arc<RunnerConfig>,
     /// the heavy worker's only, which runs the jobs on the device
     pub executor: Option<SharedExecutor>,
     pub read_results: ResultsReader,
@@ -95,7 +95,7 @@ pub async fn connect(settings: &DeviceSettings) -> Result<DeviceResources, Start
     let private_key = load_private_key(settings)?;
     // read though no worker checks a signature, so that a missing key stops it too
     PublicKey::load(&settings.mss_public_key_path)?;
-    let runner_config = BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?;
+    let runner_config = RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)?;
     qrace_runner_executor::check_recipes(&runner_config, settings.calibrator)?;
     Ok(DeviceResources {
         mss: Arc::new(MssClient::from_settings(settings, private_key)),
@@ -107,7 +107,7 @@ pub async fn connect(settings: &DeviceSettings) -> Result<DeviceResources, Start
     })
 }
 
-/// Starts the device's executor, which gives the backend config, and gets the calibration
+/// Starts the device's executor, which gives the runner config, and gets the calibration
 /// it adds its pulses to
 pub async fn start_executor(
     device: &mut DeviceResources,
@@ -121,7 +121,7 @@ pub async fn start_executor(
     device.runner_config = executor.runner_config().clone();
     tracing::info!(
         target: "uvicorn.error",
-        "QuantumExecutor initialised for backend '{name}'.'"
+        "QuantumExecutor initialised for runner '{name}'.'"
     );
     let calibration = DeviceCalibration::from_config(&device.runner_config)?;
     let calibration = executor.add_pulse_calibration(calibration)?;

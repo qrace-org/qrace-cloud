@@ -10,15 +10,15 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Bookings of a device and its upkeep, which its backend does for those who may ask.
+//! Bookings of a device and its upkeep, which its runner does for those who may ask.
 
 use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
 use crate::utils::Answer;
-use crate::utils::backend::{Asked, SETTINGS, Socket, describe_device};
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::runner::{Asked, SETTINGS, Socket, describe_device};
 
 const LOKE: &str = "/api/v1/devices/loke";
 const ID: &str = "68530559-b54d-4ffe-9f3b-d17bbf141c43";
@@ -37,7 +37,7 @@ async fn start() -> (SharedCloud, Socket) {
     (shared, link)
 }
 
-/// Asks the cloud for a change, with the backend's answer to what the cloud then asks of it.
+/// Asks the cloud for a change, with the runner's answer to what the cloud then asks of it.
 async fn change(
     browser: &Browser<'_>,
     link: &mut Socket,
@@ -53,7 +53,7 @@ async fn change(
     })
 }
 
-/// Gets something of the device, with the backend's answer.
+/// Gets something of the device, with the runner's answer.
 async fn get(
     browser: &Browser<'_>,
     link: &mut Socket,

@@ -28,7 +28,7 @@ const TYPES = [
   "int", "uint", "float", "angle", "bool", "duration", "stretch", "complex",
   "waveform", "port", "frame", "array",
 ];
-// stdgates.inc and the backends' own gates: name -> [parameters, qubits]
+// stdgates.inc and the runners' own gates: name -> [parameters, qubits]
 const GATES: Record<string, [number, number]> = {
   h: [0, 1], x: [0, 1], y: [0, 1], z: [0, 1], s: [0, 1], sdg: [0, 1],
   t: [0, 1], tdg: [0, 1], sx: [0, 1], sxdg: [0, 1], id: [0, 1],
@@ -38,7 +38,7 @@ const GATES: Record<string, [number, number]> = {
   cp: [1, 2], crx: [1, 2], cry: [1, 2], crz: [1, 2], cu: [4, 2],
   ccx: [0, 3], cswap: [0, 3],
 };
-// OpenPulse's functions, as the backends take them inside cal blocks
+// OpenPulse's functions, as the runners take them inside cal blocks
 const PULSE_FUNCTIONS = [
   "play", "capture_v1", "shift_phase", "set_phase", "shift_frequency",
   "set_frequency", "gaussian", "gaussian_square", "drag", "sech", "constant",

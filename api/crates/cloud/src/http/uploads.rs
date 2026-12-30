@@ -38,7 +38,7 @@ use crate::error::{ApiError, ErrorBody};
 #[derive(Debug)]
 pub struct TokenJob(Job);
 
-/// That it was done, in the words of a backend.
+/// That it was done, in the words of a runner.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Done {
     detail: String,

@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The MSS end of the websockets the backend opens: it records the events sent on each, and can
+//! The MSS end of the websockets the runner opens: it records the events sent on each, and can
 //! refuse an event, stay silent, drop a connection before its reply, or refuse to connect,
 //! as MSS may
 

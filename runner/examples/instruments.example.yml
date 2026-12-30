@@ -11,7 +11,7 @@ cluster0:
   ip_address: 192.168.78.101
 
   # true for a simulated device's cluster, which qrace-control's twin plays with the chip of the
-  # backend config's [simulator.chip]; a device with no chip must have false
+  # runner config's [simulator.chip]; a device with no chip must have false
   is_dummy: false
 
   # Delay in seconds to wait before each experiment execution within a single job.

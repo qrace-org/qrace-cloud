@@ -18,7 +18,7 @@ use serde_json::value::RawValue;
 
 use crate::error::JobError;
 
-/// What the backend of a device is asked.
+/// What the runner of a device is asked.
 #[derive(Serialize)]
 struct CheckFile<'a> {
     params: &'a RawValue,
@@ -36,7 +36,7 @@ struct Faults {
 ///
 /// # Errors
 ///
-/// Fails if the device is not available, if its backend is too old to check circuits, or if `params` is not what it is to be.
+/// Fails if the device is not available, if its runner is too old to check circuits, or if `params` is not what it is to be.
 pub async fn find_faults(
     links: &Links,
     device: &str,

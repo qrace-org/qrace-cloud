@@ -1,6 +1,6 @@
 [package]
 name = "qrace-runner-scheduler"
-description = "The scheduling of a backend worker's work"
+description = "The scheduling of a runner worker's work"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

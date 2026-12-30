@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The device's parameters: its backend config, properties and calibration
+//! The device's parameters: its runner config, properties and calibration
 
 mod calibration;
 mod chip;
@@ -24,7 +24,7 @@ pub use calibration::{
 };
 pub use chip::{ChipConfig, ChipCoupler, ChipQubit, ChipResonator, SimulatorConfig};
 pub use config::{
-    BackendConfig, CalibrationConfig, DeviceConfig, GeneralConfig, PhaseDirection, PulseLimits,
+    CalibrationConfig, DeviceConfig, GeneralConfig, PhaseDirection, PulseLimits, RunnerConfig,
 };
 pub use device::{Device, GATE_LEVEL_BASIS_GATES};
 pub use recipes::Recipe;

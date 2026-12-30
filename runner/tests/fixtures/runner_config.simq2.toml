@@ -100,7 +100,7 @@ parameters = [ ]
 
 
 # the chip as it is, behind the dummy clusters of dummy-hardware-config.json, within reach of
-# their LOs; the calibration does not see it. See docs/configuration.md
+# their LOs; the calibration does not see it. See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html
 [simulator.chip]
 # 0.002 against a resonator's off-resonance transmission of 0.3, before tergite-twin
 readout_noise = 0.0067

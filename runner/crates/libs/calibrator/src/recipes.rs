@@ -13,13 +13,13 @@
 //! The check of the recalibration recipes against the calibrator's nodes, which the config
 //! crate does not know
 
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::{Calibrator, ConfigError, ErrorDetail, Loc, ValidationError};
 use qrace_tuner::nodes::Graph;
 
 /// Refuses a recipe of a node the calibrator does not have, and any recipe where there is no
 /// calibrator
-pub fn check_recipes(config: &BackendConfig, calibrator: Calibrator) -> Result<(), ConfigError> {
+pub fn check_recipes(config: &RunnerConfig, calibrator: Calibrator) -> Result<(), ConfigError> {
     let graph = Graph::default();
     let mut errors = Vec::new();
     for (name, recipe) in &config.recipes {
@@ -43,7 +43,7 @@ pub fn check_recipes(config: &BackendConfig, calibrator: Calibrator) -> Result<(
         return Ok(());
     }
     Err(ConfigError::Invalid(ValidationError {
-        title: "BackendConfig".to_owned(),
+        title: "RunnerConfig".to_owned(),
         errors,
     }))
 }

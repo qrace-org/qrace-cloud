@@ -243,7 +243,7 @@ impl ImmediateTransaction {
 /// The LIMIT and OFFSET of a query that may have neither, their values added to `values`
 ///
 /// SQLite takes a negative limit as none, and a negative offset as 0, as the Python
-/// backend's queries leave them to it; PostgreSQL refuses both, as it does the Python's.
+/// runner's queries leave them to it; PostgreSQL refuses both, as it does the Python's.
 pub fn page(db: &Db, skip: i64, limit: Option<i64>, values: &mut Vec<Value>) -> String {
     let mut clause = String::new();
     let limit = match (db, limit) {

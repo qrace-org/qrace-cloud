@@ -22,7 +22,7 @@ use qrace_control::qblox::{self, ClusterInstructions, HardwareConfig};
 use qrace_control::schedule::{
     self, ConversionOptions, LoopStrategy, QuantumDevice, TimedSchedule,
 };
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use serde_json::Value;
 
 use crate::circuit::{
@@ -76,12 +76,12 @@ pub enum SetupError {
     Config(String),
 }
 
-/// What a device's circuits are compiled with: its backend config and calibration, and its
+/// What a device's circuits are compiled with: its runner config and calibration, and its
 /// clusters' hardware config. A new calibration needs a new one, see [`Compiler::recalibrated`]
 #[derive(Debug, Clone)]
 pub struct Compiler {
     // `Arc`: cloning a compiler, or recalibrating it, shares these rather than copying them
-    config: Arc<BackendConfig>,
+    config: Arc<RunnerConfig>,
     hardware_document: Arc<Value>,
     hardware: Arc<HardwareConfig>,
     reading: ReadingContext,
@@ -93,15 +93,15 @@ pub struct Compiler {
 impl Compiler {
     /// `hardware_config` is the clusters' Qblox hardware compilation config, as
     /// `qrace_runner_config::hardware::load_hardware_config` reads it
-    pub fn new(config: Arc<BackendConfig>, hardware_config: Value) -> Result<Self, SetupError> {
+    pub fn new(config: Arc<RunnerConfig>, hardware_config: Value) -> Result<Self, SetupError> {
         let text = qrace_runner_config::pyjson::to_dumps(&hardware_config)
             .map_err(|error| SetupError::Config(error.to_string()))?;
         let hardware = Arc::new(HardwareConfig::from_json(&text)?);
         Self::build(config, Arc::new(hardware_config), hardware)
     }
 
-    /// The same device with the backend config of a new calibration
-    pub fn recalibrated(&self, config: Arc<BackendConfig>) -> Result<Self, SetupError> {
+    /// The same device with the runner config of a new calibration
+    pub fn recalibrated(&self, config: Arc<RunnerConfig>) -> Result<Self, SetupError> {
         Self::build(
             config,
             self.hardware_document.clone(),
@@ -109,8 +109,8 @@ impl Compiler {
         )
     }
 
-    /// The backend config, with the calibration it compiles with
-    pub fn runner_config(&self) -> &Arc<BackendConfig> {
+    /// The runner config, with the calibration it compiles with
+    pub fn runner_config(&self) -> &Arc<RunnerConfig> {
         &self.config
     }
 
@@ -135,7 +135,7 @@ impl Compiler {
     }
 
     /// Adds to the calibration the frames the device's pulse-level jobs may play on and its
-    /// gates' defcals, where its backend config sets pulse limits
+    /// gates' defcals, where its runner config sets pulse limits
     pub fn add_pulse_calibration(
         &self,
         calibration: DeviceCalibration,
@@ -184,7 +184,7 @@ impl Compiler {
 
     /// A compiler of the config and the clusters' hardware
     fn build(
-        config: Arc<BackendConfig>,
+        config: Arc<RunnerConfig>,
         hardware_document: Arc<Value>,
         hardware: Arc<HardwareConfig>,
     ) -> Result<Self, SetupError> {

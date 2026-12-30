@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The REST API of the backend: the Python backend's API, served by Rust
+//! The REST API of the runner: the Python backend's API, served by Rust
 //!
 //! Every route, status code, header, body and message is the Python backend's, so that MSS
 //! and the clients cannot tell the two apart.

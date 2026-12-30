@@ -1,5 +1,5 @@
 # the simulated chip of runner_config.simq1.toml as tergite-tuner calibrated it, from chip_calib_device_config.toml's
-# guesses, by the backend's recalibration
+# guesses, by the runner's recalibration
 [calibration_config]
 coupler = []
 [[calibration_config.qubit]]

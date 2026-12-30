@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The users of the devices sharing a database, as MSS names them to the backend
+//! The users of the devices sharing a database, as MSS names them to the runner
 
 use chrono::{DateTime, Utc};
 use qrace_runner_db::sql::{Row, Value, page};

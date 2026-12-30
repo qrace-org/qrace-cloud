@@ -23,7 +23,7 @@ use std::path::Path;
 use qrace_runner_calibrator::CalibrationFiles;
 use qrace_runner_circuits::{QasmCircuit, STACK_SIZE};
 use qrace_runner_config::Calibrator;
-use qrace_runner_config::device_parameters::{BackendConfig, DeviceCalibration};
+use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner_executor::{
     ExecutorError, ExecutorOptions, ExperimentLogger, QraceControlExecutor, Timeouts,
     create_experiment_folder,
@@ -67,8 +67,8 @@ pub fn chip_options(
     ExecutorOptions {
         hardware_config_file: fixture("dummy-hardware-config.json"),
         instruments_file: fixture("dummy-instruments.yml"),
-        runner_config: BackendConfig::from_toml(&runner_config_file, seed_file)
-            .expect("a backend config"),
+        runner_config: RunnerConfig::from_toml(&runner_config_file, seed_file)
+            .expect("a runner config"),
         data_dir: folder.join("data"),
         calibration: CalibrationFiles {
             seed_file: seed_file.to_path_buf(),

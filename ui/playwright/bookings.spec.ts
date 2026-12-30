@@ -173,12 +173,12 @@ test("says why there is no calendar while the chip is offline", async ({ page })
   await isListening;
 
   try {
-    await page.request.post(`${CONTROL_URL}/stop-backend`);
+    await page.request.post(`${CONTROL_URL}/stop-runner`);
 
     await expect(page.getByText("Chip offline")).toBeVisible();
     await expect(page.getByRole("button", { name: "New booking" })).not.toBeAttached();
   } finally {
-    await page.request.post(`${CONTROL_URL}/start-backend`);
+    await page.request.post(`${CONTROL_URL}/start-runner`);
   }
   await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
 });
@@ -192,11 +192,11 @@ test("keeps what one has typed while the chip is offline for a moment", async ({
   await page.getByRole("spinbutton", { name: "Duration" }).fill("77");
 
   try {
-    await page.request.post(`${CONTROL_URL}/stop-backend`);
+    await page.request.post(`${CONTROL_URL}/stop-runner`);
     await expect(page.getByText("Chip offline")).toBeVisible();
     await expect(page.getByRole("spinbutton", { name: "Duration" })).toHaveValue("77");
   } finally {
-    await page.request.post(`${CONTROL_URL}/start-backend`);
+    await page.request.post(`${CONTROL_URL}/start-runner`);
   }
 
   await expect(page.getByText("Chip offline")).toHaveCount(0);

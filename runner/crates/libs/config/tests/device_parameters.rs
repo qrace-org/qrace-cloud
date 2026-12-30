@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The device's backend config, properties and calibration
+//! The device's runner config, properties and calibration
 
 mod common;
 
@@ -19,14 +19,14 @@ use std::path::Path;
 
 use common::{fixture, load_toml, save_toml};
 use qrace_runner_config::device_parameters::{
-    BackendConfig, ChipConfig, Device, DeviceCalibration, GeneralConfig, PhaseDirection,
+    ChipConfig, Device, DeviceCalibration, GeneralConfig, PhaseDirection, RunnerConfig,
     SimulatorConfig,
 };
 use serde_json::{Value, json};
 
-/// The backend config of a fixture, with its seed
-fn load(settings: &str, seed: &str) -> BackendConfig {
-    BackendConfig::from_toml(&fixture(settings), &fixture(seed)).unwrap()
+/// The runner config of a fixture, with its seed
+fn load(settings: &str, seed: &str) -> RunnerConfig {
+    RunnerConfig::from_toml(&fixture(settings), &fixture(seed)).unwrap()
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn a_coupler_missing_from_the_coupling_dict_is_refused() {
     let seed_file = folder.path().join("seed.toml");
     save_toml(&seed_file, &seed);
     let mut config =
-        BackendConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
+        RunnerConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
     config.device_config.coupling_dict.clear();
 
     let error = DeviceCalibration::from_config(&config).unwrap_err();
@@ -115,7 +115,7 @@ fn qubits_out_of_the_order_of_their_numbers_are_refused() {
     )
     .unwrap();
 
-    let error = BackendConfig::from_toml(&swapped, &fixture("sim_2q.seed.toml")).unwrap_err();
+    let error = RunnerConfig::from_toml(&swapped, &fixture("sim_2q.seed.toml")).unwrap_err();
 
     assert!(
         error
@@ -129,14 +129,14 @@ fn qubits_out_of_the_order_of_their_numbers_are_refused() {
 fn get_config_with(
     folder: &Path,
     device_config: &Value,
-) -> Result<BackendConfig, qrace_runner_config::ConfigError> {
+) -> Result<RunnerConfig, qrace_runner_config::ConfigError> {
     let mut settings = load_toml(&fixture("runner_config.simq2.toml"));
     for (key, value) in device_config.as_object().unwrap() {
         settings["device_config"][key] = value.clone();
     }
     let file = folder.join("runner_config.toml");
     save_toml(&file, &settings);
-    BackendConfig::from_toml(&file, &fixture("sim_2q.seed.toml"))
+    RunnerConfig::from_toml(&file, &fixture("sim_2q.seed.toml"))
 }
 
 #[test]
@@ -233,8 +233,7 @@ fn calibration_drops_what_its_seed_holds_beyond_its_fields() {
     }
     let seed_file = folder.path().join("sim_2q.seed.toml");
     save_toml(&seed_file, &seed);
-    let config =
-        BackendConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
+    let config = RunnerConfig::from_toml(&fixture("runner_config.simq2.toml"), &seed_file).unwrap();
 
     let calibration = DeviceCalibration::from_config(&config).unwrap();
 
@@ -373,13 +372,13 @@ fn the_qutip_simulators_readout_points_are_refused() {
     );
 }
 
-/// The test device's backend config with the TOML added to it
-fn load_with(added: &str) -> Result<BackendConfig, qrace_runner_config::ConfigError> {
+/// The test device's runner config with the TOML added to it
+fn load_with(added: &str) -> Result<RunnerConfig, qrace_runner_config::ConfigError> {
     let folder = tempfile::tempdir().unwrap();
     let file = folder.path().join("runner_config.toml");
     let config = std::fs::read_to_string(fixture("runner_config.toml")).unwrap();
     std::fs::write(&file, format!("{config}\n{added}")).unwrap();
-    BackendConfig::from_toml(&file, &fixture("dummy_system.seed.toml"))
+    RunnerConfig::from_toml(&file, &fixture("dummy_system.seed.toml"))
 }
 
 #[test]

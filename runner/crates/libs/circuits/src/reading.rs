@@ -27,7 +27,7 @@ use qrace_control::schedule::{
     QuantumDevice, Schedule,
 };
 use qrace_control::{Detail, Position, qasm};
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use serde::{Deserialize, Serialize};
 
 use crate::circuit::{CircuitJobParams, CircuitReadout, Measurement, QasmCircuit, RAW_MEAS_LEVEL};
@@ -112,7 +112,7 @@ impl ReadCircuit {
     }
 }
 
-/// What a circuit is read with: what of a device's backend config its reading depends on
+/// What a circuit is read with: what of a device's runner config its reading depends on
 #[derive(Debug, Clone)]
 pub struct ReadingContext {
     qubit_ids: Vec<i64>,
@@ -141,14 +141,14 @@ struct Uses<'s> {
 /// i-th qubit; see [`ReadingContext::read`]
 pub fn read_circuit(
     circuit: &QasmCircuit,
-    config: &BackendConfig,
+    config: &RunnerConfig,
 ) -> Result<ReadCircuit, CircuitError> {
     ReadingContext::new(config).read(circuit)
 }
 
 impl ReadingContext {
     /// What circuits are read with on the device of the config
-    pub fn new(config: &BackendConfig) -> Self {
+    pub fn new(config: &RunnerConfig) -> Self {
         let device = &config.device_config;
         Self {
             qubit_ids: device.qubit_numbers(),
@@ -244,7 +244,7 @@ impl ReadingContext {
     /// Converts the circuit for the device's calibrated frames; if it uses a frame of the
     /// device's that is not calibrated, converts it again with a stand-in for each, for the
     /// device's limits to refuse. The inner error is qrace-control's.
-    // two layers of `Result`: the outer is an error of this backend's, the inner qrace-control's
+    // two layers of `Result`: the outer is an error of this runner's, the inner qrace-control's
     fn convert(
         &self,
         circuit: &QasmCircuit,
@@ -643,7 +643,7 @@ fn get_refused_setting(
     }
 }
 
-/// A circuit that qrace-control refuses, in the backend's words where the device's users have been
+/// A circuit that qrace-control refuses, in the runner's words where the device's users have been
 /// told the reason in them
 fn to_circuit_error(error: &qrace_control::Error, summary: &ProgramSummary) -> CircuitError {
     let message = match find_unknown_frame(error, summary) {

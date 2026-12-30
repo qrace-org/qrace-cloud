@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The backend's interface: every way a user reaches it, its REST API and its
+//! The runner's interface: every way a user reaches it, its REST API and its
 //! commands
 
 pub mod cli;

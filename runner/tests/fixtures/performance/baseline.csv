@@ -17,12 +17,12 @@ API POST /jobs of 10 circuits p50 ms,1.103
 API POST /jobs of 10 circuits p95 ms,2.162
 API POST /jobs of 10 circuits x16 req/s,1667.594
 API memory after load MiB,29.984
-backend start s,0.045
-backend memory idle MiB,79.031
+runner start s,0.045
+runner memory idle MiB,79.031
 system_test upload to result p50 ms,101.266
 system_test upload to result p95 ms,103.725
 system_test queued jobs/s,17.426
 sim_1q upload to result p50 ms,118.765
 sim_1q upload to result p95 ms,132.327
 sim_1q queued jobs/s,12.210
-backend memory after jobs MiB,113.266
+runner memory after jobs MiB,113.266

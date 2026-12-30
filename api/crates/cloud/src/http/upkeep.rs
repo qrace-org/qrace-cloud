@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What administrators have the backends do with their devices: switch them off and on, and calibrate them again.
+//! What administrators have the runners do with their devices: switch them off and on, and calibrate them again.
 
 use std::sync::Arc;
 
@@ -260,7 +260,7 @@ pub async fn run_recipe(
     admin: Admin,
     Path((name, recipe)): Path<(String, String)>,
 ) -> Result<StatusCode, ApiError> {
-    // Only a name that the backend gave goes into the path of what is asked of it.
+    // Only a name that the runner gave goes into the path of what is asked of it.
     let recipes = shared.find_recipes(&name, &admin).await?;
     if !recipes.iter().any(|known| known.name == recipe) {
         return Err(ApiError::NotFound("such recipe"));
@@ -296,7 +296,7 @@ impl Shared {
     }
 }
 
-/// The query of a backend's schedule.
+/// The query of a runner's schedule.
 fn write_query(schedule: &Schedule) -> Result<String, ApiError> {
     let mut query = Serializer::new(String::new());
     if let Some(time) = schedule.starts_at {

@@ -10,19 +10,19 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Devices, as their backends tell of them and people see them.
+//! Devices, as their runners tell of them and people see them.
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Error;
 
-use crate::utils::backend::{SETTINGS, Socket, describe_device};
 use crate::utils::browser::SharedCloud;
+use crate::utils::runner::{SETTINGS, Socket, describe_device};
 
 const LOKE: &str = "/api/v1/devices/loke";
 
 #[tokio::test]
-async fn a_device_is_what_its_backend_tells_and_online_while_it_has_a_link() {
+async fn a_device_is_what_its_runner_tells_and_online_while_it_has_a_link() {
     let shared = SharedCloud::start_with(SETTINGS).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
@@ -32,7 +32,7 @@ async fn a_device_is_what_its_backend_tells_and_online_while_it_has_a_link() {
     let reply = events.tell("initialized", describe_device("loke")).await;
     assert_eq!(reply["status"], "success");
     let before = ada.get(LOKE).await;
-    // A strict reader takes no field twice, and the backend has a word for this one too.
+    // A strict reader takes no field twice, and the runner has a word for this one too.
     assert_eq!(before.body.matches("\"is_online\"").count(), 1);
     let before = before.json();
     let link = Socket::open(address, "links", "loke").await.unwrap();
@@ -45,7 +45,7 @@ async fn a_device_is_what_its_backend_tells_and_online_while_it_has_a_link() {
         (&json!(false), &Value::Null)
     );
     assert_eq!(linked["number_of_qubits"], 2);
-    assert_eq!(linked["what_a_later_backend_tells"], 7);
+    assert_eq!(linked["what_a_later_runner_tells"], 7);
     assert_eq!(linked["last_online"], Value::Null);
     assert!(after["last_online"].is_string(), "{after}");
 }
@@ -135,7 +135,7 @@ async fn nobody_else_opens_a_connection_for_a_device() {
     for kind in ["ws", "links"] {
         // The key is another's.
         let Err(Error::Http(answer)) = Socket::open(address, kind, "thor").await.map(|_| ()) else {
-            panic!("a backend without a device got a connection");
+            panic!("a runner without a device got a connection");
         };
         assert_eq!(answer.status(), 403);
 

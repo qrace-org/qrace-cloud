@@ -455,7 +455,7 @@ fn an_api_that_stops_answering_its_health_check_is_killed() {
 }
 
 #[test]
-fn systemd_is_told_backend_start_is_alive_while_a_worker_backs_off() {
+fn systemd_is_told_runner_start_is_alive_while_a_worker_backs_off() {
     let times = timing((60.0, 60.0));
     let mut workers = [shell_worker(
         "heavy worker of Alpha",

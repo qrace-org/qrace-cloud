@@ -27,7 +27,7 @@ use qrace_runner_calibrator::{
 };
 use qrace_runner_circuits::{CircuitExperiment, CompiledProgram, Compiler, QasmCircuit};
 use qrace_runner_config::device_parameters::{
-    BackendConfig, DeviceCalibration, save_calibration_seed,
+    DeviceCalibration, RunnerConfig, save_calibration_seed,
 };
 use qrace_runner_config::hardware::load_hardware_config;
 use qrace_runner_config::instruments::{InstrumentConfig, Instruments};
@@ -74,8 +74,8 @@ pub struct ExecutorOptions {
     pub hardware_config_file: PathBuf,
     /// the instruments: the clusters' addresses and modules
     pub instruments_file: PathBuf,
-    /// the device's backend config, with its calibration
-    pub runner_config: BackendConfig,
+    /// the device's runner config, with its calibration
+    pub runner_config: RunnerConfig,
     /// where each experiment's folder and log go
     pub data_dir: PathBuf,
     /// what the calibrator reads, and the seed that a recalibration writes to
@@ -86,12 +86,12 @@ pub struct ExecutorOptions {
 }
 
 impl ExecutorOptions {
-    /// The options of the device of the settings, its backend config read with its seed
+    /// The options of the device of the settings, its runner config read with its seed
     pub fn from_settings(settings: &DeviceSettings) -> Result<Self, ExecutorError> {
         Ok(Self {
             hardware_config_file: settings.hardware_config_file.clone(),
             instruments_file: settings.instruments_file.clone(),
-            runner_config: BackendConfig::from_toml(&settings.config, &settings.calibration_seed)?,
+            runner_config: RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)?,
             data_dir: settings.executor_data_dir(),
             calibration: CalibrationFiles {
                 seed_file: settings.calibration_seed.clone(),
@@ -106,9 +106,9 @@ impl ExecutorOptions {
 }
 
 /// Runs a device's circuits with qrace-control: on its clusters, or on qrace-control's twin of the
-/// chip of its backend config's simulator section
+/// chip of its runner config's simulator section
 pub struct QraceControlExecutor {
-    // holds the backend config behind an `Arc`, so that those who ask for it share one copy
+    // holds the runner config behind an `Arc`, so that those who ask for it share one copy
     compiler: Compiler,
     data_dir: PathBuf,
     seed_file: PathBuf,
@@ -156,8 +156,8 @@ impl QraceControlExecutor {
         Ok(executor)
     }
 
-    /// The device's backend config, with its calibration
-    pub fn runner_config(&self) -> &Arc<BackendConfig> {
+    /// The device's runner config, with its calibration
+    pub fn runner_config(&self) -> &Arc<RunnerConfig> {
         self.compiler.runner_config()
     }
 
@@ -236,7 +236,7 @@ impl QraceControlExecutor {
     }
 
     /// Adds to the calibration the frames the device's pulse-level jobs may play on and its
-    /// gates' defcals, where its backend config sets pulse limits
+    /// gates' defcals, where its runner config sets pulse limits
     pub fn add_pulse_calibration(
         &self,
         calibration: DeviceCalibration,
@@ -290,7 +290,7 @@ impl QraceControlExecutor {
         );
         save_calibration_seed(calibration, &self.seed_file)?;
         // so that the jobs after it run on it, not on the calibration it began with
-        let mut config = BackendConfig::clone(self.compiler.runner_config());
+        let mut config = RunnerConfig::clone(self.compiler.runner_config());
         config.calibration_config = Some(calibration.to_calibration_config()?);
         self.compiler = self.compiler.recalibrated(Arc::new(config))?;
         Ok(())
@@ -423,7 +423,7 @@ fn find_rack(instruments: &Instruments) -> Option<(&str, &InstrumentConfig)> {
     None
 }
 
-/// Starts the twin of the simulated chip of the backend config's simulator section, behind
+/// Starts the twin of the simulated chip of the runner config's simulator section, behind
 /// the instruments' one dummy cluster; none for a device on clusters
 fn start_twin(
     compiler: &Compiler,
@@ -480,7 +480,7 @@ fn refuse_dummy_clusters(clusters: &[(&str, &InstrumentConfig)]) -> Result<(), E
     }
     Err(ExecutorError::Refused(format!(
         "{} is a dummy cluster, which plays on a simulated chip: add a \
-         [simulator.chip] section to the backend config, or set is_dummy to false for \
+         [simulator.chip] section to the runner config, or set is_dummy to false for \
          a real cluster",
         dummies.join(", ")
     )))

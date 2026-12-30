@@ -372,7 +372,7 @@ async fn qobj_job_of_an_old_sdk_is_refused_at_upload() {
     let response = upload(&api, json!({"qobj": qobj}), false).await;
 
     assert_eq!(response.status, 400);
-    let message = "the backend takes OpenQASM 3 circuits only, not a qobj; \
+    let message = "the runner takes OpenQASM 3 circuits only, not a qobj; \
                    upgrade the tergite SDK to send them";
     assert!(response.detail().as_str().unwrap().contains(message));
     assert_nothing_stored(&api).await;

@@ -24,7 +24,7 @@ use qrace_runner_circuits::{
     CircuitReadout, GateNeed, MAX_OPERATIONS, Measurement, NeedKind, PulseOperation, QasmCircuit,
     ReadCircuit, get_reading_config, read_circuit,
 };
-use qrace_runner_config::device_parameters::BackendConfig;
+use qrace_runner_config::device_parameters::RunnerConfig;
 use serde_json::Value;
 
 const DT: f64 = 1e-9;
@@ -690,7 +690,7 @@ fn a_circuit_is_refused_naming_where_its_fault_is() {
 
 /// Reads the statements, after a defcalgrammar of openpulse
 fn read_pulses(
-    config: &BackendConfig,
+    config: &RunnerConfig,
     statements: &str,
     num_clbits: u64,
 ) -> Result<ReadCircuit, String> {
@@ -1038,7 +1038,7 @@ const NOT_A_DURATION: &str = "a duration of other than a number and a unit is no
 const NOT_ONE_BIT: &str = "a capture is assigned to one declared classical bit";
 const NOT_CAPTURE: &str = "only a capture, as capture_v1, may be assigned in a pulse-level block";
 
-/// What the backend said before qrace-control read its circuits, word for word
+/// What the runner said before qrace-control read its circuits, word for word
 #[test]
 fn a_refusal_says_what_it_did_before() {
     let config = gate_level_config();

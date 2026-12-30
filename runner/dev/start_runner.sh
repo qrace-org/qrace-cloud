@@ -11,8 +11,8 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 #
-# Builds and starts the backend of this checkout (`qrace-runner start`), passing on its arguments: from the
-# repo root, `./dev/start_backend.sh` or `./dev/start_backend.sh --light-workers 2`. It reads the env file
+# Builds and starts the runner of this checkout (`qrace-runner start`), passing on its arguments: from the
+# repo root, `./dev/start_runner.sh` or `./dev/start_runner.sh --light-workers 2`. It reads the env file
 # QRACE_RUNNER_ENV_FILE names, .env by default, which a SOPS file encrypted with a Hashicorp Vault key
 # may be: that needs sops, VAULT_ADDR and VAULT_TOKEN.
 

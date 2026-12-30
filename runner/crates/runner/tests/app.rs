@@ -81,7 +81,7 @@ async fn root_invalid_headers() {
     }
 }
 
-/// So that no one between MSS and the backend can turn on admin or move the headers
+/// So that no one between MSS and the runner can turn on admin or move the headers
 #[tokio::test]
 async fn mss_signature_covers_is_admin_method_and_path() {
     let api = TestApi::start().await;

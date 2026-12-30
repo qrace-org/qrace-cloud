@@ -139,7 +139,7 @@ pub async fn send_kept_mss_events(
     }
 }
 
-/// Writes a time as the backend writes its times
+/// Writes a time as the runner writes its times
 fn serialize_time<S: Serializer>(time: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(&format_utc(*time))
 }
