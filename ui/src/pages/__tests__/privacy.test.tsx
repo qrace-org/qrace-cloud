@@ -12,7 +12,7 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
@@ -98,6 +98,16 @@ it("tells that a warning comes before an unused account is deleted", async () =>
   expect(screen.getByText(/^We email you 30 days before/)).toBeVisible();
 });
 
+it("says how long the chips' computers keep copies of jobs, if they tell", async () => {
+  const answer = { legal_basis: {}, retention: RETENTION };
+  await renderPage(answer);
+  expect(screen.getByText(/keep copies of your jobs for a time of their own\./)).toBeVisible();
+  cleanup();
+
+  await renderPage({ ...answer, device_retention: { job_days: 14 } });
+  expect(screen.getByText(/jobs for up to 14 days after they end\. If/)).toBeVisible();
+});
+
 it("leads to the operator's own policy instead", async () => {
   const policy_url = "https://example.com/privacy";
   await renderPage({ ...OPERATOR, policy_url, retention: RETENTION });
@@ -107,7 +117,7 @@ it("leads to the operator's own policy instead", async () => {
 });
 
 async function renderPage(answer: object) {
-  fetch.mockResolvedValue(new Response(JSON.stringify(answer)));
+  fetch.mockResolvedValue(new Response(JSON.stringify({ device_retention: {}, ...answer })));
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>

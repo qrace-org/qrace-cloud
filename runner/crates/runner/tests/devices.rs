@@ -55,6 +55,7 @@ async fn only_the_heavy_worker_publishes_the_device_and_its_calibration() {
         let sent = api.cloud.sent_events();
         assert_eq!(names(&sent[..2]), ["initialized", "recalibrated"]);
         assert_eq!(sent[0]["data"], static_properties);
+        assert_eq!(static_properties["job_days"], 14);
         assert_eq!(sent[1]["data"], dynamic_properties);
     }
 }

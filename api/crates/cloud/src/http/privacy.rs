@@ -20,6 +20,7 @@ use chrono::{DateTime, Utc};
 use qrace_cloud_accounts::RequestFilter;
 use qrace_cloud_db::DbError;
 use qrace_cloud_db::time::from_millis;
+use qrace_cloud_devices::{Device, Properties};
 use qrace_cloud_jobs::JobFilter;
 use serde::Serialize;
 use sqlx::Row;
@@ -62,6 +63,16 @@ pub struct PrivacyInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     log_days: Option<u32>,
     retention: Retention,
+    /// How long the runners of the devices keep things of their own.
+    device_retention: DeviceRetention,
+}
+
+/// How many days the runners of the devices keep things of their own: the longest of them. It is left out unless each tells.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeviceRetention {
+    /// A job that has ended.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    job_days: Option<i64>,
 }
 
 /// All that a cloud holds about a user, but for the files of their jobs, which are at the addresses given with them.
@@ -107,9 +118,10 @@ pub struct Change {
     tag = "privacy",
     responses((status = 200, body = PrivacyInfo))
 )]
-pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Json<PrivacyInfo> {
+pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Result<Json<PrivacyInfo>, ApiError> {
     let privacy = shared.config.privacy.clone();
-    Json(PrivacyInfo {
+    let devices = shared.devices.list(|_| false).await?;
+    Ok(Json(PrivacyInfo {
         controller: privacy.controller,
         contact: privacy.contact,
         policy_url: privacy.policy_url.map(String::from),
@@ -119,7 +131,10 @@ pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Json<PrivacyInfo>
         authority: privacy.authority,
         log_days: privacy.log_days,
         retention: shared.config.retention.clone(),
-    })
+        device_retention: DeviceRetention {
+            job_days: find_longest(&devices, |properties| properties.job_days),
+        },
+    }))
 }
 
 /// Gets all that the cloud holds about oneself. The bookings of a device are with the device.
@@ -226,6 +241,12 @@ impl Shared {
         };
         Ok(rows.iter().map(read).collect::<Result<_, sqlx::Error>>()?)
     }
+}
+
+/// The most days that a device tells, if each of them does.
+fn find_longest(devices: &[Device], read: impl Fn(&Properties) -> Option<i64>) -> Option<i64> {
+    let days = devices.iter().map(|device| read(&device.properties));
+    days.collect::<Option<Vec<_>>>()?.into_iter().max()
 }
 
 /// Gives things as the API shows them.

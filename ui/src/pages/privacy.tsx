@@ -193,7 +193,8 @@ function Purposes({ basis }: { basis: PrivacyInfo["legal_basis"] }) {
 }
 
 /** How long everything is kept, and what stays of somebody who deletes their account. */
-function Retention({ info: { retention, log_days } }: { info: PrivacyInfo }) {
+function Retention({ info }: { info: PrivacyInfo }) {
+  const { retention, device_retention, log_days } = info;
   const { unused_account_days, warning_days } = retention;
   const rows = [
     [
@@ -236,9 +237,12 @@ function Retention({ info: { retention, log_days } }: { info: PrivacyInfo }) {
         logs keep your user ID for their time, without your email.
       </p>
       <p>
-        The computers that run the chips keep copies of your jobs for a time of
-        their own. If you delete your account, they delete your bookings to come,
-        and remove your user ID from past bookings and from those copies.
+        The computers that run the chips keep copies of your jobs{" "}
+        {isSet(device_retention.job_days)
+          ? `for up to ${formatDays(device_retention.job_days)} after they end`
+          : "for a time of their own"}
+        . If you delete your account, they delete your bookings to come, and
+        remove your user ID from past bookings and from those copies.
       </p>
     </Section>
   );
@@ -301,8 +305,13 @@ function formatEnd(
     : `Until ${deed}`;
 }
 
+/** Whether there is a number of days. */
+function isSet(days?: number | null): days is number {
+  return days !== undefined && days !== null;
+}
+
 /** Writes a number of days, which is without limit if there is none. */
 function formatDays(days?: number | null): string {
-  if (days === undefined || days === null) return "Without limit";
+  if (!isSet(days)) return "Without limit";
   return days === 1 ? "1 day" : `${days} days`;
 }

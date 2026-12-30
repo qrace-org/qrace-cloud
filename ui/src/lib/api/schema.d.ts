@@ -1097,6 +1097,14 @@ export interface components {
              */
             waiting_jobs: number;
         };
+        /** @description How many days the runners of the devices keep things of their own: the longest of them. It is left out unless each tells. */
+        DeviceRetention: {
+            /**
+             * Format: int64
+             * @description A job that has ended.
+             */
+            job_days?: number | null;
+        };
         /** @description That it was done, in the words of a runner. */
         Done: {
             detail: string;
@@ -1642,6 +1650,8 @@ export interface components {
             contact?: string | null;
             /** @description Who runs the cloud. */
             controller?: string | null;
+            /** @description How long the runners of the devices keep things of their own. */
+            device_retention: components["schemas"]["DeviceRetention"];
             legal_basis: components["schemas"]["LegalBasis"];
             /**
              * Format: int32
@@ -1715,6 +1725,11 @@ export interface components {
             description?: string | null;
             /** @description Whether it simulates a chip. */
             is_simulator: boolean;
+            /**
+             * Format: int64
+             * @description How many days its runner keeps a job that has ended.
+             */
+            job_days?: number | null;
             name: string;
             /** Format: int32 */
             number_of_qubits: number;

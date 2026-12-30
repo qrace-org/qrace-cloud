@@ -14,6 +14,7 @@
 //! serves and the cloud is sent
 
 use qrace_runner_cloud::{CloudClient, DeviceEvent, EventData, send_event};
+use qrace_runner_config::DeviceSettings;
 use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
 use qrace_runner_config::pyjson::to_model_json;
 use qrace_runner_db::{Db, DbError};
@@ -76,10 +77,14 @@ pub async fn calibration(db: &Db, backend_name: &str) -> Result<DeviceCalibratio
 pub async fn publish(
     db: &Db,
     cloud: Option<&CloudClient>,
+    settings: &DeviceSettings,
     runner_config: &RunnerConfig,
     calibration: &DeviceCalibration,
 ) -> Result<(), DevicesError> {
-    let info = Device::from_config(runner_config)?;
+    let info = Device {
+        job_days: Some(settings.get_job_days()),
+        ..Device::from_config(runner_config)?
+    };
     let parameters = DeviceParameters {
         device_info: to_model_json(&info)?,
         calibration_info: to_model_json(calibration)?,

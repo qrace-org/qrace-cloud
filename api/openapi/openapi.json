@@ -4286,6 +4286,20 @@
         ],
         "description": "A device."
       },
+      "DeviceRetention": {
+        "type": "object",
+        "description": "How many days the runners of the devices keep things of their own: the longest of them. It is left out unless each tells.",
+        "properties": {
+          "job_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "A job that has ended."
+          }
+        }
+      },
       "Done": {
         "type": "object",
         "description": "That it was done, in the words of a runner.",
@@ -5820,7 +5834,8 @@
         "description": "Who is responsible for what the cloud holds about people, and how long it holds it.",
         "required": [
           "legal_basis",
-          "retention"
+          "retention",
+          "device_retention"
         ],
         "properties": {
           "authority": {
@@ -5843,6 +5858,10 @@
               "null"
             ],
             "description": "Who runs the cloud."
+          },
+          "device_retention": {
+            "$ref": "#/components/schemas/DeviceRetention",
+            "description": "How long the runners of the devices keep things of their own."
           },
           "legal_basis": {
             "$ref": "#/components/schemas/LegalBasis"
@@ -6065,6 +6084,14 @@
           "is_simulator": {
             "type": "boolean",
             "description": "Whether it simulates a chip."
+          },
+          "job_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How many days its runner keeps a job that has ended."
           },
           "name": {
             "type": "string"

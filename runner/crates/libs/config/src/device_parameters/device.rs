@@ -51,6 +51,9 @@ pub struct Device {
     pub qubit_ids_coupler_map: Vec<((i64, i64), i64)>,
     /// what its pulse-level jobs may play; none for a device that refuses them
     pub pulse_limits: Option<PulseLimits>,
+    /// how many days it keeps a job that has ended; its settings say so, not its config
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job_days: Option<i64>,
 }
 
 impl Device {
@@ -88,6 +91,7 @@ impl Device {
             is_active: Some(general.is_active),
             qubit_ids_coupler_map: device.qubit_ids_coupler_map(),
             pulse_limits: config.pulse_limits.clone(),
+            job_days: None,
         })
     }
 }

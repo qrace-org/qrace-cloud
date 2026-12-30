@@ -36,6 +36,7 @@ pub async fn load(
     parameters::publish(
         &device.db,
         device.cloud.as_deref(),
+        settings,
         &device.runner_config,
         &calibration,
     )

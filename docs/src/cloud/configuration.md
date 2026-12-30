@@ -107,7 +107,7 @@ systemd's journal. Programs get all of this at `/api/v1/privacy`.
   administrator's, one that is shut out, and one that owns a project besides the personal one. Without this line, all accounts
   stay.
 - `job_days`: a job after its end, with what it measured. Without this line, a job stays until its user deletes it. The
-  runner of the device deletes its own copies by its own settings.
+  runner of the device deletes its own copies by its own settings, and tells the cloud after how many days, for the policy.
 - `request_days`, `notice_days` and `audit_days`: a request after it was decided, a notice, and who changed what.
 
 ## Devices

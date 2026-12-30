@@ -68,6 +68,27 @@ async fn people_read_who_holds_what_about_them_and_for_how_long() {
 }
 
 #[tokio::test]
+async fn people_read_the_longest_time_that_a_device_keeps_things_if_each_tells() {
+    let thor = SETTINGS.replace("loke\"", "thor\"");
+    let shared = SharedCloud::start_with(&format!("{SETTINGS}{thor}")).await;
+    let address = shared.cloud.serve().await;
+    let mut found = Vec::new();
+
+    for (name, days) in [("loke", 14), ("thor", 30)] {
+        let mut events = Socket::open(address, "ws", name).await.unwrap();
+        for days in [None, Some(days)] {
+            let mut device = describe_device(name);
+            device["job_days"] = json!(days);
+            events.tell("initialized", device).await;
+            let told = shared.cloud.get("/api/v1/privacy").await.json();
+            found.push(told["device_retention"]["job_days"].as_i64());
+        }
+    }
+
+    assert_eq!(found, [None, Some(14), None, Some(30)]);
+}
+
+#[tokio::test]
 async fn a_user_gets_all_that_is_held_about_them_and_nothing_of_another() {
     let (shared, _events, _link) = start("").await;
     let ada = shared.sign_in("ada").await;

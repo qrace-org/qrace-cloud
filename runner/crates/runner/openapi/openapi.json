@@ -722,6 +722,19 @@
             "title": "Is Simulator",
             "type": "boolean"
           },
+          "job_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many days the runner keeps a job that has ended",
+            "title": "Job Days"
+          },
           "last_online": {
             "anyOf": [
               {

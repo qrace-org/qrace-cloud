@@ -118,6 +118,13 @@ pub struct DeviceSettings {
     pub current_date: Option<DateTime<FixedOffset>>,
 }
 
+impl DeviceSettings {
+    /// How many days a job that has ended is kept, a begun one counting as a whole one
+    pub fn get_job_days(&self) -> i64 {
+        (self.jobs_store_ttl.max(0.0) / 86_400.0).ceil() as i64
+    }
+}
+
 /// The devices a process serves, the first being the default one
 #[derive(Debug, Clone)]
 pub struct Devices(Vec<DeviceSettings>);
