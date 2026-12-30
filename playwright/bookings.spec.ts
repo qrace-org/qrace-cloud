@@ -86,16 +86,21 @@ test("says that somebody has booked a time before one asks for it", async ({
 test("says in one's own time that somebody was faster", async ({ page, browser }) => {
   const start = getDay(2).set({ hour: 14 });
   await logIn(page, "chandra@example.com");
+  // or the page could hear of it in time, and say so itself
+  await page.route("/api/v1/events", (route) => route.abort());
   await page.goto(ADDRESS);
   await page.getByRole("button", { name: "New booking" }).click();
   await page.getByLabel("Start").fill(start.toFormat("yyyy-MM-dd'T'HH:mm"));
   const other = await openBookings(browser, "vera.r@example.com");
   const id = await book(other, start);
 
-  await page.getByRole("button", { name: "Book", exact: true }).click();
+  try {
+    await page.getByRole("button", { name: "Book", exact: true }).click();
 
-  await expect(page.getByRole("alert")).toHaveText(/^Overlaps 2:00.*3:00/);
-  await other.request.delete(`${API}/${id}`, { headers });
+    await expect(page.getByRole("alert")).toHaveText(/^Overlaps 2:00.*3:00/);
+  } finally {
+    await other.request.delete(`${API}/${id}`, { headers });
+  }
 });
 
 test("shows an administrator who has booked, and lets them cancel it", async ({
