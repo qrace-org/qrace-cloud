@@ -58,13 +58,19 @@ test("shows what is announced to everyone until one closes it", async ({
   const admin = await openHomeOf(browser, ADMINISTRATOR);
   const response = await admin.request.post("/api/v1/notices", {
     headers,
-    data: { title: "Maintenance", body: "No jobs on Friday.", severity: "warning" },
+    data: {
+      title: "Maintenance",
+      body: "No jobs on Friday.\n".repeat(30),
+      severity: "warning",
+    },
   });
   const { id } = await response.json();
 
   try {
     const line = page.getByRole("region", { name: "Announcement" });
     await expect(line).toContainText("Maintenance");
+    await expect(line.getByRole("status")).toContainText("No jobs on Friday.");
+    expect((await line.boundingBox())!.height).toBeLessThan(130);
     await line.getByRole("button", { name: "Close announcement" }).click();
     await expect(line).toHaveCount(0);
 

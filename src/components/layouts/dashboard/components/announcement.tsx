@@ -42,30 +42,44 @@ export function Announcement() {
       (a, b) =>
         SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity),
     );
-  if (!notice) return null;
 
   return (
     <section
-      aria-label="Announcement"
+      aria-label={notice && "Announcement"}
       className={cn(
-        "flex items-start gap-3 border-b px-4 py-2 text-sm sm:px-7",
-        COLOURS[notice.severity],
+        notice && "flex items-start gap-3 border-b px-4 py-2 text-sm sm:px-7",
+        notice && COLOURS[notice.severity],
       )}
     >
-      <Megaphone className="mt-1.5 h-4 w-4 shrink-0" aria-hidden />
-      <div className="grow whitespace-pre-line py-1 [overflow-wrap:anywhere]">
-        <strong className="mr-2 font-medium">{notice.title}</strong>
-        {notice.body}
+      {notice && (
+        <Megaphone className="mt-1.5 h-4 w-4 shrink-0" aria-hidden />
+      )}
+      <div className="min-w-0 grow">
+        {/* always there, as screen readers only tell what changes in what they know */}
+        <div role="status">
+          {notice && (
+            <p
+              // for the arrow keys, if it is longer than its place
+              tabIndex={0}
+              className="max-h-24 overflow-y-auto whitespace-pre-line rounded-sm py-1 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <strong className="mr-2 font-medium">{notice.title}</strong>
+              {notice.body}
+            </p>
+          )}
+        </div>
         <ErrorText error={closing.error} />
       </div>
-      <IconButton
-        variant="ghost"
-        className="h-7 w-7 shrink-0"
-        Icon={X}
-        tooltip="Close"
-        aria-label="Close announcement"
-        onClick={() => closing.mutate(notice.id)}
-      />
+      {notice && (
+        <IconButton
+          variant="ghost"
+          className="h-7 w-7 shrink-0"
+          Icon={X}
+          tooltip="Close"
+          aria-label="Close announcement"
+          onClick={() => closing.mutate(notice.id)}
+        />
+      )}
     </section>
   );
 }

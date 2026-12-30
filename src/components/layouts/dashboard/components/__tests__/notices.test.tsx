@@ -86,7 +86,10 @@ it("marks all as read, and keeps them in the panel", async () => {
 it("shows the gravest announcement above the page, and the next once that is closed", async () => {
   notices = [PAUSE, REQUEST, FAULT];
   renderAll();
+  const status = screen.getByRole("status");
+  expect(status).toBeEmptyDOMElement();
   const line = await screen.findByRole("region", { name: "Announcement" });
+  expect(status).toHaveTextContent("The fridge is warm");
   expect(line).toHaveTextContent("The fridge is warm");
 
   const close = { name: "Close announcement" };
@@ -94,7 +97,9 @@ it("shows the gravest announcement above the page, and the next once that is clo
   await vi.waitFor(() => expect(line).toHaveTextContent("No chips on Friday"));
   await userEvent.click(within(line).getByRole("button", close));
 
-  await vi.waitFor(() => expect(line).not.toBeInTheDocument());
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("region", { name: "Announcement" })).not.toBeInTheDocument(),
+  );
 });
 
 function renderAll() {
