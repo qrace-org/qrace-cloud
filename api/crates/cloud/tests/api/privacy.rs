@@ -108,6 +108,7 @@ async fn a_user_gets_all_that_is_held_about_them_and_nothing_of_another() {
 
     assert_eq!(data["user"]["email"], "ada@example.com");
     assert_eq!(data["logins"][0]["provider"], "university");
+    assert_eq!(data["logins"][0]["email"], "ada@example.com");
     assert_eq!(data["sessions_end_at"].as_array().unwrap().len(), 1);
     assert_eq!(data["projects"].as_array().unwrap().len(), 1);
     assert_eq!(data["tokens"][0]["title"], "laptop");

@@ -1283,6 +1283,8 @@ export interface components {
         };
         /** @description How a user signs in. */
         Login: {
+            /** @description The email that this login last gave them. */
+            email: string;
             provider: string;
             /** @description Who they are for the provider. */
             subject: string;

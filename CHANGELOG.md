@@ -17,6 +17,7 @@ tergite-backend.
 - **Cloud**: `qrace-cloud sign-in` prints an address that signs a browser in without a provider, for trying the pages on one's own
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
+- **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
   what it does and its recommended value, and an upgrade leaves it as it is.
 - **Runner**: jobs on one or more chips with bookings, a queue and recalibration on a schedule or by recipe, for a cloud or for

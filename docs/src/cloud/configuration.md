@@ -31,7 +31,11 @@ An email counts only if the provider has checked that it is the person's:
 - **`is_linked_by_email`** makes someone with the email of a user who came with another provider that same user. Whoever has the
   email there gets the account here, so set it only for a provider you trust as much as the others.
 
-`accounts.admins` names the first administrators. They make others, over the API.
+Someone whose email changes at the provider has the new one here from their next sign-in, by the same rules. If another user has
+it, they keep the old one, and the log says so.
+
+`accounts.admins` names the first administrators. They make others, over the API. When the
+email of one changes, change it here too, as whoever gets the old address becomes an administrator.
 
 Whoever runs the cloud makes a token for someone without a login, to try the cloud or for a program that nobody signs in for:
 

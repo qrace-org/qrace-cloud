@@ -4759,9 +4759,14 @@
         "description": "How a user signs in.",
         "required": [
           "provider",
-          "subject"
+          "subject",
+          "email"
         ],
         "properties": {
+          "email": {
+            "type": "string",
+            "description": "The email that this login last gave them."
+          },
           "provider": {
             "type": "string"
           },

@@ -76,6 +76,9 @@ impl Users {
     /// Someone known by email only is taken for the same person if `is_linked_by_email`, for a provider that is trusted as
     /// much as the one they came with. An account that nobody has signed in to yet is theirs too.
     ///
+    /// If the provider has another email for them than when they last came with it, they get that one, unless it is another
+    /// user's.
+    ///
     /// # Errors
     ///
     /// Refuses a user who is shut out, and one whose email belongs to a user of another provider.
@@ -87,14 +90,15 @@ impl Users {
         let email = identity.email.trim().to_lowercase();
         let now = Utc::now();
         let mut transaction = self.db.begin().await?;
-        let known: Option<String> =
-            sqlx::query_scalar("SELECT user_id FROM logins WHERE provider = $1 AND subject = $2")
-                .bind(&identity.provider)
-                .bind(&identity.subject)
-                .fetch_optional(&mut *transaction)
-                .await?;
-        let id = if let Some(id) = known {
-            id
+        let known: Option<(String, String)> = sqlx::query_as(
+            "SELECT user_id, email FROM logins WHERE provider = $1 AND subject = $2",
+        )
+        .bind(&identity.provider)
+        .bind(&identity.subject)
+        .fetch_optional(&mut *transaction)
+        .await?;
+        let (id, last_email) = if let Some(known) = known {
+            known
         } else {
             let id = ensure_user(&mut transaction, &email, now).await?;
             let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM logins WHERE user_id = $1")
@@ -104,13 +108,16 @@ impl Users {
             if count > 0 && !is_linked_by_email {
                 return Err(AccountError::OtherLogin);
             }
-            sqlx::query("INSERT INTO logins (provider, subject, user_id) VALUES ($1, $2, $3)")
-                .bind(&identity.provider)
-                .bind(&identity.subject)
-                .bind(&id)
-                .execute(&mut *transaction)
-                .await?;
-            id
+            sqlx::query(
+                "INSERT INTO logins (provider, subject, user_id, email) VALUES ($1, $2, $3, $4)",
+            )
+            .bind(&identity.provider)
+            .bind(&identity.subject)
+            .bind(&id)
+            .bind(&email)
+            .execute(&mut *transaction)
+            .await?;
+            (id, email.clone())
         };
         transaction.commit().await?;
         let user = self.get(&id).await?;
@@ -120,7 +127,54 @@ impl Users {
             ));
         }
         self.note_activity(&user, now).await?;
+        if last_email == email {
+            return Ok(user);
+        }
+        if self.change_email(&user, identity, &email).await? {
+            return Ok(User { email, ..user });
+        }
+        tracing::warn!(
+            "the user {} keeps their email, as another user has the one that {} knows them by now",
+            user.id,
+            identity.provider
+        );
         Ok(user)
+    }
+
+    /// Gives a user the email that a login of theirs has by now, and their personal project if it is called by the old one.
+    /// Says whether nobody else has it. If somebody does, the next sign-in tries it again.
+    async fn change_email(
+        &self,
+        user: &User,
+        login: &Identity,
+        email: &str,
+    ) -> Result<bool, AccountError> {
+        let mut transaction = self.db.begin().await?;
+        let changed = sqlx::query("UPDATE users SET email = $1 WHERE id = $2")
+            .bind(email)
+            .bind(&user.id)
+            .execute(&mut *transaction)
+            .await;
+        match changed {
+            Err(sqlx::Error::Database(error)) if error.is_unique_violation() => return Ok(false),
+            changed => changed?,
+        };
+        sqlx::query(
+            "UPDATE projects SET name = $1 WHERE owner_id = $2 AND is_personal = 1 AND name = $3",
+        )
+        .bind(email)
+        .bind(&user.id)
+        .bind(&user.email)
+        .execute(&mut *transaction)
+        .await?;
+        sqlx::query("UPDATE logins SET email = $1 WHERE provider = $2 AND subject = $3")
+            .bind(email)
+            .bind(&login.provider)
+            .bind(&login.subject)
+            .execute(&mut *transaction)
+            .await?;
+        transaction.commit().await?;
+        Ok(true)
     }
 
     /// Gets the user with an email, who is new if there is none. Whoever first signs in with it takes a new account over.
@@ -236,22 +290,25 @@ impl Users {
         Ok(())
     }
 
-    /// The providers that a user signs in with, and who they are there.
+    /// The logins of a user, each with the email that it last gave them.
     ///
     /// # Errors
     ///
     /// Fails if the database does.
-    pub async fn list_logins(&self, id: &str) -> Result<Vec<(String, String)>, AccountError> {
-        let statement =
-            "SELECT provider, subject FROM logins WHERE user_id = $1 ORDER BY provider, subject";
+    pub async fn list_logins(&self, id: &str) -> Result<Vec<Identity>, AccountError> {
+        let statement = "SELECT provider, subject, email FROM logins WHERE user_id = $1 ORDER BY provider, subject";
         let rows = sqlx::query(statement)
             .bind(id)
             .fetch_all(self.db.pool())
             .await?;
-        Ok(rows
-            .iter()
-            .map(|row| Ok((row.try_get("provider")?, row.try_get("subject")?)))
-            .collect::<Result<_, sqlx::Error>>()?)
+        let read = |row: &sqlx::any::AnyRow| {
+            Ok(Identity {
+                provider: row.try_get("provider")?,
+                subject: row.try_get("subject")?,
+                email: row.try_get("email")?,
+            })
+        };
+        Ok(rows.iter().map(read).collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// Makes administrators of the users with these emails who have signed in. It takes the right from no one.

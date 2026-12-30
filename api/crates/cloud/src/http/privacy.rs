@@ -103,6 +103,8 @@ pub struct Login {
     provider: String,
     /// Who they are for the provider.
     subject: String,
+    /// The email that this login last gave them.
+    email: String,
 }
 
 /// Something that a user changed.
@@ -167,7 +169,11 @@ pub async fn get_my_data(
     };
     let data = PersonalData {
         logins: logins
-            .map(|(provider, subject)| Login { provider, subject })
+            .map(|login| Login {
+                provider: login.provider,
+                subject: login.subject,
+                email: login.email,
+            })
             .collect(),
         sessions_end_at: shared.sessions.list_ends(id).await?,
         projects: convert(shared.projects.list(Some(id), 0, ALL).await?),

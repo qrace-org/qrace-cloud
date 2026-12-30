@@ -120,8 +120,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
         </p>
         {contact && (
           <p>
-            For anything else, such as a copy of your bookings or a new email,
-            contact <Contact text={contact} />.
+            For anything else, such as a copy of your bookings, contact{" "}
+            <Contact text={contact} />.
           </p>
         )}
         {authority && <p>You can also complain to {authority}.</p>}
@@ -138,7 +138,9 @@ function Collected() {
         <li>
           <b>Account:</b> your email and your account at the provider that you
           sign in with, both of which the provider gives us, your user ID, when
-          your account was made, and when you were last active.
+          your account was made, and when you were last active. An email that
+          changes at the provider changes here when you next sign in, unless
+          another user has it.
         </li>
         <li>
           <b>Use:</b> your projects, tokens and bookings, and your requests with
