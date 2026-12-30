@@ -13,9 +13,12 @@ old/                what has not moved to qrace-cloud's API yet, outside the bui
 src/
   main.tsx          puts the app in the page
   app.tsx           the app
+  router.tsx        which page is at which address
   index.css         the colours, light and dark
   pages/            one file or folder for each page
-  components/ui/    parts that know no page
+  components/
+    layouts/        the bars around the pages
+    ui/             parts that know no page
   hooks/            hooks that know no page
   lib/api/          asks the cloud
   lib/              the rest that several pages share
@@ -37,8 +40,12 @@ verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule befor
 
 - **`lib/api/client.ts`** is the only file that speaks HTTP. An answer that says what is wrong is thrown as a `CloudError`.
 - **`lib/api/<resource>.ts`** has what pages ask of one part of the API, such as `healthQuery`.
-- **A page asks through react-query**: `useQuery` to read and `useMutation` to change. It never calls `fetch`. So
-  pages share what was answered, and know whether an answer is on its way or failed.
+- **A page asks through react-query**: `useSuspenseQuery` to read and `useMutation` to change. It never calls `fetch`. So
+  pages share what was answered, and a page is only shown once it has its answers.
+- **An answer that fails** is shown by `pages/error-alert.tsx` in place of the page, inside the bars if they have theirs. If
+  nobody is signed in, it sends them to the sign-in, which leads back to the same address.
+- **`lib/api/events.ts` hears what changes** in the cloud, and has react-query ask again for what that touches. A page does
+  nothing for it, and nothing asks at intervals. A new kind of query gets its place in the list there.
 
 `lib/api/schema.d.ts` is made from `openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
 something that the cloud lacks does not build.
@@ -51,6 +58,10 @@ A cloud tells browsers to load nothing from anywhere else (`Content-Security-Pol
 pictures are therefore files of the build, and never `data:` addresses or links to other sites, and a page has no `<script>`
 or `<style>` with content in it. The development server does not say so, so look at a part in a cloud too.
 
+Radix keeps a page still behind a dialog or a menu with the package `react-style-singleton`, which adds a `<style>`. The build
+puts `lib/style-singleton.ts` in its place, which makes a style sheet from the script, as the policy allows. Its select adds
+another `<style>`, which `vite.config.ts` takes out.
+
 `QasmEditor` and `EventCalendar` still add a `<style>` of their own, and look broken in a cloud. That has to be solved before a
 page uses them.
 
@@ -59,6 +70,8 @@ page uses them.
 - **Tailwind**, with the parts of [shadcn/ui](https://ui.shadcn.com) copied to `components/ui/`, to be changed there.
 - **Colours have names** such as `bg-background`, from `tailwind.config.js` and `index.css`, and are never written out. The
   class `dark` on the document changes them all.
+- **Green is for the main action, for focus and for what is chosen**, orange (`signal`) for the rare thing to notice, and red
+  for errors alone. Text reaches a contrast of 4.5 to 1, light and dark, so these are shades of the logo's two colours.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
 - **A list of records** is a `DataTable`, with its columns in `columns.tsx` and its filters in `filter-form.tsx`.

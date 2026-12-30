@@ -4,8 +4,8 @@ The web pages of [qrace-cloud](https://github.com/qrace-org/qrace), which puts m
 interface. They use nothing but its public API, so you can write pages of your own in their place.
 
 They began as the dashboard of [tergite-frontend](https://github.com/tergite/tergite-frontend), and move to `qrace-cloud` one
-page at a time. Today there is one page, which shows the version of the cloud. The pages that have not moved yet are in
-[`old/`](./old).
+page at a time. Today one can sign in, choose a project and see the time it has left. The pages that have not moved yet are
+in [`old/`](./old).
 
 qrace-ui is installed apart from qrace, and works with **qrace 2027.1.0-rc.5**.
 
@@ -24,8 +24,8 @@ pip install "qrace[all]==$(cat openapi/qrace-version)"
 npm run cloud
 ```
 
-Open <http://127.0.0.1:8031>. To sign in, go to <http://127.0.0.1:8031/api/v1/auth/test/login> and type any email; you are an
-administrator as `ada@example.com`. Ctrl+C stops it all and deletes what it kept.
+Open <http://127.0.0.1:8031> and sign in with any email; you are an administrator as `ada@example.com`. Ctrl+C stops it all
+and deletes what it kept.
 
 ## Serve it from your own cloud
 

@@ -8,8 +8,12 @@ All notable changes to qrace-ui are listed here. The format follows
 ### Added
 
 - A page that shows the version of the cloud that serves it.
+- Signing in and out, with all the ways that the cloud offers.
+- The bars around the pages: the menu, the choice of project and the time it has left, light and dark.
+- Pages show what changes in the cloud without a reload.
 
 ### Changed
 
+- The pages have the logo and the colours of qrace.
 - The pages of tergite-frontend's dashboard, from which these come, wait in `old/` until each has moved to `qrace-cloud`'s API.
   The build has none of them.
