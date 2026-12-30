@@ -12,6 +12,7 @@ All notable changes to qrace-ui are listed here. The format follows
 - The bars around the pages: the menu, the choice of project and the time it has left, light and dark.
 - Pages show what changes in the cloud without a reload.
 - The chips of the cloud, and a page for each with its state, its qubits, its parameters and its next bookings.
+- Tokens for programs, with the days that they are valid and the lines of Python that use them.
 
 ### Changed
 
