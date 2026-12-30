@@ -17,7 +17,7 @@ import { logIn } from "./utils/login";
 
 test("lists the chips, and opens one", async ({ page }) => {
   await logIn(page, "barbara@example.com");
-  await page.getByRole("link", { name: "Chips" }).click();
+  await page.getByRole("link", { name: "Chips", exact: true }).click();
 
   const chip = page.getByRole("link", { name: "sim_2q" });
   await expect(chip).toContainText("online");

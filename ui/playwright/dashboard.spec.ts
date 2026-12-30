@@ -63,6 +63,23 @@ test("shows what changes in the cloud without a reload", async ({
   await expect(page.getByRole("option", { name: "Radio" })).toBeVisible();
 });
 
+test("shows chips and one's last job", async ({ page }) => {
+  await logIn(page, "chien@example.com");
+  await expect(page.getByRole("row", { name: /^sim_2q 2/ })).toBeVisible();
+  await expect(page.getByText("No bookings")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "No jobs" })).toBeVisible();
+
+  await page.getByRole("main").getByRole("link", { name: "Run" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("Successful").first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Dashboard" }).first().click();
+  const job = page.getByRole("row", { name: /sim_2q.*successful/i });
+  await expect(job).toBeVisible();
+
+  await job.getByRole("link").click();
+  await expect(page).toHaveURL(/\/run\?job=/);
+});
+
 test("says why an answer failed, and tries again", async ({ page }) => {
   await logIn(page, "rosalind@example.com");
   await page.route("/api/v1/projects?*", (route) =>

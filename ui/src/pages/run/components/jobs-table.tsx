@@ -11,9 +11,9 @@
 // that they have been altered from the originals.
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { JOB_COLUMNS } from "@/components/job-columns";
 import { DataTable } from "@/components/ui/data-table";
 import { getJobsQuery } from "@/lib/api/jobs";
-import { JOB_COLUMNS } from "./job-columns";
 
 /** Lists one's jobs for a project, the newest first. */
 export function JobsTable({ projectId }: Props) {

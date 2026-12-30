@@ -8,7 +8,6 @@ everything that a page shows comes from that API. There is no server of its own 
 ```
 playwright/         the tests in a browser
   cloud/            starts the cloud that they use
-old/                what does not use the cloud's API yet, outside the build
 src/
   main.tsx          puts the app in the page
   app.tsx           the app

@@ -53,6 +53,7 @@ tergite-backend.
 - **Pages**: approvals, for owners and administrators to approve or reject what others request, with the number that is pending in the menu.
 - **Pages**: the bookings of a chip, on a calendar or on a phone as a list, to book it and to cancel. What the chip would refuse is said
   before it is asked.
+- **Pages**: a dashboard with the chips, one's next bookings on all of them, and one's last jobs.
 - **Pages**: administration: chips are disabled and calibrated, now or on a schedule, projects are created, changed and deleted, users are
   disabled, deleted or made administrators, and announcements are published and deleted. A runner of another minor version than the cloud is marked.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
