@@ -42,16 +42,17 @@ const SHARED = {
   name: "Chemistry",
   owner_id: "hedy",
   is_personal: false,
-  is_active: false,
   is_pulse_allowed: false,
 };
+const INACTIVE = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "grace" },
-  "/projects": { data: [SHARED, PERSONAL] },
+  "/projects": { data: [SHARED, INACTIVE, PERSONAL] },
   "/projects/2/members": [
     { user_id: "grace", email: "grace@example.com" },
     { user_id: "hedy", email: "hedy@example.com" },
   ],
+  "/projects/3/members": [],
 };
 
 beforeEach(() => {
@@ -65,8 +66,9 @@ it("lists the projects with their time, and what one is in them", async () => {
   renderPage();
 
   const rows = (await screen.findAllByRole("row")).slice(1);
-  expect(rows[0]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*inactive/);
-  expect(rows[1]).toHaveTextContent(/grace@example.com.*1.5 min.*Owner.*active/);
+  expect(rows[0]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*active/);
+  expect(rows[1]).toHaveTextContent(/Course.*Member.*inactive/);
+  expect(rows[2]).toHaveTextContent(/grace@example.com.*1.5 min.*Owner.*active/);
 });
 
 it("offers a member to leave, and nothing that only the owner may do", async () => {
@@ -95,6 +97,15 @@ it("has no members in one's personal project, which cannot be left", async () =>
   expect(screen.queryByText("Members")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /project$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Ask for your own pulses" })).not.toBeInTheDocument();
+});
+
+it("offers nothing to ask for a project that is not active", async () => {
+  renderPage();
+
+  await userEvent.click(await screen.findByText("Course"));
+
+  expect(await screen.findByRole("button", { name: "Leave project" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: /^Ask for/ })).not.toBeInTheDocument();
 });
 
 function renderPage() {

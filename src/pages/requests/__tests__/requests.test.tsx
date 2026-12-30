@@ -59,6 +59,18 @@ it("asks for time for the project in the address", async () => {
   expect(sent).toEqual([{ reason: "A course", wish }]);
 });
 
+it("chooses no other project for one that cannot be chosen", async () => {
+  renderAt("/requests?new=time&project=gone");
+  expect(await screen.findByLabelText("Project")).toHaveTextContent("Choose a project");
+  expect(screen.getByText(/this link is for is not active/)).toBeVisible();
+  await userEvent.type(screen.getByLabelText("Why?"), "A course");
+
+  await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+  expect(await screen.findByText("Choose a project.")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
 it("asks for a place in the project of a link", async () => {
   renderAt("/requests?new=membership&project=42");
 

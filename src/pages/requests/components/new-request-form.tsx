@@ -67,11 +67,13 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
   const queryClient = useQueryClient();
   const { project, projects } = useCurrentProject();
   const isMine = projects.some(({ id }) => id === projectId);
+  // another project in its place would get what was meant for this one
+  const isLost = !!projectId && !isMine && firstKind !== "membership";
   const form = useForm({
     resolver: zodResolver(SCHEMA),
     defaultValues: {
       kind: firstKind,
-      project: isMine ? projectId : (project?.id ?? ""),
+      project: isMine ? projectId : isLost ? "" : (project?.id ?? ""),
       projectId: isMine ? "" : (projectId ?? ""),
       name: "",
       description: "",
@@ -98,10 +100,20 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
           {(field) => <SelectInput {...field} options={KINDS} />}
         </FormRow>
         {(kind === "time" || kind === "pulses") && (
-          <FormRow control={form.control} name="project" label="Project">
+          <FormRow
+            control={form.control}
+            name="project"
+            label="Project"
+            hint={
+              isLost
+                ? "The one that this link is for is not active, or you are not in it."
+                : undefined
+            }
+          >
             {(field) => (
               <SelectInput
                 {...field}
+                placeholder="Choose a project"
                 options={projects.map(({ id, name }) => ({
                   value: id,
                   text: name,

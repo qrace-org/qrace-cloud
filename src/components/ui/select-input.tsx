@@ -22,11 +22,11 @@ import {
 
 /** A field of a form to choose from a list. */
 export const SelectInput = forwardRef<HTMLButtonElement, Props>(
-  function SelectInput({ value, onChange, options, ...props }, ref) {
+  function SelectInput({ value, onChange, options, placeholder, ...props }, ref) {
     return (
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger ref={ref} {...props}>
-          <SelectValue />
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
           {options.map(({ value, text }) => (
@@ -45,4 +45,6 @@ interface Props {
   onChange: (value: string) => void;
   onBlur?: () => void;
   options: { value: string; text: string }[];
+  /** What to show while nothing is chosen. */
+  placeholder?: string;
 }

@@ -71,20 +71,22 @@ export function ProjectSummary({ project, myId }: Props) {
           <RelativeTime time={project.created_at} />
         </DetailItem>
       </dl>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="outline" size="sm" asChild>
-          <Link to={makeRequestAddress("time", project.id)}>
-            Ask for more time
-          </Link>
-        </Button>
-        {!project.is_pulse_allowed && (
+      {project.is_active && (
+        <div className="flex flex-wrap gap-3">
           <Button variant="outline" size="sm" asChild>
-            <Link to={makeRequestAddress("pulses", project.id)}>
-              Ask for your own pulses
+            <Link to={makeRequestAddress("time", project.id)}>
+              Ask for more time
             </Link>
           </Button>
-        )}
-      </div>
+          {!project.is_pulse_allowed && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={makeRequestAddress("pulses", project.id)}>
+                Ask for your own pulses
+              </Link>
+            </Button>
+          )}
+        </div>
+      )}
       {!project.is_personal && (
         <>
           <ProjectMembers project={project} isOwner={isOwner} />
