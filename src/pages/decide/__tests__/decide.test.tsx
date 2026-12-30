@@ -73,7 +73,7 @@ it("lists what waits, the longest first, and what was decided", async () => {
   const waiting = (await screen.findAllByRole("row")).slice(1);
   expect(waiting).toHaveLength(2);
   expect(waiting[0]).toHaveTextContent("Pulses for Chemistryhedy@example.com");
-  expect(waiting[1]).toHaveTextContent("1.0 h more for Chemistrygrace@example.com");
+  expect(waiting[1]).toHaveTextContent("1 h more for Chemistrygrace@example.com");
 
   await userEvent.click(screen.getByRole("tab", { name: "Decided" }));
   await screen.findByRole("columnheader", { name: "State" });

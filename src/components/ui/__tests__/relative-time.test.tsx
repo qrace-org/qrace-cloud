@@ -20,7 +20,7 @@ it("says how long ago a time was", () => {
 
   render(<RelativeTime time={hourAgo} />);
 
-  expect(screen.getByText("1 hour ago")).toHaveAttribute("datetime", hourAgo);
+  expect(screen.getByText("1 h ago")).toHaveAttribute("datetime", hourAgo);
 });
 
 it("shows nothing for a time that cannot be read", () => {

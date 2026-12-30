@@ -78,7 +78,7 @@ it("works in the project that was chosen", async () => {
   renderAt("/");
 
   expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(SHARED.name);
-  expect(screen.getByText("None")).toBeVisible();
+  expect(screen.getByText("0 h")).toBeVisible();
 });
 
 it("works in one's own project if the chosen one is gone", async () => {

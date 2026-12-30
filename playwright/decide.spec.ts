@@ -73,7 +73,7 @@ test("an administrator decides on a new project", async ({ page, browser }) => {
   const wish = { kind: "new-project", name: "Spinning tops", qpu_seconds: 3600 };
   await ask(asker, wish, "It needs its own time.");
   await page.getByRole("row", { name: "New project Spinning tops" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Chip time1.0 h");
+  await expect(page.getByRole("dialog")).toContainText("Chip time1 h");
   await page.getByRole("button", { name: "Grant" }).click();
   await expect(page.getByText("sofia@example.com gets your answer.")).toBeVisible();
 

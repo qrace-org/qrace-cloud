@@ -32,7 +32,7 @@ test("chooses a project, which stays after a reload", async ({
   await expect(page.getByRole("option", { name: "Chemistry" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(project).toHaveText("Chemistry");
-  await expect(page.getByText("2.0 h")).toBeVisible();
+  await expect(page.getByText("2 h")).toBeVisible();
 
   await page.reload();
   await expect(project).toHaveText("Chemistry");

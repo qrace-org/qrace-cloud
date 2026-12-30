@@ -22,18 +22,18 @@ test("asks for more time, and hears that it is granted", async ({ page, browser 
   await expect(page.getByLabel("Project", { exact: true }).last()).toHaveText("mae@example.com");
 
   await page.getByLabel("Minutes on the chips").fill("120");
-  await expect(page.getByText("That is 2.0 h.")).toBeVisible();
+  await expect(page.getByText("That is 2 h.")).toBeVisible();
   await page.getByLabel("Why?").fill("The course begins on Monday.");
   await page.getByRole("button", { name: "Send request" }).click();
 
-  const request = page.getByRole("row", { name: "2.0 h more for mae@example.com" });
+  const request = page.getByRole("row", { name: "2 h more for mae@example.com" });
   await expect(request).toContainText("pending");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await decide(browser, "mae@example.com", { is_granted: true, answer: "Good luck!" });
 
   await expect(request).toContainText("granted");
-  await expect(page.getByRole("complementary").getByText("2.0 h")).toBeVisible();
+  await expect(page.getByRole("complementary").getByText("2 h")).toBeVisible();
   await request.click();
   await expect(page.getByText("The course begins on Monday.")).toBeVisible();
   await expect(page.getByText("Good luck!")).toBeVisible();

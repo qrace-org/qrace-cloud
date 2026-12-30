@@ -22,7 +22,7 @@ export const WISHES: Record<WishKind, string> = {
   pulses: "Your own pulses",
 };
 
-/** Says what is asked for, as "2.0 h more for Chemistry". */
+/** Says what is asked for, as "2 h more for Chemistry". */
 export function formatWish({ wish, project_name }: Request): string {
   switch (wish.kind) {
     case "time":

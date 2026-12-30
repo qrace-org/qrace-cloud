@@ -30,7 +30,7 @@ const VERBS = new Set([
   "list", "load", "log", "login", "logout", "make", "map", "mark", "merge", "move",
   "navigate", "normalize", "notify", "open", "order", "parse", "pick",
   "prepare", "refresh", "reject", "remove", "render", "replace", "request",
-  "require", "reset", "resolve", "respond", "restore", "revalidate", "run", "save",
+  "require", "reset", "resolve", "respond", "restore", "revalidate", "round", "run", "save",
   "search", "select", "send", "serialize", "set", "should", "show", "sort",
   "split", "start", "stop", "submit", "switch", "toggle", "transform", "try",
   "update", "upload", "use", "validate", "verify", "view", "wait", "watch", "withdraw", "write",
