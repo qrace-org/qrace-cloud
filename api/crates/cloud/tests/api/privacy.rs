@@ -79,13 +79,20 @@ async fn people_read_the_longest_time_that_a_device_keeps_things_if_each_tells()
         for days in [None, Some(days)] {
             let mut device = describe_device(name);
             device["job_days"] = json!(days);
+            device["past_booking_days"] = json!(days.map(|days| days * 10));
             events.tell("initialized", device).await;
             let told = shared.cloud.get("/api/v1/privacy").await.json();
-            found.push(told["device_retention"]["job_days"].as_i64());
+            let told = &told["device_retention"];
+            found.push((
+                told["job_days"].as_i64(),
+                told["past_booking_days"].as_i64(),
+            ));
         }
     }
 
-    assert_eq!(found, [None, Some(14), None, Some(30)]);
+    let none = (None, None);
+    let expected = [none, (Some(14), Some(140)), none, (Some(30), Some(300))];
+    assert_eq!(found, expected);
 }
 
 #[tokio::test]

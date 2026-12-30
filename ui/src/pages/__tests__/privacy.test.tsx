@@ -58,6 +58,7 @@ it("says what the operator set, and how long things are kept", async () => {
   expect(screen.getByRole("heading", { name: /^Transfers/ })).toBeVisible();
   expect(screen.getByText("You can also complain to The Authority.")).toBeVisible();
   expect(getCell("Jobs")).toHaveTextContent(/^Until you delete them$/);
+  expect(getCell("Bookings")).toHaveTextContent(/delete your account$/);
   expect(getCell("Requests")).toHaveTextContent("365 days after they are decided");
   expect(getCell("Notifications")).toHaveTextContent("1 day after you got them");
   expect(getCell("Logs")).toHaveTextContent("30 days");
@@ -98,13 +99,15 @@ it("tells that a warning comes before an unused account is deleted", async () =>
   expect(screen.getByText(/^We email you 30 days before/)).toBeVisible();
 });
 
-it("says how long the chips' computers keep copies of jobs, if they tell", async () => {
+it("says how long the chips' computers keep things of their own, if they tell", async () => {
   const answer = { legal_basis: {}, retention: RETENTION };
   await renderPage(answer);
   expect(screen.getByText(/keep copies of your jobs for a time of their own\./)).toBeVisible();
   cleanup();
 
-  await renderPage({ ...answer, device_retention: { job_days: 14 } });
+  const device_retention = { job_days: 14, past_booking_days: 365 };
+  await renderPage({ ...answer, device_retention });
+  expect(getCell("Bookings")).toHaveTextContent(/account, or 365 days after they end$/);
   expect(screen.getByText(/jobs for up to 14 days after they end\. If/)).toBeVisible();
 });
 

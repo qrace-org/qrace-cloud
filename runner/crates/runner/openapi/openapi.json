@@ -794,6 +794,19 @@
             "title": "Open Pulse",
             "type": "boolean"
           },
+          "past_booking_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many days the runner keeps a booking after its end; none keeps it for good",
+            "title": "Past Booking Days"
+          },
           "pulse_limits": {
             "anyOf": [
               {

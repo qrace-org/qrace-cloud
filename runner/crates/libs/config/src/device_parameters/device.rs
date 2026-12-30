@@ -54,6 +54,9 @@ pub struct Device {
     /// how many days it keeps a job that has ended; its settings say so, not its config
     #[serde(skip_serializing_if = "Option::is_none")]
     pub job_days: Option<i64>,
+    /// how many days it keeps a booking after its end; none keeps it for good
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub past_booking_days: Option<i64>,
 }
 
 impl Device {
@@ -92,6 +95,7 @@ impl Device {
             qubit_ids_coupler_map: device.qubit_ids_coupler_map(),
             pulse_limits: config.pulse_limits.clone(),
             job_days: None,
+            past_booking_days: None,
         })
     }
 }

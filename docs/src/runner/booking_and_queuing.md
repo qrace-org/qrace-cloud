@@ -185,6 +185,7 @@ curl -L -X POST 'http://127.0.0.1:8010/bookings/68530559-b54d-4ffe-9f3b-d17bbf14
 
 - User requests to delete a Booking of the given ID
 - It is deleted from the list of bookings, unless it has started.
+- A booking that is over is deleted `QRACE_RUNNER_PAST_BOOKING_DAYS` days after its end. Without that setting it stays.
 
 ### Running the jobs
 

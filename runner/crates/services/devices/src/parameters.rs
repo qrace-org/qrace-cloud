@@ -83,6 +83,7 @@ pub async fn publish(
 ) -> Result<(), DevicesError> {
     let info = Device {
         job_days: Some(settings.get_job_days()),
+        past_booking_days: settings.past_booking_days,
         ..Device::from_config(runner_config)?
     };
     let parameters = DeviceParameters {

@@ -26,6 +26,8 @@ tergite-backend.
 - **Runner**: a package for Debian and Ubuntu, with a service for each instance. `runner.env` has every setting with what it does
   and its recommended value.
 - **Runner**: it tells the cloud its version when it connects, and both log it if their minor versions differ.
+- **Runner**: it deletes bookings `QRACE_RUNNER_PAST_BOOKING_DAYS` days after their end, and keeps them for good without that
+  setting. It tells the cloud how long it keeps jobs and bookings, for the privacy policy.
 - An archive with the programs for macOS on Apple silicon, to try them.
 - **Pages**: the version of the cloud that serves them.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.

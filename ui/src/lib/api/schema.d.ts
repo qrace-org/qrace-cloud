@@ -1104,6 +1104,11 @@ export interface components {
              * @description A job that has ended.
              */
             job_days?: number | null;
+            /**
+             * Format: int64
+             * @description A booking after its end.
+             */
+            past_booking_days?: number | null;
         };
         /** @description That it was done, in the words of a runner. */
         Done: {
@@ -1735,6 +1740,11 @@ export interface components {
             number_of_qubits: number;
             /** @description Whether its jobs may have pulses of their own. */
             open_pulse: boolean;
+            /**
+             * Format: int64
+             * @description How many days its runner keeps a booking after its end. Without it, for good.
+             */
+            past_booking_days?: number | null;
             pulse_limits?: components["schemas"]["PulseLimits"] | null;
             /** @description The names of its qubits: a circuit's qubit 0 is the first. */
             qubit_ids?: string[] | null;

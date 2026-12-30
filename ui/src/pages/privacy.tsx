@@ -202,7 +202,14 @@ function Retention({ info }: { info: PrivacyInfo }) {
       formatEnd("you delete it", unused_account_days, "you were last active"),
     ],
     ["Projects and tokens", "Until they are deleted"],
-    ["Bookings", "Until you cancel them or delete your account"],
+    [
+      "Bookings",
+      formatEnd(
+        "you cancel them or delete your account",
+        device_retention.past_booking_days,
+        "they end",
+      ),
+    ],
     ["Jobs", formatEnd("you delete them", retention.job_days, "they end")],
     [
       "Requests",

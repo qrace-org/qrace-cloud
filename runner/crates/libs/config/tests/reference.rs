@@ -290,7 +290,7 @@ fn settings_are_read_as_python_reads_them() {
             Ok(settings) => {
                 let mut settings = serde_json::to_value(settings).unwrap();
                 // the Python backend had no such settings
-                for name in ["clients_file", "cloud_url"] {
+                for name in ["clients_file", "cloud_url", "past_booking_days"] {
                     settings.as_object_mut().unwrap().remove(name);
                 }
                 json!({"ok": settings})

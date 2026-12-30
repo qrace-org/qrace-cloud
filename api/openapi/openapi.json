@@ -4297,6 +4297,14 @@
             ],
             "format": "int64",
             "description": "A job that has ended."
+          },
+          "past_booking_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "A booking after its end."
           }
         }
       },
@@ -6104,6 +6112,14 @@
           "open_pulse": {
             "type": "boolean",
             "description": "Whether its jobs may have pulses of their own."
+          },
+          "past_booking_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How many days its runner keeps a booking after its end. Without it, for good."
           },
           "pulse_limits": {
             "oneOf": [

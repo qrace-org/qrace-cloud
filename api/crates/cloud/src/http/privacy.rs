@@ -73,6 +73,9 @@ pub struct DeviceRetention {
     /// A job that has ended.
     #[serde(skip_serializing_if = "Option::is_none")]
     job_days: Option<i64>,
+    /// A booking after its end.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    past_booking_days: Option<i64>,
 }
 
 /// All that a cloud holds about a user, but for the files of their jobs, which are at the addresses given with them.
@@ -133,6 +136,7 @@ pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Result<Json<Priva
         retention: shared.config.retention.clone(),
         device_retention: DeviceRetention {
             job_days: find_longest(&devices, |properties| properties.job_days),
+            past_booking_days: find_longest(&devices, |properties| properties.past_booking_days),
         },
     }))
 }
