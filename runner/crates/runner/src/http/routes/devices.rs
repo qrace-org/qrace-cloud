@@ -42,7 +42,7 @@ async fn static_properties(device: &Device, request: &Request) -> Result<Reply, 
     plain(&info)
 }
 
-/// The device's latest calibration, for any user of MSS's or of a client's
+/// The device's latest calibration, for any user of the cloud's or of a client's
 async fn dynamic_properties(device: &Device, request: &Request) -> Result<Reply, ApiError> {
     verify_caller(device, request).await?;
     plain(&get_calibration(device).await?)

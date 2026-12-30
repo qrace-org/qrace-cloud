@@ -48,7 +48,7 @@ pub enum KeyError {
 #[derive(Debug, Clone)]
 pub struct PrivateKey(RsaPrivateKey);
 
-/// The public key of MSS, or of this runner
+/// The public key of the cloud, or of this runner
 #[derive(Debug, Clone)]
 pub struct PublicKey(RsaPublicKey);
 

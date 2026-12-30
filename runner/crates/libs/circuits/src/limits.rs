@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 //! Checks that a job's pulse-level blocks keep to the limits the device's operators set, as the
-//! device is open to whoever MSS lets send to it
+//! device is open to whoever the cloud lets send to it
 
 use indexmap::IndexMap;
 use qrace_runner_config::ConfigError;

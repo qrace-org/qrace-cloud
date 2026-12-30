@@ -11,22 +11,22 @@
 // that they have been altered from the originals.
 
 //! What Rust signs, encrypts, reads and issues, and what the Python backend signed,
-//! encrypted, wrote and issued, recorded in tests/fixtures/reference/mss, with the keys of
+//! encrypted, wrote and issued, recorded in tests/fixtures/reference/cloud, with the keys of
 //! tests/fixtures
 
 mod common;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use common::mss::{fixture, private_key};
-use qrace_runner_mss::{KeyError, PrivateKey, PublicKey};
+use common::cloud::{fixture, private_key};
+use qrace_runner_cloud::{KeyError, PrivateKey, PublicKey};
 use serde_json::Value;
 
 const MESSAGE: &str = "user|nonce|1.5|true|GET|/é";
 
 /// What the Python backend made
 fn python(name: &str) -> String {
-    let text = std::fs::read_to_string(fixture("reference/mss/vectors.json")).unwrap();
+    let text = std::fs::read_to_string(fixture("reference/cloud/vectors.json")).unwrap();
     let vectors: Value = serde_json::from_str(&text).unwrap();
     vectors[name].as_str().unwrap().to_owned()
 }
@@ -37,7 +37,7 @@ fn signatures_verify() {
         .sign(MESSAGE.as_bytes())
         .unwrap();
     let our_key = PublicKey::load(&fixture("public-runner-key.pem")).unwrap();
-    let their_key = PublicKey::load(&fixture("mss_public_key.pem")).unwrap();
+    let their_key = PublicKey::load(&fixture("cloud_public_key.pem")).unwrap();
     let theirs = python("signature");
 
     assert!(our_key.verify(MESSAGE.as_bytes(), &ours));
@@ -47,7 +47,7 @@ fn signatures_verify() {
 
 #[test]
 fn a_signature_of_a_shorter_salt_is_refused() {
-    let public_key = PublicKey::load(&fixture("mss_public_key.pem")).unwrap();
+    let public_key = PublicKey::load(&fixture("cloud_public_key.pem")).unwrap();
 
     assert!(!public_key.verify(MESSAGE.as_bytes(), &python("short_salt_signature")));
 }
@@ -64,8 +64,8 @@ fn a_signature_that_openssl_made_with_a_short_salt_verifies_as_one() {
 
 #[test]
 fn encrypted_tokens_decrypt() {
-    let private_key = private_key("mss_private_key.pem");
-    let ours = PublicKey::load(&fixture("mss_public_key.pem"))
+    let private_key = private_key("cloud_private_key.pem");
+    let ours = PublicKey::load(&fixture("cloud_public_key.pem"))
         .unwrap()
         .encrypt(MESSAGE.as_bytes())
         .unwrap();
@@ -88,7 +88,7 @@ fn encrypted_and_traditional_keys_are_read() {
         ("traditional.pem", None),
         ("traditional-encrypted.pem", Some("pass word")),
     ] {
-        let file = fixture(&format!("reference/mss/{name}"));
+        let file = fixture(&format!("reference/cloud/{name}"));
         let key = PrivateKey::load(&file, password.map(str::as_bytes))
             .unwrap_or_else(|error| panic!("{name}: {error}"));
 

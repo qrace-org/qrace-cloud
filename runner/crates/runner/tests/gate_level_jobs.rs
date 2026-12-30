@@ -17,7 +17,7 @@ mod workers;
 
 use std::sync::Arc;
 
-use common::mss::fixture;
+use common::cloud::fixture;
 use common::*;
 use qrace_runner_jobs::{Job, JobStatus, Memory};
 use serde_json::{Value, json};
@@ -39,7 +39,7 @@ async fn send(api: &TestApi, params: Value, is_pulse_allowed: bool) -> Response 
     let body = json!({
         "user_id": user, "job_id": job_id, "is_pulse_allowed": is_pulse_allowed
     });
-    let response = api.json("/token", &mss_user(&user), &body).await;
+    let response = api.json("/token", &cloud_user(&user), &body).await;
     let token = decrypt_token(response.json()["access_token"].as_str().unwrap());
     let job = json!({"job_id": job_id, "params": params}).to_string();
     api.upload(&token, &job, "").await
@@ -106,9 +106,9 @@ async fn a_check_tells_what_is_wrong_with_each_circuit_and_makes_no_job() {
     ];
 
     let faulty = json!({"params": params(&circuits)});
-    let faulty = api.json("/jobs/check", &mss_user(&user), &faulty).await;
+    let faulty = api.json("/jobs/check", &cloud_user(&user), &faulty).await;
     let fine = json!({"params": params(&circuits[..1])});
-    let fine = api.json("/jobs/check", &mss_user(&user), &fine).await;
+    let fine = api.json("/jobs/check", &cloud_user(&user), &fine).await;
 
     let syntax = "circuit broken is not valid OpenQASM 3: \
                   line 5, column 0: expected ';' after a gate, found 'x'";
@@ -131,7 +131,7 @@ async fn a_check_refuses_what_an_upload_does_of_pulses() {
     for (amplitude, is_pulse_allowed) in [(0.1, false), (0.9, true), (0.1, true)] {
         let circuits = params(&[pulse_circuit(amplitude)]);
         let file = json!({"params": circuits, "is_pulse_allowed": is_pulse_allowed});
-        let response = api.json("/jobs/check", &mss_user(&user), &file).await;
+        let response = api.json("/jobs/check", &cloud_user(&user), &file).await;
         let fault = &response.json()["faults"][0];
         assert_eq!(fault["circuit_index"], Value::Null);
         messages.push(fault["message"].clone());
@@ -152,9 +152,11 @@ async fn a_check_is_refused_to_a_stranger_without_circuits_and_while_the_device_
     let file = json!({"params": circuits});
 
     let stranger = api.anonymous("POST", "/jobs/check").await;
-    let empty = api.json("/jobs/check", &mss_user(&user), &json!({})).await;
+    let empty = api
+        .json("/jobs/check", &cloud_user(&user), &json!({}))
+        .await;
     api.switch_off().await;
-    let off = api.json("/jobs/check", &mss_user(&user), &file).await;
+    let off = api.json("/jobs/check", &cloud_user(&user), &file).await;
 
     assert_eq!(stranger.status, 401);
     assert_eq!(empty.status, 400);
@@ -373,7 +375,7 @@ async fn qobj_job_of_an_old_sdk_is_refused_at_upload() {
 
     assert_eq!(response.status, 400);
     let message = "the runner takes OpenQASM 3 circuits only, not a qobj; \
-                   upgrade the tergite SDK to send them";
+                   write them with qrace";
     assert!(response.detail().as_str().unwrap().contains(message));
     assert_nothing_stored(&api).await;
 }

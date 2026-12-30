@@ -19,8 +19,8 @@ tergite-backend.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
   what it does and its recommended value, and an upgrade leaves it as it is.
-- **Runner**: jobs on one or more chips with bookings, a queue and recalibration on a schedule or by recipe, for a cloud, for
-  tergite-frontend or for clients with registered keys.
+- **Runner**: jobs on one or more chips with bookings, a queue and recalibration on a schedule or by recipe, for a cloud or for
+  clients with registered keys.
 - **Runner**: jobs at `meas_level` 0, 1 and 2, with all that a job measured in a `.npz` file, which numpy opens.
 - **Runner**: it says what is wrong with circuits before there is a job of them, at `POST /jobs/check`, with the line and the column.
 - **Runner**: a package for Debian and Ubuntu, with a service for each instance. `runner.env` has every setting with what it does

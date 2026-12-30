@@ -20,7 +20,7 @@ qrace-runner-db = { path = "crates/libs/db" }
 qrace-runner-devices = { path = "crates/services/devices" }
 qrace-runner-executor = { path = "crates/libs/executor" }
 qrace-runner-jobs = { path = "crates/services/jobs" }
-qrace-runner-mss = { path = "crates/libs/mss" }
+qrace-runner-cloud = { path = "crates/libs/cloud" }
 qrace-runner-recalibration = { path = "crates/services/recalibration" }
 qrace-runner-results = { path = "crates/libs/results" }
 qrace-runner-scheduler = { path = "crates/libs/scheduler" }

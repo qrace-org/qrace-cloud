@@ -94,7 +94,7 @@ pub enum ProvisionedDevice {
 /// The arguments of `provision`
 #[derive(Debug, Args)]
 pub struct ProvisionArgs {
-    /// The instance's name, by which MSS knows it: letters, digits, _ and -.
+    /// The instance's name, by which a cloud knows it: letters, digits, _ and -.
     pub name: String,
     /// The device it is for.
     #[arg(long, value_enum, default_value = "cluster")]
@@ -102,9 +102,6 @@ pub struct ProvisionArgs {
     /// The port its API listens on; default: 8010.
     #[arg(long)]
     pub port: Option<u16>,
-    /// Where MSS is; default: http://localhost:8002.
-    #[arg(long)]
-    pub mss_url: Option<String>,
     /// Make an instance of your own in this folder, with a key for you, and no service. Needs no
     /// root.
     #[arg(long)]

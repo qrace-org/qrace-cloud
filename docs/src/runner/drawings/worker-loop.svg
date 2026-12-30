@@ -21,8 +21,8 @@
 <rect class="box group" x="16" y="16" width="520" height="456" rx="12"/>
 <text class="name left" x="30" y="38">For each device, from the one after the last that ran something</text>
 <rect class="box plain" x="40" y="50" width="400" height="48" rx="8"/>
-<text class="name" x="240" y="70">Send MSS the device&#x27;s kept events</text>
-<text class="soft" x="240" y="88">a heavy worker reconnects it if MSS dropped it</text>
+<text class="name" x="240" y="70">Send the cloud the device&#x27;s kept events</text>
+<text class="soft" x="240" y="88">a heavy worker reconnects it if the cloud dropped it</text>
 <rect class="box plain" x="40" y="120" width="400" height="48" rx="8"/>
 <text class="name" x="240" y="140">Fail the jobs of workers that died</text>
 <text class="soft" x="240" y="158">their stage is older than its timeout</text>

@@ -33,7 +33,7 @@ database.url = "sqlite://cloud.db"
 devices = [{ name = "sim_1q", public_key = "sim_1q/public-runner-key.pem" }]
 END
 qrace-cloud start > cloud.log 2>&1 &
-curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused --output sim_1q/public-mss-key.pem "$api/public-key"
+curl --silent --fail --retry 20 --retry-delay 1 --retry-connrefused --output sim_1q/public-cloud-key.pem "$api/public-key"
 curl --silent --show-error --fail http://127.0.0.1:18012/ | grep -q '<div id="root">'
 
 echo "QRACE_RUNNER_CLOUD_URL=$api" >> sim_1q/runner.env

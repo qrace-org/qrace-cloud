@@ -20,7 +20,7 @@
 <rect class="paper" width="760" height="372" rx="12"/>
 <rect class="box other" x="610" y="130" width="134" height="56" rx="8"/>
 <text class="name" x="677" y="154">failed</text>
-<text class="soft" x="677" y="172">MSS is told why</text>
+<text class="soft" x="677" y="172">the cloud is told</text>
 <rect class="box plain" x="16" y="40" width="190" height="56" rx="8"/>
 <text class="name" x="111" y="64">PRE_PROC_Q</text>
 <text class="soft" x="111" y="82">sent with POST /jobs</text>
@@ -54,7 +54,7 @@
 <path class="tip" d="M111 220 L106.5 211 L115.5 211Z"/>
 <rect class="box runner" x="380" y="304" width="180" height="52" rx="8"/>
 <text class="name" x="470" y="326">FINAL_W</text>
-<text class="soft" x="470" y="344">MSS has all of it</text>
+<text class="soft" x="470" y="344">the cloud has all of it</text>
 <path class="line" d="M470 276 L470 304"/>
 <path class="tip" d="M470 304 L465.5 295 L474.5 295Z"/>
 <path class="line" d="M560 68 L677 68 L677 130"/>

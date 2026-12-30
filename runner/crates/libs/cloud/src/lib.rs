@@ -10,10 +10,8 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The runner's side of the Main Service Server: the keys that sign and
-//! check what passes between them, and the events sent over a websocket
-//!
-//! Everything is as the Python backend does it, so that MSS cannot tell the two apart.
+//! The runner's side of its cloud: the keys that sign and check what passes between them, and the
+//! events sent over a websocket
 
 mod client;
 mod events;
@@ -21,8 +19,8 @@ pub mod kept;
 pub mod keys;
 mod proxy;
 
-pub use client::{MssClient, MssClientOptions, MssError};
-pub use events::{DeviceEvent, Event, EventData, SwitchData, send_kept_mss_events, send_mss_event};
+pub use client::{CloudClient, CloudClientOptions, CloudError};
+pub use events::{DeviceEvent, Event, EventData, SwitchData, send_event, send_kept_events};
 pub use keys::{KeyError, PrivateKey, PublicKey};
 pub use proxy::Proxies;
 pub use tokio_tungstenite::tungstenite::{Error as WsError, Message};

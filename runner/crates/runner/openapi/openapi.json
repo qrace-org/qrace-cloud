@@ -596,7 +596,7 @@
         "type": "object"
       },
       "Device": {
-        "description": "The device's information, as the runner sends it MSS: these fields alone, as MSS keeps\nonly the fields it declares",
+        "description": "The device's information, as the runner sends it to the cloud: these fields alone, as the cloud keeps\nonly the fields it declares",
         "properties": {
           "basis_gates": {
             "items": {
@@ -1008,7 +1008,7 @@
         ]
       },
       "DeviceEventName": {
-        "description": "The kinds of events the device sends MSS",
+        "description": "The kinds of events the device sends the cloud",
         "enum": [
           "initialized",
           "recalibrated",
@@ -1510,8 +1510,8 @@
         "title": "JobStatus",
         "type": "string"
       },
-      "MSSTokenClaims": {
-        "description": "The model of the claims stored in special MSS JWT token given to users",
+      "TokenClaims": {
+        "description": "The model of the claims stored in the JWT token given to users",
         "properties": {
           "is_pulse_allowed": {
             "default": false,
@@ -1531,7 +1531,7 @@
           "job_id",
           "user_id"
         ],
-        "title": "MSSTokenClaims",
+        "title": "TokenClaims",
         "type": "object"
       },
       "NewBookingInfo": {
@@ -1553,35 +1553,6 @@
           "end_utc"
         ],
         "title": "NewBookingInfo",
-        "type": "object"
-      },
-      "NewUserInfo": {
-        "description": "Schema for creating new users",
-        "properties": {
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "is_admin": {
-            "default": false,
-            "title": "Is Admin",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "email"
-        ],
-        "title": "NewUserInfo",
         "type": "object"
       },
       "PaginatedListResponse_Booking_": {
@@ -1612,36 +1583,6 @@
           }
         },
         "title": "PaginatedListResponse[Booking]",
-        "type": "object"
-      },
-      "PaginatedListResponse_UserProfile_": {
-        "properties": {
-          "data": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/UserProfile"
-            },
-            "title": "Data",
-            "type": "array"
-          },
-          "limit": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Limit"
-          },
-          "skip": {
-            "default": 0,
-            "title": "Skip",
-            "type": "integer"
-          }
-        },
-        "title": "PaginatedListResponse[UserProfile]",
         "type": "object"
       },
       "PulseFrame": {
@@ -2004,146 +1945,6 @@
           "name"
         ],
         "title": "QubitCalibration",
-        "type": "object"
-      },
-      "RecalibrationInfo": {
-        "description": "Basic information about recalibration",
-        "properties": {
-          "current_job_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current Job Id"
-          },
-          "current_job_started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current Job Started At"
-          },
-          "current_job_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RecalibrationStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "interval": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Interval"
-          },
-          "next_job_enqueued_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Job Enqueued At"
-          },
-          "next_job_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Job Id"
-          },
-          "next_job_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RecalibrationStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "previous_job_ended_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Previous Job Ended At"
-          },
-          "previous_job_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Previous Job Error"
-          },
-          "previous_job_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Previous Job Id"
-          },
-          "previous_job_started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Previous Job Started At"
-          },
-          "previous_job_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RecalibrationStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "title": "RecalibrationInfo",
         "type": "object"
       },
       "RecalibrationRecipe": {
@@ -2621,35 +2422,6 @@
         "title": "TokenResponse",
         "type": "object"
       },
-      "UserProfile": {
-        "description": "Schema for a user's profile",
-        "properties": {
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "is_admin": {
-            "default": false,
-            "title": "Is Admin",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "email"
-        ],
-        "title": "UserProfile",
-        "type": "object"
-      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2699,23 +2471,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/": {
-      "get": {
-        "description": "Greets a caller that MSS has signed for, to check it can reach this device\n\nReturns:\n    a welcome message",
-        "operationId": "root__get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Root"
-      }
-    },
     "/bookings": {
       "get": {
         "description": "Views the device's bookings\n\nArgs:\n    device: what the device runs on\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is None.\n    sort: fields to sort by; prepending \"-\" returns the records in descending order\n    user_id: the unique identifier of the owner of the given bookings\n    min_start_utc: the minimum start time in UTC\n    max_start_utc: the maximum start time in UTC\n    min_end_utc: the minimum end time in UTC\n\nReturns:\n    the paginated list of the available bookings",
@@ -2853,7 +2608,7 @@
         "summary": "View Bookings"
       },
       "post": {
-        "description": "Creates a booking for the user of the given token\n\nArgs:\n    device: what the device runs on\n    user_id: the MSS user_id as sent by MSS\n    booking_info: the information about the new booking\n\nReturns:\n    the newly created booking",
+        "description": "Creates a booking for the user of the given token\n\nArgs:\n    device: what the device runs on\n    user_id: the cloud user_id as sent by the cloud\n    booking_info: the information about the new booking\n\nReturns:\n    the newly created booking",
         "operationId": "create_booking_bookings_post",
         "requestBody": {
           "content": {
@@ -2911,7 +2666,7 @@
     },
     "/bookings/{booking_id}": {
       "put": {
-        "description": "Moves a booking of given id, for the user of the given token, to other times by the rules of a new one\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to change\n    user_id: the MSS user_id as sent by MSS\n    is_mss_admin: whether the user is an admin in MSS or not\n    booking_info: the times that the booking is to have\n\nReturns:\n    the changed booking",
+        "description": "Moves a booking of given id, for the user of the given token, to other times by the rules of a new one\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to change\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n    booking_info: the times that the booking is to have\n\nReturns:\n    the changed booking",
         "operationId": "change_booking_bookings__booking_id__put",
         "parameters": [
           {
@@ -2961,7 +2716,7 @@
     },
     "/bookings/{booking_id}/cancel": {
       "post": {
-        "description": "Cancels a booking of given id for the user of the given token\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to cancel\n    user_id: the MSS user_id as sent by MSS\n    is_mss_admin: whether the user is an admin in MSS or not\n\nReturns:\n    the general message object with the status",
+        "description": "Cancels a booking of given id for the user of the given token\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to cancel\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n\nReturns:\n    the general message object with the status",
         "operationId": "cancel_booking_bookings__booking_id__cancel_post",
         "parameters": [
           {
@@ -3041,7 +2796,7 @@
     },
     "/health": {
       "get": {
-        "description": "Answers that the API runs, for qrace-runner start and load balancers, without MSS's signature\n\nReturns:\n    the status \"ok\"",
+        "description": "Answers that the API runs, for qrace-runner start and load balancers, without the cloud's signature\n\nReturns:\n    the status \"ok\"",
         "operationId": "check_health_health_get",
         "responses": {
           "200": {
@@ -3219,7 +2974,7 @@
     },
     "/jobs/{job_id}": {
       "delete": {
-        "description": "Deletes the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the JWT token for the user, transformed into user_id by callback\n    is_mss_admin: whether the user is an mss admin or not\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found",
+        "description": "Deletes the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the JWT token for the user, transformed into user_id by callback\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found",
         "operationId": "remove_job_jobs__job_id__delete",
         "parameters": [
           {
@@ -3257,7 +3012,7 @@
         "summary": "Remove Job"
       },
       "get": {
-        "description": "View the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the user_id as provided by MSS\n    is_mss_admin: whether the user is an mss admin or not\n\nReturns:\n    the job of the given job_id",
+        "description": "View the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the user_id as provided by the cloud\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    the job of the given job_id",
         "operationId": "view_job_jobs__job_id__get",
         "parameters": [
           {
@@ -3297,7 +3052,7 @@
     },
     "/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Cancels the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    details: the extra information passed when canceling the job\n    mss_auth_details: the auth details from MSS for this request\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found\n    JobAlreadyCompleteError (406): job {job_id} is already {status}",
+        "description": "Cancels the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    details: the extra information passed when canceling the job\n    cloud_auth_details: the auth details from the cloud for this request\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found\n    JobAlreadyCompleteError (406): job {job_id} is already {status}",
         "operationId": "cancel_job_jobs__job_id__cancel_post",
         "parameters": [
           {
@@ -3384,45 +3139,9 @@
         "summary": "Download Logfile"
       }
     },
-    "/me": {
-      "delete": {
-        "description": "Erases the current user from the device's database, as DELETE /users/{user_id} does\n\nArgs:\n    device: what the device runs on\n    user_id: the user_id as submitted by MSS\n\nReturns:\n    A general message object with status",
-        "operationId": "delete_profile_me_delete",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GeneralMessage"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Delete Profile"
-      },
-      "get": {
-        "description": "Views the profile of the current user\n\nArgs:\n    db_engine: the SQL database to query\n    user_id: the user_id as submitted by MSS\n\nRaises:\n    ItemNotFoundError (404): user not found\n\nReturns:\n    the user profile of the current user",
-        "operationId": "view_profile_me_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserProfile"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "View Profile"
-      }
-    },
     "/recalibration/cancel": {
       "post": {
-        "description": "Cancels recalibration on this device\n\nOnly MSS admin users can initialize recalibration\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    general information on the status of the request",
+        "description": "Cancels recalibration on this device\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    general information on the status of the request",
         "operationId": "cancel_recalibration_recalibration_cancel_post",
         "responses": {
           "200": {
@@ -3439,28 +3158,9 @@
         "summary": "Cancel Recalibration"
       }
     },
-    "/recalibration/info": {
-      "get": {
-        "description": "Gets the current information about the recalibration\n\nOnly MSS admin users can get recalibration info\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the recalibration's schedule and status",
-        "operationId": "get_recalibration_info_recalibration_info_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RecalibrationInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Recalibration Info"
-      }
-    },
     "/recalibration/init": {
       "post": {
-        "description": "Initializes recalibration\n\nOnly MSS admin users can initialize recalibration\n\nArgs:\n    device: what the device runs on\n    start_timestamp: the start time of the recalibration; default = None i.e. straight away\n    interval: the recalibration interval; default = None i.e. no repeat\n\nReturns:\n    the status of the recalibration",
+        "description": "Initializes recalibration\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n    start_timestamp: the start time of the recalibration; default = None i.e. straight away\n    interval: the recalibration interval; default = None i.e. no repeat\n\nReturns:\n    the status of the recalibration",
         "operationId": "initialize_recalibration_recalibration_init_post",
         "parameters": [
           {
@@ -3524,7 +3224,7 @@
     },
     "/recalibration/recipes": {
       "get": {
-        "description": "Gets the configured recalibration recipes, in the order of their names\n\nOnly MSS admin users can get them",
+        "description": "Gets the configured recalibration recipes, in the order of their names\n\nOnly admins of the cloud can get them",
         "operationId": "get_recalibration_recipes_recalibration_recipes_get",
         "responses": {
           "200": {
@@ -3547,7 +3247,7 @@
     },
     "/recalibration/recipes/{name}/run": {
       "post": {
-        "description": "Queues a run of the recipe, due now\n\nOnly MSS admin users can run a recipe. Refused with 404 for a recipe that is not configured, 409 for one that already has a run queued or under way, and 503 while the device is offline",
+        "description": "Queues a run of the recipe, due now\n\nOnly admins of the cloud can run a recipe. Refused with 404 for a recipe that is not configured, 409 for one that already has a run queued or under way, and 503 while the device is offline",
         "operationId": "run_recalibration_recipe_recalibration_recipes__name__run_post",
         "parameters": [
           {
@@ -3587,7 +3287,7 @@
     },
     "/recalibration/runs": {
       "get": {
-        "description": "Gets the device's recalibrations, full ones and recipes', the latest due first\n\nOnly MSS admin users can get them",
+        "description": "Gets the device's recalibrations, full ones and recipes', the latest due first\n\nOnly admins of the cloud can get them",
         "operationId": "get_recalibration_runs_recalibration_runs_get",
         "responses": {
           "200": {
@@ -3610,7 +3310,7 @@
     },
     "/recalibration/runs/{run_id}/cancel": {
       "post": {
-        "description": "Cancels a scheduled recalibration, or asks for one under way to be stopped\n\nOnly MSS admin users can cancel one. Refused with 404 for an unknown id, and 409 for a recalibration that has ended",
+        "description": "Cancels a scheduled recalibration, or asks for one under way to be stopped\n\nOnly admins of the cloud can cancel one. Refused with 404 for an unknown id, and 409 for a recalibration that has ended",
         "operationId": "cancel_recalibration_run_recalibration_runs__id__cancel_post",
         "parameters": [
           {
@@ -3667,7 +3367,7 @@
     },
     "/switch/off": {
       "post": {
-        "description": "Switches off this device\n\nOnly MSS admin users can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "description": "Switches off this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
         "operationId": "switch_off_switch_off_post",
         "responses": {
           "200": {
@@ -3686,7 +3386,7 @@
     },
     "/switch/on": {
       "post": {
-        "description": "Switches on this device\n\nOnly MSS admin users can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "description": "Switches on this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
         "operationId": "switch_on_switch_on_post",
         "responses": {
           "200": {
@@ -3703,32 +3403,15 @@
         "summary": "Switch On"
       }
     },
-    "/switch/status": {
-      "get": {
-        "description": "Gets the status of this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status, \"ON\" or \"OFF\"",
-        "operationId": "get_switch_status_switch_status_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Switch Status"
-      }
-    },
     "/token": {
       "post": {
-        "description": "Get a token specific to the associated MSS instance for the provided token claims.\n\nThis is a special route as it can only be used through the associated MSS instance.\nOn top of that MSS being whitelisted, the public key of that MSS will be used to encrypt\nthe access token that will be sent over to the user.\n\nTake note that the JWT must also contain the `user_id` as well as the `job_id`\nas these will be used to ensure a JWT is not used for another job.\n\nTake note also that if the given user does not exist, the user is created with\na random email.\n\nArgs:\n    device: what the device runs on\n    body: the http request body sent\n    mss_user_id: the user_id as specified by MSS\n\nReturns:\n    the user token response",
-        "operationId": "get_mss_token_token_post",
+        "description": "Gets a token for one job, for the cloud to give to the user who sends it\n\nIt is encrypted with the public key of the cloud, so that nobody else can read it. It names the\nuser and the job, and is good for no other. A user that the device does not know yet is created.",
+        "operationId": "get_cloud_token_token_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MSSTokenClaims"
+                "$ref": "#/components/schemas/TokenClaims"
               }
             }
           },
@@ -3756,106 +3439,12 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Get Mss Token"
-      }
-    },
-    "/users": {
-      "get": {
-        "description": "Views all users\n\nOnly MSS admin users can view this\n\nArgs:\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is None.\n    db_engine: the SQL database to query\n\nReturns:\n    the paginated list of the available users",
-        "operationId": "view_users_users_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "skip",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "title": "Skip",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedListResponse_UserProfile_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "View Users"
-      },
-      "post": {
-        "description": "Creates a user given the name and email\n\nOnly MSS admin users can create users here\n\nArgs:\n    user_info: the information about the new user\n    db_engine: the SQL database to query\n\nReturns:\n    the created user",
-        "operationId": "create_user_users_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewUserInfo"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserProfile"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create User"
+        "summary": "Get Cloud Token"
       }
     },
     "/users/{user_id}": {
       "delete": {
-        "description": "Erases the user from the device's database: deletes them and their bookings that\nhave not ended, keeps their ended bookings and their jobs without them, and cancels\ntheir jobs that have not ended\n\nOnly MSS admins may erase users. It answers an offline device, as it touches only the\ndatabase, and succeeds for a user already erased or never known, so that MSS can retry\nit until it succeeds.\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the user\n\nReturns:\n    A general message object with status",
+        "description": "Erases the user from the device's database: deletes them and their bookings that\nhave not ended, keeps their ended bookings and their jobs without them, and cancels\ntheir jobs that have not ended\n\nOnly the cloud admins may erase users. It answers an offline device, as it touches only the\ndatabase, and succeeds for a user already erased or never known, so that the cloud can retry\nit until it succeeds.\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the user\n\nReturns:\n    A general message object with status",
         "operationId": "remove_user_users__user_id__delete",
         "parameters": [
           {

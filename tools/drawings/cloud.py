@@ -85,7 +85,7 @@ def draw_machines() -> Drawing:
 
 
 def draw_access() -> list[Drawing]:
-    """Draws the ways a job is let in: through a cloud, with the token of tergite-frontend, and with a key."""
+    """Draws the ways a job is let in: through a cloud, and with a key."""
     speakers = {"Your program": "sdk", "qrace-cloud": "cloud", "qrace-runner": "runner"}
     cloud = Conversation("access-by-cloud", "How a job goes through a cloud", speakers, 253, 8)
     cloud.say("qrace-runner", "qrace-cloud", "I connect, with my key")
@@ -97,17 +97,6 @@ def draw_access() -> list[Drawing]:
     cloud.say("Your program", "qrace-cloud", "is it done?")
     cloud.say("qrace-cloud", "Your program", "the results", is_answer=True)
 
-    speakers = {"Your program": "sdk", "tergite-frontend": "other", "qrace-runner": "runner"}
-    token = Conversation("access-by-token", "How a job is let in with the token of an account", speakers, 253, 8)
-    token.say("Your program", "tergite-frontend", "a new job, with my app token")
-    token.say("tergite-frontend", "qrace-runner", "a token for it, signed with my key")
-    token.say("qrace-runner", "tergite-frontend", "the job's token", is_answer=True)
-    token.say("tergite-frontend", "Your program", "where to send it, and its token", is_answer=True)
-    token.say("Your program", "qrace-runner", "the circuits, with the job's token")
-    token.say("qrace-runner", "tergite-frontend", "it is done, signed with my key")
-    token.say("Your program", "tergite-frontend", "is it done?")
-    token.say("tergite-frontend", "Your program", "the results", is_answer=True)
-
     speakers = {"Your program": "sdk", "qrace-runner": "runner"}
     key = Conversation("access-by-key", "How a job is let in with a registered key", speakers, 380, 6)
     key.note("Your program", "makes a pair of keys, and keeps the private one")
@@ -116,4 +105,4 @@ def draw_access() -> list[Drawing]:
     key.note("qrace-runner", "checks signature, time and network")
     key.say("Your program", "qrace-runner", "is it done?")
     key.say("qrace-runner", "Your program", "the results", is_answer=True)
-    return [cloud.end(), token.end(), key.end()]
+    return [cloud.end(), key.end()]

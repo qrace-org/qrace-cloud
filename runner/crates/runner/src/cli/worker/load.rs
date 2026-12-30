@@ -33,6 +33,12 @@ pub async fn load(
     qrace_runner_recalibration::fail_abandoned(&device).await?;
     let calibration = resources::start_executor(&mut device, pool).await?;
     upkeep::requeue_without_metadata(&device).await?;
-    parameters::publish(&device.db, &device.mss, &device.runner_config, &calibration).await?;
+    parameters::publish(
+        &device.db,
+        device.cloud.as_deref(),
+        &device.runner_config,
+        &calibration,
+    )
+    .await?;
     Ok(device)
 }

@@ -28,11 +28,11 @@ const VALID: [(f64, f64); 3] = [(0.0, 3.0), (3.0, 5.0), (8.0, 120.0)];
 
 /// Cancels the booking, as the user or as an admin
 async fn cancel(api: &TestApi, user: &str, id: &str, is_admin: bool) -> Response {
-    let from = Mss {
+    let from = Cloud {
         is_admin: is_admin.then(|| "True".to_owned()),
-        ..mss_user(user)
+        ..cloud_user(user)
     };
-    api.mss("POST", &format!("/bookings/{id}/cancel"), &from)
+    api.cloud("POST", &format!("/bookings/{id}/cancel"), &from)
         .await
 }
 
@@ -43,9 +43,9 @@ async fn change(
     id: &str,
     (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Response {
-    let from = Mss {
+    let from = Cloud {
         is_admin: is_admin.then(|| "True".to_owned()),
-        ..mss_user(user)
+        ..cloud_user(user)
     };
     let body = json!({"start_utc": start.to_rfc3339(), "end_utc": end.to_rfc3339()});
     api.send_json("PUT", &format!("/bookings/{id}"), &from, &body)
@@ -341,7 +341,7 @@ async fn cancel_future_booking() {
 }
 
 #[tokio::test]
-async fn cancel_future_booking_new_mss_user() {
+async fn cancel_future_booking_new_cloud_user() {
     let api = TestApi::start().await;
     let booker = uuid4();
     let booking = api.book(&booker, 20.0, 3.0).await.json();
@@ -427,7 +427,7 @@ async fn max_slots_per_day_is_per_user() {
 #[tokio::test]
 async fn bookings_are_validated_against_runner_current_date() {
     let folder = tempfile::tempdir().unwrap();
-    let mock = mss::MockMss::start().await;
+    let mock = cloud::MockCloud::start().await;
     let current = [("CURRENT_DATE", "2025-10-01T00:00:00Z")];
     let devices = settings(folder.path(), DEVICES[0], &mock.url, &current);
     let mut api = TestApi::start().await;
@@ -446,7 +446,7 @@ async fn bookings_are_validated_against_runner_current_date() {
 }
 
 #[tokio::test]
-async fn mss_admin_new_to_the_device_cancels_booking() {
+async fn cloud_admin_new_to_the_device_cancels_booking() {
     let api = TestApi::start().await;
     let user = api.new_user().await;
     let booking = api.book(&user, 20.0, 3.0).await.json();

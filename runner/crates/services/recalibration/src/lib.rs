@@ -22,6 +22,6 @@ pub use due::{restart, schedule_next};
 pub use recipes::{next_runs, sync_recipes};
 pub use run::{RecalibrationError, delete_expired, fail_abandoned, run_due};
 pub use store::{
-    CancelOutcome, Claimed, Recalibration, cancel, claim_due, current, delete_ended_before, end,
-    fail_started, find, is_cancel_requested, list, next, previous, queue_run, schedule, stop,
+    CancelOutcome, Claimed, Recalibration, cancel, claim_due, delete_ended_before, end,
+    fail_started, find, is_cancel_requested, list, next, queue_run, schedule, stop,
 };

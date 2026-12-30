@@ -10,15 +10,15 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The websocket to MSS through an HTTP proxy, a local one
+//! The websocket to the cloud through an HTTP proxy, a local one
 
 mod common;
 
 use std::sync::{Arc, Mutex};
 
-use common::mss::{MockMss, private_key};
-use qrace_runner_mss::{
-    DeviceEvent, EventData, MssClient, MssClientOptions, MssError, Proxies, SwitchData,
+use common::cloud::{MockCloud, private_key};
+use qrace_runner_cloud::{
+    CloudClient, CloudClientOptions, CloudError, DeviceEvent, EventData, Proxies, SwitchData,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt, copy_bidirectional};
 use tokio::net::{TcpListener, TcpStream};
@@ -58,29 +58,29 @@ async fn start_proxy(status: &'static str) -> (String, Arc<Mutex<Vec<String>>>) 
     (address, requests)
 }
 
-/// A client of the mock MSS, given these proxy variables
-fn client(mss: &MockMss, variables: &[(&str, &str)]) -> MssClient {
+/// A client of the mock cloud, given these proxy variables
+fn client(cloud: &MockCloud, variables: &[(&str, &str)]) -> CloudClient {
     let proxies = Proxies::from_vars(
         variables
             .iter()
             .map(|(name, value)| ((*name).to_owned(), (*value).to_owned())),
     );
-    MssClient::new(
-        format!("{}/devices/ws/loke", mss.url),
+    CloudClient::new(
+        format!("{}/devices/ws/loke", cloud.url),
         "loke",
         private_key("private-runner-key.pem"),
-        MssClientOptions {
+        CloudClientOptions {
             response_timeout: 1.0,
             max_reconnections: Some(1),
             max_reconnection_delay: 0.0,
             proxies: Some(proxies),
-            ..MssClientOptions::default()
+            ..CloudClientOptions::default()
         },
     )
 }
 
-/// Sends an event, and gets its id once MSS has taken it
-async fn send(client: &MssClient) -> Result<String, MssError> {
+/// Sends an event, and gets its id once the cloud has taken it
+async fn send(client: &CloudClient) -> Result<String, CloudError> {
     let event = DeviceEvent::new(EventData::SwitchedOn(SwitchData {
         date: chrono::Utc::now(),
     }));
@@ -92,15 +92,17 @@ async fn send(client: &MssClient) -> Result<String, MssError> {
 
 #[tokio::test]
 async fn an_event_is_sent_through_the_environments_proxy() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let (proxy, requests) = start_proxy("200 Connection established").await;
-    let server = mss.url.trim_start_matches("ws://").to_owned();
+    let server = cloud.url.trim_start_matches("ws://").to_owned();
 
     for variable in ["http_proxy", "HTTPS_PROXY", "ws_proxy"] {
         let address = format!("http://user:secret@{proxy}");
-        let id = send(&client(&mss, &[(variable, &address)])).await.unwrap();
+        let id = send(&client(&cloud, &[(variable, &address)]))
+            .await
+            .unwrap();
 
-        assert_eq!(mss.sent_ids().last(), Some(&id), "{variable}");
+        assert_eq!(cloud.sent_ids().last(), Some(&id), "{variable}");
     }
 
     let requests = requests.lock().unwrap();
@@ -112,53 +114,56 @@ async fn an_event_is_sent_through_the_environments_proxy() {
 
 #[tokio::test]
 async fn a_host_of_no_proxy_is_reached_directly() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let (proxy, requests) = start_proxy("200 OK").await;
     let address = format!("http://{proxy}");
 
     let variables = [("https_proxy", address.as_str()), ("no_proxy", "127.0.0.1")];
-    send(&client(&mss, &variables)).await.unwrap();
+    send(&client(&cloud, &variables)).await.unwrap();
 
     assert!(requests.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn all_proxy_is_not_read() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let (proxy, requests) = start_proxy("200 OK").await;
 
-    send(&client(&mss, &[("all_proxy", &format!("http://{proxy}"))]))
-        .await
-        .unwrap();
+    send(&client(
+        &cloud,
+        &[("all_proxy", &format!("http://{proxy}"))],
+    ))
+    .await
+    .unwrap();
 
     assert!(requests.lock().unwrap().is_empty());
 }
 
 #[tokio::test]
 async fn a_proxy_that_refuses_is_an_error() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let (proxy, requests) = start_proxy("407 Proxy Authentication Required").await;
 
     let error = send(&client(
-        &mss,
+        &cloud,
         &[("https_proxy", &format!("http://{proxy}"))],
     ))
     .await
     .unwrap_err();
 
-    assert!(matches!(error, MssError::Timeout(text) if text.contains("attempts")));
+    assert!(matches!(error, CloudError::Timeout(text) if text.contains("attempts")));
     assert!(!requests.lock().unwrap().is_empty());
-    assert!(mss.sent_ids().is_empty());
+    assert!(cloud.sent_ids().is_empty());
 }
 
 #[tokio::test]
 async fn a_socks_proxy_is_refused() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
 
-    let error = send(&client(&mss, &[("socks_proxy", "socks5h://127.0.0.1:1")]))
+    let error = send(&client(&cloud, &[("socks_proxy", "socks5h://127.0.0.1:1")]))
         .await
         .unwrap_err();
 
-    assert!(matches!(error, MssError::Timeout(text) if text.contains("attempts")));
-    assert!(mss.sent_ids().is_empty());
+    assert!(matches!(error, CloudError::Timeout(text) if text.contains("attempts")));
+    assert!(cloud.sent_ids().is_empty());
 }

@@ -8,13 +8,12 @@ details. How to set up, test and follow the code conventions is in
 ## What it is
 
 `qrace-runner` is the program beside the instruments. It runs the jobs of one or more quantum devices: those on Qblox clusters
-through qrace-control, or simulated ones. Its frontend is a [cloud](cloud.md), or MSS, the server of
-[tergite-frontend](https://github.com/tergite/tergite-frontend). Both use the same API and get the same events, so these pages
-say MSS for either. The paths are those of the folder `runner`.
+through qrace-control, or simulated ones. It works alone, for clients whose keys an admin has registered, or shares its
+devices through a [cloud](cloud.md). The paths are those of the folder `runner`.
 
 | Part | Path | Role |
 | --- | --- | --- |
-| **API** | `crates/runner/src/http/` | The REST API that MSS and the SDK call: jobs, bookings, users, device properties, recalibration, switch. It reads each uploaded job's circuits with qrace-control, to refuse what the device cannot run. |
+| **API** | `crates/runner/src/http/` | The REST API that the cloud and registered clients call: jobs, bookings, users, device properties, recalibration, switch. It reads each uploaded job's circuits with qrace-control, to refuse what the device cannot run. |
 | **Workers** | `crates/runner/src/cli/worker/` | Run each job's stages and the recalibrations, taking them from the SQL database. |
 | **Executor** | `crates/libs/executor/` | Compiles OpenQASM 3 circuits to the device's native programs and runs them, and recalibrates the device with its calibrator. |
 
@@ -24,16 +23,14 @@ It is one Rust binary, `qrace-runner`, with qrace-control and qrace-tuner linked
 
 ![The processes of qrace-runner and what they talk to](drawings/runner.svg)
 
-The runner and MSS meet in three places:
+The runner and its cloud meet in two places, and the runner opens the connection of each:
 
-1. **MSS calls the runner** over HTTP, signed with MSS's key. See [auth.md](./auth.md).
-2. **The runner tells MSS** what happened (a device started, recalibrated, a job ended) with events on
-   a websocket. See [mss_events.md](./mss_events.md).
-3. **Job tokens.** MSS gets a token from the runner for each job and hands it to the user's SDK,
-   which uploads the job to the runner directly with it.
+1. **The cloud asks the runner** over [the link](./cloud.md), with requests signed with the cloud's key. See
+   [Access](./auth.md#how-the-runner-knows-the-cloud).
+2. **The runner tells the cloud** what happened (a device started, recalibrated, a job ended) with [events](./events.md).
 
-A program whose key an admin has registered can also use the API without MSS, and MSS is not told of its jobs. See
-[auth.md](./auth.md#registered-clients).
+A program whose key an admin has registered uses the API over HTTP, and the cloud is not told of its jobs. See
+[Access](./auth.md#registered-clients).
 
 ## A job's journey
 
@@ -71,7 +68,7 @@ The code is in three parts, so that a request can be followed down the tree:
 │   │   ├── access/             # users, request signatures and nonces, job tokens, registered clients
 │   │   ├── bookings/           # bookings and their rules
 │   │   ├── devices/            # what a device publishes, its switch, what a worker runs it with
-│   │   ├── jobs/               # jobs: upload, store, queue, stages, tasks, MSS updates
+│   │   ├── jobs/               # jobs: upload, store, queue, stages, tasks, updates to the cloud
 │   │   └── recalibration/      # when recalibrations are due, and running one
 │   └── libs/
 │       ├── scheduler/          # a worker's loop, wake-ups and time limits
@@ -80,7 +77,7 @@ The code is in three parts, so that a request can be followed down the tree:
 │       ├── executor/           # running circuits on the clusters or the twin
 │       ├── calibrator/         # recalibration with qrace-tuner
 │       ├── results/            # result files, memory, discrimination
-│       ├── mss/                # the client to MSS, its keys, and the events kept for it
+│       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files
 │       └── validation/         # checking JSON bodies and values as the Python API did
@@ -100,7 +97,7 @@ The heavy worker, `qrace-runner worker`, runs `cli/worker/dispatcher.rs` under t
 each device in turn the dispatcher keeps the jobs and recalibrations right and calls the jobs
 service's `steps`, which claim the next job from `queue.rs`, run its stage's task from
 `tasks.rs` on the executor lib, and move it on with `stages.rs`. A recalibration due runs
-through the recalibration service's `run.rs`. MSS hears of each change through the jobs
+through the recalibration service's `run.rs`. The cloud hears of each change through the jobs
 service's `updates.rs`.
 
 ### Layers
@@ -110,7 +107,7 @@ other services without a cycle; libs call neither. A lib that needs a service's 
 it as an argument: the scheduler runs whatever implements its `Work` trait, which
 `cli/worker` gives it. Cargo refuses a cycle.
 
-- A **route** reads its request, checks its caller and calls a service. SQL, MSS's protocol and
+- A **route** reads its request, checks its caller and calls a service. SQL, the cloud's protocol and
   the executor live below it, and status codes only in `http/reply`.
 - A function takes the device's resources as an argument and never reaches for a global. This
   is what lets one process serve several devices, and lets tests swap the executor, through the
@@ -138,13 +135,13 @@ reachable without it, and systemd then shows, and limits, a runner that keeps fa
 ### Startup
 
 Each process reads each device's settings once, as it starts, and passes them down with what
-it opens from them: the database, job store, MSS client, keys, and in a heavy worker the
+it opens from them: the database, job store, client of the cloud, keys, and in a heavy worker the
 executor.
 
 - The **API** creates each device's folders, migrates the database and schedules the first
   recalibration.
 - A **heavy worker** also migrates (it may start first), loads the executor, saves the
-  device's properties and calibration and sends them to MSS.
+  device's properties and calibration and sends them to the cloud.
 - Migrations run under a file lock at the storage root, so processes don't race.
 
 ### A request's path
@@ -153,7 +150,7 @@ executor.
    device.
 2. CORS, if a device sets `QRACE_RUNNER_CORS_ORIGINS`.
 3. The reply is given the `X-Request-ID` header.
-4. The route is given its device's resources, after MSS's signature, a registered client's or the job
+4. The route is given its device's resources, after the cloud's signature, a registered client's or the job
    token is checked ([auth.md](./auth.md)).
 5. An error becomes its status code and `detail`.
 
@@ -175,11 +172,11 @@ several: [deployment.md](./deployment.md#serve-several-devices-from-one-process)
 | `recalibration` | recalibrations done, kept for `QRACE_RUNNER_RECALIBRATIONS_TTL`, running and due |
 | `device_parameters` | each device's properties and calibration |
 | `switched_off_device` | devices that are switched off |
-| `mss_nonce` | MSS's and the registered clients' request ids, against replays |
-| `mss_event` | events kept while MSS was unreachable |
+| `nonce` | the cloud's and the registered clients' request ids, against replays |
+| `cloud_event` | events kept while the cloud was unreachable |
 
 The API and the heavy workers migrate it as they start, recording the revision in
-`alembic_version`, as the Python backend did, so a database it left is taken over as it is.
+`alembic_version`.
 `crates/libs/db/tests/migrations.rs` checks the resulting schema. On SQLite the database runs in WAL mode, so it wants a local disk.
 
 **Files**, under `<QRACE_RUNNER_STORAGE_ROOT>/<device>/`: each job's upload, preprocessed experiments,
@@ -193,7 +190,7 @@ the job supervisor log, rotated as `QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES` a
 
 ## Known rough edges
 
-- **MSS learns late what happened while it was unreachable.** Kept events reach it once it is
+- **The cloud learns late what happened while it was unreachable.** Kept events reach it once it is
   back. A switch made in the meantime reaches it only when switched again.
 - **A worker run alone is watched only by systemd.** Outside a unit with `WatchdogSec`,
   nothing restarts a stuck `qrace-runner worker` or `qrace-runner serve`.
@@ -211,8 +208,8 @@ the only parts that change to run a device on another, behind the `Executor` tra
 | Page | For |
 | --- | --- |
 | [dispatcher.md](./dispatcher.md) | how jobs move through the workers: stages, booking rules, wake-ups, timeouts, recalibration |
-| [mss_events.md](./mss_events.md) | the websocket events to MSS, retries, outages, changing their schema |
-| [auth.md](./auth.md) | signatures, job tokens, and who may call which endpoint |
+| [events.md](./events.md) | the events to the cloud, retries, outages, changing their schema |
+| [auth.md](./auth.md) | signatures, clients, job tokens, and who may call which endpoint |
 | [executors.md](./executors.md) | compiling and running circuits, pulse-level jobs, the simulated chip, adding an executor |
 | [how_circuits_run.md](./how_circuits_run.md) | what the runner does to a circuit that can change its results |
 | [booking_and_queuing.md](./booking_and_queuing.md) | bookings and queueing as users see them |

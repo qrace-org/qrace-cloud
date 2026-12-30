@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The device's information, as the runner sends it MSS
+//! The device's information, as the runner sends it to the cloud
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,7 @@ use crate::ConfigError;
 /// The gates a gate-level job's circuits are transpiled to; cz too on a device with couplers
 pub const GATE_LEVEL_BASIS_GATES: [&str; 7] = ["rz", "sx", "x", "rx", "measure", "reset", "delay"];
 
-/// The device's information; MSS keeps only these fields
+/// The device's information; the cloud keeps only these fields
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Device {
     pub name: String,

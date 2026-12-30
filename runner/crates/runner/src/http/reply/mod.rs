@@ -20,11 +20,11 @@ use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::Response;
 use qrace_runner_bookings::BookingError;
 use qrace_runner_circuits::UploadError;
+use qrace_runner_cloud::CloudError;
 use qrace_runner_config::pyjson::{to_model_json, to_response};
 use qrace_runner_db::DbError;
 use qrace_runner_devices::DevicesError;
 use qrace_runner_jobs::JobError;
-use qrace_runner_mss::MssError;
 use qrace_runner_validation::json::Json;
 use qrace_runner_validation::values::Detail;
 use serde::Serialize;
@@ -267,12 +267,12 @@ impl From<JobError> for ApiError {
     }
 }
 
-impl From<MssError> for ApiError {
-    fn from(error: MssError) -> Self {
+impl From<CloudError> for ApiError {
+    fn from(error: CloudError) -> Self {
         let message = error.to_string();
         match error {
-            MssError::Rejected(_) => Self::Status(StatusCode::BAD_GATEWAY, message),
-            MssError::Timeout(_) => Self::Status(StatusCode::GATEWAY_TIMEOUT, message),
+            CloudError::Rejected(_) => Self::Status(StatusCode::BAD_GATEWAY, message),
+            CloudError::Timeout(_) => Self::Status(StatusCode::GATEWAY_TIMEOUT, message),
         }
     }
 }
@@ -332,8 +332,8 @@ mod tests {
             (unprocessable(message()), 422),
             (ApiError::Unexpected(message()), 500),
             (ApiError::Internal(message()), 500),
-            (MssError::Rejected(message()).into(), 502),
-            (MssError::Timeout(message()).into(), 504),
+            (CloudError::Rejected(message()).into(), 502),
+            (CloudError::Timeout(message()).into(), 504),
         ];
 
         for (error, status) in cases {

@@ -148,7 +148,7 @@ client_secret = "${client.secret}"
 /** Tells the runner where the cloud is, and by which key to know it. */
 async function connectRunner() {
   const key = await fetch(`${API}/public-key`);
-  writeFileSync(join(folder, DEVICE, "public-mss-key.pem"), await key.text());
+  writeFileSync(join(folder, DEVICE, "public-cloud-key.pem"), await key.text());
   appendFileSync(
     join(folder, DEVICE, "runner.env"),
     `QRACE_RUNNER_CLOUD_URL=${API}\n`,

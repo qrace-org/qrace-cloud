@@ -37,9 +37,9 @@ const VERSION_HEADER: &str = "x-qrace-version";
 /// the seconds before the first reconnection, unless the most between them is less
 const FIRST_RECONNECTION_DELAY: f64 = 1.0;
 
-/// Why MSS did not take an event
+/// Why the cloud did not take an event
 #[derive(Debug, thiserror::Error)]
-pub enum MssError {
+pub enum CloudError {
     #[error("{0}")]
     Rejected(String),
     #[error("{0}")]
@@ -48,7 +48,7 @@ pub enum MssError {
 
 /// How the client waits and retries
 #[derive(Debug, Clone)]
-pub struct MssClientOptions {
+pub struct CloudClientOptions {
     /// the seconds opening the websocket may take
     pub open_timeout: f64,
     /// the seconds an event may take to be answered, reconnections included
@@ -61,14 +61,14 @@ pub struct MssClientOptions {
     pub proxies: Option<Proxies>,
 }
 
-/// A client of a device's MSS, whose one connection sends one event at a time
-pub struct MssClient {
+/// A client of a device's cloud, whose one connection sends one event at a time
+pub struct CloudClient {
     uri: String,
     device: String,
     private_key: PrivateKey,
-    options: MssClientOptions,
+    options: CloudClientOptions,
     // the one connection, if open; its users take turns (`Mutex`, tokio's, as it is held
-    // while waiting for MSS)
+    // while waiting for the cloud)
     state: Mutex<Option<Socket>>,
 }
 
@@ -77,10 +77,10 @@ pub struct MssClient {
 pub(crate) struct Connection<'a> {
     asked_at: Instant,
     socket: MutexGuard<'a, Option<Socket>>,
-    client: &'a MssClient,
+    client: &'a CloudClient,
 }
 
-/// An open websocket, which a task of its own reads, so that MSS's pings are answered
+/// An open websocket, which a task of its own reads, so that the cloud's pings are answered
 /// while nothing is sent
 struct Socket {
     frames: mpsc::Sender<String>,
@@ -94,7 +94,7 @@ enum Failure {
     TimedOut(String),
 }
 
-/// What the websocket's task heard from MSS
+/// What the websocket's task heard from the cloud
 enum Heard {
     Pong,
     Message,
@@ -104,8 +104,8 @@ enum Heard {
 
 type Websocket = WebSocketStream<MaybeTlsStream<Box<dyn proxy::Stream>>>;
 
-impl Default for MssClientOptions {
-    /// The waits and retries of the Python backend's defaults
+impl Default for CloudClientOptions {
+    /// The waits and retries of the settings' defaults
     fn default() -> Self {
         Self {
             open_timeout: 5.0,
@@ -117,13 +117,13 @@ impl Default for MssClientOptions {
     }
 }
 
-impl MssClient {
+impl CloudClient {
     /// A client that sends the device's events to the websocket at `uri`
     pub fn new(
         uri: impl Into<String>,
         device: impl Into<String>,
         private_key: PrivateKey,
-        options: MssClientOptions,
+        options: CloudClientOptions,
     ) -> Self {
         Self {
             uri: uri.into(),
@@ -134,20 +134,20 @@ impl MssClient {
         }
     }
 
-    /// The client of the device of these settings, which signs its connection with the key
-    pub fn from_settings(settings: &DeviceSettings, private_key: PrivateKey) -> Self {
-        Self::new(
-            &settings.mss_device_events_endpoint,
+    /// The client of the device of these settings, which signs its connection with the key; none if it has no cloud
+    pub fn from_settings(settings: &DeviceSettings, private_key: PrivateKey) -> Option<Self> {
+        Some(Self::new(
+            settings.cloud_events_endpoint()?,
             &settings.default_prefix,
             private_key,
-            MssClientOptions {
-                open_timeout: settings.mss_connection_timeout,
-                response_timeout: settings.mss_response_timeout,
-                max_reconnection_delay: settings.mss_max_reconnection_delay,
-                max_reconnections: Some(settings.mss_connection_max_attempts),
+            CloudClientOptions {
+                open_timeout: settings.cloud_connection_timeout,
+                response_timeout: settings.cloud_response_timeout,
+                max_reconnection_delay: settings.cloud_max_reconnection_delay,
+                max_reconnections: Some(settings.cloud_connection_max_attempts),
                 proxies: None,
             },
-        )
+        ))
     }
 
     /// The name of the device whose events this client sends
@@ -160,7 +160,7 @@ impl MssClient {
         self.options.response_timeout
     }
 
-    /// Opens a connection to MSS unless one is open, trying once: MSS counts the device
+    /// Opens a connection to the cloud unless one is open, trying once: the cloud counts the device
     /// online only while it has a connection, which nothing else reopens until the device
     /// has an event to send. Gives whether a connection is open.
     pub async fn ensure_connected(&self) -> bool {
@@ -191,23 +191,23 @@ impl MssClient {
             impl Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Send + Unpin,
             Option<String>,
         ),
-        MssError,
+        CloudError,
     > {
         let opened = match self.get_signed_request() {
             Ok(request) => self.open_websocket(request).await,
             Err(failure) => Err(failure),
         };
         opened.map_err(|failure| match failure {
-            Failure::Lost(reason) | Failure::TimedOut(reason) => MssError::Timeout(reason),
+            Failure::Lost(reason) | Failure::TimedOut(reason) => CloudError::Timeout(reason),
         })
     }
 
-    /// Closes the connection to MSS
+    /// Closes the connection to the cloud
     pub async fn close(&self) {
         *self.state.lock().await = None;
     }
 
-    /// Sends MSS an event already written as JSON, and waits for MSS's reply to it
+    /// Sends the cloud an event already written as JSON, and waits for the cloud's reply to it
     ///
     /// A connection lost before the reply is reopened, after a growing delay, and the
     /// event sent again on it, as the reply to it on the old one is lost with it
@@ -217,7 +217,7 @@ impl MssClient {
         event_json: &str,
         error_prefix: &str,
         max_reconnections: Option<i64>,
-    ) -> Result<Value, MssError> {
+    ) -> Result<Value, CloudError> {
         self.take_connection()
             .await
             .send_event_json(event_id, event_json, error_prefix, max_reconnections)
@@ -233,7 +233,7 @@ impl MssClient {
         }
     }
 
-    /// Opens a websocket to MSS, and starts the task that runs it
+    /// Opens a websocket to the cloud, and starts the task that runs it
     async fn open_socket(&self) -> Result<Socket, Failure> {
         let request = self.get_signed_request()?;
         let (websocket, _) = self.open_websocket(request).await?;
@@ -243,7 +243,7 @@ impl MssClient {
         Ok(Socket { frames, replies })
     }
 
-    /// The request that opens the websocket, signed so that MSS knows which device it is
+    /// The request that opens the websocket, signed so that the cloud knows which device it is
     fn get_signed_request(&self) -> Result<Request, Failure> {
         let request_id = uuid::Uuid::new_v4().to_string();
         let now = chrono::Utc::now().timestamp_micros() as f64 / 1e6;
@@ -304,19 +304,19 @@ impl MssClient {
 }
 
 impl Connection<'_> {
-    /// Sends the event as [`MssClient::send_event_json`] does, keeping the connection
+    /// Sends the event as [`CloudClient::send_event_json`] does, keeping the connection
     pub(crate) async fn send_event_json(
         &mut self,
         event_id: &str,
         event_json: &str,
         error_prefix: &str,
         max_reconnections: Option<i64>,
-    ) -> Result<Value, MssError> {
+    ) -> Result<Value, CloudError> {
         let deadline = self.start_deadline();
         let reply = self
             .send_until_answered(event_id, event_json, deadline, max_reconnections)
             .await
-            .map_err(|error| MssError::Timeout(format!("{error_prefix}{error}")))?;
+            .map_err(|error| CloudError::Timeout(format!("{error_prefix}{error}")))?;
         check_success(reply, error_prefix)
     }
 
@@ -426,8 +426,8 @@ fn to_duration(seconds: f64) -> Duration {
     Duration::try_from_secs_f64(seconds.max(0.0)).unwrap_or(Duration::from_secs(u32::MAX.into()))
 }
 
-/// The reply, if MSS says in it that it took the event
-fn check_success(reply: Value, error_prefix: &str) -> Result<Value, MssError> {
+/// The reply, if the cloud says in it that it took the event
+fn check_success(reply: Value, error_prefix: &str) -> Result<Value, CloudError> {
     if reply.get("status").and_then(Value::as_str) == Some("success") {
         return Ok(reply);
     }
@@ -436,7 +436,7 @@ fn check_success(reply: Value, error_prefix: &str) -> Result<Value, MssError> {
         Some(Value::String(detail)) => detail.clone(),
         Some(other) => other.to_string(),
     };
-    Err(MssError::Rejected(format!("{error_prefix}{detail}")))
+    Err(CloudError::Rejected(format!("{error_prefix}{detail}")))
 }
 
 /// The most connections to try: the first, and each reconnection; none for no limit
@@ -464,7 +464,7 @@ fn lose_closed() -> Failure {
     lose("the connection closed")
 }
 
-/// Sends the websocket the frames to send, passes on MSS's messages and pings it, until the
+/// Sends the websocket the frames to send, passes on the cloud's messages and pings it, until the
 /// connection ends
 async fn run_socket(
     websocket: Websocket,
@@ -502,7 +502,7 @@ async fn run_socket(
     }
 }
 
-/// Passes on a message of MSS's, and says what it was
+/// Passes on a message of the cloud's, and says what it was
 async fn receive_message(
     message: Option<Result<Message, WsError>>,
     sink: &mut SplitSink<Websocket, Message>,

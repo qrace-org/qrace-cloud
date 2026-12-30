@@ -41,8 +41,8 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use baseline::Measures;
-use common::mss::{MockMss, fixture};
-use common::{DEVICES, circuit, decrypt_token, mss_admin, mss_user, publish, settings, uuid4};
+use common::cloud::{MockCloud, fixture};
+use common::{DEVICES, circuit, cloud_admin, cloud_user, decrypt_token, publish, settings, uuid4};
 use http::{Connection, Wire, load, request};
 use qrace_runner_db::Db;
 use qrace_runner_supervisor::terminate;
@@ -67,14 +67,14 @@ async fn performance_is_no_worse_than_the_baseline() {
     let runs: usize = env_or("QRACE_RUNNER_PERF_RUNS", "3")
         .parse()
         .expect("a number of runs");
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let own = Path::new(env!("CARGO_BIN_EXE_qrace-runner"));
     let (base, run) = if let Some(other) = std::env::var_os("QRACE_RUNNER_PERF_AGAINST") {
         // it is run in a folder of its own, where a relative path leads nowhere
         let other = std::fs::canonicalize(other).expect("the qrace-runner to compare with");
-        measure_in_turn(&other, own, runs, &mss.url).await
+        measure_in_turn(&other, own, runs, &cloud.url).await
     } else {
-        let run = measure_often(own, runs, &mss.url).await;
+        let run = measure_often(own, runs, &cloud.url).await;
         let file = baseline_file();
         if std::env::var_os("QRACE_RUNNER_PERF_RECORD").is_some() {
             baseline::write(&file, &run);
@@ -93,10 +93,10 @@ async fn performance_is_no_worse_than_the_baseline() {
 }
 
 /// The medians of so many runs of a `qrace-runner`
-async fn measure_often(binary: &Path, runs: usize, mss_url: &str) -> Measures {
+async fn measure_often(binary: &Path, runs: usize, cloud_url: &str) -> Measures {
     let mut measures = Vec::new();
     for _ in 0..runs {
-        measures.push(measure(binary, mss_url).await);
+        measures.push(measure(binary, cloud_url).await);
     }
     baseline::medians(&measures)
 }
@@ -106,17 +106,17 @@ async fn measure_in_turn(
     other: &Path,
     own: &Path,
     runs: usize,
-    mss_url: &str,
+    cloud_url: &str,
 ) -> (Measures, Measures) {
     let mut of_other = Vec::new();
     let mut of_own = Vec::new();
     for run in 0..runs {
         if run % 2 == 0 {
-            of_other.push(measure(other, mss_url).await);
-            of_own.push(measure(own, mss_url).await);
+            of_other.push(measure(other, cloud_url).await);
+            of_own.push(measure(own, cloud_url).await);
         } else {
-            of_own.push(measure(own, mss_url).await);
-            of_other.push(measure(other, mss_url).await);
+            of_own.push(measure(own, cloud_url).await);
+            of_other.push(measure(other, cloud_url).await);
         }
     }
     (baseline::medians(&of_other), baseline::medians(&of_own))
@@ -131,24 +131,24 @@ fn baseline_file() -> PathBuf {
 }
 
 /// All measures of one run of a `qrace-runner`
-async fn measure(binary: &Path, mss_url: &str) -> Measures {
-    let mut measures = api(binary, mss_url).await;
-    measures.extend(runner(binary, mss_url).await);
+async fn measure(binary: &Path, cloud_url: &str) -> Measures {
+    let mut measures = api(binary, cloud_url).await;
+    measures.extend(runner(binary, cloud_url).await);
     measures
 }
 
 /// `qrace-runner serve` of one device: its start, memory, and the latency and rate of a few endpoints
-async fn api(binary: &Path, mss_url: &str) -> Measures {
+async fn api(binary: &Path, cloud_url: &str) -> Measures {
     let mut starts = Vec::new();
     for _ in 0..API_STARTS {
-        let (_folder, _process, _port, started) = serve(binary, mss_url).await;
+        let (_folder, _process, _port, started) = serve(binary, cloud_url).await;
         starts.push(started.as_secs_f64());
     }
     starts.sort_by(f64::total_cmp);
     let mut measures = vec![("API start s".to_owned(), starts[API_STARTS / 2])];
 
-    let (folder, process, port, _) = serve(binary, mss_url).await;
-    let settings = settings_of(folder.path(), 0, mss_url, &[]);
+    let (folder, process, port, _) = serve(binary, cloud_url).await;
+    let settings = settings_of(folder.path(), 0, cloud_url, &[]);
     let db = Db::connect(&settings.booking_db_url)
         .await
         .expect("a database");
@@ -159,10 +159,10 @@ async fn api(binary: &Path, mss_url: &str) -> Measures {
     ));
     // the jobs that GET /jobs lists
     load(port, wires(uploads(port, "", 100, &bell_job).await), 4).await;
-    // each endpoint's path, and whether MSS signs its requests
+    // each endpoint's path, and whether the cloud signs its requests
     let endpoints = [
         ("/health", false),
-        ("/switch/status", true),
+        ("/bookings/config", true),
         ("/static-properties", true),
         ("/jobs", true),
     ];
@@ -189,7 +189,7 @@ async fn api(binary: &Path, mss_url: &str) -> Measures {
 
 /// `qrace-runner start` of a real device's config and a simulated qubit: its start, memory, and each
 /// device's time from a job's upload to its result, and jobs a second
-async fn runner(binary: &Path, mss_url: &str) -> Measures {
+async fn runner(binary: &Path, cloud_url: &str) -> Measures {
     let folder = tempfile::tempdir().expect("a folder");
     let names = [DEVICES[0].0, DEVICES[1].0];
     let env_files: Vec<PathBuf> = [0, 1]
@@ -213,7 +213,7 @@ async fn runner(binary: &Path, mss_url: &str) -> Measures {
                 .iter()
                 .map(|(key, value)| (*key, value.as_str()))
                 .collect();
-            settings(&own, DEVICES[device], mss_url, &overrides);
+            settings(&own, DEVICES[device], cloud_url, &overrides);
             own.join(format!("{}.env", names[device]))
         })
         .collect();
@@ -333,9 +333,9 @@ impl Drop for Running {
 
 /// `qrace-runner serve` of the first test device in a fresh folder, once `/health` answers, and how
 /// long that took
-async fn serve(binary: &Path, mss_url: &str) -> (tempfile::TempDir, Running, u16, Duration) {
+async fn serve(binary: &Path, cloud_url: &str) -> (tempfile::TempDir, Running, u16, Duration) {
     let folder = tempfile::tempdir().expect("a folder");
-    settings_of(folder.path(), 0, mss_url, &[]);
+    settings_of(folder.path(), 0, cloud_url, &[]);
     let env_file = folder.path().join(format!("{}.env", DEVICES[0].0));
     let port = free_port();
     let mut command = command_runner(
@@ -374,10 +374,10 @@ fn command_runner(
 fn settings_of(
     folder: &Path,
     device: usize,
-    mss_url: &str,
+    cloud_url: &str,
     extra: &[(&str, &str)],
 ) -> qrace_runner_config::DeviceSettings {
-    settings(folder, DEVICES[device], mss_url, extra)
+    settings(folder, DEVICES[device], cloud_url, extra)
         .default_device()
         .clone()
 }
@@ -404,7 +404,7 @@ async fn wait_for_result(connection: &mut Connection, prefix: &str, job_id: &str
     let path = format!("{prefix}/jobs/{job_id}");
     let deadline = Instant::now() + Duration::from_secs(120);
     loop {
-        let view = request("GET", &path, &mss_admin().headers("GET", &path), b"");
+        let view = request("GET", &path, &cloud_admin().headers("GET", &path), b"");
         let (status, body) = connection.exchange(&view).await;
         let job: Value = serde_json::from_slice(&body).expect("a job");
         assert_eq!(status, 200, "{job}");
@@ -432,7 +432,7 @@ async fn uploads(
         let job_id = uuid4();
         let path = format!("{prefix}/token");
         let body = json!({"user_id": USER, "job_id": job_id}).to_string();
-        let mut headers = mss_user(USER).headers("POST", &path);
+        let mut headers = cloud_user(USER).headers("POST", &path);
         headers.push(("content-type".to_owned(), "application/json".to_owned()));
         let (status, answer) = connection
             .exchange(&request("POST", &path, &headers, body.as_bytes()))
@@ -481,7 +481,7 @@ fn x_job(job_id: &str) -> Value {
 
 /// A request signed for the test user, without a body
 fn signed(method: &str, path: &str) -> Wire {
-    request(method, path, &mss_user(USER).headers(method, path), b"")
+    request(method, path, &cloud_user(USER).headers(method, path), b"")
 }
 
 /// The resident memory of the process and its descendants

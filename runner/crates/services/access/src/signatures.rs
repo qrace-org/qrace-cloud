@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! MSS's signature of a request, which says which of its users sent it
+//! The cloud's signature of a request, which says which of its users sent it
 //!
 //! The signature covers the headers, the method and the path, so that the headers cannot be
 //! given admin or moved to another route.
@@ -18,12 +18,12 @@
 use std::time::Duration;
 
 use chrono::Utc;
+use qrace_runner_cloud::PublicKey;
 use qrace_runner_db::{Db, DbError};
-use qrace_runner_mss::PublicKey;
 
 use crate::nonces;
 
-/// What MSS signs of a request: its headers, its method and its path
+/// What the cloud signs of a request: its headers, its method and its path
 // it only borrows the request's headers while the signature is checked, hence `'r`
 pub struct SignedRequest<'r> {
     pub user_id: &'r str,
@@ -45,7 +45,7 @@ pub enum SignatureError {
     Db(#[from] DbError),
 }
 
-/// Checks MSS's signature, the request's age and its nonce, which this claims before the
+/// Checks the cloud's signature, the request's age and its nonce, which this claims before the
 /// route runs, so that the request cannot be replayed while in flight
 pub async fn verify(
     db: &Db,
@@ -59,7 +59,7 @@ pub async fn verify(
     claim_nonce(db, device_name, request.nonce, nonce_ttl).await
 }
 
-/// Refuses a signature that MSS's key did not make of the request
+/// Refuses a signature that the cloud's key did not make of the request
 fn check_signature(key: &PublicKey, request: &SignedRequest<'_>) -> Result<(), SignatureError> {
     let message = format!(
         "{}|{}|{}|{}|{}|{}",

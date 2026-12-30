@@ -8,8 +8,8 @@ own instead, follow the [quick start](quick-start.md).
 Each release has a package for Ubuntu 22.04, Debian 12 and later, on x86_64 and arm64. It runs devices on Qblox clusters
 and simulated devices.
 
-1. Install the package. It asks for a first instance: its name (which becomes its `DEFAULT_PREFIX`), its device, port and
-   MSS URL.
+1. Install the package. It asks for a first instance: its name (which becomes its `DEFAULT_PREFIX`), its device and
+   its port.
 
    ```shell
    sudo apt install ./qrace-runner_<version>_amd64.deb
@@ -17,7 +17,7 @@ and simulated devices.
 
 2. Create any other instance.
    `--device` is `cluster` (the default), `sim_1q` (one simulated transmon) or `sim_2q` (two
-   and their coupler). `--port` and `--mss-url` override the defaults.
+   and their coupler). `--port` overrides the default.
 
    ```shell
    sudo qrace-runner provision lab1
@@ -30,13 +30,11 @@ and simulated devices.
 3. Configure the instance:
    - look through `/etc/qrace-runner/<name>/runner.env`, which has every setting with what it does and its recommended value;
    - edit its configs in `/etc/qrace-runner/<name>/`. Provisioning set `name` in its
-     `runner_config.toml` to the instance's name; keep it so, as MSS refuses the events of a
+     `runner_config.toml` to the instance's name; keep it so, as a cloud refuses the events of a
      device whose name is not its runner's;
    - edit its starting calibration in `/var/lib/qrace-runner/<name>/calibration.seed.toml`, which
      recalibrations rewrite;
-   - copy MSS's `public-mss-key.pem` into `/etc/qrace-runner/<name>/`, unless MSS runs on the same
-     machine;
-   - give MSS the `[[backends]]` entry and `public-runner-key.pem` that provisioning printed.
+   - let people use it, [through a cloud](cloud.md) or [with keys of their own](auth.md#registered-clients).
 
 4. Start it, now and on every boot, and follow its log:
 
@@ -84,7 +82,7 @@ qrace-runner start --env-file runner.env
 
 Installed outside a checkout, the default paths of the other files do not exist, so the env
 file must give each of them as an absolute path, as `qrace-runner provision` writes them:
-`QRACE_RUNNER_STORAGE_ROOT`, `QRACE_RUNNER_BOOKING_DB_URL`, `QRACE_RUNNER_PRIVATE_KEY_FILE`, `QRACE_RUNNER_MSS_PUBLIC_KEY_PATH`,
+`QRACE_RUNNER_STORAGE_ROOT`, `QRACE_RUNNER_BOOKING_DB_URL`, `QRACE_RUNNER_PRIVATE_KEY_FILE`,
 `QRACE_RUNNER_CONFIG`, `QRACE_RUNNER_CALIBRATION_SEED`, `QRACE_RUNNER_HARDWARE_CONFIG_FILE`,
 `QRACE_RUNNER_INSTRUMENTS_FILE` and the three `QRACE_RUNNER_CALIBRATION_*_CONFIG_FILE`s.
 

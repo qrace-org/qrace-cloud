@@ -107,10 +107,11 @@ impl Api {
     /// The links of the devices that a cloud shares
     pub fn links(&self) -> Vec<Link> {
         let links = self.devices.values().filter_map(|device| {
+            let client = device.cloud_client()?;
             let endpoint = device.settings.cloud_link_endpoint()?;
-            let max_delay = device.settings.mss_max_reconnection_delay.max(0.0);
+            let max_delay = device.settings.cloud_max_reconnection_delay.max(0.0);
             Some(Link::new(
-                device.mss.at(endpoint),
+                client.at(endpoint),
                 Duration::from_secs_f64(max_delay),
             ))
         });
@@ -138,7 +139,7 @@ impl Api {
             Err(error) => self.add_cors_headers(&request, error.into_reply()),
         };
         let id = request
-            .header("x-mss-request-id")
+            .header("x-qrace-request-id")
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
         let reply = reply.header("x-request-id", id);
         reply.into_response()

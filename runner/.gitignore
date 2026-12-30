@@ -15,7 +15,7 @@ tmp/
 # ssh keys
 *.pem
 !tests/fixtures/*.pem
-!tests/fixtures/reference/mss/*.pem
+!tests/fixtures/reference/cloud/*.pem
 
 # the keys and the file of registered clients
 *.key

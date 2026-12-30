@@ -15,7 +15,7 @@
 # installed package, and runs qrace-runner for each, then starts its heavy worker for half a minute,
 # which reads every config and, for a simulated device, starts its twin, failing if it stops
 # or panics; the device on clusters, whose configs are the examples, connects to none until a
-# job runs. It needs no MSS: as root, from `runner`, `pkg/smoke-test.sh`
+# job runs. It needs no cloud: as root, from `runner`, `pkg/smoke-test.sh`
 
 set -e
 
@@ -24,7 +24,6 @@ etc_dir=/etc/qrace-runner
 for device in cluster sim_1q sim_2q; do
 	name=smoke_$device
 	qrace-runner provision "$name" --device "$device" >/dev/null
-	cp tests/fixtures/mss_public_key.pem "$etc_dir/$name/public-mss-key.pem"
 	QRACE_RUNNER_ENV_FILE="$etc_dir/$name/runner.env" qrace-runner --help
 	log=$(mktemp)
 	QRACE_RUNNER_ENV_FILE="$etc_dir/$name/runner.env" qrace-runner worker --kind heavy >"$log" 2>&1 &

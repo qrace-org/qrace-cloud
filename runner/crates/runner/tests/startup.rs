@@ -15,17 +15,17 @@
 #[path = "../../runner/tests/common/mod.rs"]
 mod common;
 
-use common::{mss, *};
+use common::{cloud, *};
 use qrace_runner::cli::worker::load;
 use qrace_runner_circuits::CircuitPool;
 
-/// No test reaches MSS here
-const NO_MSS: &str = "http://127.0.0.1:1";
+/// No test reaches the cloud here
+const NO_CLOUD: &str = "http://127.0.0.1:1";
 
 #[tokio::test]
 async fn a_worker_migrates_the_database_it_starts_on() {
     let folder = tempfile::tempdir().unwrap();
-    let devices = settings(folder.path(), DEVICES[0], NO_MSS, &[]);
+    let devices = settings(folder.path(), DEVICES[0], NO_CLOUD, &[]);
     let pool = CircuitPool::new(1).unwrap();
 
     load(devices.default_device(), false, &pool).await.unwrap();
@@ -45,11 +45,11 @@ async fn a_worker_migrates_the_database_it_starts_on() {
 #[tokio::test]
 async fn hardware_config_is_broken() {
     let folder = tempfile::tempdir().unwrap();
-    let broken = mss::fixture("broken-hardware-config.json")
+    let broken = cloud::fixture("broken-hardware-config.json")
         .display()
         .to_string();
     let extra = [("HARDWARE_CONFIG_FILE", broken.as_str())];
-    let devices = settings(folder.path(), DEVICES[0], NO_MSS, &extra);
+    let devices = settings(folder.path(), DEVICES[0], NO_CLOUD, &extra);
     let pool = CircuitPool::new(1).unwrap();
 
     let error = load(devices.default_device(), true, &pool).await.err();
@@ -86,7 +86,7 @@ async fn a_worker_starts_on_the_examples_as_they_are() {
         .map(|(name, value)| (*name, value.as_str()))
         .collect();
     extra.push(("CALIBRATION_SEED", &seed));
-    let devices = settings(folder.path(), DEVICES[0], NO_MSS, &extra);
+    let devices = settings(folder.path(), DEVICES[0], NO_CLOUD, &extra);
     let pool = CircuitPool::new(1).unwrap();
 
     load(devices.default_device(), true, &pool).await.unwrap();

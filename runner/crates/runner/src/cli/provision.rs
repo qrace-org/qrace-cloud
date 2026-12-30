@@ -54,9 +54,6 @@ fn list_arguments(args: &ProvisionArgs) -> Vec<String> {
     if let Some(port) = args.port {
         arguments.extend(["--port".to_owned(), port.to_string()]);
     }
-    if let Some(mss_url) = &args.mss_url {
-        arguments.extend(["--mss-url".to_owned(), mss_url.clone()]);
-    }
     if let Some(folder) = &args.folder {
         arguments.extend(["--folder".to_owned(), folder.clone()]);
     }

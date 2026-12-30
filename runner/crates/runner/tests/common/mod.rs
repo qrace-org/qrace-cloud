@@ -10,13 +10,13 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! An API of one of the test devices, with a mock MSS, and the requests MSS and clients
+//! An API of one of the test devices, with a mock cloud, and the requests the cloud and clients
 //! make of it
 
 #![allow(dead_code)]
 
-#[path = "../../../libs/mss/tests/common/mss.rs"]
-pub mod mss;
+#[path = "../../../libs/cloud/tests/common/cloud.rs"]
+pub mod cloud;
 
 use std::net::{IpAddr, SocketAddr};
 
@@ -26,7 +26,7 @@ use axum::extract::ConnectInfo;
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use base64::Engine;
 use chrono::{DateTime, TimeDelta, Utc};
-use mss::{MockMss, fixture, private_key};
+use cloud::{MockCloud, fixture, private_key};
 use qrace_runner::http::Api;
 use qrace_runner_access::User;
 use qrace_runner_bookings::Booking;
@@ -83,9 +83,9 @@ impl Response {
     }
 }
 
-/// What MSS signs a request with
+/// What the cloud signs a request with
 #[derive(Clone)]
-pub struct Mss {
+pub struct Cloud {
     pub user_id: String,
     pub is_admin: Option<String>,
     pub request_id: String,
@@ -102,9 +102,9 @@ pub fn uuid4() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// A request of MSS's, signed for the user
-pub fn mss_user(user_id: &str) -> Mss {
-    Mss {
+/// A request of the cloud's, signed for the user
+pub fn cloud_user(user_id: &str) -> Cloud {
+    Cloud {
         user_id: user_id.to_owned(),
         is_admin: None,
         request_id: uuid4(),
@@ -112,18 +112,18 @@ pub fn mss_user(user_id: &str) -> Mss {
     }
 }
 
-/// A request of MSS's, signed as an admin
-pub fn mss_admin() -> Mss {
-    Mss {
+/// A request of the cloud's, signed as an admin
+pub fn cloud_admin() -> Cloud {
+    Cloud {
         is_admin: Some("True".to_owned()),
-        ..mss_user("")
+        ..cloud_user("")
     }
 }
 
-impl Mss {
-    /// MSS's signature of the message
+impl Cloud {
+    /// The cloud's signature of the message
     pub fn sign(message: &str) -> String {
-        private_key("mss_private_key.pem")
+        private_key("cloud_private_key.pem")
             .sign(message.as_bytes())
             .expect("a signature")
     }
@@ -137,22 +137,22 @@ impl Mss {
             self.user_id, self.request_id, self.timestamp
         );
         let mut headers = vec![
-            ("x-mss-user-id".to_owned(), self.user_id.clone()),
-            ("x-mss-request-id".to_owned(), self.request_id.clone()),
-            ("x-mss-timestamp".to_owned(), self.timestamp.clone()),
-            ("x-mss-signature".to_owned(), Self::sign(&message)),
+            ("x-qrace-user-id".to_owned(), self.user_id.clone()),
+            ("x-qrace-request-id".to_owned(), self.request_id.clone()),
+            ("x-qrace-timestamp".to_owned(), self.timestamp.clone()),
+            ("x-qrace-signature".to_owned(), Self::sign(&message)),
         ];
         if let Some(is_admin) = &self.is_admin {
-            headers.push(("x-mss-is-admin".to_owned(), is_admin.clone()));
+            headers.push(("x-qrace-is-admin".to_owned(), is_admin.clone()));
         }
         headers
     }
 }
 
-/// The API of the test devices, with its mock MSS, its database and its folder
+/// The API of the test devices, with its mock cloud, its database and its folder
 pub struct TestApi {
     pub router: Router,
-    pub mss: MockMss,
+    pub cloud: MockCloud,
     pub devices: Devices,
     pub db: Db,
     pub device: String,
@@ -163,7 +163,7 @@ pub struct TestApi {
 pub fn settings(
     folder: &std::path::Path,
     device: (&str, &str, &str),
-    mss_url: &str,
+    cloud_url: &str,
     extra: &[(&str, &str)],
 ) -> Devices {
     let (name, runner, seed) = device;
@@ -172,7 +172,7 @@ pub fn settings(
         let root = std::path::PathBuf::from(env!("REPOSITORY_ROOT"));
         root.join(name).display().to_string()
     };
-    let port = mss_url.rsplit(':').next().unwrap_or_default();
+    let port = cloud_url.rsplit(':').next().unwrap_or_default();
     let mut values = vec![
         ("APP_SETTINGS", "test".to_owned()),
         ("DEFAULT_PREFIX", name.to_owned()),
@@ -182,12 +182,12 @@ pub fn settings(
         // a copy, which a recalibration writes to
         ("CALIBRATION_SEED", {
             let copy = folder.join(seed);
-            std::fs::copy(mss::fixture(seed), &copy).expect("a seed file");
+            std::fs::copy(cloud::fixture(seed), &copy).expect("a seed file");
             copy.display().to_string()
         }),
-        ("MSS_MACHINE_ROOT_URL", format!("http://127.0.0.1:{port}")),
+        ("CLOUD_URL", format!("http://127.0.0.1:{port}")),
         ("MACHINE_ROOT_URL", "http://localhost:8010".to_owned()),
-        ("MSS_PUBLIC_KEY_PATH", fixture("mss_public_key.pem")),
+        ("CLOUD_PUBLIC_KEY_PATH", fixture("cloud_public_key.pem")),
         ("PRIVATE_KEY_FILE", fixture("private-runner-key.pem")),
         (
             "BOOKING_DB_URL",
@@ -195,16 +195,16 @@ pub fn settings(
         ),
         ("JWT_SECRET", JWT_SECRET.to_owned()),
         ("JWT_TTL", "120".to_owned()),
-        ("MSS_NONCE_TTL", NONCE_TTL.to_string()),
+        ("CLOUD_NONCE_TTL", NONCE_TTL.to_string()),
         ("MAX_TIME_SLOT_LENGTH", "3600".to_owned()),
         ("MIN_TIME_SLOT_LENGTH", "2".to_owned()),
         ("MAX_SLOTS_PER_DAY", "2".to_owned()),
         ("MAX_IDLE_TIME", "1".to_owned()),
         ("DEFAULT_RECALIBRATION_INTERVAL", "10".to_owned()),
-        ("MSS_RESPONSE_TIMEOUT", "2".to_owned()),
-        ("MSS_CONNECTION_TIMEOUT", "1".to_owned()),
-        ("MSS_CONNECTION_MAX_ATTEMPTS", "1".to_owned()),
-        ("MSS_MAX_RECONNECTION_DELAY", "0".to_owned()),
+        ("CLOUD_RESPONSE_TIMEOUT", "2".to_owned()),
+        ("CLOUD_CONNECTION_TIMEOUT", "1".to_owned()),
+        ("CLOUD_CONNECTION_MAX_ATTEMPTS", "1".to_owned()),
+        ("CLOUD_MAX_RECONNECTION_DELAY", "0".to_owned()),
         ("CORS_ORIGINS", "testclient,localhost,127.0.0.1".to_owned()),
         // the dummy clusters only: no test reaches an instrument
         (
@@ -261,20 +261,20 @@ impl TestApi {
         extra: impl FnOnce(&std::path::Path) -> Vec<(&'static str, String)>,
     ) -> Self {
         let folder = tempfile::tempdir().expect("a folder");
-        let mss = MockMss::start().await;
+        let cloud = MockCloud::start().await;
         let extra = extra(folder.path());
         let extra: Vec<(&str, &str)> = extra
             .iter()
             .map(|(name, value)| (*name, value.as_str()))
             .collect();
-        let devices = settings(folder.path(), DEVICES[device], &mss.url, &extra);
+        let devices = settings(folder.path(), DEVICES[device], &cloud.url, &extra);
         let api = Api::start(&devices).await.expect("an API");
         let db = Db::connect(&devices.default_device().booking_db_url)
             .await
             .expect("a database");
         Self {
             router: api.router(),
-            mss,
+            cloud,
             devices,
             db,
             device: DEVICES[device].0.to_owned(),
@@ -335,47 +335,51 @@ impl TestApi {
         self.send(method, path, &[], Body::empty()).await
     }
 
-    /// A request MSS signed, with no body
-    pub async fn mss(&self, method: &str, path: &str, from: &Mss) -> Response {
+    /// A request the cloud signed, with no body
+    pub async fn cloud(&self, method: &str, path: &str, from: &Cloud) -> Response {
         self.send(method, path, &from.headers(method, path), Body::empty())
             .await
     }
 
     /// A GET signed for the user
     pub async fn get(&self, path: &str, user_id: &str) -> Response {
-        self.mss("GET", path, &mss_user(user_id)).await
+        self.cloud("GET", path, &cloud_user(user_id)).await
     }
 
-    /// A request signed as an admin of MSS
+    /// A request signed as an admin of the cloud
     pub async fn admin(&self, method: &str, path: &str) -> Response {
-        self.mss(method, path, &mss_admin()).await
+        self.cloud(method, path, &cloud_admin()).await
     }
 
     /// A POST of the JSON body
-    pub async fn json(&self, path: &str, from: &Mss, body: &Value) -> Response {
+    pub async fn json(&self, path: &str, from: &Cloud, body: &Value) -> Response {
         self.send_json("POST", path, from, body).await
     }
 
     /// A request with the JSON body
-    pub async fn send_json(&self, method: &str, path: &str, from: &Mss, body: &Value) -> Response {
+    pub async fn send_json(
+        &self,
+        method: &str,
+        path: &str,
+        from: &Cloud,
+        body: &Value,
+    ) -> Response {
         let mut headers = from.headers(method, path);
         headers.push(("content-type".to_owned(), "application/json".to_owned()));
         self.send(method, path, &headers, body.to_string()).await
     }
 
-    /// Creates a user, as an admin does
-    pub async fn create_user(&self, id: &str, name: &str, email: &str) -> Response {
-        let body = json!({"id": id, "name": name, "email": email});
-        self.json("/users", &mss_admin(), &body).await
+    /// Creates the user, as their first token or booking does
+    pub async fn create_user(&self, id: &str) {
+        qrace_runner_access::users::get_or_create(&self.db, id, "example")
+            .await
+            .expect("a user");
     }
 
     /// A new user, of an id of their own
     pub async fn new_user(&self) -> String {
         let id = uuid4();
-        let response = self
-            .create_user(&id, &format!("User {id}"), &format!("{id}@example.com"))
-            .await;
-        assert_eq!(response.status, 200);
+        self.create_user(&id).await;
         id
     }
 
@@ -394,7 +398,7 @@ impl TestApi {
         end: DateTime<Utc>,
     ) -> Response {
         let body = json!({"start_utc": start.to_rfc3339(), "end_utc": end.to_rfc3339()});
-        self.json("/bookings", &mss_user(user_id), &body).await
+        self.json("/bookings", &cloud_user(user_id), &body).await
     }
 
     /// Stores a booking past the API's checks
@@ -467,15 +471,22 @@ impl TestApi {
         assert_eq!(response.status, 200, "{}", response.json());
     }
 
+    /// Whether the device is switched off
+    pub async fn is_off(&self) -> bool {
+        qrace_runner_devices::switch::is_off(&self.db, &self.device)
+            .await
+            .expect("a query")
+    }
+
     /// Stores what the heavy worker would publish of the device
     pub async fn publish(&self) {
         publish(&self.db, self.devices.default_device()).await;
     }
 
-    /// The job's token, as MSS gets it from `/token` and decrypts it
+    /// The job's token, as the cloud gets it from `/token` and decrypts it
     pub async fn token(&self, user_id: &str, job_id: &str) -> String {
         let body = json!({"user_id": user_id, "job_id": job_id});
-        let response = self.json("/token", &mss_user(user_id), &body).await;
+        let response = self.json("/token", &cloud_user(user_id), &body).await;
         assert_eq!(response.status, 200, "{}", response.json());
         decrypt_token(response.json()["access_token"].as_str().unwrap_or_default())
     }
@@ -531,12 +542,12 @@ pub async fn publish(db: &Db, settings: &qrace_runner_config::DeviceSettings) {
         .expect("a row");
 }
 
-/// The token that MSS reads of the encrypted one
+/// The token that the cloud reads of the encrypted one
 pub fn decrypt_token(access_token: &str) -> String {
     let encrypted = base64::engine::general_purpose::STANDARD
         .decode(access_token)
         .expect("base64");
-    let token = private_key("mss_private_key.pem")
+    let token = private_key("cloud_private_key.pem")
         .decrypt(&encrypted)
         .expect("a token");
     String::from_utf8(token).expect("a JWT")

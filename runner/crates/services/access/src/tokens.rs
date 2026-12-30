@@ -24,7 +24,7 @@ use sha2::Sha256;
 pub struct Claims {
     pub job_id: String,
     pub user_id: String,
-    /// whether the job may be pulse-level, as MSS says of its project
+    /// whether the job may be pulse-level, as the cloud says of its project
     pub is_pulse_allowed: bool,
 }
 

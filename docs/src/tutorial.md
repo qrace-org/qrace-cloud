@@ -62,7 +62,7 @@ qrace-cloud start
 The runner needs the address of the cloud, and the cloud's public key in place of the one that it was made with:
 
 ```shell
-curl --silent --fail --output sim_2q/public-mss-key.pem http://127.0.0.1:8012/api/v1/public-key
+curl --silent --fail --output sim_2q/public-cloud-key.pem http://127.0.0.1:8012/api/v1/public-key
 echo "QRACE_RUNNER_CLOUD_URL=http://127.0.0.1:8012/api/v1" >> sim_2q/runner.env
 ```
 

@@ -10,16 +10,16 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The client that sends the device's events to MSS
+//! The client that sends the device's events to the cloud
 
 mod common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use common::mss::MockMss;
+use common::cloud::MockCloud;
+use qrace_runner_cloud::{CloudClient, CloudError, DeviceEvent, EventData, SwitchData};
 use qrace_runner_config::{Devices, SettingsContext};
-use qrace_runner_mss::{DeviceEvent, EventData, MssClient, MssError, SwitchData};
 use serde_json::Value;
 use tokio::net::TcpListener;
 
@@ -30,8 +30,8 @@ fn switched_on() -> DeviceEvent {
     }))
 }
 
-/// Sends the event, and gets MSS's reply
-async fn send(client: &MssClient, event: &DeviceEvent) -> Result<Value, MssError> {
+/// Sends the event, and gets the cloud's reply
+async fn send(client: &CloudClient, event: &DeviceEvent) -> Result<Value, CloudError> {
     client
         .send_event_json(&event.id, &event.to_json().unwrap(), "", None)
         .await
@@ -39,61 +39,61 @@ async fn send(client: &MssClient, event: &DeviceEvent) -> Result<Value, MssError
 
 #[tokio::test]
 async fn an_event_is_sent_and_answered() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let event = switched_on();
 
-    let response = send(&mss.client("private-runner-key.pem"), &event)
+    let response = send(&cloud.client("private-runner-key.pem"), &event)
         .await
         .unwrap();
 
     assert_eq!(response["status"], "success");
-    assert_eq!(mss.sent_ids(), [event.id]);
+    assert_eq!(cloud.sent_ids(), [event.id]);
 }
 
 #[tokio::test]
-async fn an_event_mss_rejects_is_an_error() {
-    let mss = MockMss::start().await;
-    mss.state.lock().unwrap().rejected_event_names = vec!["switched_on".to_owned()];
+async fn an_event_cloud_rejects_is_an_error() {
+    let cloud = MockCloud::start().await;
+    cloud.state.lock().unwrap().rejected_event_names = vec!["switched_on".to_owned()];
 
-    let error = send(&mss.client("private-runner-key.pem"), &switched_on())
+    let error = send(&cloud.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap_err();
 
-    assert!(matches!(error, MssError::Rejected(detail) if detail.contains("rejected")));
+    assert!(matches!(error, CloudError::Rejected(detail) if detail.contains("rejected")));
 }
 
 #[tokio::test]
-async fn an_event_mss_does_not_answer_times_out() {
-    let mss = MockMss::start().await;
-    mss.state.lock().unwrap().is_silent = true;
+async fn an_event_cloud_does_not_answer_times_out() {
+    let cloud = MockCloud::start().await;
+    cloud.state.lock().unwrap().is_silent = true;
 
-    let error = send(&mss.client("private-runner-key.pem"), &switched_on())
+    let error = send(&cloud.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap_err();
 
-    assert!(matches!(error, MssError::Timeout(text) if text.starts_with("timed out in ")));
+    assert!(matches!(error, CloudError::Timeout(text) if text.starts_with("timed out in ")));
 }
 
 #[tokio::test]
 async fn an_event_whose_connection_dropped_before_its_reply_is_resent() {
-    let mss = MockMss::start().await;
-    mss.state.lock().unwrap().should_drop_next = true;
+    let cloud = MockCloud::start().await;
+    cloud.state.lock().unwrap().should_drop_next = true;
     let event = switched_on();
 
-    let response = send(&mss.client("private-runner-key.pem"), &event)
+    let response = send(&cloud.client("private-runner-key.pem"), &event)
         .await
         .unwrap();
 
     assert_eq!(response["status"], "success");
-    let state = mss.state.lock().unwrap();
+    let state = cloud.state.lock().unwrap();
     let sent: Vec<usize> = state.connections.iter().map(|c| c.events.len()).collect();
     assert_eq!(sent, [1, 1]);
 }
 
 #[tokio::test]
 async fn an_open_connection_is_kept() {
-    let mss = MockMss::start().await;
-    let client = mss.client("private-runner-key.pem");
+    let cloud = MockCloud::start().await;
+    let client = cloud.client("private-runner-key.pem");
 
     let connected = [
         client.ensure_connected().await,
@@ -101,65 +101,65 @@ async fn an_open_connection_is_kept() {
     ];
 
     assert_eq!(connected, [true, true]);
-    assert_eq!(mss.state.lock().unwrap().connections.len(), 1);
+    assert_eq!(cloud.state.lock().unwrap().connections.len(), 1);
 }
 
 #[tokio::test]
-async fn a_connection_mss_dropped_is_reopened_once_mss_is_back() {
-    let mss = MockMss::start().await;
-    let client = mss.client("private-runner-key.pem");
+async fn a_connection_cloud_dropped_is_reopened_once_cloud_is_back() {
+    let cloud = MockCloud::start().await;
+    let client = cloud.client("private-runner-key.pem");
 
     client.ensure_connected().await;
-    mss.set_unreachable(true).await;
+    cloud.set_unreachable(true).await;
     let is_connected_while_down = client.ensure_connected().await;
-    mss.set_unreachable(false).await;
+    cloud.set_unreachable(false).await;
     let is_connected = client.ensure_connected().await;
 
     assert_eq!((is_connected_while_down, is_connected), (false, true));
-    let state = mss.state.lock().unwrap();
+    let state = cloud.state.lock().unwrap();
     let open: Vec<bool> = state.connections.iter().map(|c| c.is_open).collect();
     assert_eq!(open, [false, true]);
 }
 
 #[tokio::test]
 async fn a_connection_signed_with_another_key_is_refused() {
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
 
-    let error = send(&mss.client("mss_private_key.pem"), &switched_on())
+    let error = send(&cloud.client("cloud_private_key.pem"), &switched_on())
         .await
         .unwrap_err();
 
     assert!(
-        matches!(&error, MssError::Timeout(text) if text == "maximum connection attempts 3 exceeded"),
+        matches!(&error, CloudError::Timeout(text) if text == "maximum connection attempts 3 exceeded"),
         "{error}"
     );
-    assert!(mss.state.lock().unwrap().connections.is_empty());
+    assert!(cloud.state.lock().unwrap().connections.is_empty());
 }
 
 #[tokio::test]
 async fn messages_that_are_not_the_reply_are_skipped() {
-    let mss = MockMss::start().await;
-    mss.state.lock().unwrap().should_chatter = true;
+    let cloud = MockCloud::start().await;
+    cloud.state.lock().unwrap().should_chatter = true;
 
-    let response = send(&mss.client("private-runner-key.pem"), &switched_on())
+    let response = send(&cloud.client("private-runner-key.pem"), &switched_on())
         .await
         .unwrap();
 
     assert_eq!(response["status"], "success");
 }
 
-/// The client of a device whose MSS is at this address, waiting as these variables say
-fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempDir, MssClient) {
+/// The client of a device whose cloud is at this address, waiting as these variables say
+fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempDir, CloudClient) {
     let folder = tempfile::tempdir().unwrap();
-    let key = |name: &str| common::mss::fixture(name).display().to_string();
+    let key = |name: &str| common::cloud::fixture(name).display().to_string();
     let mut values = vec![
         ("DEFAULT_PREFIX", "loke".to_owned()),
         ("JWT_SECRET", "secret".to_owned()),
-        ("MSS_PUBLIC_KEY_PATH", key("mss_public_key.pem")),
+        ("CLOUD_PUBLIC_KEY_PATH", key("cloud_public_key.pem")),
         ("PRIVATE_KEY_FILE", key("private-runner-key.pem")),
-        ("MSS_MACHINE_ROOT_URL", format!("http://{address}")),
-        ("MSS_RESPONSE_TIMEOUT", "3600".to_owned()),
-        ("MSS_CONNECTION_TIMEOUT", "0.05".to_owned()),
+        ("CLOUD_URL", format!("http://{address}")),
+        ("CLOUD_RESPONSE_TIMEOUT", "3600".to_owned()),
+        ("CLOUD_CONNECTION_TIMEOUT", "0.05".to_owned()),
     ];
     values.extend(
         extra
@@ -178,11 +178,11 @@ fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempD
         app_root: std::path::PathBuf::from(env!("REPOSITORY_ROOT")),
     };
     let devices = Devices::load(&[env_file], &context).unwrap();
-    let client = MssClient::from_settings(
+    let client = CloudClient::from_settings(
         devices.default_device(),
-        common::mss::private_key("private-runner-key.pem"),
+        common::cloud::private_key("private-runner-key.pem"),
     );
-    (folder, client)
+    (folder, client.expect("a cloud"))
 }
 
 /// A server that counts its connections and closes each before the handshake
@@ -200,33 +200,33 @@ async fn refusing_server() -> (String, Arc<AtomicUsize>) {
 }
 
 #[tokio::test]
-async fn mss_client_reconnects_as_often_as_the_settings_say() {
+async fn cloud_client_reconnects_as_often_as_the_settings_say() {
     let (address, connections) = refusing_server().await;
     let (_folder, client) = client_of_settings(
         &address,
         &[
-            ("MSS_CONNECTION_MAX_ATTEMPTS", "2"),
-            ("MSS_MAX_RECONNECTION_DELAY", "0.01"),
+            ("CLOUD_CONNECTION_MAX_ATTEMPTS", "2"),
+            ("CLOUD_MAX_RECONNECTION_DELAY", "0.01"),
         ],
     );
 
     let error = send(&client, &switched_on()).await.unwrap_err();
 
     assert!(
-        matches!(&error, MssError::Timeout(text) if text == "maximum connection attempts 3 exceeded"),
+        matches!(&error, CloudError::Timeout(text) if text == "maximum connection attempts 3 exceeded"),
         "{error}"
     );
     assert_eq!(connections.load(Ordering::SeqCst), 3);
 }
 
 #[tokio::test]
-async fn mss_client_waits_no_longer_than_the_settings_say() {
+async fn cloud_client_waits_no_longer_than_the_settings_say() {
     let (address, connections) = refusing_server().await;
     let (_folder, client) = client_of_settings(
         &address,
         &[
-            ("MSS_CONNECTION_MAX_ATTEMPTS", "3"),
-            ("MSS_MAX_RECONNECTION_DELAY", "0.5"),
+            ("CLOUD_CONNECTION_MAX_ATTEMPTS", "3"),
+            ("CLOUD_MAX_RECONNECTION_DELAY", "0.5"),
         ],
     );
     let started = std::time::Instant::now();

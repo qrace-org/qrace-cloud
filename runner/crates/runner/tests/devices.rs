@@ -46,13 +46,13 @@ async fn only_the_heavy_worker_publishes_the_device_and_its_calibration() {
     for device in 0..DEVICES.len() {
         let api = TestApi::of(device).await;
         assert_eq!(property(&api, "/static-properties").await.status, 404);
-        assert!(api.mss.sent_events().is_empty());
+        assert!(api.cloud.sent_events().is_empty());
 
         let _worker = start_heavy_worker(&api).await;
         let static_properties = property(&api, "/static-properties").await.json();
         let dynamic_properties = property(&api, "/dynamic-properties").await.json();
 
-        let sent = api.mss.sent_events();
+        let sent = api.cloud.sent_events();
         assert_eq!(names(&sent[..2]), ["initialized", "recalibrated"]);
         assert_eq!(sent[0]["data"], static_properties);
         assert_eq!(sent[1]["data"], dynamic_properties);
@@ -70,7 +70,7 @@ async fn the_heavy_worker_publishes_the_frames_and_defcals_of_pulse_level_jobs()
     for (device, (name, ..)) in DEVICES.iter().enumerate() {
         let api = TestApi::of(device).await;
         let _worker = start_heavy_worker(&api).await;
-        let sent = api.mss.sent_events();
+        let sent = api.cloud.sent_events();
         let calibration = &sent
             .iter()
             .find(|event| event["name"] == "recalibrated")
@@ -123,19 +123,19 @@ async fn the_heavy_worker_publishes_the_frames_and_defcals_of_pulse_level_jobs()
 }
 
 #[tokio::test]
-async fn the_heavy_worker_starts_without_mss_and_publishes_once_it_is_back() {
+async fn the_heavy_worker_starts_without_cloud_and_publishes_once_it_is_back() {
     let api = TestApi::start().await;
-    api.mss.set_unreachable(true).await;
+    api.cloud.set_unreachable(true).await;
     let pool = qrace_runner_circuits::CircuitPool::new(1).unwrap();
     let (device, _) = resources(&api, &pool).await;
-    api.mss.set_unreachable(false).await;
+    api.cloud.set_unreachable(false).await;
     let mut light = Dispatcher::new(vec![device], false, true, pool);
     Scheduler::default()
         .run(&mut light, true, None)
         .await
         .unwrap();
 
-    let sent = api.mss.sent_events();
+    let sent = api.cloud.sent_events();
     assert_eq!(names(&sent)[..2], ["initialized", "recalibrated"]);
 }
 
@@ -192,7 +192,7 @@ async fn get_dynamic_properties() {
         // what a device publishes for pulse-level jobs has its own test
         got.as_object_mut().unwrap().remove("frames");
         got.as_object_mut().unwrap().remove("defcals");
-        let text = std::fs::read_to_string(common::mss::fixture(expected)).unwrap();
+        let text = std::fs::read_to_string(common::cloud::fixture(expected)).unwrap();
         let expected: Value = serde_json::from_str(&text).unwrap();
         let got = without_dates(got);
         assert!(is_close(&got, &expected), "{got}\n{expected}");
@@ -213,7 +213,7 @@ async fn get_static_properties() {
 
         let response = api.get("/static-properties", &user).await;
 
-        let expected = std::fs::read(mss::fixture(fixture)).unwrap();
+        let expected = std::fs::read(cloud::fixture(fixture)).unwrap();
         let expected: Value = serde_json::from_slice(&expected).unwrap();
         assert_eq!(response.both(), (200, expected), "{fixture}");
     }

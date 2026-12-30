@@ -15,11 +15,12 @@
 mod common;
 
 use chrono::Utc;
-use common::mss::{MockMss, fixture};
+use common::cloud::{MockCloud, fixture};
 use common::*;
 use qrace_runner::http::Api;
 use qrace_runner_config::{Devices, SettingsContext};
 use qrace_runner_db::Db;
+use qrace_runner_devices::switch;
 use qrace_runner_jobs::{Job, JobStatus, JobsStore, Stage};
 use serde_json::json;
 
@@ -32,7 +33,7 @@ async fn two_devices(
     extra: impl Fn(&str) -> Vec<(&'static str, String)>,
 ) -> TestApi {
     let folder = tempfile::tempdir().expect("a folder");
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let env_files: Vec<_> = NAMES
         .iter()
         .map(|name| {
@@ -53,7 +54,7 @@ async fn two_devices(
                 .map(|(key, value)| (*key, value.as_str()))
                 .collect();
             let device = (*name, "runner_config.toml", "dummy_system.seed.toml");
-            settings(&own, device, &mss.url, &values);
+            settings(&own, device, &cloud.url, &values);
             own.join(format!("{name}.env"))
         })
         .collect();
@@ -69,7 +70,7 @@ async fn two_devices(
         .expect("a database");
     TestApi {
         router: api.router(),
-        mss,
+        cloud,
         devices,
         db,
         device: NAMES[0].to_owned(),
@@ -77,45 +78,33 @@ async fn two_devices(
     }
 }
 
-/// The API of two devices, with their settings as they are
-async fn plain() -> TestApi {
-    two_devices(false, |_| Vec::new()).await
-}
-
 #[tokio::test]
 async fn each_device_path_reaches_that_device() {
-    let api = plain().await;
-    let id = uuid4();
-    let body = json!({"id": id, "name": "A", "email": "a@example.com"});
-    let response = api.json("/Beta/users", &mss_admin(), &body).await;
-    assert_eq!(response.status, 200, "{}", response.json());
+    let api = two_devices(false, |name| {
+        let count = if name == "Beta" { "7" } else { "2" };
+        vec![("MAX_SLOTS_PER_DAY", count.to_owned())]
+    })
+    .await;
 
-    let ids = async |path: &str| {
-        let response = api.admin("GET", path).await;
-        response.json()["data"]
-            .as_array()
-            .expect("users")
-            .iter()
-            .map(|user| user["id"].clone())
-            .collect::<Vec<_>>()
-    };
+    let mut limits = Vec::new();
+    for path in ["/Beta", "/Alpha", ""] {
+        let config = api.get(&format!("{path}/bookings/config"), "").await;
+        limits.push(config.json()["max_slots_per_day"].clone());
+    }
 
-    assert!(ids("/Beta/users").await.contains(&json!(id)));
-    assert!(!ids("/Alpha/users").await.contains(&json!(id)));
-    assert!(!ids("/users").await.contains(&json!(id)));
+    assert_eq!(limits, [json!(7), json!(2), json!(2)]);
 }
 
 #[tokio::test]
 async fn switching_a_device_off_leaves_the_others_on() {
-    let api = plain().await;
+    let api = two_devices(true, |_| Vec::new()).await;
     let response = api.admin("POST", "/Alpha/switch/off").await;
     assert_eq!(response.status, 200, "{}", response.json());
 
-    let alpha = api.get("/Alpha/switch/status", &uuid4()).await;
-    let beta = api.get("/Beta/switch/status", &uuid4()).await;
+    let alpha = switch::is_off(&api.db, "Alpha").await.unwrap();
+    let beta = switch::is_off(&api.db, "Beta").await.unwrap();
 
-    assert_eq!(alpha.json(), json!({"status": "OFF"}));
-    assert_eq!(beta.json(), json!({"status": "ON"}));
+    assert_eq!((alpha, beta), (true, false));
 }
 
 #[tokio::test]
@@ -126,7 +115,7 @@ async fn a_booking_on_one_device_leaves_the_others_free() {
         "start_utc": start.to_rfc3339(),
         "end_utc": (start + seconds(600.0)).to_rfc3339(),
     });
-    let user = mss_user(&uuid4());
+    let user = cloud_user(&uuid4());
 
     let alpha = api.json("/Alpha/bookings", &user, &body).await;
     let beta = api.json("/Beta/bookings", &user, &body).await;
@@ -145,7 +134,7 @@ async fn a_booking_on_one_device_leaves_the_others_free() {
     assert_eq!(ids, [beta.json()["id"].clone()]);
 }
 
-/// Alpha checks MSS's signatures with another key than MSS signs with, so only a request
+/// Alpha checks the cloud's signatures with another key than the cloud signs with, so only a request
 /// that reaches Beta is let in
 #[tokio::test]
 async fn each_route_group_reaches_the_device_its_path_names() {
@@ -153,20 +142,17 @@ async fn each_route_group_reaches_the_device_its_path_names() {
         let key = if name == "Alpha" {
             "public-runner-key.pem"
         } else {
-            "mss_public_key.pem"
+            "cloud_public_key.pem"
         };
-        vec![("MSS_PUBLIC_KEY_PATH", fixture(key).display().to_string())]
+        vec![("CLOUD_PUBLIC_KEY_PATH", fixture(key).display().to_string())]
     })
     .await;
 
     for path in [
-        "/",
         "/static-properties",
-        "/users",
         "/bookings",
         "/jobs",
-        "/recalibration/info",
-        "/switch/status",
+        "/recalibration/runs",
     ] {
         let alpha = api.admin("GET", &format!("/Alpha{path}")).await;
         let beta = api.admin("GET", &format!("/Beta{path}")).await;

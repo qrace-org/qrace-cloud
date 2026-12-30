@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The device's recalibration and its recalibration recipes, which only MSS's admins see and
+//! The device's recalibration and its recalibration recipes, which only the cloud's admins see and
 //! schedule
 
 use std::collections::BTreeMap;
@@ -23,7 +23,7 @@ use qrace_runner_validation::values::{to_datetime, to_float};
 use serde::{Serialize, Serializer};
 
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, verify_mss_admin};
+use crate::http::middleware::auth::{check_online, verify_cloud_admin};
 use crate::http::reply::{ApiError, Reply, conflict, model, not_found, success};
 use crate::http::request::Request;
 use crate::http::request::body::Query;
@@ -31,34 +31,12 @@ use crate::http::router::{Route, routes};
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/recalibration/init" => schedule_full(device, request),
-    GET "/recalibration/info" => view_state(device, request),
     POST "/recalibration/cancel" => stop_schedule(device, request),
     GET "/recalibration/recipes" => view_recipes(device, request),
     POST "/recalibration/recipes/{name}/run" => run_recipe(device, request, name),
     GET "/recalibration/runs" => view_runs(device, request),
     POST "/recalibration/runs/{run_id}/cancel" => cancel_run(device, request, run_id),
 ];
-
-/// The full recalibration under way, the last and the next
-#[derive(Default, Serialize)]
-struct Info {
-    current_job_id: Option<String>,
-    current_job_status: Option<String>,
-    #[serde(serialize_with = "serialize_time")]
-    current_job_started_at: Option<DateTime<Utc>>,
-    previous_job_id: Option<String>,
-    previous_job_status: Option<String>,
-    #[serde(serialize_with = "serialize_time")]
-    previous_job_started_at: Option<DateTime<Utc>>,
-    #[serde(serialize_with = "serialize_time")]
-    previous_job_ended_at: Option<DateTime<Utc>>,
-    previous_job_error: Option<String>,
-    next_job_id: Option<String>,
-    next_job_status: Option<String>,
-    #[serde(serialize_with = "serialize_time")]
-    next_job_enqueued_at: Option<DateTime<Utc>>,
-    interval: Option<f64>,
-}
 
 /// A configured recipe
 #[derive(Serialize)]
@@ -109,7 +87,7 @@ impl From<Recalibration> for Run {
 /// Schedules the full recalibration from now, at the device's default interval, unless the
 /// query says otherwise
 async fn schedule_full(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     check_online(device).await?;
     let mut query = Query::of(request);
     let due_at = query.read("start_timestamp", to_datetime);
@@ -122,19 +100,9 @@ async fn schedule_full(device: &Device, request: &Request) -> Result<Reply, ApiE
     success(None)
 }
 
-/// The full recalibration under way, the last and the next
-async fn view_state(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
-    let name = device.name();
-    let previous = qrace_runner_recalibration::previous(&device.db, name).await?;
-    let current = qrace_runner_recalibration::current(&device.db, name).await?;
-    let next = qrace_runner_recalibration::next(&device.db, name).await?;
-    model(&get_recalibration_info(previous, current, next))
-}
-
 /// Takes the full recalibration off its schedule
 async fn stop_schedule(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     check_online(device).await?;
     qrace_runner_recalibration::stop(&device.db, device.name()).await?;
     success(None)
@@ -142,7 +110,7 @@ async fn stop_schedule(device: &Device, request: &Request) -> Result<Reply, ApiE
 
 /// The configured recipes, in the order of their names
 async fn view_recipes(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     let next_runs = qrace_runner_recalibration::next_runs(&device.db, device.name()).await?;
     let views: Vec<RecipeView> = device
         .runner_config
@@ -155,7 +123,7 @@ async fn view_recipes(device: &Device, request: &Request) -> Result<Reply, ApiEr
 
 /// Queues a run of the recipe, due now and not repeating
 async fn run_recipe(device: &Device, request: &Request, name: &str) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     check_online(device).await?;
     if !device.runner_config.recipes.contains_key(name) {
         return Err(not_found(format!("recipe '{name}' is not configured")));
@@ -176,7 +144,7 @@ async fn run_recipe(device: &Device, request: &Request, name: &str) -> Result<Re
 
 /// The device's recalibrations, full ones and recipes', the latest due first
 async fn view_runs(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     let recalibrations = qrace_runner_recalibration::list(&device.db, device.name()).await?;
     let runs: Vec<Run> = recalibrations.into_iter().map(Run::from).collect();
     model(&runs)
@@ -184,7 +152,7 @@ async fn view_runs(device: &Device, request: &Request) -> Result<Reply, ApiError
 
 /// Cancels a recalibration that is scheduled, or asks the worker to stop one under way
 async fn cancel_run(device: &Device, request: &Request, run_id: &str) -> Result<Reply, ApiError> {
-    verify_mss_admin(device, request).await?;
+    verify_cloud_admin(device, request).await?;
     let outcome =
         qrace_runner_recalibration::cancel(&device.db, device.name(), run_id, Utc::now()).await?;
     match outcome {
@@ -195,36 +163,6 @@ async fn cancel_run(device: &Device, request: &Request, run_id: &str) -> Result<
         }
         CancelOutcome::NotFound => Err(get_missing_run_error(run_id)),
     }
-}
-
-/// What is known of the full recalibration, its interval that of the latest of the three
-fn get_recalibration_info(
-    previous: Option<Recalibration>,
-    current: Option<Recalibration>,
-    next: Option<Recalibration>,
-) -> Info {
-    let mut info = Info::default();
-    if let Some(previous) = previous {
-        info.previous_job_id = Some(previous.id);
-        info.previous_job_status = Some(previous.status);
-        info.previous_job_started_at = previous.started_at;
-        info.previous_job_ended_at = previous.ended_at;
-        info.previous_job_error = previous.error;
-        info.interval = previous.interval;
-    }
-    if let Some(current) = current {
-        info.current_job_id = Some(current.id);
-        info.current_job_status = Some(current.status);
-        info.current_job_started_at = current.started_at;
-        info.interval = current.interval;
-    }
-    if let Some(next) = next {
-        info.next_job_id = Some(next.id);
-        info.next_job_status = Some(next.status);
-        info.next_job_enqueued_at = Some(next.due_at);
-        info.interval = next.interval;
-    }
-    info
 }
 
 /// The recipe as the API shows it

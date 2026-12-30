@@ -5,9 +5,8 @@ book a time slot to accept only one user's jobs and waitlist other users' jobs.
 
 ## Possible operations
 
-- [x] User creation via MSS
 - [x] Booking creation
-- [x] User login via MSS to get JWT token encrypted with MSS public key
+- [x] A token for each job, encrypted with the cloud's public key
 - [x] Submit jobs with active booking; waitlisting all jobs of non-bookers, and queueing those of booker
 - [x] Run waitlisted jobs when booking becomes idle
 - [x] Creation of bookings overlapping with other bookings is not permitted
@@ -17,58 +16,29 @@ book a time slot to accept only one user's jobs and waitlist other users' jobs.
 - [x] Admin user can cancel or move any user's booking
 - [x] User can cancel a job that is yet to complete as long as it belongs to them.
 - [x] Admin user can erase any user, even while the device is offline (cancelling their jobs, deleting their bookings that have not ended, and keeping their ended bookings and jobs without them)
-- [x] User can erase their account in the same way
-- [x] User can view their own user profiles
-- [x] Admin can view all users (paginated)
 - [x] User can view their own jobs, both many and single
 
 ## Dependencies
 
 - [SQLite](https://www.sqlite.org/), or PostgreSQL, which holds the bookings,
-  the jobs, the device parameters and switch, and MSS's nonces
+  the jobs, the device parameters and switch, and the ids of requests
 
 
 ## Operations (REST API)
 
 - Start the runner as the [quick start](quick-start.md) says; it serves on `QRACE_RUNNER_PORT`, 8010 by default.
-  The `x-mss-*` headers below stand for those MSS signs, as [auth.md](./auth.md) describes.
+  The `x-qrace-*` headers below stand for those that the cloud signs, as [Access](./auth.md) describes. A registered client signs
+  its requests for jobs with its own.
 
-- Through, MSS, create users e.g.
-
-```shell
-curl -L 'http://127.0.0.1:8010/users' \
--H 'Content-Type: application/json' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
--H 'x-mss-is-admin: True' \
---data-raw '{
-    "id": "0f29a380-3a02-4c6f-86f9-340574d747aa",
-    "name": "John Doe",
-    "email": "johndoe@example.com"
-}'
-```
-
-Responding with: 
-
-```json
-{
-    "id": "0f29a380-3a02-4c6f-86f9-340574d747aa",
-    "name": "John Doe",
-    "email": "johndoe@example.com"
-}
-```
-
-- Through MSS, create a booking for one user e.g..
+- Create a booking for a user, e.g.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/bookings' \
 -H 'Content-Type: application/json' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
 -d '{
     "start_utc": "2025-07-18T17:48:58.619Z",
     "end_utc": "2025-07-18T17:52:58.619Z"
@@ -86,23 +56,23 @@ Responding with something like:
 }
 ```
 
-- Through MSS, get token for submitting a job later e.g.
+- Get a token for a job, e.g.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/token' \
 -H 'Content-Type: application/json' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
 --data-raw '{
     "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
     "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"
 }'
 ```
 
-Responding with something like the following, whose `access_token` is the job's JWT encrypted with MSS's
-public key, which MSS decrypts before handing it to the user:
+Responding with something like the following, whose `access_token` is the job's JWT encrypted with the cloud's
+public key:
 
 ```json
 {
@@ -111,7 +81,7 @@ public key, which MSS decrypts before handing it to the user:
 }
 ```
 
-- Directly submit jobs using the decrypted `access_token` e.g.
+- Submit the job with the decrypted `access_token`, e.g.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/jobs' \
@@ -131,69 +101,69 @@ Responding like:
 }
 ```
 
-- Through MSS, you can also view a given job you submitted.
+- View a job of the user's.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
 ```
 
-- Through MSS, you can cancel a job you submitted (or if you are admin)
+- Cancel a job of the user's, or anyone's as an administrator.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c/cancel' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
 --data-raw '{
     "reason": "I just felt like it!"
 }'
 ```
 
-- Through MSS, you can also delete a job you submitted (or if you are admin). One that the device runs at that moment is
+- Delete a job of the user's, or anyone's as an administrator. One that the device runs at that moment is
   refused with 409, also if it is cancelled: how long it ran is known only afterwards.
 
 ```shell
 curl -L -X DELETE 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
 ```
 
 
-- Through MSS, you can also view a list of jobs.
+- List the user's jobs.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/jobs?skip=1&limit=10' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
 ```
 
-- Through MSS, you can also view a list of bookings.
+- List the bookings.
 
 ```shell
 curl -L 'http://127.0.0.1:8010/bookings?skip=1&limit=10' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
 ```
 
-- Through MSS, you can cancel your own booking given that you know the booking ID.
+- Cancel a booking of the user's, or anyone's as an administrator.
 
 ```shell
 curl -L -X POST 'http://127.0.0.1:8010/bookings/68530559-b54d-4ffe-9f3b-d17bbf141c43/cancel' \
--H 'x-mss-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-mss-timestamp: 1754995916.082073' \
--H 'x-mss-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-mss-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+-H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
+-H 'x-qrace-timestamp: 1754995916.082073' \
+-H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
+-H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
 ```
 
 
@@ -205,8 +175,6 @@ curl -L -X POST 'http://127.0.0.1:8010/bookings/68530559-b54d-4ffe-9f3b-d17bbf14
 - If `start_utc` falls in the span of another booking or `end_utc` falls in the span of another booking,
   an error is raised
 - Otherwise, the booking is saved to the list of bookings with its unique ID.
-
-_Note: The user must specify the runner they are booking when submitting request through MSS_.
 
 ### Changing a booking
 

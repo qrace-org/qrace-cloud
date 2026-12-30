@@ -22,8 +22,8 @@
 <rect class="box runner" x="105.0" y="12" width="170" height="34" rx="8"/>
 <text class="name" x="190" y="34">The runner&#x27;s process</text>
 <path class="line dashed" d="M570 46 L570 412"/>
-<rect class="box other" x="485.0" y="12" width="170" height="34" rx="8"/>
-<text class="name" x="570" y="34">MSS</text>
+<rect class="box cloud" x="485.0" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="570" y="34">The cloud</text>
 <rect class="box group" x="117.6" y="69.8" width="144.8" height="24" rx="6"/>
 <text class="soft" x="190" y="85.8">sets when to give up</text>
 <path class="line" d="M190 126.8 L570 126.8"/>

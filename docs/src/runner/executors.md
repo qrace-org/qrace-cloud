@@ -55,9 +55,6 @@ phase of that frequency is zero to the first value, as `start`: integrated with 
 readout module records one trace at a time, of at most 16,384 ns, so a circuit runs once for each of its measurements, and
 its duration is that many times as long. A job records at most 256 traces.
 
-Today's tergite-frontend takes the results of levels 1 and 2 only: a job of level 0 sent through it runs, but is never
-shown as finished. One of a [registered client](./auth.md#registered-clients) is.
-
 Each circuit goes to qrace-control as it was written, with a device configuration built from the
 device's calibration (`configuration.rs`). Circuit qubit `i` is the device's `i`-th
 qubit, by the number in its id. See [how_circuits_run.md](how_circuits_run.md) for the timing
@@ -104,7 +101,7 @@ that keeps no result:
 ```
 
 `POST /jobs/check` checks circuits the same way and makes no job. It takes the `params` of a job file, and
-MSS says whether they may be pulse-level; for a registered client its entry says that:
+the cloud says whether they may be pulse-level; for a registered client its entry says that:
 
 ```json
 {"params": {"circuits": [{"name": "bell", "qasm": "…"}], "shots": 1024}, "is_pulse_allowed": false}
@@ -155,8 +152,8 @@ in preprocessing.
 
 **Who may send one.** Pulse-level jobs are allowed only when both hold:
 
-- MSS says the user's project may send them. It says so when it asks for the job token,
-  which carries a `pulse` claim (`TokenClaims::is_pulse_allowed` of `qrace-runner-mss`).
+- The cloud says the user's project may send them. It says so when it asks for the job token,
+  which carries a `pulse` claim (`Claims::is_pulse_allowed` of `qrace-runner-access`).
 - The device's runner config sets `pulse_limits` (`limits.rs`): amplitude and
   energy per kind of frame, how far a frame's frequency may move, samples per waveform, and
   the duration of a capture and of a shot's pulse-level blocks. A device without them takes
@@ -268,7 +265,7 @@ current when it starts, as a real rack keeps it from the recalibration before.
 1. **Create the type.** Add a crate beside `qrace-runner-executor` with a type that implements the
    `Executor` trait above. If the runner needs a tune-up, such as training a discriminator,
    do it in the constructor and put the result in its runner config; the heavy worker
-   publishes that config to MSS once the executor is loaded.
+   publishes that config to the cloud once the executor is loaded.
 2. **Compile circuits.** `qrace_runner_circuits::read_circuit` gives you where a circuit's acquisitions
    go, a channel each, and what its pulse-level blocks do. Compile the circuit's OpenQASM,
    with the device's calibration, into what your runner runs, and keep that readout with it.

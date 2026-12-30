@@ -42,7 +42,7 @@ const DAILY: (&str, &str) = (
 
 /// Writes the test device's runner config with the recipes, each a name and its fields
 fn write_config(folder: &std::path::Path, recipes: &[(&str, &str)]) -> String {
-    let mut config = std::fs::read_to_string(mss::fixture(DEVICES[0].1)).unwrap();
+    let mut config = std::fs::read_to_string(cloud::fixture(DEVICES[0].1)).unwrap();
     for (name, fields) in recipes {
         config.push_str(&format!("\n[recalibration.recipes.{name}]\n{fields}\n"));
     }
@@ -117,7 +117,7 @@ async fn recipes_are_listed_in_name_order_with_their_next_run() {
 }
 
 #[tokio::test]
-async fn recipe_routes_are_for_mss_admins_alone() {
+async fn recipe_routes_are_for_cloud_admins_alone() {
     let api = api_with(&[BENCHMARK]).await;
     let user = api.new_user().await;
 
@@ -128,7 +128,7 @@ async fn recipe_routes_are_for_mss_admins_alone() {
         ("POST", "/recalibration/runs/unknown/cancel"),
         ("GET", "/system_test/recalibration/runs"),
     ] {
-        let response = api.mss(method, path, &mss_user(&user)).await;
+        let response = api.cloud(method, path, &cloud_user(&user)).await;
 
         let expected = (403, json!({"detail": "Forbidden"}));
         assert_eq!(response.both(), expected, "{path}");
@@ -204,8 +204,8 @@ async fn init_and_cancel_leave_recipes_schedules_alone() {
     api.admin("POST", "/recalibration/cancel").await;
 
     assert_eq!(runs_of(&api, "readout_hourly").await, before);
-    let info = get(&api, "/recalibration/info").await;
-    assert_eq!(info["next_job_id"], Value::Null);
+    let next = qrace_runner_recalibration::next(&api.db, &api.device).await;
+    assert!(next.expect("a query").is_none());
 }
 
 #[tokio::test]
@@ -350,9 +350,9 @@ async fn worker_noting_nodes(api: &TestApi) -> (TestWorker, Arc<Mutex<Vec<Vec<St
     (worker, given)
 }
 
-/// How many recalibrated events MSS was sent
+/// How many recalibrated events the cloud was sent
 fn recalibrated(api: &TestApi) -> usize {
-    let events = api.mss.sent_events();
+    let events = api.cloud.sent_events();
     let recalibrations = events
         .iter()
         .filter(|event| event["name"] == "recalibrated");

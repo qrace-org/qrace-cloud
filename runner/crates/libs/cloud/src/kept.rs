@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The events kept for MSS until it can be sent them
+//! The events kept for the cloud until it can be sent them
 
 use std::time::Duration;
 
@@ -18,7 +18,7 @@ use chrono::{DateTime, Utc};
 use qrace_runner_db::sql::{Row, Value};
 use qrace_runner_db::{Db, DbError, ImmediateTransaction};
 
-/// An event kept for MSS
+/// An event kept for the cloud
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeptEvent {
     /// the order the events were kept in, which they are sent in
@@ -32,7 +32,7 @@ pub struct KeptEvent {
 pub async fn is_any_kept(db: &Db, device_name: &str) -> Result<bool, DbError> {
     let rows = db
         .fetch(
-            "SELECT sequence FROM mss_event WHERE device_name = $1 LIMIT 1",
+            "SELECT sequence FROM cloud_event WHERE device_name = $1 LIMIT 1",
             &[device_name.into()],
         )
         .await?;
@@ -48,7 +48,7 @@ pub async fn keep(
     data: &str,
 ) -> Result<(), DbError> {
     db.execute(
-        "INSERT INTO mss_event (id, device_name, name, data) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO cloud_event (id, device_name, name, data) VALUES ($1, $2, $3, $4)",
         &[id.into(), device_name.into(), name.into(), data.into()],
     )
     .await?;
@@ -56,7 +56,7 @@ pub async fn keep(
 }
 
 /// Claims the device's oldest kept event, unless a claim on it younger than `claim_ttl`
-/// holds, so that the events reach MSS one at a time, in order
+/// holds, so that the events reach the cloud one at a time, in order
 pub async fn claim_oldest(
     db: &Db,
     device_name: &str,
@@ -82,17 +82,17 @@ pub async fn claim_oldest(
 /// Gives up the claim on an event, so that it can be claimed at once
 pub async fn release(db: &Db, sequence: i64) -> Result<(), DbError> {
     db.execute(
-        "UPDATE mss_event SET claimed_at = $1 WHERE sequence = $2",
+        "UPDATE cloud_event SET claimed_at = $1 WHERE sequence = $2",
         &[Value::Time(None), sequence.into()],
     )
     .await?;
     Ok(())
 }
 
-/// Forgets an event MSS has answered
+/// Forgets an event the cloud has answered
 pub async fn delete(db: &Db, sequence: i64) -> Result<(), DbError> {
     db.execute(
-        "DELETE FROM mss_event WHERE sequence = $1",
+        "DELETE FROM cloud_event WHERE sequence = $1",
         &[sequence.into()],
     )
     .await?;
@@ -106,7 +106,7 @@ async fn fetch_oldest(
 ) -> Result<Option<Row>, DbError> {
     let rows = transaction
         .fetch(
-            "SELECT sequence, id, name, data, claimed_at FROM mss_event \
+            "SELECT sequence, id, name, data, claimed_at FROM cloud_event \
              WHERE device_name = $1 ORDER BY sequence LIMIT 1",
             &[device_name.into()],
         )
@@ -132,7 +132,7 @@ async fn mark_claimed(
 ) -> Result<(), DbError> {
     transaction
         .execute(
-            "UPDATE mss_event SET claimed_at = $1 WHERE sequence = $2",
+            "UPDATE cloud_event SET claimed_at = $1 WHERE sequence = $2",
             &[now.into(), sequence.into()],
         )
         .await?;

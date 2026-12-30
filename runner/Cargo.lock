@@ -1869,12 +1869,12 @@ dependencies = [
  "qrace-runner-access",
  "qrace-runner-bookings",
  "qrace-runner-circuits",
+ "qrace-runner-cloud",
  "qrace-runner-config",
  "qrace-runner-db",
  "qrace-runner-devices",
  "qrace-runner-executor",
  "qrace-runner-jobs",
- "qrace-runner-mss",
  "qrace-runner-recalibration",
  "qrace-runner-results",
  "qrace-runner-scheduler",
@@ -1905,8 +1905,8 @@ dependencies = [
  "chrono",
  "hmac 0.12.1",
  "ipnet",
+ "qrace-runner-cloud",
  "qrace-runner-db",
- "qrace-runner-mss",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -1962,6 +1962,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "qrace-runner-cloud"
+version = "2027.1.0-rc.1"
+dependencies = [
+ "aes",
+ "base64",
+ "cbc",
+ "chrono",
+ "des",
+ "futures-util",
+ "md-5 0.10.6",
+ "pkcs8",
+ "qrace-runner-config",
+ "qrace-runner-db",
+ "rand 0.8.8",
+ "rsa",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "qrace-runner-config"
 version = "2027.1.0-rc.1"
 dependencies = [
@@ -1994,10 +2023,10 @@ name = "qrace-runner-devices"
 version = "2027.1.0-rc.1"
 dependencies = [
  "qrace-runner-circuits",
+ "qrace-runner-cloud",
  "qrace-runner-config",
  "qrace-runner-db",
  "qrace-runner-executor",
- "qrace-runner-mss",
  "qrace-runner-results",
  "serde_json",
  "thiserror",
@@ -2037,11 +2066,11 @@ dependencies = [
  "qrace-runner-access",
  "qrace-runner-bookings",
  "qrace-runner-circuits",
+ "qrace-runner-cloud",
  "qrace-runner-config",
  "qrace-runner-db",
  "qrace-runner-devices",
  "qrace-runner-executor",
- "qrace-runner-mss",
  "qrace-runner-results",
  "qrace-runner-scheduler",
  "qrace-runner-validation",
@@ -2051,35 +2080,6 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "qrace-runner-mss"
-version = "2027.1.0-rc.1"
-dependencies = [
- "aes",
- "base64",
- "cbc",
- "chrono",
- "des",
- "futures-util",
- "md-5 0.10.6",
- "pkcs8",
- "qrace-runner-config",
- "qrace-runner-db",
- "rand 0.8.8",
- "rsa",
- "rustls-native-certs",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
  "tracing",
  "uuid",
 ]

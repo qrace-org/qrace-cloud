@@ -217,7 +217,7 @@ fn settings_are_read_as_python_reads_them() {
          QRACE_RUNNER_LOG_LEVEL=\" info \"\nQRACE_RUNNER_JWT_TTL=-5\nQRACE_RUNNER_MAX_IDLE_TIME=\n\
          QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=yes\nQRACE_RUNNER_STORAGE_ROOT=data//./x/\n\
          QRACE_RUNNER_PRIVATE_KEY_PASSWORD=secret\nQRACE_RUNNER_STORAGE_PREFIX_DIRNAME=shared\n\
-         QRACE_RUNNER_MSS_MACHINE_ROOT_URL=HTTPS://user@MSS.Example.com:8443/path\n\
+         QRACE_RUNNER_CLOUD_URL=HTTPS://user@cloud.Example.com:8443/path\n\
          QRACE_RUNNER_SIM_2Q_PORT=1\nQRACE_RUNNER_UNKNOWN=1\n",
     )
     .unwrap();
@@ -233,7 +233,7 @@ fn settings_are_read_as_python_reads_them() {
     ] {
         without.remove(&format!("QRACE_RUNNER_{name}"));
     }
-    without.remove("QRACE_RUNNER_MSS_MACHINE_ROOT_URL");
+    without.remove("QRACE_RUNNER_CLOUD_URL");
     without.remove("QRACE_RUNNER_STORAGE_PREFIX_DIRNAME");
     let with = |environment: &Environment, variables: &[(&str, &str)]| {
         let mut environment = environment.clone();
@@ -277,7 +277,7 @@ fn settings_are_read_as_python_reads_them() {
                 ("QRACE_RUNNER_MAX_IDLE_TIME", "1.5"),
                 ("QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START", "2"),
                 ("QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES", "-1"),
-                ("QRACE_RUNNER_MSS_PUBLIC_KEY_PATH", "no-such.pem"),
+                ("QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH", "no-such.pem"),
                 ("QRACE_RUNNER_PRIVATE_KEY_FILE", "no-such.pem"),
                 ("QRACE_RUNNER_JWT_SECRET", ""),
             ],

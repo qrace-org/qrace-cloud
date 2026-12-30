@@ -83,7 +83,7 @@ A device recalibrates with the calibrator `QRACE_RUNNER_CALIBRATOR` names:
 The runner installs qrace-tuner. A device whose calibration configs are missing refuses to
 start, naming the file; set `QRACE_RUNNER_CALIBRATOR=none` for one that is never recalibrated.
 
-qrace-tuner reads device and SPI configs in tergite-tuner's formats. Its node config names
+qrace-tuner reads the device and SPI configs. Its node config names
 only qrace-tuner's nodes, as it refuses any other, and gives each sweep's range:
 `tests/fixtures/chip_node_config.toml` is the simulated chip's. It runs the nodes of a
 recalibration from the device config's guesses the first time and from the last
@@ -101,7 +101,7 @@ too, from the folders beside this one ([deployment.md](deployment.md#build-from-
 #### Recalibration Recipes
 
 A recipe is a named, ordered list of calibrator nodes in the device's `runner_config.toml`,
-which MSS's admins run from the dashboard, in place of the full recalibration's every node. A
+which the cloud's administrators run from its pages, in place of the full recalibration's every node. A
 scheduled recipe also runs on its own.
 
 ```toml
@@ -120,7 +120,7 @@ interval = 3600
 | Key | What it is |
 | --- | --- |
 | the table's name | the recipe's name, lowercase letters, digits and `_`, as it goes into URLs |
-| `label` | what the dashboard shows |
+| `label` | what the pages show |
 | `nodes` | qrace-tuner's node names, run in this order, each at most once |
 | `trigger` | `manual`, run by hand only, or `scheduled`, also run every `interval` seconds |
 | `interval` | whole seconds above 0: required when scheduled, refused when manual |
@@ -128,7 +128,7 @@ interval = 3600
 Qubit nodes run on all the device's qubits, and coupler nodes on the couplers a full
 recalibration would tune; on a device with none to tune they are skipped with a warning. A
 recipe starts from the results of the last recalibration, as a full one does, and its
-calibration is saved, applied and sent to MSS as a full one's. The couplers' calibration is
+calibration is saved, applied and sent to the cloud as a full one's. The couplers' calibration is
 kept where the recipe runs none of their nodes.
 
 A recipe needs a full recalibration first: until one has saved its results, there is nothing
@@ -165,7 +165,7 @@ are `"ahead"`.
 #### Pulse-level Limits
 
 A device runs pulse-level jobs, OpenQASM 3 with OpenPulse `cal` blocks and `defcal`s, only
-from the projects MSS lets send them, and only within the limits its operators set in the
+from the projects the cloud lets send them, and only within the limits its operators set in the
 `[pulse_limits]` section of its `runner_config.toml`. A device without the section refuses
 every pulse-level job; gate-level jobs run either way.
 
@@ -189,7 +189,7 @@ couplers, as on a chip whose couplers are parked by hand.
 For a sense of the energies: a constant pulse of 0.3 for 100 ns is 0.3² × 100e-9 = 9e-9; at
 1000 shots in each of two circuits, the job puts 1.8e-5 on that frame.
 
-The device publishes the limits to MSS as its `pulse_limits`, so that users can read them
+The device publishes the limits to the cloud as its `pulse_limits`, so that users can read them
 before they write a job.
 
 The commented section in [`runner_config.example.toml`](../../../runner/examples/runner_config.example.toml)
@@ -205,9 +205,7 @@ twin of the cluster plays the compiled programs on the chip's true parameters, w
 calibration does not see, so the calibration may be off as a real chip's is. Its instruments
 file lists dummy instruments only, and one cluster; the hardware config's connectivity
 wires each qubit's `:mw`, `:res` and each coupler's `:fl` port to the chip, and the qubits'
-frequencies must lie within reach of their LOs. The `readout_iq` of the QuTiP simulators it
-replaced, and a resonator's `amplitude` and `phase` of the simulator before tergite-twin, are
-refused. A device with a dummy cluster must have the section: without it, it refuses to start.
+frequencies must lie within reach of their LOs. A device with a dummy cluster must have the section: without it, it refuses to start.
 
 - Each drive line's output plays on a transmon of three levels with the chip's frequency,
   anharmonicity, Rabi frequency, T1 and T2, and its `phase_direction`, if given. A transmon
@@ -283,7 +281,7 @@ q13 = 0.1e9
 
 The test fixtures hold two simulated devices, `sim_1q`, a transmon, and
 `sim_2q`, two and their coupler, with the dummy cluster they play behind and
-the calibrator's configs to recalibrate them. Their seeds are what tergite-tuner found from the
+the calibrator's configs to recalibrate them. Their seeds are calibrations found from the
 rough guesses of `chip_calib_device_config.toml`; each recalibrates, in a minute or three, as a
 device on clusters does: an interval after it starts, or as it starts where
 `QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=true` (`crates/libs/executor/tests/recalibration.rs`

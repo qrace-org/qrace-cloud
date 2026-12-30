@@ -27,7 +27,7 @@ use serde::Serialize;
 use crate::http::device::Device;
 use crate::http::middleware::auth::{
     Caller, check_online, decode_token_claims, get_accessible_job, is_from_client,
-    read_bearer_token, verify_caller, verify_client, verify_job_claims, verify_mss_user,
+    read_bearer_token, verify_caller, verify_client, verify_cloud_user, verify_job_claims,
 };
 use crate::http::reply::{
     ApiError, Reply, bad_request, forbidden, model, success, too_many_requests,
@@ -97,7 +97,7 @@ async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Rep
 async fn check_job(api: &Api, device: &Device, request: &Request) -> Result<Reply, ApiError> {
     let client = find_client(device, request).await?;
     if client.is_none() {
-        verify_mss_user(device, request).await?;
+        verify_cloud_user(device, request).await?;
     }
     check_online(device).await?;
     let file = CheckFile::from_json(&request.body).map_err(refuse_file)?;
@@ -140,7 +140,14 @@ async fn cancel_job(device: &Device, request: &Request, job_id: &str) -> Result<
     let reason = read_reason(body)?;
     get_accessible_job(device, job_id, &caller.user_id, caller.is_admin).await?;
     let reason = reason.unwrap_or_else(|| "Cancelled by a user".to_owned());
-    actions::cancel(&device.jobs, &device.db, &device.mss, job_id, reason).await?;
+    actions::cancel(
+        &device.jobs,
+        &device.db,
+        device.cloud_client(),
+        job_id,
+        reason,
+    )
+    .await?;
     success(format!("Job of id {job_id} cancelled"))
 }
 
@@ -152,7 +159,7 @@ async fn remove_job(device: &Device, request: &Request, job_id: &str) -> Result<
     actions::delete(
         &device.jobs,
         &device.db,
-        &device.mss,
+        device.cloud_client(),
         &device.settings,
         &job,
     )
@@ -256,7 +263,7 @@ async fn find_client(
 }
 
 /// What a registered client's user may do with the job it submits, as a job's token says it of
-/// a user of MSS's
+/// a user of the cloud's
 async fn get_client_claims(
     device: &Device,
     (client, user_id): (Client, String),
@@ -318,7 +325,7 @@ async fn queue_job(
     Ok(job)
 }
 
-/// Who asks to cancel the job: MSS's user, or whoever holds the job's token
+/// Who asks to cancel the job: the cloud's user, or whoever holds the job's token
 async fn verify_canceller(
     device: &Device,
     request: &Request,

@@ -11,12 +11,12 @@
 // that they have been altered from the originals.
 
 //! What a device publishes of itself: its properties and its calibration, which the API
-//! serves and MSS is sent
+//! serves and the cloud is sent
 
+use qrace_runner_cloud::{CloudClient, DeviceEvent, EventData, send_event};
 use qrace_runner_config::device_parameters::{Device, DeviceCalibration, RunnerConfig};
 use qrace_runner_config::pyjson::to_model_json;
 use qrace_runner_db::{Db, DbError};
-use qrace_runner_mss::{DeviceEvent, EventData, MssClient, send_mss_event};
 
 use crate::DevicesError;
 
@@ -72,10 +72,10 @@ pub async fn calibration(db: &Db, backend_name: &str) -> Result<DeviceCalibratio
 }
 
 /// Publishes the device, as its heavy worker starts: saves its properties and calibration, and
-/// sends them to MSS
+/// sends them to the cloud
 pub async fn publish(
     db: &Db,
-    mss: &MssClient,
+    cloud: Option<&CloudClient>,
     runner_config: &RunnerConfig,
     calibration: &DeviceCalibration,
 ) -> Result<(), DevicesError> {
@@ -89,15 +89,15 @@ pub async fn publish(
         EventData::Initialized(Box::new(info)),
         EventData::Recalibrated(Box::new(calibration.clone())),
     ] {
-        send_mss_event(db, mss, &DeviceEvent::new(data)).await?;
+        send_event(db, cloud, &DeviceEvent::new(data)).await?;
     }
     Ok(())
 }
 
-/// Publishes the device's new calibration: saves it and sends it to MSS
+/// Publishes the device's new calibration: saves it and sends it to the cloud
 pub async fn publish_calibration(
     db: &Db,
-    mss: &MssClient,
+    cloud: Option<&CloudClient>,
     backend_name: &str,
     calibration: DeviceCalibration,
 ) -> Result<(), DevicesError> {
@@ -105,7 +105,7 @@ pub async fn publish_calibration(
     parameters.calibration_info = to_model_json(&calibration)?;
     save(db, backend_name, &parameters).await?;
     let event = DeviceEvent::new(EventData::Recalibrated(Box::new(calibration)));
-    send_mss_event(db, mss, &event).await?;
+    send_event(db, cloud, &event).await?;
     Ok(())
 }
 

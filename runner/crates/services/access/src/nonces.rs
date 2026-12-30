@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The nonces of MSS's signed requests, each claimed once so that no request is replayed
+//! The nonces of the cloud's signed requests, each claimed once so that no request is replayed
 
 use std::time::Duration;
 
@@ -27,7 +27,7 @@ pub async fn claim(
 ) -> Result<bool, DbError> {
     let inserted = db
         .execute(
-            "INSERT INTO mss_nonce (device_name, nonce, expires_at) VALUES ($1, $2, $3)",
+            "INSERT INTO nonce (device_name, nonce, expires_at) VALUES ($1, $2, $3)",
             &[device_name.into(), nonce.into(), (Utc::now() + ttl).into()],
         )
         .await;
@@ -41,7 +41,7 @@ pub async fn claim(
 /// Deletes the nonces whose requests are now too old to be replayed
 pub async fn delete_expired(db: &Db) -> Result<(), DbError> {
     db.execute(
-        "DELETE FROM mss_nonce WHERE expires_at < $1",
+        "DELETE FROM nonce WHERE expires_at < $1",
         &[Utc::now().into()],
     )
     .await?;

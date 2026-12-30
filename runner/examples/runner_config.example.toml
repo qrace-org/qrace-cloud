@@ -96,7 +96,7 @@ coupling_map = [ [ 0, 1], [1, 0] ]
 qasm_def = "gate x q { U(pi, 0, pi) q; }"
 parameters = [ ]
 
-# Recalibration recipes: named lists of the calibrator's nodes that MSS's admins run from
+# Recalibration recipes: named lists of the calibrator's nodes that the cloud's admins run from
 # the dashboard, each by hand (trigger = "manual") or also every `interval` seconds
 # (trigger = "scheduled"). See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html.
 #
@@ -135,7 +135,7 @@ parameters = [ ]
 # coupling_quality = 20000
 
 # What the device's pulse-level jobs may play: OpenPulse cal blocks and defcals, from the
-# projects MSS lets send them. Without this section the device refuses them all, so set
+# projects the cloud lets send them. Without this section the device refuses them all, so set
 # it only with limits chosen for this chip, its fridge and its amplifiers; the values
 # below are placeholders, from no chip. See https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html.
 #

@@ -16,12 +16,12 @@ use std::io;
 use std::sync::Arc;
 
 use qrace_runner_access::clients::{self, ClientsError};
+use qrace_runner_cloud::{CloudClient, KeyError, PrivateKey, PublicKey};
 use qrace_runner_config::device_parameters::RunnerConfig;
 use qrace_runner_config::folders::{create_device_folders, wake_workers};
 use qrace_runner_config::{ConfigError, DeviceSettings};
 use qrace_runner_db::{Db, DbError, FileLock, migrate};
 use qrace_runner_jobs::JobsStore;
-use qrace_runner_mss::{KeyError, MssClient, PrivateKey, PublicKey};
 
 /// Why a device could not be started
 #[derive(Debug, thiserror::Error)]
@@ -43,13 +43,25 @@ pub(crate) struct Device {
     pub settings: DeviceSettings,
     pub db: Db,
     pub jobs: JobsStore,
-    pub mss: MssClient,
+    /// none for a device that no cloud shares
+    pub cloud: Option<Cloud>,
     // an `Arc`, as the threads that read uploaded circuits hold the config too
     pub runner_config: Arc<RunnerConfig>,
-    pub mss_public_key: PublicKey,
+}
+
+/// The cloud of a device
+pub(crate) struct Cloud {
+    pub client: CloudClient,
+    /// which its signatures are checked with
+    pub public_key: PublicKey,
 }
 
 impl Device {
+    /// The client of its cloud, if it has one
+    pub fn cloud_client(&self) -> Option<&CloudClient> {
+        self.cloud.as_ref().map(|cloud| &cloud.client)
+    }
+
     /// The device's name, which its rows are kept under
     pub fn name(&self) -> &str {
         &self.settings.default_prefix
@@ -77,8 +89,7 @@ impl Device {
         qrace_runner_executor::check_recipes(&runner_config, settings.calibrator)?;
         let device = Self {
             jobs: JobsStore::new(db.clone(), &settings.default_prefix),
-            mss: MssClient::from_settings(&settings, private_key),
-            mss_public_key: PublicKey::load(&settings.mss_public_key_path)?,
+            cloud: Cloud::from_settings(&settings, private_key)?,
             runner_config: Arc::new(runner_config),
             db,
             settings,
@@ -93,6 +104,20 @@ impl Device {
         qrace_runner_recalibration::restart(&self.db, &self.settings).await?;
         let recipes = &self.runner_config.recipes;
         qrace_runner_recalibration::sync_recipes(&self.db, &self.settings, recipes).await
+    }
+}
+
+impl Cloud {
+    /// The cloud that the settings name, if they do
+    fn from_settings(
+        settings: &DeviceSettings,
+        private_key: PrivateKey,
+    ) -> Result<Option<Self>, KeyError> {
+        let Some(client) = CloudClient::from_settings(settings, private_key) else {
+            return Ok(None);
+        };
+        let public_key = PublicKey::load(&settings.cloud_public_key_path)?;
+        Ok(Some(Self { client, public_key }))
     }
 }
 
@@ -111,7 +136,7 @@ async fn lock_start_up(settings: &DeviceSettings) -> Result<FileLock, StartError
     lock.map_err(|error| StartError::Io(lock_file.display().to_string(), error))
 }
 
-/// The key that signs what the device sends MSS
+/// The key that signs what the device sends the cloud
 fn load_private_key(settings: &DeviceSettings) -> Result<PrivateKey, KeyError> {
     let password = settings
         .private_key_password

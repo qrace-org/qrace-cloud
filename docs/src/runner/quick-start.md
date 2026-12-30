@@ -28,13 +28,6 @@ job = backend.run(transpile(circuit, backend.target()).circuit, shots=1000)
 print(job.result().get_counts())
 ```
 
-## With tergite-frontend
-
-To use it with an MSS on this computer, copy MSS's `public-mss-key.pem` into `sim_2q`, and give MSS
-`sim_2q/public-runner-key.pem` and a `[[backends]]` entry named `sim_2q` at `http://127.0.0.1:8010`, where tergite-frontend's
-example config has port 8000: see its [quick start](https://github.com/tergite/tergite-frontend#quick-start). Without MSS the
-runner keeps its events, and sends them once MSS is up.
-
 ## Where to go next
 
 - [Deployment](deployment.md) makes the runner a service.

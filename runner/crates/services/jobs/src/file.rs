@@ -21,7 +21,7 @@ use qrace_runner_validation::json::{self, Dialect, Json};
 use qrace_runner_validation::values::{Coerced, Refusal, to_bool, to_int, to_str};
 
 const QOBJ_REFUSAL: &str = "the runner takes OpenQASM 3 circuits only, not a qobj; \
-                            upgrade the tergite SDK to send them";
+                            write them with qrace";
 
 /// A job file
 #[derive(Debug, Clone, PartialEq)]

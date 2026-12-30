@@ -175,7 +175,7 @@ async fn recalibrate_within_limit(
     let outcome = limits
         .run(
             limit,
-            device.settings.mss_response_timeout,
+            device.settings.cloud_response_timeout,
             recalibrate(device, pool, id, nodes),
             || pool.until_free(),
         )
@@ -214,7 +214,7 @@ fn log_ending(ending: &Ending) -> (&'static str, Option<&str>) {
     }
 }
 
-/// Recalibrates the device, and saves and sends MSS the calibration it found, unless an
+/// Recalibrates the device, and saves and sends the cloud the calibration it found, unless an
 /// admin cancels it first
 async fn recalibrate(
     device: &DeviceResources,
@@ -322,12 +322,12 @@ fn keep_with_pulses(
     executor.add_pulse_calibration(calibration)
 }
 
-/// Saves the device's new calibration and sends it to MSS
+/// Saves the device's new calibration and sends it to the cloud
 async fn save_calibration(
     device: &DeviceResources,
     calibration: DeviceCalibration,
 ) -> Result<(), RecalibrationError> {
     let name = &device.runner_config.general_config.name;
-    parameters::publish_calibration(&device.db, &device.mss, name, calibration).await?;
+    parameters::publish_calibration(&device.db, device.cloud.as_deref(), name, calibration).await?;
     Ok(())
 }

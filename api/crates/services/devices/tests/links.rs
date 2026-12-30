@@ -131,10 +131,10 @@ async fn a_request_arrives_whole_and_signed_and_its_answer_comes_back() {
     assert_eq!(read("content-type"), "application/json");
     let signed = format!(
         "ada|{}|{}|True|POST|/loke/bookings",
-        read("x-mss-request-id"),
-        read("x-mss-timestamp")
+        read("x-qrace-request-id"),
+        read("x-qrace-timestamp")
     );
-    assert!(key.verify(&signed, &read("x-mss-signature")));
+    assert!(key.verify(&signed, &read("x-qrace-signature")));
     let answer = answer.unwrap();
     assert_eq!(answer.headers["x-loke"], "yes");
     let text: Value = answer.read_json().await.unwrap();

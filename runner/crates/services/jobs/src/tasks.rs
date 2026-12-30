@@ -117,7 +117,7 @@ pub async fn execute(
     fail_on_error(device, &job.job_id, outcome).await
 }
 
-/// Makes the job's result from its results file, and tells MSS
+/// Makes the job's result from its results file, and tells the cloud
 pub async fn postprocess(
     device: &DeviceResources,
     pool: &CircuitPool,
@@ -131,7 +131,7 @@ pub async fn postprocess(
     end_successfully(device, &job.job_id, result).await
 }
 
-/// Fails the job, and tells MSS, on an error but its cancellation; either way it is given back
+/// Fails the job, and tells the cloud, on an error but its cancellation; either way it is given back
 async fn fail_on_error<T>(
     device: &DeviceResources,
     job_id: &str,
@@ -150,7 +150,7 @@ async fn fail_on_error<T>(
         _ => tracing::error!("Job failed\nJob execution failed. exp: {error}"),
     }
     if let Some(job) = mark_job_failed(device, job_id, &error.get_failure_reason()).await? {
-        updates::send(&device.db, &device.mss, &job).await?;
+        updates::send(&device.db, device.cloud.as_deref(), &job).await?;
     }
     Err(error)
 }
@@ -252,7 +252,7 @@ async fn execute_job(
     if store_of(device).get_one(&job_id).await?.status == JobStatus::Cancelled {
         // the device ran it all the same, and its project pays for the time
         let job = update_job_stage(&store_of(device), &job_id, Stage::PstProcQ).await?;
-        updates::send(&device.db, &device.mss, &job).await?;
+        updates::send(&device.db, device.cloud.as_deref(), &job).await?;
         return Err(TaskError::Cancelled);
     }
     tracing::info!("Job executed successfully");
@@ -292,7 +292,7 @@ async fn read_result(
     Ok(convert_result(result))
 }
 
-/// Marks the job successful with its result, and tells MSS, unless it has already ended
+/// Marks the job successful with its result, and tells the cloud, unless it has already ended
 async fn end_successfully(
     device: &DeviceResources,
     job_id: &str,
@@ -309,7 +309,7 @@ async fn end_successfully(
         })
         .await;
     match ended {
-        Ok(job) => updates::send(&device.db, &device.mss, &job).await?,
+        Ok(job) => updates::send(&device.db, device.cloud.as_deref(), &job).await?,
         Err(JobError::AlreadyEnded(..)) => {}
         Err(error) => return Err(error.into()),
     }

@@ -16,6 +16,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use qrace_runner_circuits::{CircuitPool, PoolError};
+use qrace_runner_cloud::{CloudClient, KeyError, PrivateKey, PublicKey};
 use qrace_runner_config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner_config::folders::create_device_folders;
 use qrace_runner_config::{ConfigError, DeviceSettings};
@@ -23,7 +24,6 @@ use qrace_runner_db::{Db, DbError, FileLock, migrate};
 use qrace_runner_executor::{
     ExecutorError, ExecutorOptions, QraceControlExecutor, SharedExecutor, share,
 };
-use qrace_runner_mss::{KeyError, MssClient, PrivateKey, PublicKey};
 use qrace_runner_results::{QuantumJob, ResultsError, read_job};
 
 use crate::DevicesError;
@@ -39,7 +39,8 @@ pub struct DeviceResources {
     pub settings: DeviceSettings,
     pub db: Db,
     // the `Arc`s: the resources are cloned for each piece of work, and the clones share these
-    pub mss: Arc<MssClient>,
+    /// none for a device that no cloud shares
+    pub cloud: Option<Arc<CloudClient>>,
     /// the runner config, of its executor where it has one
     pub runner_config: Arc<RunnerConfig>,
     /// the heavy worker's only, which runs the jobs on the device
@@ -93,12 +94,15 @@ pub async fn connect(settings: &DeviceSettings) -> Result<DeviceResources, Start
     create_device_folders(settings)?;
     let db = connect_db(settings).await?;
     let private_key = load_private_key(settings)?;
-    // read though no worker checks a signature, so that a missing key stops it too
-    PublicKey::load(&settings.mss_public_key_path)?;
+    let cloud = CloudClient::from_settings(settings, private_key);
+    if cloud.is_some() {
+        // read though no worker checks a signature, so that a wrong key stops it too
+        PublicKey::load(&settings.cloud_public_key_path)?;
+    }
     let runner_config = RunnerConfig::from_toml(&settings.config, &settings.calibration_seed)?;
     qrace_runner_executor::check_recipes(&runner_config, settings.calibrator)?;
     Ok(DeviceResources {
-        mss: Arc::new(MssClient::from_settings(settings, private_key)),
+        cloud: cloud.map(Arc::new),
         runner_config: Arc::new(runner_config),
         executor: None,
         read_results: Arc::new(read_job),
@@ -143,7 +147,7 @@ async fn connect_db(settings: &DeviceSettings) -> Result<Db, StartupError> {
     Ok(db)
 }
 
-/// The key that signs what the device sends MSS
+/// The key that signs what the device sends the cloud
 fn load_private_key(settings: &DeviceSettings) -> Result<PrivateKey, KeyError> {
     let password = settings
         .private_key_password

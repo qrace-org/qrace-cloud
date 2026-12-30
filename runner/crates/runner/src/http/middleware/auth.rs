@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Who a request is from: MSS's signature, a registered client's or a job's token, and whether
+//! Who a request is from: the cloud's signature, a registered client's or a job's token, and whether
 //! the device takes it
 
 use qrace_runner_access::client_signatures::{self, ClientRequest, Refusal};
@@ -33,7 +33,7 @@ const MAX_LOGGED_LENGTH: usize = 128;
 /// Who sent a request
 pub(crate) struct Caller {
     pub user_id: String,
-    /// whether an admin of MSS did, which no client is
+    /// whether an admin of the cloud did, which no client is
     pub is_admin: bool,
 }
 
@@ -46,7 +46,7 @@ struct ClientHeaders {
     signature: String,
 }
 
-/// The registered client's or MSS's user that signed the request
+/// The registered client's or the cloud's user that signed the request
 pub(crate) async fn verify_caller(device: &Device, request: &Request) -> Result<Caller, ApiError> {
     if is_from_client(request) {
         let (_, user_id) = verify_client(device, request).await?;
@@ -56,8 +56,8 @@ pub(crate) async fn verify_caller(device: &Device, request: &Request) -> Result<
         });
     }
     Ok(Caller {
-        user_id: verify_mss_user(device, request).await?,
-        is_admin: is_mss_admin(request),
+        user_id: verify_cloud_user(device, request).await?,
+        is_admin: is_cloud_admin(request),
     })
 }
 
@@ -75,7 +75,7 @@ pub(crate) async fn verify_client(
     let headers = read_client_headers(request);
     let signed = headers.get_signed(request);
     let clients_file = device.settings.clients_file.as_deref();
-    let max_age = device.settings.mss_nonce_ttl;
+    let max_age = device.settings.cloud_nonce_ttl;
     let outcome =
         client_signatures::verify(&device.db, device.name(), clients_file, max_age, &signed).await;
     log_client_request(&headers, request, outcome.as_ref().err());
@@ -115,7 +115,7 @@ fn find_devices_taking<'d>(
     let mut refusal = Refusal::NoClients;
     for device in devices {
         let clients_file = device.settings.clients_file.as_deref();
-        match client_signatures::identify(clients_file, device.settings.mss_nonce_ttl, signed) {
+        match client_signatures::identify(clients_file, device.settings.cloud_nonce_ttl, signed) {
             Ok(_) => taking.push(device),
             Err(error) => refusal = error,
         }
@@ -132,7 +132,7 @@ async fn claim_nonce_at_first(
     signed: &ClientRequest<'_>,
 ) -> Result<(), Refusal> {
     let device = devices.first().ok_or(Refusal::NoClients)?;
-    let max_age = device.settings.mss_nonce_ttl;
+    let max_age = device.settings.cloud_nonce_ttl;
     client_signatures::claim_nonce(&device.db, device.name(), max_age, signed).await
 }
 
@@ -191,25 +191,25 @@ fn shorten(text: &str) -> String {
     text.chars().take(MAX_LOGGED_LENGTH).collect()
 }
 
-/// The MSS user that signed the request, whose nonce this claims
-pub(crate) async fn verify_mss_user(
+/// The cloud user that signed the request, whose nonce this claims
+pub(crate) async fn verify_cloud_user(
     device: &Device,
     request: &Request,
 ) -> Result<String, ApiError> {
     let refused = || unauthorized(UNAUTHENTICATED);
     let header = |name: &str| request.header(name).ok_or_else(refused);
-    let user_id = header("x-mss-user-id")?;
+    let user_id = header("x-qrace-user-id")?;
     let signed = SignedRequest {
         user_id: &user_id,
-        nonce: &header("x-mss-request-id")?,
-        timestamp: &header("x-mss-timestamp")?,
-        signature: &header("x-mss-signature")?,
-        is_admin: &request.header("x-mss-is-admin").unwrap_or_default(),
+        nonce: &header("x-qrace-request-id")?,
+        timestamp: &header("x-qrace-timestamp")?,
+        signature: &header("x-qrace-signature")?,
+        is_admin: &request.header("x-qrace-is-admin").unwrap_or_default(),
         method: request.method.as_str(),
         path: request.path.split(['?', '#']).next().unwrap_or_default(),
     };
-    let key = &device.mss_public_key;
-    let ttl = device.settings.mss_nonce_ttl;
+    let key = &device.cloud.as_ref().ok_or_else(refused)?.public_key;
+    let ttl = device.settings.cloud_nonce_ttl;
     match signatures::verify(&device.db, device.name(), key, ttl, &signed).await {
         // a client shows its own key
         Ok(()) if is_client_user(&user_id) => Err(refused()),
@@ -219,20 +219,20 @@ pub(crate) async fn verify_mss_user(
     }
 }
 
-/// Whether MSS's header calls the user an admin, which the signature does not have to back
-pub(crate) fn is_mss_admin(request: &Request) -> bool {
+/// Whether the cloud's header calls the user an admin, which the signature does not have to back
+pub(crate) fn is_cloud_admin(request: &Request) -> bool {
     request
-        .header("x-mss-is-admin")
+        .header("x-qrace-is-admin")
         .is_some_and(|flag| flag.trim().to_lowercase() == "true")
 }
 
-/// The MSS user that signed the request as an admin of MSS
-pub(crate) async fn verify_mss_admin(
+/// The cloud user that signed the request as an admin of the cloud
+pub(crate) async fn verify_cloud_admin(
     device: &Device,
     request: &Request,
 ) -> Result<String, ApiError> {
-    let user_id = verify_mss_user(device, request).await?;
-    if !is_mss_admin(request) {
+    let user_id = verify_cloud_user(device, request).await?;
+    if !is_cloud_admin(request) {
         return Err(forbidden("Forbidden"));
     }
     Ok(user_id)
@@ -273,17 +273,14 @@ pub(crate) async fn get_accessible_job(
     device: &Device,
     job_id: &str,
     user_id: &str,
-    is_mss_admin: bool,
+    is_cloud_admin: bool,
 ) -> Result<Job, ApiError> {
-    let user = users::get(&device.db, user_id).await?;
-    if user.is_none() && !is_mss_admin {
+    // the cloud knows its admins before they have used this device
+    if !is_cloud_admin && users::get(&device.db, user_id).await?.is_none() {
         return Err(unauthorized("user not found"));
     }
     let job = device.jobs.get_one(job_id).await?;
-    // MSS knows its admins before they have used this device
-    let is_known_admin = user.is_some_and(|user| user.is_admin) && !is_client_user(user_id);
-    let is_admin = is_mss_admin || is_known_admin;
-    if is_admin || job.user_id.as_deref() == Some(user_id) {
+    if is_cloud_admin || job.user_id.as_deref() == Some(user_id) {
         return Ok(job);
     }
     Err(not_found(format!("Job {job_id} not found")))

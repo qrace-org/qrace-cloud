@@ -21,11 +21,6 @@ use qrace_runner_jobs::JobStatus;
 use serde_json::json;
 use workers::*;
 
-/// The user's own profile
-async fn view(api: &TestApi, user_id: &str) -> Response {
-    api.get("/me", user_id).await
-}
-
 /// Deletes the user, as an admin does
 async fn erase(api: &TestApi, user_id: &str) -> Response {
     api.admin("DELETE", &format!("/users/{user_id}")).await
@@ -37,7 +32,7 @@ async fn token_for_another_user_is_refused() {
     let user = api.new_user().await;
 
     let body = json!({"user_id": uuid4(), "job_id": uuid4()});
-    let response = api.json("/token", &mss_user(&user), &body).await;
+    let response = api.json("/token", &cloud_user(&user), &body).await;
 
     assert_eq!(response.both(), (403, json!({"detail": "Forbidden"})));
 }
@@ -49,7 +44,7 @@ async fn token_creates_an_unknown_user() {
 
     api.token(&user, &uuid4()).await;
 
-    assert_eq!(view(&api, &user).await.status, 200);
+    assert!(api.user(&user).await.is_some());
 }
 
 /// The claims that the token carries
@@ -63,12 +58,12 @@ fn claims(token: &str) -> serde_json::Value {
 }
 
 #[tokio::test]
-async fn token_is_the_job_jwt_encrypted_for_mss() {
+async fn token_is_the_job_jwt_encrypted_for_cloud() {
     let api = TestApi::start().await;
     let (user, job) = (uuid4(), uuid4());
     let body = json!({"user_id": user, "job_id": job});
 
-    let response = api.json("/token", &mss_user(&user), &body).await;
+    let response = api.json("/token", &cloud_user(&user), &body).await;
 
     let token = decrypt_token(response.json()["access_token"].as_str().unwrap());
     assert_eq!(response.json()["token_type"], "bearer");
@@ -90,77 +85,10 @@ async fn token_says_whether_the_job_may_be_pulse_level() {
             body["is_pulse_allowed"] = json!(said);
         }
 
-        let response = api.json("/token", &mss_user(&user), &body).await;
+        let response = api.json("/token", &cloud_user(&user), &body).await;
 
         let token = decrypt_token(response.json()["access_token"].as_str().unwrap());
         assert_eq!(claims(&token)["pulse"], json!(expected));
-    }
-}
-
-#[tokio::test]
-async fn create_user() {
-    let api = TestApi::start().await;
-    let id = uuid4();
-
-    let response = api.create_user(&id, "Jane", "jane@example.com").await;
-
-    let expected =
-        json!({"id": id, "name": "Jane", "email": "jane@example.com", "is_admin": false});
-    assert_eq!(response.both(), (200, expected));
-}
-
-#[tokio::test]
-async fn create_existing_user() {
-    let api = TestApi::start().await;
-    let id = uuid4();
-    api.create_user(&id, "Jane", "jane@example.com").await;
-
-    let response = api.create_user(&id, "Jane", "jane@example.com").await;
-
-    assert_eq!(response.status, 409);
-}
-
-#[tokio::test]
-async fn view_profile() {
-    let api = TestApi::start().await;
-    let id = uuid4();
-    api.create_user(&id, "Jane", "jane@example.com").await;
-
-    let response = view(&api, &id).await;
-
-    let expected =
-        json!({"id": id, "name": "Jane", "email": "jane@example.com", "is_admin": false});
-    assert_eq!(response.both(), (200, expected));
-}
-
-#[tokio::test]
-async fn admin_view_users() {
-    let api = TestApi::start().await;
-    let mut users = Vec::new();
-    for _ in 0..3 {
-        let id = api.new_user().await;
-        users.push(view(&api, &id).await.json());
-    }
-
-    for (skip, limit) in [
-        (0, None),
-        (1, None),
-        (0, Some(2)),
-        (1, Some(1)),
-        (4, Some(2)),
-    ] {
-        let mut path = format!("/users?skip={skip}");
-        if let Some(limit) = limit {
-            path += &format!("&limit={limit}");
-        }
-        let refused = api.get(&path, users[0]["id"].as_str().unwrap()).await;
-        assert_eq!(refused.both(), (403, json!({"detail": "Forbidden"})));
-
-        let response = api.admin("GET", &path).await;
-
-        let data: Vec<_> = users.iter().skip(skip).take(limit.unwrap_or(10)).collect();
-        let expected = json!({"skip": skip, "limit": limit, "data": data});
-        assert_eq!(response.both(), (200, expected), "{path}");
     }
 }
 
@@ -190,19 +118,18 @@ async fn book_and_submit(
     jobs
 }
 
-/// Removes the user with the route, then runs the jobs: theirs are cancelled, the other's run
-async fn removes_a_user(path: impl Fn(&str) -> (String, Mss), detail: &str) {
+/// The jobs of a removed user are cancelled, the other's run
+#[tokio::test]
+async fn admin_remove_user() {
     let (api, mut worker, users) = with_worker().await;
     let jobs = book_and_submit(&api, &worker, &users).await;
 
-    let (path, from) = path(&users[0]);
-    let response = api.mss("DELETE", &path, &from).await;
+    let response = erase(&api, &users[0]).await;
     assert_eq!(
         response.both(),
-        (200, json!({"status": "success", "detail": detail}))
+        (200, json!({"status": "success", "detail": "User deleted"}))
     );
-    let response = view(&api, &users[0]).await;
-    assert_eq!(response.both(), (404, json!({"detail": "user not found"})));
+    assert!(api.user(&users[0]).await.is_none());
 
     worker.run_until_done().await;
     for (user, job_id) in jobs {
@@ -220,21 +147,7 @@ async fn removes_a_user(path: impl Fn(&str) -> (String, Mss), detail: &str) {
 }
 
 #[tokio::test]
-async fn delete_profile() {
-    removes_a_user(|user| ("/me".to_owned(), mss_user(user)), "Profile deleted").await;
-}
-
-#[tokio::test]
-async fn admin_remove_user() {
-    removes_a_user(
-        |user| (format!("/users/{user}"), mss_admin()),
-        "User deleted",
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn delete_profile_cancels_executing_jobs() {
+async fn removing_a_user_cancels_executing_jobs() {
     let (api, mut worker, users) = with_worker().await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
     // preprocessed and executed, waiting for postprocessing
@@ -246,23 +159,17 @@ async fn delete_profile_cancels_executing_jobs() {
         async move { jobs.get_one(&job_id).await.unwrap().status }
     };
     assert_eq!(status(&job_id).await, JobStatus::Executing);
-    assert_eq!(
-        api.mss("DELETE", "/me", &mss_user(&users[0])).await.status,
-        200
-    );
+    assert_eq!(erase(&api, &users[0]).await.status, 200);
     assert_eq!(status(&job_id).await, JobStatus::Cancelled);
 }
 
 #[tokio::test]
-async fn delete_profile_during_booking_releases_the_waitlist() {
+async fn removing_a_user_during_booking_releases_the_waitlist() {
     let (api, mut worker, users) = with_worker().await;
     worker.start_booking(&api, &users[0], 600.0).await;
     let job_id = submit_timed(&api, &users[1], 0.2).await;
     worker.run().await;
-    assert_eq!(
-        api.mss("DELETE", "/me", &mss_user(&users[0])).await.status,
-        200
-    );
+    assert_eq!(erase(&api, &users[0]).await.status, 200);
     worker.run().await;
     let job = api.jobs().get_one(&job_id).await.unwrap();
     assert_eq!(job.status, JobStatus::Successful);
@@ -274,11 +181,11 @@ async fn non_admin_remove_user() {
     let jobs = book_and_submit(&api, &worker, &users).await;
     for user in &users {
         let response = api
-            .mss("DELETE", &format!("/users/{}", users[0]), &mss_user(user))
+            .cloud("DELETE", &format!("/users/{}", users[0]), &cloud_user(user))
             .await;
         assert_eq!(response.both(), (403, json!({"detail": "Forbidden"})));
     }
-    assert_eq!(view(&api, &users[0]).await.status, 200);
+    assert!(api.user(&users[0]).await.is_some());
     worker.run_until_done().await;
     for (_, job_id) in jobs {
         let job = api.jobs().get_one(&job_id).await.unwrap();
@@ -400,5 +307,5 @@ async fn erasing_a_user_works_while_the_device_is_offline() {
         json!({"status": "success", "detail": "User deleted"})
     );
     assert!(api.stored_bookings().await.is_empty());
-    assert_eq!(view(&api, &user).await.status, 404);
+    assert!(api.user(&user).await.is_none());
 }

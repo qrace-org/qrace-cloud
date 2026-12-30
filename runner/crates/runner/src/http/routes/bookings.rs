@@ -14,14 +14,14 @@
 
 use chrono::{DateTime, Utc};
 use qrace_runner_access::users;
-use qrace_runner_bookings::{BookingColumn, BookingQuery};
+use qrace_runner_bookings::{Booking, BookingColumn, BookingQuery};
 use qrace_runner_validation::json::Json;
 use qrace_runner_validation::values::{Detail, python_time, to_datetime, to_int};
 use serde::Serialize;
 
-use super::users::{Page, get_or_create_user};
+use super::users::get_or_create_user;
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, is_mss_admin, verify_mss_user};
+use crate::http::middleware::auth::{check_online, is_cloud_admin, verify_cloud_user};
 use crate::http::reply::{ApiError, Reply, bad_request, model, not_found, success};
 use crate::http::request::Request;
 use crate::http::request::body::{self, Fields, Query};
@@ -44,11 +44,19 @@ struct BookingsConfig {
     max_idle_time: i64,
 }
 
-/// Books the device for MSS's user, adding the user if new, and wakes the heavy worker
+/// A page of the bookings asked for
+#[derive(Serialize)]
+struct Page {
+    skip: i64,
+    limit: Option<i64>,
+    data: Vec<Booking>,
+}
+
+/// Books the device for the cloud's user, adding the user if new, and wakes the heavy worker
 async fn create_booking(device: &Device, request: &Request) -> Result<Reply, ApiError> {
     let body = body::read(request)?;
     check_online(device).await?;
-    let user_id = verify_mss_user(device, request).await?;
+    let user_id = verify_cloud_user(device, request).await?;
     let (start, end) = read_booking_times(body)?;
     get_or_create_user(device, &user_id).await?;
     let booking =
@@ -66,7 +74,7 @@ async fn change_booking(
 ) -> Result<Reply, ApiError> {
     let body = body::read(request)?;
     check_online(device).await?;
-    let user_id = verify_mss_user(device, request).await?;
+    let user_id = verify_cloud_user(device, request).await?;
     let times = read_booking_times(body)?;
     let is_admin = check_is_admin(device, request, &user_id).await?;
     let booking = qrace_runner_bookings::change(
@@ -88,7 +96,7 @@ async fn cancel_booking(
     booking_id: &str,
 ) -> Result<Reply, ApiError> {
     check_online(device).await?;
-    let user_id = verify_mss_user(device, request).await?;
+    let user_id = verify_cloud_user(device, request).await?;
     let is_admin = check_is_admin(device, request, &user_id).await?;
     qrace_runner_bookings::cancel(&device.db, &device.settings, booking_id, &user_id, is_admin)
         .await?;
@@ -98,7 +106,7 @@ async fn cancel_booking(
 
 /// A page of everyone's bookings of the device, filtered as the query asks
 async fn view_bookings(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_user(device, request).await?;
+    verify_cloud_user(device, request).await?;
     let filters = read_booking_query(request)?;
     let data = qrace_runner_bookings::list(&device.db, device.name(), &filters).await?;
     let (skip, limit) = (filters.skip, filters.limit);
@@ -107,7 +115,7 @@ async fn view_bookings(device: &Device, request: &Request) -> Result<Reply, ApiE
 
 /// The device's limits on bookings
 async fn view_limits(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_mss_user(device, request).await?;
+    verify_cloud_user(device, request).await?;
     let settings = &device.settings;
     model(&BookingsConfig {
         max_time_slot_length: settings.max_time_slot_length,
@@ -136,19 +144,18 @@ fn read_booking_times(body: Option<Json>) -> Result<(DateTime<Utc>, DateTime<Utc
 }
 
 /// Whether the user may change and cancel others' bookings; an unknown user is refused, unless an admin
-/// of MSS
+/// of the cloud
 async fn check_is_admin(
     device: &Device,
     request: &Request,
     user_id: &str,
 ) -> Result<bool, ApiError> {
-    let is_mss_admin = is_mss_admin(request);
-    let user = users::get(&device.db, user_id).await?;
-    if user.is_none() && !is_mss_admin {
+    let is_admin = is_cloud_admin(request);
+    // the cloud knows its admins before they have used this device
+    if !is_admin && users::get(&device.db, user_id).await?.is_none() {
         return Err(not_found(format!("the user of id {user_id} was not found")));
     }
-    // MSS knows its admins before they have used this device
-    Ok(is_mss_admin || user.is_some_and(|user| user.is_admin))
+    Ok(is_admin)
 }
 
 /// Which bookings the request's query asks for

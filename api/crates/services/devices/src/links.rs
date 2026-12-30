@@ -15,7 +15,7 @@
 //! On a link, a text message is the head of a request, or of its answer:
 //!
 //! ```json
-//! {"id": "<uuid>", "method": "GET", "path": "/loke/jobs/<job id>", "headers": {"x-mss-user-id": "…"}}
+//! {"id": "<uuid>", "method": "GET", "path": "/loke/jobs/<job id>", "headers": {"x-qrace-user-id": "…"}}
 //! {"id": "<uuid>", "status": 200, "headers": {"content-type": "application/json"}}
 //! ```
 //!
@@ -410,13 +410,13 @@ fn sign(key: &CloudKey, asker: &Asker, method: &str, path: &str) -> BTreeMap<Str
         "{user_id}|{id}|{timestamp}|{is_admin}|{method}|{path}"
     ));
     let mut headers = BTreeMap::from([
-        ("x-mss-user-id".to_owned(), user_id.clone()),
-        ("x-mss-request-id".to_owned(), id),
-        ("x-mss-timestamp".to_owned(), timestamp),
-        ("x-mss-signature".to_owned(), signature),
+        ("x-qrace-user-id".to_owned(), user_id.clone()),
+        ("x-qrace-request-id".to_owned(), id),
+        ("x-qrace-timestamp".to_owned(), timestamp),
+        ("x-qrace-signature".to_owned(), signature),
     ]);
     if asker.is_admin {
-        headers.insert("x-mss-is-admin".to_owned(), is_admin.to_owned());
+        headers.insert("x-qrace-is-admin".to_owned(), is_admin.to_owned());
     }
     headers
 }

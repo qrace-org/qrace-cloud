@@ -13,11 +13,11 @@
 //! The link to a cloud: a websocket that the device opens, on which the cloud sends it requests, so
 //! that the laboratory opens no port
 //!
-//! The requests are those that MSS sends over HTTP, signed as MSS signs them, and the API answers them
+//! The requests are those that the cloud sends over HTTP, signed as the cloud signs them, and the API answers them
 //! by the same rules. On the websocket, a text message is the head of a request, or of its answer:
 //!
 //! ```json
-//! {"id": "<uuid>", "method": "GET", "path": "/loke/jobs/<job id>", "headers": {"x-mss-user-id": "…"}}
+//! {"id": "<uuid>", "method": "GET", "path": "/loke/jobs/<job id>", "headers": {"x-qrace-user-id": "…"}}
 //! {"id": "<uuid>", "status": 200, "headers": {"content-type": "application/json"}}
 //! ```
 //!
@@ -32,7 +32,7 @@ use axum::body::{Body, Bytes};
 use axum::http::Request;
 use axum::response::Response;
 use futures_util::{Sink, SinkExt, Stream, StreamExt};
-use qrace_runner_mss::{Message, MssClient, WsError};
+use qrace_runner_cloud::{CloudClient, Message, WsError};
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 use tokio::time::Instant;
@@ -52,7 +52,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A device's link to its cloud
 pub struct Link {
-    client: MssClient,
+    client: CloudClient,
     max_delay: Duration,
 }
 
@@ -77,7 +77,7 @@ struct AnswerHead {
 
 impl Link {
     /// The link that a client opens, which waits for up to `max_delay` before it opens it again
-    pub(crate) fn new(client: MssClient, max_delay: Duration) -> Self {
+    pub(crate) fn new(client: CloudClient, max_delay: Duration) -> Self {
         Self { client, max_delay }
     }
 

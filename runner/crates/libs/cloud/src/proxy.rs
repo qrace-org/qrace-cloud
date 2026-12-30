@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The HTTP proxy that the environment gives the websocket to MSS, chosen as Python's
+//! The HTTP proxy that the environment gives the websocket to the cloud, chosen as Python's
 //! websockets does it: `ws_proxy`/`wss_proxy`, `socks_proxy`, `https_proxy`, and for a
 //! ws:// address `http_proxy`, in either case, a lowercase name winning; `no_proxy` lists
 //! the hosts and domains reached directly. `all_proxy` is not read, as websockets does not.
@@ -404,22 +404,22 @@ mod tests {
             ("Https_Proxy", "http://https"),
             ("ALL_PROXY", "http://all"),
         ]);
-        assert_eq!(all.get("mss", 80, false), Some("http://https"));
-        assert_eq!(all.get("mss", 443, true), Some("http://https"));
+        assert_eq!(all.get("cloud", 80, false), Some("http://https"));
+        assert_eq!(all.get("cloud", 443, true), Some("http://https"));
         assert_eq!(
-            proxies(&[("http_proxy", "http://http")]).get("mss", 80, false),
+            proxies(&[("http_proxy", "http://http")]).get("cloud", 80, false),
             Some("http://http")
         );
         assert_eq!(
-            proxies(&[("http_proxy", "http://http")]).get("mss", 443, true),
+            proxies(&[("http_proxy", "http://http")]).get("cloud", 443, true),
             None
         );
         assert_eq!(
-            proxies(&[("all_proxy", "http://all")]).get("mss", 80, false),
+            proxies(&[("all_proxy", "http://all")]).get("cloud", 80, false),
             None
         );
         let ws = proxies(&[("WS_PROXY", "http://ws"), ("https_proxy", "http://https")]);
-        assert_eq!(ws.get("mss", 80, false), Some("http://ws"));
+        assert_eq!(ws.get("cloud", 80, false), Some("http://ws"));
     }
 
     #[test]
@@ -428,24 +428,24 @@ mod tests {
             ("HTTPS_PROXY", "http://upper"),
             ("https_proxy", "http://lower"),
         ];
-        assert_eq!(proxies(&both).get("mss", 80, false), Some("http://lower"));
+        assert_eq!(proxies(&both).get("cloud", 80, false), Some("http://lower"));
         let cleared = [("HTTPS_PROXY", "http://upper"), ("https_proxy", "")];
-        assert_eq!(proxies(&cleared).get("mss", 80, false), None);
+        assert_eq!(proxies(&cleared).get("cloud", 80, false), None);
     }
 
     #[test]
     fn no_proxy_lists_hosts_and_domains_reached_directly() {
         let settings = proxies(&[
             ("https_proxy", "http://proxy"),
-            ("no_proxy", " .example.com, localhost ,mss:81"),
+            ("no_proxy", " .example.com, localhost ,cloud:81"),
         ]);
         for (host, port, bypassed) in [
             ("example.com", 80, true),
             ("a.EXAMPLE.com", 80, true),
             ("badexample.com", 80, false),
             ("localhost", 80, true),
-            ("mss", 81, true),
-            ("mss", 80, false),
+            ("cloud", 81, true),
+            ("cloud", 80, false),
         ] {
             assert_eq!(
                 settings.get(host, port, false).is_none(),
@@ -454,7 +454,7 @@ mod tests {
             );
         }
         let everything = proxies(&[("https_proxy", "http://proxy"), ("NO_PROXY", "*")]);
-        assert_eq!(everything.get("mss", 80, false), None);
+        assert_eq!(everything.get("cloud", 80, false), None);
     }
 
     #[test]

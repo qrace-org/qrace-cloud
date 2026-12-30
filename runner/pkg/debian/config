@@ -15,5 +15,4 @@ db_get qrace-runner/name
 
 db_input high qrace-runner/device || true
 db_input high qrace-runner/port || true
-db_input high qrace-runner/mss_url || true
 db_go || true

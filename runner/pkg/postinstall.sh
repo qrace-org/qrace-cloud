@@ -38,11 +38,8 @@ if [ "$1" = configure ] && [ -e /usr/share/debconf/confmodule ] &&
 		device=$RET
 		db_get qrace-runner/port
 		port=$RET
-		db_get qrace-runner/mss_url
-		mss_url=$RET
 		# stdout is debconf's until db_stop
-		/usr/bin/qrace-runner provision "$name" --device "$device" \
-			--port "$port" --mss-url "$mss_url" >&2
+		/usr/bin/qrace-runner provision "$name" --device "$device" --port "$port" >&2
 	fi
 	db_stop
 fi

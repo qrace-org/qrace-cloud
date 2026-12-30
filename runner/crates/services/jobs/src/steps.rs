@@ -96,14 +96,14 @@ pub(crate) fn ignore_deletion(
     }
 }
 
-/// Marks the job failed, and tells MSS, unless it has ended
+/// Marks the job failed, and tells the cloud, unless it has ended
 pub(crate) async fn fail_job(
     device: &DeviceResources,
     job_id: &str,
     reason: &str,
 ) -> Result<(), JobError> {
     if let Some(job) = mark_job_failed(device, job_id, reason).await? {
-        updates::send(&device.db, &device.mss, &job).await?;
+        updates::send(&device.db, device.cloud.as_deref(), &job).await?;
     }
     Ok(())
 }
@@ -132,7 +132,7 @@ async fn preprocess_claimed(
     }
 }
 
-/// Runs the task within the limit, allowing past it MSS's response timeout, for telling MSS
+/// Runs the task within the limit, allowing past it the cloud's response timeout, for telling the cloud
 /// of the step; none if it ran out of time
 // generic over the task's result: `impl Future` is any `async` call not yet awaited
 async fn run_within_limit<T>(
@@ -142,7 +142,7 @@ async fn run_within_limit<T>(
     seconds: i64,
     task: impl Future<Output = T>,
 ) -> Option<T> {
-    let extra = device.settings.mss_response_timeout;
+    let extra = device.settings.cloud_response_timeout;
     limits.run(seconds, extra, task, || pool.until_free()).await
 }
 
@@ -250,13 +250,13 @@ fn describe_overrun(seconds: i64) -> String {
     format!("took longer than {seconds} seconds")
 }
 
-/// Moves the postprocessed job to its final stage, and tells MSS
+/// Moves the postprocessed job to its final stage, and tells the cloud
 async fn mark_postprocessed(device: &DeviceResources, job_id: &str) -> Result<(), TaskError> {
     let mut job = update_job_stage(&store_of(device), job_id, Stage::FinalQ).await?;
     if job.status == JobStatus::Successful {
         // "It is finished." (John 19:30)
         job = update_job_stage(&store_of(device), job_id, Stage::FinalW).await?;
     }
-    updates::send(&device.db, &device.mss, &job).await?;
+    updates::send(&device.db, device.cloud.as_deref(), &job).await?;
     Ok(())
 }

@@ -126,18 +126,18 @@ If a page lacks something in the API, add it there. Do not work around it in the
 
 ## The runner
 
-Keep what others see of it: its REST API, its events, its settings and its files. tergite-frontend relies on them. A change to
-any of them is in the changelog, under `Changed`.
+Keep what others see of it: its REST API, its events, its settings and its files. The cloud and the clients rely
+on them. A change to any of them is in the changelog, under `Changed`.
 
-tergite-frontend's [`dev/e2e_native_test.sh`](https://github.com/tergite/tergite-frontend/blob/main/dev/e2e_native_test.sh) runs a
-runner behind it. Run it for a change that it could notice, with `BACKEND_PATH` set to the folder `runner`.
+What the cloud and the runner say to each other changes on both sides in one commit. The browser tests of `ui` run the two
+together.
 
 | Task | Where |
 | --- | --- |
 | New endpoint | a route in `crates/runner/src/http/routes/`, its entry in `crates/runner/openapi/openapi.json`, which is written by hand, and a test in `crates/runner/tests/` |
 | New setting | a field of `DeviceSettings` in `crates/libs/config/src/settings.rs`, and its line in `examples/env.example`, with what it does |
 | New table | the queries in the service that owns it, `crates/services/<service>/src/`, and a new revision in `crates/libs/db/src/migrations.rs` with its SQL for both databases |
-| New event | `crates/libs/mss/src/events.rs`; see [the events](./docs/src/runner/mss_events.md#changing-an-events-schema) |
+| New event | `crates/libs/cloud/src/events.rs`; see [the events](./docs/src/runner/events.md#changing-an-events-schema) |
 | New job stage or scheduling rule | `crates/services/jobs/src/steps.rs` and `queue.rs`, and the order a worker takes them in, `crates/runner/src/cli/worker/dispatcher.rs`; see [the dispatcher](./docs/src/runner/dispatcher.md) |
 | New executor | [Executors](./docs/src/runner/executors.md#adding-an-executor) |
 

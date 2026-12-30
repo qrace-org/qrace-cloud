@@ -59,8 +59,8 @@ fn the_example_env_file_has_each_setting_with_its_default() {
     let folder = tempfile::tempdir().unwrap();
     let key = folder.path().join("private-runner-key.pem");
     std::fs::copy(fixture("private-runner-key.pem"), key).unwrap();
-    let key = folder.path().join("public-mss-key.pem");
-    std::fs::copy(fixture("mss_public_key.pem"), key).unwrap();
+    let key = folder.path().join("public-cloud-key.pem");
+    std::fs::copy(fixture("cloud_public_key.pem"), key).unwrap();
     let example = std::fs::read_to_string(root().join("examples/env.example")).unwrap();
 
     let defaults = read_settings(

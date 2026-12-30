@@ -25,7 +25,7 @@ tell each other their versions when they connect, and both log it if these diffe
 
 ## Who may send a job
 
-There are three ways in.
+There are two ways in.
 
 ### Through a cloud
 
@@ -42,11 +42,4 @@ Without a cloud, a program makes a pair of keys. It gives the public one to the 
 request with the private one, which never leaves its computer. The runner checks that the request is signed by that key,
 is recent, has not been sent before and comes from an allowed network.
 
-### Through tergite-frontend
-
-![A job allowed in by the token of tergite-frontend](drawings/access-by-token.svg)
-
-A runner also works with [tergite-frontend](https://github.com/tergite/tergite-frontend), in place of a cloud. For each job
-the runner gives it a token that is good for that job only. The circuits go straight to the runner, which must be reachable.
-
-[Access](runner/auth.md) has the details of the last two.
+[Access](runner/auth.md) has the details.

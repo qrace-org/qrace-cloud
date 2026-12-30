@@ -18,22 +18,22 @@ moving it from the queued step to the working step.
 
 ![The stages of a job](drawings/stages.svg)
 
-| Stage | Status MSS sees | What happens |
+| Stage | Status the cloud sees | What happens |
 | --- | --- | --- |
 | `PRE_PROC_Q` | `pending` | The API inserts the job and wakes the device's heavy worker. |
 | `PRE_PROC_W` | `executing` | A heavy worker compiles the job and records `estimated_duration`. |
 | `EXEC_Q` | `pending` | The job waits for the booking rule to pick it. |
 | `EXEC_W` | `executing` | A heavy worker runs the job on the instruments or the simulated chip. |
 | `PST_PROC_Q` | `executing` | The results file is written; the heavy worker wakes the light workers. |
-| `PST_PROC_W` | `executing`, then `successful` | A light worker computes the memory, marks the job `successful` and sends it to MSS. |
-| `FINAL_W` | `successful` | The light worker sends MSS the final job. |
+| `PST_PROC_W` | `executing`, then `successful` | A light worker computes the memory, marks the job `successful` and sends it to the cloud. |
+| `FINAL_W` | `successful` | The light worker sends the cloud the final job. |
 
 - The job's row holds the job as JSON (`data`) and the columns the dispatcher queries:
   `stage`, `status`, `user_id`, `created_at`, `estimated_duration`, `claimed_at`,
   `executed_at`, `is_booking_excluded` and `results_file`.
 - A job that fails at any stage is marked `failed` with its reason, logged to the job
-  supervisor log and sent to MSS.
-- MSS hears about a job only when it fails, when it gets its results and at `FINAL_W`. The
+  supervisor log and sent to the cloud.
+- The cloud hears about a job only when it fails, when it gets its results and at `FINAL_W`. The
   stages in between are not reported.
 - `REG_Q` and `REG_W` are no longer used.
 
@@ -62,7 +62,7 @@ Two workers never claim the same row:
 - On PostgreSQL, the query uses `SELECT … FOR UPDATE SKIP LOCKED`, and
   `begin_immediate` takes a transaction-scoped advisory lock, which serializes the
   other reads-then-writes as SQLite's write lock does: a job's updates, a booking's overlap
-  check and the claim of a kept MSS event.
+  check and the claim of an event kept for the cloud.
 
 ## Which job executes next
 
@@ -144,9 +144,9 @@ Each worker sends `qrace-runner start` its deadline over its standard input, a s
 (`crates/libs/scheduler/src/deadline.rs`), and `qrace-runner start` checks it every 5 s. The worker moves its deadline as it
 goes:
 
-- before a stage: the stage's time limit, plus `QRACE_RUNNER_MSS_RESPONSE_TIMEOUT` to tell MSS, plus a
+- before a stage: the stage's time limit, plus `QRACE_RUNNER_CLOUD_RESPONSE_TIMEOUT` to tell the cloud, plus a
   minute; no deadline for a stage without a limit;
-- at the start of a pass: `QRACE_RUNNER_MSS_RESPONSE_TIMEOUT` plus a minute;
+- at the start of a pass: `QRACE_RUNNER_CLOUD_RESPONSE_TIMEOUT` plus a minute;
 - before a wait: the wait plus a minute;
 - before its first pass, while it connects to the clusters: `QRACE_RUNNER_MAX_WORKER_START_TIME`
   (10 minutes by default).
@@ -165,7 +165,7 @@ notifies the watchdog itself, from a thread, while its deadline holds.
 ### While a device's heavy worker is down
 
 - The API still takes the device's jobs, bookings and recalibrations. Its wake-ups reach no
-  one, and the jobs wait in `PRE_PROC_Q` or `EXEC_Q`, which MSS sees as `pending`.
+  one, and the jobs wait in `PRE_PROC_Q` or `EXEC_Q`, which the cloud sees as `pending`.
 - The light workers go on postprocessing the device's executed jobs, and fail its job whose
   worker stopped mid-stage once that stage's limit passes, as `timed out`.
 - The restarted heavy worker fails the recalibration its predecessor left `started`, then
@@ -179,7 +179,7 @@ notifies the watchdog itself, from a thread, while its deadline holds.
 - **Ending is final.** `JobsStore::mark_ended` writes `successful`, `failed` or `cancelled`
   only to a job that has not ended, checking in the transaction that writes, and
   `JobsStore::update` keeps an ended job's status. So a cancel, a stage's end and a sweep of
-  overdue jobs cannot overwrite one another, and MSS hears of a job's end once.
+  overdue jobs cannot overwrite one another, and the cloud hears of a job's end once.
 - **Deleting** cancels the job if it has not ended, then deletes its row. A worker that
   finds the job of its stage deleted drops it and goes on.
 - **Deleting** and **expiry** delete the job's files too: its upload, its preprocessed
@@ -218,7 +218,7 @@ recalibration. Each of them has a schedule of its own.
   run lasts, and stops the tuner before its next node, or a coupler node before its next
   current. The row ends `cancelled`, and nothing of the run is saved or sent. The next row
   scheduled as it started stays.
-- **The result** is saved as the device's calibration, sent to MSS as `recalibrated`, and
+- **The result** is saved as the device's calibration, sent to the cloud as `recalibrated`, and
   written to the calibration seed file so a restart keeps it. Later jobs use its frequencies,
   and the light workers discriminate with it.
 - **Abandoned rows**: a starting heavy worker fails rows left `started` by a worker that

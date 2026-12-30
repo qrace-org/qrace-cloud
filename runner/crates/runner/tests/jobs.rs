@@ -37,18 +37,18 @@ async fn cancel_with_token(api: &TestApi, job_id: &str, token: &str, body: Value
         .await
 }
 
-/// Cancels the job as MSS's request, for the reason
-async fn cancel_as(api: &TestApi, job_id: &str, from: &Mss, reason: &str) -> Response {
+/// Cancels the job as the cloud's request, for the reason
+async fn cancel_as(api: &TestApi, job_id: &str, from: &Cloud, reason: &str) -> Response {
     let body = json!({"reason": reason});
     api.json(&format!("/jobs/{job_id}/cancel"), from, &body)
         .await
 }
 
-/// A request of MSS's, signed for the user as an admin
-fn admin_of(user_id: &str) -> Mss {
-    Mss {
+/// A request of the cloud's, signed for the user as an admin
+fn admin_of(user_id: &str) -> Cloud {
+    Cloud {
         is_admin: Some("True".to_owned()),
-        ..mss_user(user_id)
+        ..cloud_user(user_id)
     }
 }
 
@@ -96,7 +96,7 @@ async fn job_token_expires_after_jwt_ttl() {
 #[tokio::test]
 async fn job_token_is_valid_on_a_device_whose_current_date_is_past() {
     let folder = tempfile::tempdir().unwrap();
-    let mock = mss::MockMss::start().await;
+    let mock = cloud::MockCloud::start().await;
     let current = [("CURRENT_DATE", "2025-10-01T00:00:00Z")];
     let devices = settings(folder.path(), DEVICES[0], &mock.url, &current);
     let mut api = TestApi::start().await;
@@ -159,7 +159,7 @@ async fn submit_jobs_without_token() {
 #[tokio::test]
 async fn upload_invalid_job() {
     let (api, user) = ready().await;
-    let path = mss::fixture("invalid_jobs_to_upload.json");
+    let path = cloud::fixture("invalid_jobs_to_upload.json");
     let jobs: Vec<Value> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
 
     for job in jobs {
@@ -207,7 +207,7 @@ async fn remove_job() {
     let (first, second) = (submit(&api, &user).await, submit(&api, &user).await);
 
     let response = api
-        .mss("DELETE", &format!("/jobs/{first}"), &mss_user(&user))
+        .cloud("DELETE", &format!("/jobs/{first}"), &cloud_user(&user))
         .await;
 
     assert_eq!(response.status, 200);
@@ -223,7 +223,7 @@ async fn remove_another_users_job() {
     let job_id = submit(&api, &user).await;
 
     let response = api
-        .mss("DELETE", &format!("/jobs/{job_id}"), &mss_user(&other))
+        .cloud("DELETE", &format!("/jobs/{job_id}"), &cloud_user(&other))
         .await;
 
     let expected = json!({"detail": format!("Job {job_id} not found")});
@@ -238,7 +238,7 @@ async fn admin_remove_job() {
     let job_id = submit(&api, &user).await;
 
     let response = api
-        .mss("DELETE", &format!("/jobs/{job_id}"), &admin_of(&admin))
+        .cloud("DELETE", &format!("/jobs/{job_id}"), &admin_of(&admin))
         .await;
 
     assert_eq!(response.status, 200);
@@ -306,7 +306,7 @@ async fn admin_view_job() {
     let job_id = submit(&api, &user).await;
 
     let response = api
-        .mss("GET", &format!("/jobs/{job_id}"), &admin_of(&admin))
+        .cloud("GET", &format!("/jobs/{job_id}"), &admin_of(&admin))
         .await;
 
     assert_eq!(response.status, 200);
@@ -417,11 +417,11 @@ async fn assert_cancelled(api: &TestApi, job_id: &str, reason: &str) {
 }
 
 #[tokio::test]
-async fn cancel_job_via_mss() {
+async fn cancel_job_via_cloud() {
     let (api, user) = ready().await;
     let job_id = submit(&api, &user).await;
 
-    let response = cancel_as(&api, &job_id, &mss_user(&user), "just testing").await;
+    let response = cancel_as(&api, &job_id, &cloud_user(&user), "just testing").await;
 
     let detail = format!("Job of id {job_id} cancelled");
     let expected = json!({"status": "success", "detail": detail});
@@ -443,16 +443,16 @@ async fn cancel_job_directly() {
     assert_eq!(stored.stage, Stage::PreProcQ);
 }
 
-/// A job cancelled with its job token, not through MSS, still reaches MSS
+/// A job cancelled with its job token, not through the cloud, still reaches the cloud
 #[tokio::test]
-async fn job_cancelled_directly_is_sent_to_mss() {
+async fn job_cancelled_directly_is_sent_to_cloud() {
     let (api, user) = ready().await;
     let (job_id, token) = submit_with_token(&api, &user).await;
 
     let body = json!({"reason": "just testing"});
     cancel_with_token(&api, &job_id, &token, body).await;
 
-    let events = api.mss.sent_events();
+    let events = api.cloud.sent_events();
     let update = events
         .iter()
         .rev()
@@ -464,12 +464,12 @@ async fn job_cancelled_directly_is_sent_to_mss() {
 }
 
 #[tokio::test]
-async fn api_answers_its_health_check_while_a_cancel_waits_on_mss() {
+async fn api_answers_its_health_check_while_a_cancel_waits_on_cloud() {
     for is_delete in [false, true] {
         let (api, user) = ready().await;
         let job_id = submit(&api, &user).await;
-        api.mss.state.lock().unwrap().is_silent = true;
-        let told_before = api.mss.sent_events().len();
+        api.cloud.state.lock().unwrap().is_silent = true;
+        let told_before = api.cloud.sent_events().len();
         let api = Arc::new(api);
 
         let waiting = tokio::spawn({
@@ -477,15 +477,15 @@ async fn api_answers_its_health_check_while_a_cancel_waits_on_mss() {
             async move {
                 if is_delete {
                     let path = format!("/jobs/{job_id}");
-                    api.mss("DELETE", &path, &mss_user(&user)).await.status
+                    api.cloud("DELETE", &path, &cloud_user(&user)).await.status
                 } else {
-                    cancel_as(&api, &job_id, &mss_user(&user), "no")
+                    cancel_as(&api, &job_id, &cloud_user(&user), "no")
                         .await
                         .status
                 }
             }
         });
-        while api.mss.sent_events().len() == told_before {
+        while api.cloud.sent_events().len() == told_before {
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
         }
         let response = api.anonymous("GET", "/health").await;
@@ -557,7 +557,7 @@ async fn files_of_a_deleted_job_are_deleted() {
     std::fs::write(&files[1], "results").unwrap();
     assert!(files.iter().all(|file| file.exists()));
 
-    api.mss("DELETE", &format!("/jobs/{job_id}"), &mss_user(&user))
+    api.cloud("DELETE", &format!("/jobs/{job_id}"), &cloud_user(&user))
         .await;
 
     assert!(files.iter().all(|file| !file.exists()));
@@ -578,20 +578,20 @@ async fn experiment_folder_of_a_deleted_job_is_deleted() {
         .await
         .unwrap();
 
-    api.mss("DELETE", &format!("/jobs/{job_id}"), &mss_user(&user))
+    api.cloud("DELETE", &format!("/jobs/{job_id}"), &cloud_user(&user))
         .await;
 
     assert!(!folder.exists());
 }
 
 #[tokio::test]
-async fn mss_admin_new_to_the_device_views_and_cancels_job() {
+async fn cloud_admin_new_to_the_device_views_and_cancels_job() {
     let (api, user) = ready().await;
     let job_id = submit(&api, &user).await;
     let admin = uuid4();
 
     let viewed = api
-        .mss("GET", &format!("/jobs/{job_id}"), &admin_of(&admin))
+        .cloud("GET", &format!("/jobs/{job_id}"), &admin_of(&admin))
         .await;
     let cancelled = cancel_as(&api, &job_id, &admin_of(&admin), "no").await;
 
@@ -605,7 +605,7 @@ async fn cancel_finished_job() {
     let user = api.new_user().await;
     let job = api.insert_job(&user, JobStatus::Successful).await;
 
-    let response = cancel_as(&api, &job.job_id, &mss_user(&user), "no").await;
+    let response = cancel_as(&api, &job.job_id, &cloud_user(&user), "no").await;
 
     assert_eq!(response.status, 406);
     let stored = api.jobs().get_one(&job.job_id).await.unwrap();
@@ -616,10 +616,10 @@ async fn cancel_finished_job() {
 async fn remove_cancelled_job() {
     let (api, user) = ready().await;
     let job_id = submit(&api, &user).await;
-    cancel_as(&api, &job_id, &mss_user(&user), "no").await;
+    cancel_as(&api, &job_id, &cloud_user(&user), "no").await;
 
     let response = api
-        .mss("DELETE", &format!("/jobs/{job_id}"), &mss_user(&user))
+        .cloud("DELETE", &format!("/jobs/{job_id}"), &cloud_user(&user))
         .await;
 
     assert_eq!(response.status, 200);
@@ -632,7 +632,7 @@ async fn cancel_another_users_job() {
     let other = api.new_user().await;
     let job_id = submit(&api, &user).await;
 
-    let response = cancel_as(&api, &job_id, &mss_user(&other), "just testing").await;
+    let response = cancel_as(&api, &job_id, &cloud_user(&other), "just testing").await;
 
     let expected = json!({"detail": format!("Job {job_id} not found")});
     assert_eq!(response.both(), (404, expected));
@@ -842,10 +842,14 @@ async fn a_job_cancelled_while_it_runs_stays_until_it_tells_how_long_it_ran() {
     });
     let cancel = async {
         started.await.expect("an execution");
-        cancel_as(&api, &job_id, &mss_user(&users[0]), "enough").await
+        cancel_as(&api, &job_id, &cloud_user(&users[0]), "enough").await
     };
     let path = format!("/jobs/{job_id}");
-    let delete = async || api.mss("DELETE", &path, &mss_user(&users[0])).await.status;
+    let delete = async || {
+        api.cloud("DELETE", &path, &cloud_user(&users[0]))
+            .await
+            .status
+    };
     let cancel_and_delete = async {
         let both = (cancel.await, delete().await);
         may_end.send(()).expect("a running job");
@@ -980,7 +984,7 @@ fn set_failure(worker: &mut TestWorker, failure: Failure) {
 }
 
 #[tokio::test]
-async fn failed_job_is_marked_failed_and_sent_to_mss() {
+async fn failed_job_is_marked_failed_and_sent_to_cloud() {
     for (failure, reason) in FAILURES {
         let (api, mut worker, users) = with_worker(1).await;
         set_failure(&mut worker, failure);
@@ -995,7 +999,7 @@ async fn failed_job_is_marked_failed_and_sent_to_mss() {
 }
 
 #[tokio::test]
-async fn finished_job_is_sent_to_mss_with_its_results() {
+async fn finished_job_is_sent_to_cloud_with_its_results() {
     let (api, mut worker, users) = with_worker(1).await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
     worker.run().await;
@@ -1032,13 +1036,13 @@ async fn worker_deadline_covers_the_whole_time_limit_of_its_stage() {
 }
 
 #[tokio::test]
-async fn job_finished_while_mss_is_unreachable_reaches_it_once_back() {
+async fn job_finished_while_cloud_is_unreachable_reaches_it_once_back() {
     let (api, mut worker, users) = with_worker(1).await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
-    api.mss.set_unreachable(true).await;
+    api.cloud.set_unreachable(true).await;
     worker.run().await;
     assert_eq!(job(&api, &job_id).await.status, JobStatus::Successful);
-    api.mss.set_unreachable(false).await;
+    api.cloud.set_unreachable(false).await;
     worker.run().await;
     let last = job_updates(&api).pop().unwrap();
     assert_eq!(last["status"], "successful");
@@ -1046,15 +1050,15 @@ async fn job_finished_while_mss_is_unreachable_reaches_it_once_back() {
 }
 
 #[tokio::test]
-async fn job_failed_while_mss_is_unreachable_reaches_it_once_back() {
+async fn job_failed_while_cloud_is_unreachable_reaches_it_once_back() {
     for (failure, _) in FAILURES {
         let (api, mut worker, users) = with_worker(1).await;
         set_failure(&mut worker, failure);
         let job_id = submit_timed(&api, &users[0], 0.2).await;
-        api.mss.set_unreachable(true).await;
+        api.cloud.set_unreachable(true).await;
         worker.run().await;
         assert_eq!(job(&api, &job_id).await.status, JobStatus::Failed);
-        api.mss.set_unreachable(false).await;
+        api.cloud.set_unreachable(false).await;
         worker.run().await;
         let last = job_updates(&api).pop().unwrap();
         assert_eq!(last["status"], "failed", "{failure:?}");
@@ -1062,15 +1066,15 @@ async fn job_failed_while_mss_is_unreachable_reaches_it_once_back() {
 }
 
 #[tokio::test]
-async fn dead_workers_job_failed_while_mss_is_unreachable_reaches_it_once_back() {
+async fn dead_workers_job_failed_while_cloud_is_unreachable_reaches_it_once_back() {
     let (api, mut worker, users) = with_worker(1).await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
     worker.run_one().await;
     claim_long_ago(&api, &job_id, Stage::ExecW).await;
-    api.mss.set_unreachable(true).await;
+    api.cloud.set_unreachable(true).await;
     worker.run().await;
     assert_eq!(job(&api, &job_id).await.status, JobStatus::Failed);
-    api.mss.set_unreachable(false).await;
+    api.cloud.set_unreachable(false).await;
     worker.run().await;
     assert_eq!(job_updates(&api).pop().unwrap()["status"], "failed");
 }
@@ -1080,7 +1084,7 @@ async fn cancelled_job_is_not_executed() {
     let (api, mut worker, users) = with_worker(1).await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
     worker.run_one().await;
-    let response = cancel_as(&api, &job_id, &mss_user(&users[0]), "no").await;
+    let response = cancel_as(&api, &job_id, &cloud_user(&users[0]), "no").await;
     assert_eq!(response.status, 200, "{}", response.json());
     worker.run().await;
     let job = job(&api, &job_id).await;
@@ -1403,7 +1407,7 @@ async fn cancel_of_a_job_that_ends_meanwhile_is_refused() {
     let (api, mut worker, users) = with_worker(1).await;
     let job_id = submit_timed(&api, &users[0], 0.2).await;
     worker.run().await;
-    let response = cancel_as(&api, &job_id, &mss_user(&users[0]), "no").await;
+    let response = cancel_as(&api, &job_id, &cloud_user(&users[0]), "no").await;
     assert_eq!(response.status, 406, "{}", response.json());
     assert_eq!(job(&api, &job_id).await.status, JobStatus::Successful);
 }

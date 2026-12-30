@@ -290,8 +290,7 @@ fn read_chip_resonator(
     if let Some(table) = value.as_object()
         && (table.contains_key("amplitude") || table.contains_key("phase"))
     {
-        let message = "a resonator takes no amplitude or phase since its chip is \
-                       tergite-twin's; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html";
+        let message = "a resonator takes no amplitude or phase; see https://qrace-org.github.io/qrace-cloud/latest/runner/configuration.html";
         push_value_error(errors, loc, message);
         return None;
     }

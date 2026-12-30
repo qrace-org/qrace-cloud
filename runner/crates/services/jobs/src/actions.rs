@@ -15,12 +15,12 @@
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
+use qrace_runner_cloud::CloudClient;
 use qrace_runner_config::DeviceSettings;
 use qrace_runner_config::datetime::utc_now_str;
 use qrace_runner_config::folders::{delete_job_files, wake_workers};
 use qrace_runner_db::Db;
 use qrace_runner_devices::parameters;
-use qrace_runner_mss::MssClient;
 
 use crate::{Job, JobError, JobStatus, JobsStore, Stage, updates};
 
@@ -73,19 +73,19 @@ pub async fn enqueue(
     Ok(job)
 }
 
-/// Cancels the job for the reason, and tells MSS, as a job cancelled with its job token, not
-/// through MSS, is news to MSS
+/// Cancels the job for the reason, and tells the cloud, as a job cancelled with its job token, not
+/// through the cloud, is news to the cloud
 pub async fn cancel(
     jobs: &JobsStore,
     db: &Db,
-    mss: &MssClient,
+    cloud: Option<&CloudClient>,
     job_id: &str,
     reason: String,
 ) -> Result<(), JobError> {
     let job = jobs
         .mark_ended(job_id, |job| mark_cancelled(job, reason))
         .await?;
-    updates::send(db, mss, &job).await?;
+    updates::send(db, cloud, &job).await?;
     Ok(())
 }
 
@@ -114,7 +114,7 @@ pub async fn forget_user(jobs: &JobsStore, user_id: &str) -> Result<(), JobError
 pub async fn delete(
     jobs: &JobsStore,
     db: &Db,
-    mss: &MssClient,
+    cloud: Option<&CloudClient>,
     settings: &DeviceSettings,
     job: &Job,
 ) -> Result<(), JobError> {
@@ -123,7 +123,7 @@ pub async fn delete(
         return Err(JobError::Executing(job_id.to_owned()));
     }
     if !job.status.is_terminal() {
-        match cancel(jobs, db, mss, job_id, "Cancelled by a user".to_owned()).await {
+        match cancel(jobs, db, cloud, job_id, "Cancelled by a user".to_owned()).await {
             // it may end after it was found
             Err(JobError::AlreadyEnded(..)) => {}
             result => result?,

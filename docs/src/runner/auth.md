@@ -1,64 +1,63 @@
-# Authentication and Authorization
+# Access
 
-Most of the heavy lifting for authentication is carried out by [MSS](https://github.com/tergite/tergite-frontend).
-Have a look at the [MSS auth documentation](https://github.com/tergite/tergite-frontend/blob/main/docs/auth.md)
-to understand the authentication flow.
+Two may ask the runner's API for something: the [cloud](cloud.md) that shares the device, if there is one, and the
+[clients](#registered-clients) whose keys an admin has registered. Both sign every request with a private key of their own.
 
-## Authentication between runner and frontend
+## Between the runner and its cloud
 
-### How MSS authenticates runners
+Each has a pair of RSA keys, and the public key of the other.
 
-The runner should be able to send events like 'initialized', 'recalibrated', 'job_updated', along with fresh data like
-device parameters, calibration data and job results.
+### How the cloud knows the runner
 
-- In order for only authentic runners to send data to MSS, we use the runner's `QRACE_RUNNER_PRIVATE_KEY_FILE` (RSA) PEM file to sign
-  websocket connections to MSS.
-- MSS on the other end has the public key of each runner, at its `[[backends]]` entry's `public_key_path`, and a list of
-  all allowed runners in its config file.
-- Each websocket connection to the `/devices/ws/{device-name}` must have a number of custom headers and a signature
-    - `x-id` (contains name of device)
-    - `x-request-id` (contains random secret that is always different for each request)
-    - `x-signature` (contains the signed `<x-id>-<x-request-id>-<x-timestamp>`)
-    - `x-timestamp` (contains the timestamp when the signature was made. the signature is valid for only a given time-to-live)
-- MSS checks this signature using that runner's public key.  
-  It must have been generated with the private key of the device of the given `{device-name}` and it must not be expired.  
-  Otherwise, the connection is rejected.
+The runner opens its connections to the cloud: one for [its events](events.md), and one for
+[the cloud's requests](cloud.md#what-goes-over-the-link). It signs each with `QRACE_RUNNER_PRIVATE_KEY_FILE`, in these headers:
 
-### How the runner authenticates MSS
+| Header | Holds |
+| --- | --- |
+| `x-id` | the device's name |
+| `x-request-id` | a new random id |
+| `x-timestamp` | the seconds since 1970 |
+| `x-signature` | the signature of `<x-id>-<x-request-id>-<x-timestamp>` |
 
-MSS should be able to send data and request for other data from the runner. 
+The cloud checks the signature with the public key that its configuration gives for the device. It refuses the connection if the
+signature is of another key, is too old, or was used before.
 
-- In order for only authentic MSS to talk to the runner, MSS uses its private key (RSA) PEM file to sign a secret
-- The secret is attached to the headers of the request. The request must have at least the following headers
-    - `x-mss-user-id` (contains id of the user who from whom the original request to MSS was made, or none if no user was involved)
-    - `x-mss-request-id` (contains random secret that is always different for each request)
-    - `x-mss-signature` (contains the signed secret)
-    - `x-mss-timestamp` (contains the timestamp when the signature was made. the signature is valid for only a given time-to-live)
-    - `x-mss-is-admin` (contains the 'True' if the user, from whom the original request in MSS came)
-- The signed secret is `<x-mss-user-id>|<x-mss-request-id>|<x-mss-timestamp>|<x-mss-is-admin, or empty>|<HTTP method>|<URL path>`,
-  so the headers cannot be given admin or moved to another route
-- The runner validates this signature using MSS's public key at `QRACE_RUNNER_MSS_PUBLIC_KEY_PATH`. It rejects requests with invalid
-  signatures, and those whose timestamp is in the future or older than `QRACE_RUNNER_MSS_NONCE_TTL` seconds.
-- The runner accepts each `x-mss-request-id` once: it claims the nonce in its SQL database, for `QRACE_RUNNER_MSS_NONCE_TTL` seconds,
-  before the route runs, so a request cannot be replayed while it is in flight, nor after the runner restarts.
+### How the runner knows the cloud
+
+The cloud signs each request it makes with its private key:
+
+| Header | Holds |
+| --- | --- |
+| `x-qrace-user-id` | the user the request is for, or nothing |
+| `x-qrace-request-id` | a new random id |
+| `x-qrace-timestamp` | the seconds since 1970 |
+| `x-qrace-is-admin` | `True` if the user is an administrator of the cloud |
+| `x-qrace-signature` | the signature |
+
+- What is signed is
+  `<x-qrace-user-id>|<x-qrace-request-id>|<x-qrace-timestamp>|<x-qrace-is-admin, or empty>|<HTTP method>|<URL path>`, so no
+  request can be made an administrator's or moved to another route on its way.
+- The runner checks it with the key in `QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH`. It refuses a timestamp that is in the future or
+  older than `QRACE_RUNNER_CLOUD_NONCE_TTL` seconds.
+- It takes each `x-qrace-request-id` once. It writes the id to its database before the route runs, so a request cannot be
+  repeated while it is under way, nor after a restart.
+- A runner without `QRACE_RUNNER_CLOUD_URL` takes no such request.
 
 ## Job tokens
 
-A user's SDK uploads a job to the runner directly, not through MSS, so it needs a credential of its own.
+The cloud sends the circuits of a job with a token for that job alone.
 
-- MSS asks for one with `POST /token`, signed as above, naming the user and the job's id.
-- The runner creates the user if it does not know them, and returns a JWT for that job alone: its `sub` is the user's id, its
-  `job` the job's id, and it expires after `QRACE_RUNNER_JWT_TTL` seconds. It is signed with `QRACE_RUNNER_JWT_SECRET` and encrypted with
-  MSS's public key, so that only MSS can read it.
-- MSS decrypts the token and hands it to the user, whose SDK sends it as `Authorization: Bearer <token>` with the job
-  file to `POST /jobs`. The runner refuses the upload if the file's `job_id` is not the token's job, or the job exists already.
-- The same token cancels that job (`POST /jobs/{job_id}/cancel`) and downloads its log file
-  (`GET /logfiles/{job_id}`) without MSS; the other job routes take MSS's signed headers.
+- It asks for one with `POST /token`, naming the user and the job's id. The runner adds the user if it does not know them.
+- The token is a JWT: its `sub` is the user's id, its `job` the job's id, and it expires after `QRACE_RUNNER_JWT_TTL` seconds. The
+  runner signs it with `QRACE_RUNNER_JWT_SECRET` and encrypts it with the cloud's public key, so that only the cloud can read it.
+- `POST /jobs` takes it as `Authorization: Bearer <token>`, with the job file. The runner refuses the file if its `job_id` is
+  not the token's job, or if the job exists already.
+- The same token cancels that job (`POST /jobs/{job_id}/cancel`) and downloads its results (`GET /logfiles/{job_id}`).
 
 ## Registered clients
 
-A program can use a device without MSS if an admin of the runner has registered its public key: a person's own
-program, or another frontend that submits jobs for its users. No client is registered by default.
+A program can use a device without a cloud if an admin of the runner has registered its public key: a person's own
+program, or a server that submits jobs for its users. No client is registered by default.
 
 ### Register a client
 
@@ -92,8 +91,7 @@ mended, with the reason in the log. The file, the keys and the folders they are 
 
 ### Cut a client off
 
-Take its entry out of the file. Its jobs that have not ended still run; an MSS admin stops them with
-`DELETE /users/client:<client>`, and the same for each of its users, `client:<client>:<user>`.
+Take its entry out of the file. Its jobs that have not ended still run.
 
 **Never give a client's name to another program or person**: they would get the old one's jobs and results.
 
@@ -101,16 +99,16 @@ Take its entry out of the file. Its jobs that have not ended still run; an MSS a
 
 | It may | It may not |
 | --- | --- |
-| submit jobs, and see, cancel, delete and download the results of its own | see the jobs of MSS's users or of other clients |
+| submit jobs, and see, cancel, delete and download the results of its own | see the jobs of the cloud's users or of other clients |
 | read the device's properties and calibration | book, recalibrate, switch the device off, manage users, or get job tokens |
 | ask which devices take it, with `GET /devices` | do anything as an admin |
 
 A client may name the user a request is for, in `x-client-user`. Users of one client do not see each other's jobs. The
-runner trusts the client to name the right one, as it does MSS. It keeps them as `client:<client>:<user>`, or
-`client:<client>` where none is named, so they never meet MSS's users. MSS is not told of their jobs, but its admins
-can see and cancel a job whose id they know, and see the clients' users in `GET /users`.
+runner trusts the client to name the right one, as it does the cloud. It keeps them as `client:<client>:<user>`, or
+`client:<client>` where none is named, so they never meet the cloud's users. The cloud is not told of their jobs, but its
+administrators can see and cancel a job whose id they know.
 
-There is no limit yet on how many jobs a client may submit, and none of MSS's applies.
+There is no limit yet on how many jobs a client may submit, and none of the cloud's applies.
 
 ### How a client signs a request
 
@@ -140,7 +138,7 @@ qrace-client-v1
 - The path must start with the device's name, as in `/loke/jobs`, so a request copied from one runner does not hold
   on another. `/devices` is the exception: it only gives names. **Give each runner a name of its own**: of two that
   share a name and a client, each would take the same request once.
-- A request is taken once, and for `QRACE_RUNNER_MSS_NONCE_TTL` seconds, 300 at most. The client's clock may be up to 30 seconds
+- A request is taken once, and for `QRACE_RUNNER_CLOUD_NONCE_TTL` seconds, 300 at most. The client's clock may be up to 30 seconds
   ahead.
 - A signature that is not taken is always the same `401`, `user not authenticated`. The reason is in the log only.
 
@@ -155,8 +153,6 @@ qrace-client-v1
   the client, its user, its address, what it asked for, and why it was refused if it was. While a device is switched
   off, some routes answer `503` before they look at who asks.
 
-MSS's key is still needed to start the runner, though MSS need not be running.
-
 ## Who may call what
 
 Every path may be prefixed with a device's name (`/loke/jobs`); without one it reaches the first device.
@@ -165,19 +161,17 @@ Interactive docs are at `/docs`.
 
 | Path | Auth | Notes |
 | --- | --- | --- |
-| `GET /` | MSS | a greeting, for MSS to check its signature |
 | `GET /health` | none | `{"status": "ok"}` while the API runs |
 | `GET /devices` | client | the names of the devices that take the client |
-| `/static-properties`, `/dynamic-properties` | MSS or client | the device's properties and calibration |
-| `POST /token` | MSS | a job token; creates the user if new |
-| `/me` | MSS | `GET` the user's profile; `DELETE` erases the user, as `DELETE /users/{user_id}` does |
-| `/users`, `/users/{user_id}` | MSS admin | create, list; `DELETE /users/{user_id}` erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that MSS can retry it |
-| `/bookings` | MSS | create, list, `PUT /{booking_id}` moves one to other times, `/{booking_id}/cancel`, `/config` |
-| `/jobs` | job token, MSS or client | `POST` uploads (token or client); `GET` lists, `GET`/`DELETE /{job_id}` (MSS or client); `/{job_id}/cancel` (any) |
-| `POST /jobs/check` | MSS or client | what is [wrong with circuits](./executors.md), without a job |
+| `/static-properties`, `/dynamic-properties` | cloud or client | the device's properties and calibration |
+| `POST /token` | cloud | a job token; creates the user if new |
+| `DELETE /users/{user_id}` | cloud admin | erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it |
+| `/bookings` | cloud | create, list, `PUT /{booking_id}` moves one to other times, `/{booking_id}/cancel`, `/config` |
+| `/jobs` | job token, cloud or client | `POST` uploads (token or client); `GET` lists, `GET`/`DELETE /{job_id}` (cloud or client); `/{job_id}/cancel` (any) |
+| `POST /jobs/check` | cloud or client | what is [wrong with circuits](./executors.md), without a job |
 | `/logfiles/{job_id}` | job token or client | the job's [results file](./executors.md#the-results-file) |
-| `/recalibration` | MSS admin | `/init`, `/info`, `/cancel`, `/recipes`, `/recipes/{name}/run`, `/runs`, `/runs/{run_id}/cancel` |
-| `/switch` | MSS admin, or MSS for `/status` | `/off`, `/on`, `/status` |
+| `/recalibration` | cloud admin | `/init`, `/cancel`, `/recipes`, `/recipes/{name}/run`, `/runs`, `/runs/{run_id}/cancel` |
+| `/switch` | cloud admin | `/off`, `/on` |
 
-Admin-only routes require `x-mss-is-admin`. A job's or booking's
+"Cloud" is a request that the cloud has signed, and "cloud admin" one with `x-qrace-is-admin` too. A job's or booking's
 routes also check that the user owns it, or is an admin.

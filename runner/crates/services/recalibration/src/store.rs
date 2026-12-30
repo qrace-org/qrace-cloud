@@ -44,21 +44,6 @@ const UNSCHEDULE: &str = "DELETE FROM recalibration WHERE device_name = $1 \
 const STOP_REPEATING: &str = "UPDATE recalibration SET interval = NULL WHERE device_name = $1 \
                               AND recipe IS NULL AND status = 'started'";
 
-/// The full recalibration under way
-pub async fn current(db: &Db, device_name: &str) -> Result<Option<Recalibration>, DbError> {
-    find_first(db, device_name, "status = 'started'").await
-}
-
-/// The full recalibration that ended last
-pub async fn previous(db: &Db, device_name: &str) -> Result<Option<Recalibration>, DbError> {
-    find_first(
-        db,
-        device_name,
-        "status IN ('finished', 'failed', 'cancelled') ORDER BY ended_at DESC",
-    )
-    .await
-}
-
 /// The full recalibration due first
 pub async fn next(db: &Db, device_name: &str) -> Result<Option<Recalibration>, DbError> {
     find_first(db, device_name, "status = 'scheduled' ORDER BY due_at").await

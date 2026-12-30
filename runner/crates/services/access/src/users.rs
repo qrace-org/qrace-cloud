@@ -10,25 +10,23 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The users of the devices sharing a database, as MSS names them to the runner
+//! The users of the devices sharing a database, as the cloud names them to the runner
 
 use chrono::{DateTime, Utc};
-use qrace_runner_db::sql::{Row, Value, page};
+use qrace_runner_db::sql::{Row, Value};
 use qrace_runner_db::{Db, DbError};
-use serde::Serialize;
 
 /// The users' rows
-const USER: &str = "SELECT id, name, email, is_admin FROM \"user\"";
+const USER: &str = "SELECT id, name, email FROM \"user\"";
 const INSERT_USER: &str =
-    "INSERT INTO \"user\" (id, name, email, is_admin) VALUES ($1, $2, $3, $4)";
+    "INSERT INTO \"user\" (id, name, email, is_admin) VALUES ($1, $2, $3, FALSE)";
 
-/// A user, as MSS names them
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// A user, as the cloud names them
+#[derive(Debug, Clone, PartialEq)]
 pub struct User {
     pub id: String,
     pub name: String,
     pub email: String,
-    pub is_admin: bool,
 }
 
 /// The user of the id, if there is one
@@ -52,30 +50,12 @@ pub async fn get_or_create(db: &Db, id: &str, email_domain: &str) -> Result<User
         id: id.to_owned(),
         name: format!("User-{id}"),
         email: format!("{id}@{email_domain}.com"),
-        is_admin: false,
     };
     transaction
         .execute(INSERT_USER, &list_user_values(&new))
         .await?;
     transaction.commit().await?;
     Ok(new)
-}
-
-/// Creates the user; false if one has its id or email already
-pub async fn create(db: &Db, user: &User) -> Result<bool, DbError> {
-    match db.execute(INSERT_USER, &list_user_values(user)).await {
-        Ok(_) => Ok(true),
-        Err(error) if error.is_integrity_error() => Ok(false),
-        Err(error) => Err(error),
-    }
-}
-
-/// A page of the users
-pub async fn list(db: &Db, skip: i64, limit: Option<i64>) -> Result<Vec<User>, DbError> {
-    let mut values = Vec::new();
-    let clause = page(db, skip, limit, &mut values);
-    let rows = db.fetch(&format!("{USER}{clause}"), &values).await?;
-    rows.iter().map(read_user).collect()
 }
 
 /// Deletes the user and their bookings that end after `now`, and keeps their other
@@ -107,16 +87,10 @@ fn read_user(row: &Row) -> Result<User, DbError> {
         id: row.text(0)?,
         name: row.text(1)?,
         email: row.text(2)?,
-        is_admin: row.bool(3)?,
     })
 }
 
 /// The values of the user's columns, in the order of the insert
-fn list_user_values(user: &User) -> [Value; 4] {
-    [
-        (&user.id).into(),
-        (&user.name).into(),
-        (&user.email).into(),
-        user.is_admin.into(),
-    ]
+fn list_user_values(user: &User) -> [Value; 3] {
+    [(&user.id).into(), (&user.name).into(), (&user.email).into()]
 }

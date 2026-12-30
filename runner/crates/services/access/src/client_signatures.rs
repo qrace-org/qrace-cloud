@@ -122,7 +122,7 @@ pub async fn claim_nonce(
     // a request from the future stays young for longer
     let kept = max_age.min(LONGEST_AGE) + MAX_CLOCK_LEAD;
     let kept = Duration::try_from_secs_f64(kept).unwrap_or_default();
-    // under the client's name, so that no client can use up another's nonces, or MSS's
+    // under the client's name, so that no client can use up another's nonces, or the cloud's
     let nonce = format!("client:{}:{}", request.client_name, request.nonce);
     if !nonces::claim(db, device_name, &nonce, kept).await? {
         return Err(Refusal::Replayed);

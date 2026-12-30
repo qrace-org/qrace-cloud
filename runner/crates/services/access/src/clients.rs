@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The clients an admin has registered with a device: programs that use it without MSS, each
+//! The clients an admin has registered with a device: programs that use it without the cloud, each
 //! with a key of its own
 //!
 //! They are read from their file at every request of a client's, so that one taken out of it
@@ -25,10 +25,10 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use ipnet::IpNet;
-use qrace_runner_mss::{KeyError, PublicKey};
+use qrace_runner_cloud::{KeyError, PublicKey};
 use serde::{Deserialize, Deserializer};
 
-/// The start of the ids of the clients' users, which no user of MSS's has
+/// The start of the ids of the clients' users, which no user of the cloud's has
 const USER_ID_PREFIX: &str = "client:";
 const MAX_NAME_LENGTH: usize = 64;
 /// the least that is advised for keys used after 2030
@@ -123,7 +123,7 @@ pub fn get_user_id(client_name: &str, user: &str) -> String {
     format!("{USER_ID_PREFIX}{client_name}:{user}")
 }
 
-/// Whether the id is of a client's user, whom MSS does not know
+/// Whether the id is of a client's user, whom the cloud does not know
 pub fn is_client_user(user_id: &str) -> bool {
     user_id.starts_with(USER_ID_PREFIX)
 }

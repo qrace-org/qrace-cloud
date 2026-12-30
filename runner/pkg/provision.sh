@@ -11,8 +11,8 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Creates an instance of the runner: `qrace-runner provision <name> [--device D] [--port P] [--mss-url URL]
-# [--folder F]`, D being cluster, a device on Qblox clusters, or sim_1q or sim_2q, a simulated one with
+# Creates an instance of the runner: `qrace-runner provision <name> [--device D] [--port P] [--folder F]`,
+# D being cluster, a device on Qblox clusters, or sim_1q or sim_2q, a simulated one with
 # one transmon, or two and their coupler. Writes runner.env, which has every setting with what it does,
 # a key pair and the example configs, and leaves an existing instance alone.
 #
@@ -28,13 +28,12 @@ unset CDPATH
 share_dir=$(cd "$(dirname "$0")" && pwd)
 etc_dir=/etc/qrace-runner
 var_dir=/var/lib/qrace-runner
-mss_dir=/etc/tergite-mss
 group=qrace-runner
 examples=$share_dir/examples
 
 main() {
 	name=$1
-	[ -n "$name" ] || fail "usage: qrace-runner provision <name> [--device D] [--port P] [--mss-url URL] [--folder F]"
+	[ -n "$name" ] || fail "usage: qrace-runner provision <name> [--device D] [--port P] [--folder F]"
 	shift
 	case $name in
 		*[!A-Za-z0-9_-]*) fail "the name '$name' may only have letters, digits, _ and -" ;;
@@ -42,13 +41,11 @@ main() {
 
 	device=cluster
 	port=8010
-	mss_url=http://localhost:8002
 	folder=
 	while [ $# -gt 0 ]; do
 		case $1 in
 			--device) device=$2 ;;
 			--port) port=$2 ;;
-			--mss-url) mss_url=$2 ;;
 			--folder) folder=$2 ;;
 			*) fail "unknown option $1" ;;
 		esac
@@ -58,7 +55,7 @@ main() {
 		'' | /*) ;;
 		*) folder=$PWD/$folder ;;
 	esac
-	check_values "$port" "$mss_url" "$folder"
+	check_values "$port" "$folder"
 	if [ -n "$folder" ]; then
 		mkdir -p "$folder"
 		dir=$(cd "$folder" && pwd)/$name
@@ -87,7 +84,7 @@ main() {
 		chown -R "$group:$group" "$data"
 	fi
 	copy_examples "$device"
-	# MSS knows the runner by its DEFAULT_PREFIX; the first name is [general_config]'s
+	# a cloud knows the runner by its DEFAULT_PREFIX; the first name is [general_config]'s
 	awk -v name="$name" '!is_named && /^name = / { print "name = \"" name "\""; is_named = 1; next } { print }' \
 		"$dir/runner_config.toml" >"$dir/runner_config.toml.new"
 	mv "$dir/runner_config.toml.new" "$dir/runner_config.toml"
@@ -100,13 +97,6 @@ main() {
 		-in "$dir/private-runner-key.pem" -out "$dir/public-runner-key.pem" 2>/dev/null
 	# genpkey writes 0600 whatever the umask, which the service, in the group, could not read
 	chmod 0640 "$dir/private-runner-key.pem"
-	# an MSS on this machine, as the tergite-mss package installs it
-	if [ -f "$mss_dir/public-mss-key.pem" ]; then
-		cp "$mss_dir/public-mss-key.pem" "$dir/public-mss-key.pem"
-	elif [ -n "$folder" ]; then
-		# the runner starts with a key of MSS's only; until there is one, its own stands in
-		cp "$dir/public-runner-key.pem" "$dir/public-mss-key.pem"
-	fi
 	[ -z "$folder" ] || register_owner
 
 	cat >"$dir/values" <<-EOF
@@ -114,7 +104,6 @@ main() {
 		QRACE_RUNNER_APP_SETTINGS=production
 		QRACE_RUNNER_PORT=$port
 		QRACE_RUNNER_MACHINE_ROOT_URL=http://$host:$port
-		QRACE_RUNNER_MSS_MACHINE_ROOT_URL=$mss_url
 
 		QRACE_RUNNER_STORAGE_ROOT=$data/storage
 		QRACE_RUNNER_BOOKING_DB_URL=sqlite:///$data/booking.db
@@ -122,7 +111,7 @@ main() {
 
 		QRACE_RUNNER_PRIVATE_KEY_FILE=$dir/private-runner-key.pem
 		QRACE_RUNNER_PRIVATE_KEY_PASSWORD=$key_password
-		QRACE_RUNNER_MSS_PUBLIC_KEY_PATH=$dir/public-mss-key.pem
+		QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH=$dir/public-cloud-key.pem
 
 		QRACE_RUNNER_CONFIG=$dir/runner_config.toml
 		QRACE_RUNNER_CALIBRATION_SEED=$data/calibration.seed.toml
@@ -154,15 +143,10 @@ main() {
 
 	cat <<-EOF
 		qrace-runner: provisioned '$name' in $dir.
-		- Give MSS this runner: copy $dir/public-runner-key.pem to the MSS machine and add
-		  [[backends]]
-		  name = "$name"
-		  url = "http://$host:$port"
-		  public_key_path = "<where you copied public-runner-key.pem>"
-		- Copy MSS's public-mss-key.pem to $dir/public-mss-key.pem, unless it is there already.
 		- Edit the configs in $dir for the device, and its starting calibration in
 		  $data/calibration.seed.toml, which recalibrations rewrite; then start it, now and
 		  whenever this computer starts: systemctl enable --now qrace-runner@$name
+		- To share it through a cloud: https://qrace-org.github.io/qrace-cloud/latest/runner/cloud.html
 	EOF
 }
 

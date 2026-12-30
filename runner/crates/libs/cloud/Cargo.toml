@@ -1,6 +1,6 @@
 [package]
-name = "qrace-runner-mss"
-description = "The runner's side of the Main Service Server: keys, tokens and events"
+name = "qrace-runner-cloud"
+description = "The runner's side of its cloud: keys, tokens and events"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

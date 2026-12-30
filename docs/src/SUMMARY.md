@@ -4,7 +4,6 @@
 
 - [A quantum computer for others to use](tutorial.md)
 - [How it works together](how-it-works.md)
-- [Moving from tergite-backend](moving-from-tergite-backend.md)
 
 # The cloud
 
@@ -24,9 +23,7 @@
 - [Design](runner/design.md)
   - [Executors](runner/executors.md)
   - [The dispatcher](runner/dispatcher.md)
-  - [Events to MSS](runner/mss_events.md)
-  - [Compared with tergite-backend](runner/rewrite_gains_and_costs.md)
-    - [In behaviour](runner/python_parity.md)
+  - [Events to the cloud](runner/events.md)
 
 # The project
 

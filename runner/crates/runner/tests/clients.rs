@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The registered clients: what they may do without MSS, and what they are refused
+//! The registered clients: what they may do without the cloud, and what they are refused
 
 mod common;
 mod workers;
@@ -21,7 +21,7 @@ use std::path::Path;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use common::mss::{MockMss, fixture};
+use common::cloud::{MockCloud, fixture};
 use common::*;
 use qrace_runner::http::Api;
 use qrace_runner_access::client_signatures::{ClientRequest, get_signed_message};
@@ -35,7 +35,7 @@ use workers::*;
 const DEVICE: &str = "/system_test";
 const KEYS: [&str; 3] = [
     "client_public_key.pem",
-    "mss_public_key.pem",
+    "cloud_public_key.pem",
     "short_public_key.pem",
 ];
 const NETWORK: &str = r#"networks = ["10.0.0.0/8", "fd00::/8"]"#;
@@ -224,7 +224,7 @@ async fn list_jobs(api: &TestApi, user: &str) -> Vec<Value> {
 }
 
 #[tokio::test]
-async fn a_client_runs_a_job_that_mss_is_told_nothing_of() {
+async fn a_client_runs_a_job_that_cloud_is_told_nothing_of() {
     let api = ready().await;
     let mut worker = TestWorker::start(&api).await;
 
@@ -304,12 +304,12 @@ async fn jobs_are_hidden_from_other_clients_and_from_the_clients_other_users() {
     let api = api_with(&clients).await;
     let job_id = submit(&api, "ada").await;
     submit(&api, "bob").await;
-    let mss_user = api.new_user().await;
-    let (mss_job, _) = api.submit(&mss_user).await;
+    let cloud_user = api.new_user().await;
+    let (cloud_job, _) = api.submit(&cloud_user).await;
 
     assert_eq!(list_jobs(&api, "ada").await, [json!(job_id)]);
     for path in ["jobs", "logfiles"] {
-        for (client, job) in [("other", &job_id), ("lab", &mss_job)] {
+        for (client, job) in [("other", &job_id), ("lab", &cloud_job)] {
             let mut request = Signed::new("GET", &format!("/{path}/{job}")).of("ada");
             request.client = client.to_owned();
             // `other` has an `ada` of its own, who is made known by a job of theirs
@@ -327,66 +327,39 @@ async fn jobs_are_hidden_from_other_clients_and_from_the_clients_other_users() {
 #[tokio::test]
 async fn a_client_is_no_admin_and_has_no_other_route() {
     let api = ready().await;
-    let mss_user = api.new_user().await;
-    let (job_id, _) = api.submit(&mss_user).await;
+    let cloud_user = api.new_user().await;
+    let (job_id, _) = api.submit(&cloud_user).await;
     submit(&api, "").await;
 
     let request = Signed::new("GET", &format!("/jobs/{job_id}"));
     let mut headers = request.headers();
-    headers.push(("x-mss-is-admin".to_owned(), "True".to_owned()));
+    headers.push(("x-qrace-is-admin".to_owned(), "True".to_owned()));
     assert_eq!(request.send_with(&api, &headers).await.status, 404);
 
     let closed = [
-        ("GET", "/"),
-        ("GET", "/me"),
-        ("DELETE", "/me"),
         ("POST", "/token"),
-        ("GET", "/users"),
         ("DELETE", "/users/a"),
         ("GET", "/bookings"),
-        ("GET", "/recalibration/info"),
+        ("GET", "/recalibration/runs"),
         ("POST", "/recalibration/init"),
-        ("GET", "/switch/status"),
         ("POST", "/switch/off"),
     ];
     for (method, path) in closed {
         let request = Signed::new(method, path);
         let mut headers = request.headers();
-        headers.push(("x-mss-is-admin".to_owned(), "True".to_owned()));
+        headers.push(("x-qrace-is-admin".to_owned(), "True".to_owned()));
         let response = request.send_with(&api, &headers).await;
         assert_eq!(response.status, 401, "{method} {path}");
     }
 }
 
 #[tokio::test]
-async fn a_client_whose_user_mss_made_an_admin_is_none() {
+async fn cloud_does_not_ask_as_the_user_of_a_client() {
     let api = ready().await;
-    let mss_user = api.new_user().await;
-    let (job_id, _) = api.submit(&mss_user).await;
-    let user = json!({
-        "id": "client:lab", "name": "lab", "email": "lab@example.com", "is_admin": true
-    });
-    let created = api.json("/users", &mss_admin(), &user).await;
+    api.create_user("client:lab").await;
 
-    let response = Signed::new("GET", &format!("/jobs/{job_id}"))
-        .send(&api)
-        .await;
+    let asked = api.get("/bookings", "client:lab").await;
 
-    assert_eq!(created.status, 200, "{}", created.json());
-    assert_eq!(response.status, 404);
-}
-
-#[tokio::test]
-async fn mss_does_not_ask_as_the_user_of_a_client() {
-    let api = ready().await;
-    let user = json!({
-        "id": "client:lab", "name": "lab", "email": "lab@example.com", "is_admin": false
-    });
-    let created = api.json("/users", &mss_admin(), &user).await;
-
-    let asked = api.mss("GET", "/me", &mss_user("client:lab")).await;
-
-    assert_eq!(created.status, 200, "{}", created.json());
     assert_eq!(asked.status, 401);
 }
 
@@ -488,7 +461,7 @@ async fn a_request_is_taken_once_whatever_the_setting_of_its_age() {
     let api = TestApi::with(0, |folder| {
         vec![
             ("CLIENTS_FILE", write_clients(folder, &clients)),
-            ("MSS_NONCE_TTL", "inf".to_owned()),
+            ("CLOUD_NONCE_TTL", "inf".to_owned()),
         ]
     })
     .await;
@@ -547,7 +520,7 @@ async fn a_request_is_refused_from_where_when_or_whom_it_may_not_come() {
 
 #[tokio::test]
 async fn another_key_is_refused() {
-    let clients = entry_with_key("lab", "mss_public_key.pem", &[EXPIRY, NETWORK]);
+    let clients = entry_with_key("lab", "cloud_public_key.pem", &[EXPIRY, NETWORK]);
     let api = api_with(&clients).await;
 
     assert_eq!(Signed::new("GET", "/jobs").send(&api).await.status, 401);
@@ -609,10 +582,10 @@ async fn a_runner_does_not_start_with_a_link_to_clients_that_others_can_register
     let folder = tempfile::tempdir().expect("a folder");
     let link = folder.path().join("clients.toml");
     std::os::unix::fs::symlink(open.path().join("clients.toml"), &link).expect("a link");
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
 
     let extra = [("CLIENTS_FILE", link.to_str().expect("a path"))];
-    let devices = settings(folder.path(), DEVICES[0], &mss.url, &extra);
+    let devices = settings(folder.path(), DEVICES[0], &cloud.url, &extra);
     let error = Api::start(&devices).await.err().expect("a refusal");
 
     assert!(
@@ -625,13 +598,13 @@ async fn a_runner_does_not_start_with_a_link_to_clients_that_others_can_register
 /// or of the folder itself where no file is named, or gets why it does not start
 async fn start_with(clients: &str, modes: &[(&str, u32)]) -> Result<(), String> {
     let folder = tempfile::tempdir().expect("a folder");
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let file = write_clients(folder.path(), clients);
     for (name, mode) in modes {
         set_mode(&folder.path().join(name), *mode);
     }
     let extra = [("CLIENTS_FILE", file.as_str())];
-    let devices = settings(folder.path(), DEVICES[0], &mss.url, &extra);
+    let devices = settings(folder.path(), DEVICES[0], &cloud.url, &extra);
     match Api::start(&devices).await {
         Ok(_) => Ok(()),
         Err(error) => Err(error.to_string()),

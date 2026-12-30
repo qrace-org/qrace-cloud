@@ -19,13 +19,13 @@ use common::*;
 use serde_json::json;
 
 #[tokio::test]
-async fn switch_tells_mss_when() {
+async fn switch_tells_cloud_when() {
     let api = TestApi::start().await;
 
     api.admin("POST", "/switch/off").await;
     api.admin("POST", "/switch/on").await;
 
-    let events = api.mss.sent_events();
+    let events = api.cloud.sent_events();
     let [.., off, on] = &events[..] else {
         panic!("{events:?}");
     };
@@ -46,11 +46,11 @@ async fn switch_off() {
     let token = api.token(&user, &job_id).await;
 
     let response = api.admin("POST", "/switch/off").await;
-    let status = api.get("/switch/status", &user).await;
+    let is_off = api.is_off().await;
     let upload = api.upload(&token, &job_file(&job_id), "").await;
 
     assert_eq!(response.both(), (200, json!({"status": "success"})));
-    assert_eq!(status.json(), json!({"status": "OFF"}));
+    assert!(is_off);
     let detail = json!({"detail": "system_test is offline"});
     assert_eq!(upload.both(), (503, detail));
     assert!(
@@ -70,55 +70,43 @@ async fn switch_on() {
     api.switch_off().await;
 
     let response = api.admin("POST", "/switch/on").await;
-    let status = api.get("/switch/status", &user).await;
+    let is_off = api.is_off().await;
     let (_, upload) = api.submit(&user).await;
 
     assert_eq!(response.both(), (200, json!({"status": "success"})));
-    assert_eq!(status.json(), json!({"status": "ON"}));
+    assert!(!is_off);
     assert_eq!(upload.status, 200);
 }
 
 #[tokio::test]
-async fn switch_answers_502_when_mss_refuses_the_event() {
+async fn switch_answers_502_when_cloud_refuses_the_event() {
     let api = TestApi::start().await;
-    api.mss.state.lock().unwrap().rejected_event_names = vec!["switched_off".to_owned()];
+    api.cloud.state.lock().unwrap().rejected_event_names = vec!["switched_off".to_owned()];
 
     assert_eq!(api.admin("POST", "/switch/off").await.status, 502);
 }
 
 #[tokio::test]
-async fn switch_answers_504_when_mss_does_not_answer() {
+async fn switch_answers_504_when_cloud_does_not_answer() {
     let api = TestApi::start().await;
-    api.mss.state.lock().unwrap().is_silent = true;
+    api.cloud.state.lock().unwrap().is_silent = true;
 
     assert_eq!(api.admin("POST", "/switch/off").await.status, 504);
 }
 
 #[tokio::test]
-async fn switch_answers_other_requests_while_it_tells_mss() {
+async fn switch_answers_other_requests_while_it_tells_cloud() {
     let api = std::sync::Arc::new(TestApi::start().await);
-    api.mss.state.lock().unwrap().is_silent = true;
+    api.cloud.state.lock().unwrap().is_silent = true;
 
     let switching = tokio::spawn({
         let api = api.clone();
         async move { api.admin("POST", "/switch/off").await.status }
     });
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    let response = api.get("/switch/status", "").await;
+    let response = api.get("/bookings/config", "").await;
 
     assert!(!switching.is_finished());
     assert_eq!(response.status, 200);
     assert_eq!(switching.await.unwrap(), 504);
-}
-
-#[tokio::test]
-async fn switch_status() {
-    let api = TestApi::start().await;
-    let status = async |api: &TestApi| api.get("/switch/status", "").await.json();
-
-    assert_eq!(status(&api).await, json!({"status": "ON"}));
-    api.switch_off().await;
-    assert_eq!(status(&api).await, json!({"status": "OFF"}));
-    api.admin("POST", "/switch/on").await;
-    assert_eq!(status(&api).await, json!({"status": "ON"}));
 }

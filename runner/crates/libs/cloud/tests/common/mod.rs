@@ -12,4 +12,4 @@
 
 //! What the tests of this crate, and of those that send events through it, share
 
-pub mod mss;
+pub mod cloud;

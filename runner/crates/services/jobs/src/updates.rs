@@ -10,16 +10,16 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What MSS is told of the jobs: each change it should see
+//! What the cloud is told of the jobs: each change it should see
 
 use qrace_runner_access::clients::is_client_user;
+use qrace_runner_cloud::{CloudClient, Event, send_event};
 use qrace_runner_db::{Db, DbError};
-use qrace_runner_mss::{Event, MssClient, send_mss_event};
 use serde::Serialize;
 
 use crate::Job;
 
-/// The event that tells MSS of a job's change
+/// The event that tells the cloud of a job's change
 // borrows the job while the event is written out, hence `'j`
 #[derive(Serialize)]
 struct JobUpdated<'j> {
@@ -38,9 +38,9 @@ impl Event for JobUpdated<'_> {
     }
 }
 
-/// Sends MSS the job, or keeps it for MSS until MSS can be reached, unless it is of a
-/// registered client's user, whom MSS does not know
-pub async fn send(db: &Db, mss: &MssClient, job: &Job) -> Result<(), DbError> {
+/// Sends the cloud the job, or keeps it for the cloud until the cloud can be reached, unless it is of a
+/// registered client's user, whom the cloud does not know
+pub async fn send(db: &Db, cloud: Option<&CloudClient>, job: &Job) -> Result<(), DbError> {
     if job.user_id.as_deref().is_some_and(is_client_user) {
         return Ok(());
     }
@@ -49,5 +49,5 @@ pub async fn send(db: &Db, mss: &MssClient, job: &Job) -> Result<(), DbError> {
         name: "job_updated",
         data: job,
     };
-    send_mss_event(db, mss, &event).await
+    send_event(db, cloud, &event).await
 }

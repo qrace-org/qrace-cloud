@@ -98,7 +98,7 @@ async fn a_user_books_a_device_for_themselves() {
     assert_eq!(made.json()["starts_at"], "2027-01-01T10:00:00Z");
     assert_eq!(asked.what(), "POST /loke/bookings");
     assert_eq!(asked.json()["start_utc"], "2027-01-01T10:00:00.000Z");
-    assert_eq!(asked.head["headers"]["x-mss-user-id"], id);
+    assert_eq!(asked.head["headers"]["x-qrace-user-id"], id);
     assert_eq!(cancelled.status, StatusCode::NO_CONTENT);
     let expected = format!("POST /loke/bookings/{ID}/cancel");
     assert_eq!(cancel.what(), expected);
@@ -129,7 +129,7 @@ async fn a_user_moves_a_booking_by_the_rules_of_a_new_one() {
     assert_eq!(moved.json()["ends_at"], "2027-01-01T10:01:00Z");
     assert_eq!(asked.what(), format!("PUT /loke/bookings/{ID}"));
     assert_eq!(asked.json()["start_utc"], "2027-01-01T10:00:00.000Z");
-    assert_eq!(asked.head["headers"]["x-mss-user-id"], id);
+    assert_eq!(asked.head["headers"]["x-qrace-user-id"], id);
     assert_eq!(refused.status, StatusCode::CONFLICT);
     assert_eq!(refused.json()["detail"], "another booking is there");
     assert_eq!(backwards.status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -149,7 +149,7 @@ async fn a_user_does_not_move_the_booking_of_another() {
     let (answer, asked) = change(&eve, &mut link, new, refusal).await;
 
     assert_eq!(answer.status, StatusCode::NOT_FOUND);
-    assert_eq!(asked.head["headers"]["x-mss-user-id"], id);
+    assert_eq!(asked.head["headers"]["x-qrace-user-id"], id);
 }
 
 #[tokio::test]
@@ -291,7 +291,7 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
             change(&root, &mut link, (method, path, body), (200, json!({}))).await;
         assert_eq!(answer.status, StatusCode::NO_CONTENT, "{}", answer.body);
         assert_eq!(asked.what(), expected);
-        assert_eq!(asked.head["headers"]["x-mss-is-admin"], "True");
+        assert_eq!(asked.head["headers"]["x-qrace-is-admin"], "True");
     }
     let (runs, _) = get(&root, &mut link, "/recalibrations", json!([run])).await;
     assert_eq!(runs.json()["data"][0]["status"], "started");

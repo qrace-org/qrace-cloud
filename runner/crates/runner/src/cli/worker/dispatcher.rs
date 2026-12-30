@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What a worker does for each device in turn: tells MSS what it kept for it, keeps the
+//! What a worker does for each device in turn: tells the cloud what it kept for it, keeps the
 //! device's jobs, recalibrations and nonces right, and runs the next step of a job, or a due
 //! recalibration
 
@@ -21,10 +21,10 @@ use std::time::{Duration, Instant};
 use chrono::{DateTime, Utc};
 use qrace_runner_access::nonces;
 use qrace_runner_circuits::CircuitPool;
+use qrace_runner_cloud::send_kept_events;
 use qrace_runner_db::DbError;
 use qrace_runner_devices::{DeviceResources, switch};
 use qrace_runner_jobs::{JobError, steps, upkeep};
-use qrace_runner_mss::send_kept_mss_events;
 use qrace_runner_scheduler::{Limits, Work};
 
 /// Why the dispatcher could not go on
@@ -45,8 +45,8 @@ pub struct Dispatcher {
     /// a heavy worker runs one device, which switching off stops
     pub should_wait_while_offline: bool,
     pool: CircuitPool,
-    // by device, the time before which MSS, found unreachable, is not tried
-    mss_retry_times: HashMap<String, Instant>,
+    // by device, the time before which the cloud, found unreachable, is not tried
+    cloud_retry_times: HashMap<String, Instant>,
 }
 
 impl Dispatcher {
@@ -63,7 +63,7 @@ impl Dispatcher {
             should_run_light,
             should_wait_while_offline: true,
             pool,
-            mss_retry_times: HashMap::new(),
+            cloud_retry_times: HashMap::new(),
         }
     }
 
@@ -93,9 +93,9 @@ impl Dispatcher {
     ) -> Result<bool, DispatchError> {
         let device = self.devices[index].clone();
         let pool = self.pool.clone();
-        // for telling MSS of the kept events and of overdue jobs
-        limits.allow(device.settings.mss_response_timeout);
-        self.sync_with_mss(&device).await?;
+        // for telling the cloud of the kept events and of overdue jobs
+        limits.allow(device.settings.cloud_response_timeout);
+        self.sync_with_cloud(&device).await?;
         clean_up(&device).await?;
         if self.should_run_light && steps::postprocess_next(&device, &pool, limits).await? {
             return Ok(true);
@@ -112,22 +112,25 @@ impl Dispatcher {
             || qrace_runner_recalibration::run_due(&device, &pool, limits).await?)
     }
 
-    /// Sends MSS the device's kept events and, from its heavy worker, keeps it connected so
-    /// that MSS counts it online; after a failure not again for the longest reconnection
+    /// Sends the cloud the device's kept events and, from its heavy worker, keeps it connected so
+    /// that the cloud counts it online; after a failure not again for the longest reconnection
     /// delay
-    async fn sync_with_mss(&mut self, device: &DeviceResources) -> Result<(), DispatchError> {
+    async fn sync_with_cloud(&mut self, device: &DeviceResources) -> Result<(), DispatchError> {
+        let Some(cloud) = device.cloud.as_deref() else {
+            return Ok(());
+        };
         let name = device.name();
-        if let Some(retry) = self.mss_retry_times.get(name)
+        if let Some(retry) = self.cloud_retry_times.get(name)
             && Instant::now() < *retry
         {
             return Ok(());
         }
-        let mut is_reached = send_kept_mss_events(&device.db, &device.mss, Some(0)).await?;
+        let mut is_reached = send_kept_events(&device.db, cloud, Some(0)).await?;
         if is_reached && self.should_run_heavy {
-            is_reached = device.mss.ensure_connected().await;
+            is_reached = cloud.ensure_connected().await;
         }
         if !is_reached {
-            self.postpone_mss(device);
+            self.postpone_cloud(device);
         }
         Ok(())
     }
@@ -148,13 +151,14 @@ impl Dispatcher {
         Ok(next)
     }
 
-    /// Leaves MSS untried for the device until its longest reconnection delay has passed
-    fn postpone_mss(&mut self, device: &DeviceResources) {
+    /// Leaves the cloud untried for the device until its longest reconnection delay has passed
+    fn postpone_cloud(&mut self, device: &DeviceResources) {
         let delay =
-            Duration::try_from_secs_f64(device.settings.mss_max_reconnection_delay.max(0.0))
+            Duration::try_from_secs_f64(device.settings.cloud_max_reconnection_delay.max(0.0))
                 .unwrap_or_default();
         if let Some(retry) = Instant::now().checked_add(delay) {
-            self.mss_retry_times.insert(device.name().to_owned(), retry);
+            self.cloud_retry_times
+                .insert(device.name().to_owned(), retry);
         }
     }
 }

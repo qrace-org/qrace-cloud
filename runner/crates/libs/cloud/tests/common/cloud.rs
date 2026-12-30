@@ -10,9 +10,9 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The MSS end of the websockets the runner opens: it records the events sent on each, and can
+//! The cloud end of the websockets the runner opens: it records the events sent on each, and can
 //! refuse an event, stay silent, drop a connection before its reply, or refuse to connect,
-//! as MSS may
+//! as the cloud may
 
 #![allow(dead_code)]
 
@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use futures_util::{SinkExt, StreamExt};
-use qrace_runner_mss::{MssClient, MssClientOptions, PrivateKey, Proxies, PublicKey};
+use qrace_runner_cloud::{CloudClient, CloudClientOptions, PrivateKey, Proxies, PublicKey};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
@@ -39,7 +39,7 @@ pub fn private_key(name: &str) -> PrivateKey {
     PrivateKey::load(&fixture(name), None).expect("a test key")
 }
 
-/// What one connection to the mock MSS saw
+/// What one connection to the mock cloud saw
 #[derive(Debug, Default)]
 pub struct Connection {
     pub events: Vec<Value>,
@@ -62,15 +62,15 @@ pub struct State {
     pub refused_handshakes: usize,
 }
 
-/// A websocket server on the loopback that takes events as MSS does
-pub struct MockMss {
+/// A websocket server on the loopback that takes events as the cloud does
+pub struct MockCloud {
     pub state: Arc<Mutex<State>>,
     pub url: String,
     unreachable: watch::Sender<bool>,
 }
 
-impl MockMss {
-    /// A mock MSS that accepts connections until the test ends
+impl MockCloud {
+    /// A mock cloud that accepts connections until the test ends
     pub async fn start() -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
         let url = format!("ws://{}", listener.local_addr().expect("an address"));
@@ -135,19 +135,19 @@ impl MockMss {
             .collect()
     }
 
-    /// A client of this MSS, as the Python tests' is
-    pub fn client(&self, key: &str) -> MssClient {
-        MssClient::new(
+    /// A client of this cloud, as the Python tests' is
+    pub fn client(&self, key: &str) -> CloudClient {
+        CloudClient::new(
             format!("{}/devices/ws/loke", self.url),
             "loke",
             private_key(key),
-            MssClientOptions {
+            CloudClientOptions {
                 response_timeout: 1.0,
                 max_reconnections: Some(2),
                 max_reconnection_delay: 0.0,
                 // whatever proxy the environment of the tests gives
                 proxies: Some(Proxies::default()),
-                ..MssClientOptions::default()
+                ..CloudClientOptions::default()
             },
         )
     }

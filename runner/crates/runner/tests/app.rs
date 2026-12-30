@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! What every route does with MSS's signed headers, request ids, errors and an offline
+//! What every route does with the cloud's signed headers, request ids, errors and an offline
 //! device; `test_errors_map_to_their_status_codes` is in src/http.rs
 
 mod common;
@@ -18,8 +18,11 @@ mod common;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
+use chrono::Utc;
+use common::cloud::private_key;
 use common::*;
 use qrace_runner::http::Api;
+use qrace_runner_cloud::{CloudClient, DeviceEvent, EventData, SwitchData, send_event};
 use serde_json::json;
 
 /// Whether the text is a UUID of version 4
@@ -27,21 +30,9 @@ fn is_uuid4(text: &str) -> bool {
     uuid::Uuid::try_parse(text).is_ok_and(|id| id.get_version_num() == 4)
 }
 
+/// For qrace-runner start and load balancers, which have no signature of the cloud
 #[tokio::test]
-async fn root() {
-    for device in 0..DEVICES.len() {
-        let api = TestApi::of(device).await;
-
-        let response = api.get("/", "").await;
-
-        let expected = json!({"message": "Welcome to the qrace runner"});
-        assert_eq!(response.both(), (200, expected));
-    }
-}
-
-/// For qrace-runner start and load balancers, which have no MSS signature
-#[tokio::test]
-async fn health_answers_without_mss_headers() {
+async fn health_answers_without_cloud_headers() {
     let api = TestApi::start().await;
 
     let response = api.anonymous("GET", "/health").await;
@@ -50,9 +41,9 @@ async fn health_answers_without_mss_headers() {
 }
 
 #[tokio::test]
-async fn root_invalid_headers() {
+async fn invalid_headers_are_refused() {
     let api = TestApi::start().await;
-    let valid = mss_user("").headers("GET", "/");
+    let valid = cloud_user("").headers("GET", "/bookings/config");
     let without = |name: &str| {
         let mut headers = valid.clone();
         headers.retain(|(header, _)| header != name);
@@ -65,77 +56,84 @@ async fn root_invalid_headers() {
     };
     let cases = [
         Vec::new(),
-        without("x-mss-user-id"),
-        without("x-mss-request-id"),
-        without("x-mss-timestamp"),
-        without("x-mss-signature"),
-        replaced("x-mss-signature", "bm90IGEgc2lnbmF0dXJl"),
-        replaced("x-mss-user-id", "someone-else"),
+        without("x-qrace-user-id"),
+        without("x-qrace-request-id"),
+        without("x-qrace-timestamp"),
+        without("x-qrace-signature"),
+        replaced("x-qrace-signature", "bm90IGEgc2lnbmF0dXJl"),
+        replaced("x-qrace-user-id", "someone-else"),
     ];
 
     for headers in cases {
-        let response = api.send("GET", "/", &headers, "").await;
+        let response = api.send("GET", "/bookings/config", &headers, "").await;
 
         let expected = json!({"detail": "user not authenticated"});
         assert_eq!(response.both(), (401, expected), "{headers:?}");
     }
 }
 
-/// So that no one between MSS and the runner can turn on admin or move the headers
+/// So that no one between the cloud and the runner can turn on admin or move the headers
 #[tokio::test]
-async fn mss_signature_covers_is_admin_method_and_path() {
+async fn cloud_signature_covers_is_admin_method_and_path() {
     let api = TestApi::start().await;
     for signed in [
         "-{nonce}-{timestamp}",
-        "|{nonce}|{timestamp}|True|GET|/me",
-        "|{nonce}|{timestamp}|True|POST|/users",
-        "|{nonce}|{timestamp}||GET|/users",
+        "|{nonce}|{timestamp}|True|GET|/recalibration/recipes",
+        "|{nonce}|{timestamp}|True|POST|/recalibration/runs",
+        "|{nonce}|{timestamp}||GET|/recalibration/runs",
     ] {
-        let from = mss_admin();
+        let from = cloud_admin();
         let message = signed
             .replace("{nonce}", &from.request_id)
             .replace("{timestamp}", &from.timestamp);
-        let mut headers = from.headers("GET", "/users");
-        headers.retain(|(name, _)| name != "x-mss-signature");
-        headers.push(("x-mss-signature".to_owned(), Mss::sign(&message)));
+        let mut headers = from.headers("GET", "/recalibration/runs");
+        headers.retain(|(name, _)| name != "x-qrace-signature");
+        headers.push(("x-qrace-signature".to_owned(), Cloud::sign(&message)));
 
-        let response = api.send("GET", "/users", &headers, "").await;
+        let response = api.send("GET", "/recalibration/runs", &headers, "").await;
 
         assert_eq!(response.status, 401, "{signed}");
     }
 }
 
 #[tokio::test]
-async fn replayed_mss_headers_of_a_failed_request() {
+async fn replayed_cloud_headers_of_a_failed_request() {
     let api = TestApi::start().await;
-    let from = mss_user(&uuid4());
-    assert_eq!(api.mss("GET", "/me", &from).await.status, 404);
+    let from = cloud_admin();
+    let path = format!("/jobs/{}", uuid4());
+    assert_eq!(api.cloud("GET", &path, &from).await.status, 404);
 
-    let response = api.mss("GET", "/me", &from).await;
+    let response = api.cloud("GET", &path, &from).await;
 
     let expected = json!({"detail": "user not authenticated"});
     assert_eq!(response.both(), (401, expected));
 }
 
 #[tokio::test]
-async fn reused_mss_nonce_is_refused() {
+async fn reused_cloud_nonce_is_refused() {
     let api = TestApi::start().await;
-    let from = mss_user("");
-    api.mss("GET", "/", &from).await;
+    let from = cloud_user("");
+    api.cloud("GET", "/bookings/config", &from).await;
 
-    assert_eq!(api.mss("GET", "/", &from).await.status, 401);
+    assert_eq!(
+        api.cloud("GET", "/bookings/config", &from).await.status,
+        401
+    );
 }
 
 #[tokio::test]
-async fn mss_timestamp_out_of_range_is_refused() {
+async fn cloud_timestamp_out_of_range_is_refused() {
     let api = TestApi::start().await;
     for seconds_from_now in [-NONCE_TTL - 10.0, 60.0] {
-        let from = Mss {
+        let from = Cloud {
             timestamp: (now_seconds() + seconds_from_now).to_string(),
-            ..mss_user("")
+            ..cloud_user("")
         };
 
-        assert_eq!(api.mss("GET", "/", &from).await.status, 401);
+        assert_eq!(
+            api.cloud("GET", "/bookings/config", &from).await.status,
+            401
+        );
     }
 }
 
@@ -144,7 +142,6 @@ async fn offline_device_refuses_the_routes_that_change_or_list_its_work() {
     let api = TestApi::start().await;
     let id = uuid4();
     let refused = [
-        ("DELETE", "/me".to_owned()),
         ("POST", "/bookings".to_owned()),
         ("PUT", format!("/bookings/{id}")),
         ("POST", format!("/bookings/{id}/cancel")),
@@ -158,20 +155,15 @@ async fn offline_device_refuses_the_routes_that_change_or_list_its_work() {
         ("POST", "/switch/off".to_owned()),
     ];
     let answered = [
-        ("GET", "/".to_owned()),
-        ("GET", "/me".to_owned()),
         ("POST", "/token".to_owned()),
-        ("POST", "/users".to_owned()),
-        ("GET", "/users".to_owned()),
         ("DELETE", format!("/users/{id}")),
         ("GET", "/bookings".to_owned()),
         ("GET", "/bookings/config".to_owned()),
         ("GET", "/static-properties".to_owned()),
         ("GET", "/dynamic-properties".to_owned()),
         ("GET", format!("/logfiles/{id}")),
-        ("GET", "/recalibration/info".to_owned()),
+        ("GET", "/recalibration/runs".to_owned()),
         ("POST", "/switch/on".to_owned()),
-        ("GET", "/switch/status".to_owned()),
     ];
     api.switch_off().await;
 
@@ -187,14 +179,14 @@ async fn offline_device_refuses_the_routes_that_change_or_list_its_work() {
     }
 }
 
-/// X-Request-ID is MSS's x-mss-request-id, or a new one
+/// X-Request-ID is the cloud's x-qrace-request-id, or a new one
 #[tokio::test]
 async fn every_response_carries_its_request_id() {
     let api = TestApi::start().await;
-    let from = mss_user("");
+    let from = cloud_user("");
 
-    let answered = api.mss("GET", "/", &from).await;
-    let refused = api.anonymous("GET", "/").await;
+    let answered = api.cloud("GET", "/bookings/config", &from).await;
+    let refused = api.anonymous("GET", "/bookings/config").await;
     let missing = api.anonymous("GET", "/no-such-route").await;
 
     assert_eq!(answered.header("x-request-id"), from.request_id);
@@ -242,7 +234,7 @@ fn api_workers_start_a_device_one_at_a_time() {
 
 /// Starts the device three times at once: whether each started, and then the status of
 /// its next recalibration
-async fn start_a_device_thrice() -> (Vec<bool>, serde_json::Value) {
+async fn start_a_device_thrice() -> (Vec<bool>, String) {
     let api = TestApi::start().await;
     let starts: Vec<_> = (0..3)
         .map(|_| {
@@ -254,6 +246,36 @@ async fn start_a_device_thrice() -> (Vec<bool>, serde_json::Value) {
     for start in starts {
         started.push(start.await.unwrap_or(false));
     }
-    let info = api.admin("GET", "/recalibration/info").await;
-    (started, info.json()["next_job_status"].clone())
+    let next = qrace_runner_recalibration::next(&api.db, &api.device).await;
+    let next = next.expect("a query").expect("a recalibration");
+    (started, next.status)
+}
+
+/// The clients with keys of their own need no cloud
+#[tokio::test]
+async fn a_device_without_a_cloud_answers_no_cloud_and_keeps_no_events() {
+    let no_cloud = |_: &_| {
+        vec![
+            ("CLOUD_URL", String::new()),
+            ("CLOUD_PUBLIC_KEY_PATH", "no-such.pem".to_owned()),
+        ]
+    };
+    let api = TestApi::with(0, no_cloud).await;
+    let device = api.devices.default_device();
+    let client = CloudClient::from_settings(device, private_key("private-runner-key.pem"));
+
+    let asked = api.admin("GET", "/bookings/config").await;
+    let health = api.anonymous("GET", "/health").await;
+    let event = DeviceEvent::new(EventData::SwitchedOff(SwitchData { date: Utc::now() }));
+    let told = send_event(&api.db, client.as_ref(), &event).await;
+
+    assert_eq!(
+        (asked.status, health.status),
+        (401.try_into().unwrap(), 200.try_into().unwrap())
+    );
+    assert!(client.is_none());
+    assert!(told.is_ok());
+    let kept = api.db.fetch("SELECT id FROM cloud_event", &[]).await;
+    assert!(kept.expect("a query").is_empty());
+    assert!(api.cloud.sent_events().is_empty());
 }

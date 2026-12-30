@@ -21,8 +21,9 @@ use common::{connect, reference, schema, url};
 use qrace_runner_db::{DbError, HEAD, current_revision, migrate, upgrade_to};
 use sqlx::AssertSqlSafe;
 
-const REVISIONS: [&str; 12] = [
+const REVISIONS: [&str; 13] = [
     "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012",
+    "0013",
 ];
 
 #[tokio::test]
@@ -108,6 +109,30 @@ async fn bookings_from_before_they_were_keyed_by_device_go_to_the_migrating_one(
         .await
         .unwrap();
     assert_eq!(ids, ["b1"]);
+}
+
+/// An event that a cloud has not taken yet would otherwise never reach it
+#[tokio::test]
+async fn an_event_kept_for_a_cloud_is_kept_on() {
+    let folder = tempfile::tempdir().unwrap();
+    let url = url(folder.path(), "qrace-runner.db");
+    let (db, pool) = connect(&url).await;
+    upgrade_to(&db, "0012", Some("alpha")).await.unwrap();
+    sqlx::query(
+        "INSERT INTO mss_event (id, device_name, name, data) \
+         VALUES ('e1', 'alpha', 'job_updated', '{}')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    migrate(&db, None).await.unwrap();
+
+    let ids: Vec<String> = sqlx::query_scalar("SELECT id FROM cloud_event")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(ids, ["e1"]);
 }
 
 #[tokio::test]

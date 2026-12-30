@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::Utc;
-use common::mss::MockMss;
+use common::cloud::MockCloud;
 use common::*;
 use qrace_runner::cli::worker::{Dispatcher, load};
 use qrace_runner_circuits::CircuitPool;
@@ -34,12 +34,12 @@ use qrace_runner_scheduler::Scheduler;
 async fn device_in(
     folder: &std::path::Path,
     name: &str,
-    mss_url: &str,
+    cloud_url: &str,
     extra: &[(&str, &str)],
     pool: &CircuitPool,
 ) -> DeviceResources {
     let (_, runner, seed) = DEVICES[0];
-    let devices: Devices = settings(folder, (name, runner, seed), mss_url, extra);
+    let devices: Devices = settings(folder, (name, runner, seed), cloud_url, extra);
     load(devices.default_device(), false, pool)
         .await
         .expect("the device's resources")
@@ -98,12 +98,12 @@ async fn executed_job(device: &DeviceResources, folder: &std::path::Path) {
 #[tokio::test]
 async fn a_light_worker_takes_its_devices_in_turn() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
     let postprocessed = Arc::new(Mutex::new(Vec::new()));
     let mut devices = Vec::new();
     for name in ["alpha", "beta"] {
-        let mut device = device_in(folder.path(), name, &mss.url, &[], &pool).await;
+        let mut device = device_in(folder.path(), name, &cloud.url, &[], &pool).await;
         let seen = postprocessed.clone();
         device.read_results = Arc::new(move |_| {
             seen.lock().unwrap().push(name);
@@ -128,12 +128,12 @@ async fn a_light_worker_takes_its_devices_in_turn() {
 #[tokio::test]
 async fn a_worker_with_nothing_to_do_waits_the_shortest_of_its_devices_settings() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
     let mut devices = Vec::new();
     for (name, wait) in [("alpha", "2.5"), ("beta", "0.5")] {
         let extra = [("MAX_WORKER_WAIT_TIME", wait)];
-        devices.push(device_in(folder.path(), name, &mss.url, &extra, &pool).await);
+        devices.push(device_in(folder.path(), name, &cloud.url, &extra, &pool).await);
     }
 
     let wait = light(devices, pool).wait_seconds().await.unwrap();
@@ -142,11 +142,11 @@ async fn a_worker_with_nothing_to_do_waits_the_shortest_of_its_devices_settings(
 }
 
 #[tokio::test]
-async fn a_pass_sweeps_the_devices_expired_mss_nonces() {
+async fn a_pass_sweeps_the_devices_expired_cloud_nonces() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
-    let device = device_in(folder.path(), "alpha", &mss.url, &[], &pool).await;
+    let device = device_in(folder.path(), "alpha", &cloud.url, &[], &pool).await;
     let db = device.db.clone();
     let claim =
         || qrace_runner_access::nonces::claim(&db, "alpha", "nonce", Duration::from_millis(1));
@@ -159,7 +159,7 @@ async fn a_pass_sweeps_the_devices_expired_mss_nonces() {
         .unwrap();
 
     let pool = sqlite(folder.path()).await;
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM mss_nonce")
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM nonce")
         .fetch_one(&pool)
         .await
         .unwrap();
@@ -174,65 +174,65 @@ async fn sqlite(folder: &std::path::Path) -> sqlx::SqlitePool {
         .expect("a database")
 }
 
-/// Whether each connection MSS was sent is still open
-fn open_connections(mss: &MockMss) -> Vec<bool> {
-    let state = mss.state.lock().unwrap();
+/// Whether each connection the cloud was sent is still open
+fn open_connections(cloud: &MockCloud) -> Vec<bool> {
+    let state = cloud.state.lock().unwrap();
     state.connections.iter().map(|c| c.is_open).collect()
 }
 
-/// MSS counts a device online only while it has a connection, and an idle device has no
+/// The cloud counts a device online only while it has a connection, and an idle device has no
 /// event that would reopen it
 #[tokio::test]
-async fn a_heavy_worker_reconnects_its_device_once_mss_is_back() {
+async fn a_heavy_worker_reconnects_its_device_once_cloud_is_back() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
-    let device = device_in(folder.path(), "alpha", &mss.url, &[], &pool).await;
+    let device = device_in(folder.path(), "alpha", &cloud.url, &[], &pool).await;
     let mut worker = heavy(vec![device], pool);
     let mut scheduler = Scheduler::default();
 
     scheduler.run(&mut worker, true, None).await.unwrap();
-    mss.set_unreachable(true).await;
-    mss.set_unreachable(false).await;
+    cloud.set_unreachable(true).await;
+    cloud.set_unreachable(false).await;
     scheduler.run(&mut worker, true, None).await.unwrap();
 
-    assert_eq!(open_connections(&mss), [false, true]);
+    assert_eq!(open_connections(&cloud), [false, true]);
 }
 
 #[tokio::test]
 async fn a_light_worker_leaves_the_connection_to_the_heavy_worker() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
-    let device = device_in(folder.path(), "alpha", &mss.url, &[], &pool).await;
+    let device = device_in(folder.path(), "alpha", &cloud.url, &[], &pool).await;
 
     Scheduler::default()
         .run(&mut light(vec![device], pool), true, None)
         .await
         .unwrap();
 
-    assert!(open_connections(&mss).is_empty());
+    assert!(open_connections(&cloud).is_empty());
 }
 
 #[tokio::test]
-async fn a_heavy_worker_that_cannot_reach_mss_waits_before_trying_again() {
+async fn a_heavy_worker_that_cannot_reach_cloud_waits_before_trying_again() {
     let folder = tempfile::tempdir().unwrap();
-    let mss = MockMss::start().await;
+    let cloud = MockCloud::start().await;
     let pool = CircuitPool::new(1).unwrap();
-    let extra = [("MSS_MAX_RECONNECTION_DELAY", "1")];
-    let device = device_in(folder.path(), "alpha", &mss.url, &extra, &pool).await;
+    let extra = [("CLOUD_MAX_RECONNECTION_DELAY", "1")];
+    let device = device_in(folder.path(), "alpha", &cloud.url, &extra, &pool).await;
     let mut worker = heavy(vec![device], pool);
     let mut scheduler = Scheduler::default();
 
-    mss.set_unreachable(true).await;
+    cloud.set_unreachable(true).await;
     scheduler.run(&mut worker, true, None).await.unwrap();
-    mss.set_unreachable(false).await;
+    cloud.set_unreachable(false).await;
     scheduler.run(&mut worker, true, None).await.unwrap();
-    let within_the_delay = open_connections(&mss).len();
+    let within_the_delay = open_connections(&cloud).len();
     tokio::time::sleep(Duration::from_millis(1100)).await;
     scheduler.run(&mut worker, true, None).await.unwrap();
 
-    assert_eq!((within_the_delay, open_connections(&mss).len()), (0, 1));
+    assert_eq!((within_the_delay, open_connections(&cloud).len()), (0, 1));
 }
 
 /// Two would each repeat

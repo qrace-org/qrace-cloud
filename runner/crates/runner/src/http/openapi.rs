@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The API's OpenAPI schema, the committed one MSS and the SDK generate their models from
+//! The API's OpenAPI schema, the committed one
 
 use qrace_runner_config::pyjson::to_response;
 use qrace_runner_validation::json::{self, Dialect, Json};

@@ -80,17 +80,15 @@ pub struct DeviceSettings {
     pub calibration_spi_config_file: PathBuf,
     /// the address of the API of the cloud that shares the device, if one does
     pub cloud_url: Option<String>,
-    pub mss_machine_root_url: String,
-    pub mss_device_events_endpoint: String,
-    pub mss_connection_timeout: f64,
-    pub mss_connection_max_attempts: i64,
-    pub mss_response_timeout: f64,
-    pub mss_max_reconnection_delay: f64,
+    pub cloud_connection_timeout: f64,
+    pub cloud_connection_max_attempts: i64,
+    pub cloud_response_timeout: f64,
+    pub cloud_max_reconnection_delay: f64,
     pub machine_root_url: String,
     pub port: i64,
-    pub mss_public_key_path: PathBuf,
-    pub mss_nonce_ttl: f64,
-    /// the file of the clients that may use the device without MSS; none takes no client
+    pub cloud_public_key_path: PathBuf,
+    pub cloud_nonce_ttl: f64,
+    /// the file of the clients that may use the device without a cloud; none takes no client
     pub clients_file: Option<PathBuf>,
     pub jobs_store_ttl: f64,
     pub private_key_file: PathBuf,
@@ -169,11 +167,20 @@ impl fmt::Debug for Secret {
 }
 
 impl DeviceSettings {
+    /// Where the device sends its events to its cloud, if it has one
+    pub fn cloud_events_endpoint(&self) -> Option<String> {
+        self.get_cloud_endpoint("ws")
+    }
+
     /// Where the device opens its link to its cloud, if it has one
     pub fn cloud_link_endpoint(&self) -> Option<String> {
-        let url = self.cloud_url.as_deref()?;
+        self.get_cloud_endpoint("links")
+    }
+
+    fn get_cloud_endpoint(&self, kind: &str) -> Option<String> {
+        let url = get_websocket_url(self.cloud_url.as_deref()?);
         let device = &self.default_prefix;
-        Some(format!("{}/devices/links/{device}", get_websocket_url(url)))
+        Some(format!("{url}/devices/{kind}/{device}"))
     }
 
     /// The time now in UTC, or `QRACE_RUNNER_CURRENT_DATE` where set
@@ -472,20 +479,6 @@ impl<'a> Source<'a> {
         if let Some(url) = &settings.cloud_url {
             check_cloud_url(url).map_err(|message| ValidationError::value(TITLE, message))?;
         }
-        if settings.mss_device_events_endpoint.is_empty() {
-            settings.mss_device_events_endpoint = match &settings.cloud_url {
-                Some(url) => format!(
-                    "{}/devices/ws/{}",
-                    get_websocket_url(url),
-                    settings.default_prefix
-                ),
-                None => get_mss_device_events_endpoint(
-                    &settings.mss_machine_root_url,
-                    &settings.default_prefix,
-                )
-                .map_err(|message| ValidationError::value(TITLE, message))?,
-            };
-        }
         if settings.app_settings == "production" {
             settings.current_date = None;
         }
@@ -535,28 +528,15 @@ impl<'a> Source<'a> {
                 root.join("spi_config.calib.toml"),
                 context,
             ),
-            cloud_url: self
-                .get_raw("CLOUD_URL")
-                .map(|url| url.trim_end_matches('/').to_owned())
-                .filter(|url| !url.is_empty()),
-            mss_machine_root_url: self.read_string("mss_machine_root_url", "http://localhost:8002"),
-            // made from MSS's URL once every setting is read, where not given
-            mss_device_events_endpoint: self
-                .get_raw("MSS_DEVICE_EVENTS_ENDPOINT")
-                .unwrap_or_default(),
-            mss_connection_timeout: self.read_float("mss_connection_timeout", 5.0),
-            mss_connection_max_attempts: self.read_int("mss_connection_max_attempts", 5),
-            mss_response_timeout: self.read_float("mss_response_timeout", 120.0),
-            mss_max_reconnection_delay: self.read_float("mss_max_reconnection_delay", 60.0),
+            cloud_url: self.read_cloud_url(),
+            cloud_connection_timeout: self.read_float("cloud_connection_timeout", 5.0),
+            cloud_connection_max_attempts: self.read_int("cloud_connection_max_attempts", 5),
+            cloud_response_timeout: self.read_float("cloud_response_timeout", 120.0),
+            cloud_max_reconnection_delay: self.read_float("cloud_max_reconnection_delay", 60.0),
             machine_root_url: self.read_string("machine_root_url", "http://localhost:8010"),
             port: self.read_int("port", 8010),
-            mss_public_key_path: self.read_key_file(
-                "mss_public_key_path",
-                root.join("public-mss-key.pem"),
-                context,
-                |path| format!("{} does not exist", path.display()),
-            ),
-            mss_nonce_ttl: self.read_float("mss_nonce_ttl", 300.0),
+            cloud_public_key_path: self.read_cloud_key_path(context),
+            cloud_nonce_ttl: self.read_float("cloud_nonce_ttl", 300.0),
             clients_file: self
                 .get_raw("CLIENTS_FILE")
                 .map(|given| resolve_path(&context.current_dir, Path::new(&given))),
@@ -734,6 +714,27 @@ impl<'a> Source<'a> {
         path
     }
 
+    /// The address of the cloud, if the device has one
+    fn read_cloud_url(&self) -> Option<String> {
+        self.get_raw("CLOUD_URL")
+            .map(|url| url.trim_end_matches('/').to_owned())
+            .filter(|url| !url.is_empty())
+    }
+
+    /// The file of the cloud's public key, which a device of a cloud has to have
+    fn read_cloud_key_path(&mut self, context: &SettingsContext) -> PathBuf {
+        let (name, default) = (
+            "cloud_public_key_path",
+            context.app_root.join("public-cloud-key.pem"),
+        );
+        if self.read_cloud_url().is_none() {
+            return self.read_path(name, default, context);
+        }
+        self.read_key_file(name, default, context, |path| {
+            format!("{} does not exist", path.display())
+        })
+    }
+
     /// What recalibrates the device
     fn read_calibrator(&mut self) -> Calibrator {
         self.parse_setting("calibrator", "CALIBRATOR", |raw| match raw {
@@ -855,7 +856,7 @@ fn resolve_sqlite_path(url: String, folder: &Path) -> String {
 /// Refuses a cloud whose requests could be read or changed on the way, but for one on this machine
 fn check_cloud_url(url: &str) -> Result<(), String> {
     let (scheme, rest) = split_scheme(url);
-    let (host, _) = split_netloc(rest);
+    let host = get_host(rest);
     let is_own_machine = matches!(host, "localhost" | "127.0.0.1" | "::1");
     if !host.is_empty() && (scheme == "https" || (scheme == "http" && is_own_machine)) {
         return Ok(());
@@ -873,31 +874,6 @@ fn get_websocket_url(url: &str) -> String {
     format!("{}:{rest}", if is_secure { "wss" } else { "ws" })
 }
 
-/// MSS's websocket for a device's events, at the host of MSS's URL, as Python's `urlsplit`
-/// reads it
-fn get_mss_device_events_endpoint(root_url: &str, default_prefix: &str) -> Result<String, String> {
-    let (scheme, rest) = split_scheme(root_url);
-    let (host, port) = split_netloc(rest);
-    let port = parse_port(port)?;
-    let scheme = if matches!(scheme.as_str(), "https" | "wss") {
-        "wss"
-    } else {
-        "ws"
-    };
-    let host = if host.is_empty() {
-        "None".to_owned()
-    } else {
-        host.to_lowercase()
-    };
-    let port = match port {
-        Some(port) => format!(":{port}"),
-        None => String::new(),
-    };
-    Ok(format!(
-        "{scheme}://{host}{port}/devices/ws/{default_prefix}"
-    ))
-}
-
 /// A URL's scheme, in lower case, and what follows it; no scheme where it has none
 fn split_scheme(url: &str) -> (String, &str) {
     let is_scheme = |text: &str| {
@@ -912,9 +888,9 @@ fn split_scheme(url: &str) -> (String, &str) {
     }
 }
 
-/// The host and port, as written, of what follows a URL's scheme: those between `//` and
-/// the path, query or fragment, without any user and password
-fn split_netloc(rest: &str) -> (&str, &str) {
+/// The host, as written, of what follows a URL's scheme: between `//` and the port, path, query or fragment, without
+/// any user and password
+fn get_host(rest: &str) -> &str {
     let netloc = match rest.strip_prefix("//") {
         Some(rest) => &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())],
         None => "",
@@ -924,28 +900,10 @@ fn split_netloc(rest: &str) -> (&str, &str) {
         None => netloc,
     };
     // an IPv6 host is written in brackets
-    let Some(bracketed) = host_and_port.strip_prefix('[') else {
-        return host_and_port.split_once(':').unwrap_or((host_and_port, ""));
-    };
-    let (host, after) = bracketed.split_once(']').unwrap_or((bracketed, ""));
-    let (_, port) = after.split_once(':').unwrap_or((after, ""));
-    (host, port)
-}
-
-/// The port number; none for no port, or port 0
-fn parse_port(port: &str) -> Result<Option<u16>, String> {
-    if port.is_empty() {
-        return Ok(None);
+    match host_and_port.strip_prefix('[') {
+        Some(bracketed) => bracketed.split(']').next().unwrap_or_default(),
+        None => host_and_port.split(':').next().unwrap_or_default(),
     }
-    if !port.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(format!(
-            "Port could not be cast to integer value as '{port}'"
-        ));
-    }
-    let number: u16 = port
-        .parse()
-        .map_err(|_| "Port out of range 0-65535".to_owned())?;
-    Ok((number != 0).then_some(number))
 }
 
 #[cfg(test)]

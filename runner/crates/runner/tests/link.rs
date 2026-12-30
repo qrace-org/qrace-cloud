@@ -10,13 +10,13 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The link that a device opens to its cloud, on which the cloud asks as MSS does over HTTP
+//! The link that a device opens to its cloud, on which the cloud asks as over HTTP
 
 mod common;
 
 use std::time::Duration;
 
-use common::{TestApi, mss_user, uuid4};
+use common::{TestApi, cloud_user, uuid4};
 use futures_util::{SinkExt, StreamExt};
 use qrace_runner::http::Api;
 use serde_json::{Value, json};
@@ -144,13 +144,13 @@ async fn start_linked() -> (TestApi, TcpListener, JoinHandle<()>) {
 }
 
 #[tokio::test]
-async fn a_cloud_asks_what_mss_may_and_nobody_else() {
+async fn a_cloud_asks_what_cloud_may_and_nobody_else() {
     let (api, listener, link) = start_linked().await;
     let mut cloud = Cloud::accept(&listener).await;
     let path = format!("/{}/bookings/config", api.device);
 
     let signed = cloud
-        .ask("GET", &path, &mss_user(&uuid4()).headers("GET", &path))
+        .ask("GET", &path, &cloud_user(&uuid4()).headers("GET", &path))
         .await;
     let unsigned = cloud
         .ask("GET", &format!("/{}/jobs", api.device), &[])
@@ -169,14 +169,14 @@ async fn a_cloud_asks_what_mss_may_and_nobody_else() {
 async fn requests_whose_pieces_are_mixed_are_told_apart() {
     let (api, listener, link) = start_linked().await;
     let mut cloud = Cloud::accept(&listener).await;
-    let path = format!("/{}/users", api.device);
+    let path = format!("/{}/token", api.device);
     let users = [uuid4(), uuid4()];
     let mut asked = Vec::new();
     for user in &users {
-        let mut headers = common::mss_admin().headers("POST", &path);
+        let mut headers = cloud_user(user).headers("POST", &path);
         headers.push(("content-type".to_owned(), "application/json".to_owned()));
         let id = cloud.begin("POST", &path, &headers).await;
-        let body = json!({"id": user, "name": user, "email": format!("{user}@example.com")});
+        let body = json!({"user_id": user, "job_id": uuid4()});
         asked.push((id, body.to_string().into_bytes(), user));
     }
     for part in 0..2 {
@@ -199,10 +199,10 @@ async fn requests_whose_pieces_are_mixed_are_told_apart() {
     for (id, _, user) in &asked {
         let (_, answer) = answers.iter().find(|(known, _)| known == id).unwrap();
         let body: Value = serde_json::from_slice(&answer.body).unwrap();
-        assert_eq!(
-            (&answer.head["status"], &body["id"]),
-            (&json!(200), &json!(user))
-        );
+        assert_eq!(answer.head["status"], 200);
+        let token = common::decrypt_token(body["access_token"].as_str().unwrap());
+        let claims = qrace_runner_access::tokens::decode(&token, common::JWT_SECRET).unwrap();
+        assert_eq!(&claims.user_id, *user);
     }
     link.abort();
 }
@@ -235,14 +235,14 @@ async fn a_link_that_is_lost_is_opened_again() {
 async fn the_events_go_to_the_cloud_and_only_encrypted_on_a_network() {
     let folder = tempfile::tempdir().unwrap();
     let read = |url: &str| {
-        let extra = [("CLOUD_URL", url), ("MSS_DEVICE_EVENTS_ENDPOINT", "")];
+        let extra = [("CLOUD_URL", url)];
         common::settings(folder.path(), common::DEVICES[0], "ws://unused:1", &extra)
     };
     let devices = read("https://cloud.example.com/api/v1");
     let settings = devices.default_device();
 
     assert_eq!(
-        settings.mss_device_events_endpoint,
+        settings.cloud_events_endpoint().unwrap(),
         "wss://cloud.example.com/api/v1/devices/ws/system_test"
     );
     assert_eq!(

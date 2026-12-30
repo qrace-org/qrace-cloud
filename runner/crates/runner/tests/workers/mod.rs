@@ -31,7 +31,7 @@ use qrace_runner_executor::{Cancellation, Executor, ExecutorError, SharedExecuto
 use qrace_runner_jobs::Job;
 use qrace_runner_scheduler::{RunOutcome, Scheduler};
 
-use crate::common::mss::fixture;
+use crate::common::cloud::fixture;
 use crate::common::*;
 
 /// How long a booker leaves their booking unused before others' jobs run in it, in seconds:
@@ -399,9 +399,9 @@ pub async fn submit_timed(api: &TestApi, user: &str, duration: f64) -> String {
     job_id
 }
 
-/// The job_updated events sent to MSS, in order
+/// The job_updated events sent to the cloud, in order
 pub fn job_updates(api: &TestApi) -> Vec<serde_json::Value> {
-    api.mss
+    api.cloud
         .sent_events()
         .into_iter()
         .filter(|event| event["name"] == "job_updated")

@@ -297,7 +297,7 @@ fn each_device_gets_a_heavy_worker_and_shares_the_light_ones() {
             let text = format!(
                 "QRACE_RUNNER_DEFAULT_PREFIX={name}\nQRACE_RUNNER_JWT_SECRET=secret\n\
                  QRACE_RUNNER_PRIVATE_KEY_FILE={fixtures}/private-runner-key.pem\n\
-                 QRACE_RUNNER_MSS_PUBLIC_KEY_PATH={fixtures}/mss_public_key.pem\n",
+                 QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH={fixtures}/cloud_public_key.pem\n",
                 fixtures = fixtures.display()
             );
             std::fs::write(&file, text).unwrap();
@@ -482,7 +482,7 @@ fn a_lone_worker_under_a_watchdog_keeps_it_fed_within_its_start_up_deadline() {
          QRACE_RUNNER_CONFIG={fixtures}/runner_config.simq1.toml\n\
          QRACE_RUNNER_CALIBRATION_SEED={fixtures}/sim_1q.seed.toml\n\
          QRACE_RUNNER_PRIVATE_KEY_FILE={fixtures}/private-runner-key.pem\n\
-         QRACE_RUNNER_MSS_PUBLIC_KEY_PATH={fixtures}/mss_public_key.pem\n",
+         QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH={fixtures}/cloud_public_key.pem\n",
         folder = folder.path().display(),
         fixtures = fixtures.display(),
     );

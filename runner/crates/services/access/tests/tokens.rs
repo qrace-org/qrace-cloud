@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 //! The jobs' tokens against those the Python backend issued, recorded in
-//! tests/fixtures/reference/mss
+//! tests/fixtures/reference/cloud
 
 use qrace_runner_access::tokens::{self, Claims};
 use serde_json::Value;
@@ -21,7 +21,7 @@ const SECRET: &str = "a secret of thirty-two bytes or more, as HS256 wants";
 /// What the Python backend made
 fn python(name: &str) -> String {
     let file = std::path::Path::new(env!("REPOSITORY_ROOT"))
-        .join("tests/fixtures/reference/mss/vectors.json");
+        .join("tests/fixtures/reference/cloud/vectors.json");
     let vectors: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
     vectors[name].as_str().unwrap().to_owned()
 }
