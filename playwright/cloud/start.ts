@@ -57,6 +57,8 @@ process.on("exit", () => {
 });
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
+// the terminal was closed
+process.on("SIGHUP", () => stop(0));
 
 try {
   await start(process.argv[2] ?? CLOUD_URL);
