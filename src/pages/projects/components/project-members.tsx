@@ -12,9 +12,17 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Ellipsis } from "lucide-react";
+import { useRef, useState } from "react";
+import { IconButton } from "@/components/ui/button";
+import { Question } from "@/components/ui/confirm-dialog";
 import { CopyableCode } from "@/components/ui/copyable-code";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ErrorText } from "@/components/ui/error-text";
 import {
   getMembersQuery,
@@ -27,7 +35,7 @@ import {
 import { makeRequestAddress } from "@/lib/wishes";
 import { NewMemberForm } from "./new-member-form";
 
-/** Lists who is in a project. Its owner adds and removes them here, and gives it to one of them. */
+/** Lists who is in a project. Its owner adds and removes them here, and transfers it to one of them. */
 export function ProjectMembers({ project, isOwner }: Props) {
   const { data: members, error } = useQuery(getMembersQuery(project.id));
   const address = makeRequestAddress("membership", project.id);
@@ -40,28 +48,22 @@ export function ProjectMembers({ project, isOwner }: Props) {
         {members?.map((member) => (
           <li
             key={member.user_id}
-            className="flex flex-wrap items-center justify-between gap-2"
+            className="flex min-h-7 items-center gap-2"
           >
-            <span className="[overflow-wrap:anywhere]">{member.email}</span>
-            {member.user_id === project.owner_id ? (
-              <span className="text-muted-foreground">Owner</span>
-            ) : (
-              isOwner && <MemberActions project={project} member={member} />
+            <span className="mr-auto [overflow-wrap:anywhere]">
+              {member.email}
+            </span>
+            <span className="text-muted-foreground">
+              {member.user_id === project.owner_id ? "Owner" : "Member"}
+            </span>
+            {isOwner && member.user_id !== project.owner_id && (
+              <MemberActions project={project} member={member} />
             )}
           </li>
         ))}
       </ul>
       {isOwner && <NewMemberForm projectId={project.id} />}
-      <div className="grid gap-2">
-        <CopyableCode
-          label="Link to join"
-          code={window.location.origin + address}
-        />
-        <p className="text-sm text-muted-foreground">
-          Whoever opens it can ask to join.{" "}
-          {isOwner ? "You decide." : "The owner decides."}
-        </p>
-      </div>
+      <CopyableCode label="Invite" code={window.location.origin + address} />
     </section>
   );
 }
@@ -73,8 +75,11 @@ interface Props {
 
 function MemberActions({ project, member }: MemberActionsProps) {
   const queryClient = useQueryClient();
+  const [action, setAction] = useState<"transfer" | "remove">();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const close = () => setAction(undefined);
 
-  async function handleGive() {
+  async function handleTransfer() {
     await setOwner(project.id, member.user_id);
     await queryClient.invalidateQueries(projectsQuery);
   }
@@ -85,30 +90,46 @@ function MemberActions({ project, member }: MemberActionsProps) {
   }
 
   return (
-    <div className="flex gap-2">
-      <ConfirmDialog
-        trigger={
-          <Button variant="outline" size="sm">
-            Make owner
-          </Button>
-        }
-        title={`Give “${project.name}” to ${member.email}?`}
-        description="They decide on its members from then on, and you stay in it as a member."
-        confirmText="Give"
-        onConfirm={handleGive}
-      />
-      <ConfirmDialog
-        trigger={
-          <Button variant="outline" size="sm">
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton
+            ref={menuButton}
+            variant="ghost"
+            className="h-7 w-7"
+            Icon={Ellipsis}
+            tooltip="More"
+            aria-label={`More for ${member.email}`}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setAction("transfer")}>
+            Transfer
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setAction("remove")}>
             Remove
-          </Button>
-        }
-        title={`Remove ${member.email} from “${project.name}”?`}
-        description="They can run no more jobs for it, and their tokens for it end at once."
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Question
+        isOpen={action === "transfer"}
+        onOpenChange={close}
+        title={`Transfer “${project.name}” to ${member.email}?`}
+        description="Only they can transfer it back."
+        confirmText="Transfer"
+        onConfirm={handleTransfer}
+        opener={menuButton}
+      />
+      <Question
+        isOpen={action === "remove"}
+        onOpenChange={close}
+        title={`Remove ${member.email}?`}
+        description="Their tokens for this project stop working."
         confirmText="Remove"
         onConfirm={handleRemove}
+        opener={menuButton}
       />
-    </div>
+    </>
   );
 }
 

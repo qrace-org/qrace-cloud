@@ -13,6 +13,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ import { addMember, projectsQuery } from "@/lib/api/projects";
 import { z } from "@/lib/zod";
 
 const SCHEMA = z.object({
-  email: z.string().trim().min(1, "Give their email."),
+  email: z.string().trim().min(1, "Required"),
 });
 
 /** The button to add somebody to a project, which opens the field for their email. */
@@ -47,8 +48,15 @@ export function NewMemberForm({ projectId }: Props) {
 
   if (!isOpen) {
     return (
-      <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-        Add a member
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-fit"
+        aria-label="Add member"
+        onClick={() => setIsOpen(true)}
+      >
+        <Plus className="mr-1.5 h-4 w-4" />
+        Add
       </Button>
     );
   }
@@ -61,8 +69,8 @@ export function NewMemberForm({ projectId }: Props) {
         <FormRow
           control={form.control}
           name="email"
-          label="Their email"
-          hint="They must have signed in here before."
+          label="Email"
+          info="They must have signed in once"
         >
           {(field) => <Input {...field} autoFocus />}
         </FormRow>

@@ -12,7 +12,7 @@
 
 
 import { useMutation } from "@tanstack/react-query";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, type RefObject, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +42,7 @@ export function Question({
   confirmText,
   cancelText = "Cancel",
   onConfirm,
+  opener,
 }: QuestionProps) {
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: onConfirm,
@@ -56,7 +57,13 @@ export function Question({
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (!opener?.current) return;
+          event.preventDefault();
+          opener.current.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="leading-snug [overflow-wrap:anywhere]">
             {title}
@@ -93,6 +100,8 @@ interface Props {
 
 interface QuestionProps extends Omit<Props, "trigger"> {
   trigger?: ReactElement;
+  /** What gets the focus back, if what one chose is gone by then, as the item of a menu is. */
+  opener?: RefObject<HTMLElement | null>;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
 }

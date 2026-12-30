@@ -24,8 +24,8 @@ test("a project goes from its owner to somebody else", async ({
   await createProject(browser, "Superconductors", "lisa@example.com");
   await openProject(owner, "Superconductors");
 
-  await owner.getByRole("button", { name: "Add a member" }).click();
-  await owner.getByLabel("Their email").fill("irene@example.com");
+  await owner.getByRole("button", { name: "Add member" }).click();
+  await owner.getByRole("textbox", { name: "Email" }).fill("irene@example.com");
   await owner.getByRole("button", { name: "Add", exact: true }).click();
 
   const member = owner.getByRole("listitem").filter({ hasText: "irene@example.com" });
@@ -34,18 +34,23 @@ test("a project goes from its owner to somebody else", async ({
   const row = other.getByRole("row", { name: "Superconductors" });
   await expect(row).toContainText("Member");
   await row.click();
-  await expect(other.getByRole("button", { name: "Add a member" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "Add member" })).toHaveCount(0);
   await expect(other.getByRole("button", { name: "Leave project" })).toBeVisible();
 
-  await member.getByRole("button", { name: "Make owner" }).click();
-  await expect(owner.getByText("They decide on its members from then on")).toBeVisible();
-  await owner.getByRole("button", { name: "Give" }).click();
+  await member.getByRole("button", { name: "More" }).click();
+  await owner.getByRole("menuitem", { name: "Transfer" }).click();
+  await owner.getByRole("button", { name: "Cancel" }).click();
+  await expect(member.getByRole("button", { name: "More" })).toBeFocused();
+  await member.getByRole("button", { name: "More" }).click();
+  await owner.getByRole("menuitem", { name: "Transfer" }).click();
+  await expect(owner.getByText("Only they can transfer it back.")).toBeVisible();
+  await owner.getByRole("button", { name: "Transfer" }).click();
 
   await expect(member).toContainText("Owner");
-  await expect(other.getByRole("button", { name: "Add a member" })).toBeVisible();
+  await expect(other.getByRole("button", { name: "Add member" })).toBeVisible();
 
   await owner.getByRole("button", { name: "Leave project" }).click();
-  await expect(owner.getByText("Your tokens for it end at once")).toBeVisible();
+  await expect(owner.getByText("Your tokens for this project stop working.")).toBeVisible();
   await owner.getByRole("button", { name: "Leave", exact: true }).click();
 
   await expect(owner.getByRole("dialog")).toHaveCount(0);
@@ -85,8 +90,9 @@ test("somebody joins a project with a link, and is taken out of it", async ({
 
   const member = owner.getByRole("listitem").filter({ hasText: "rita@example.com" });
   await openProject(owner, "Error correction");
-  await member.getByRole("button", { name: "Remove" }).click();
-  await expect(owner.getByText("their tokens for it end at once")).toBeVisible();
+  await member.getByRole("button", { name: "More" }).click();
+  await owner.getByRole("menuitem", { name: "Remove" }).click();
+  await expect(owner.getByText("Their tokens for this project stop working.")).toBeVisible();
   await owner.getByRole("dialog").last().getByRole("button", { name: "Remove" }).click();
 
   await expect(member).toHaveCount(0);
@@ -101,8 +107,8 @@ test("says why somebody cannot be added, and deletes a project", async ({
   await logIn(page, "tu.youyou@example.com");
   await createProject(browser, "Short lived", "tu.youyou@example.com");
   await openProject(page, "Short lived");
-  await page.getByRole("button", { name: "Add a member" }).click();
-  await page.getByLabel("Their email").fill("nobody@example.com");
+  await page.getByRole("button", { name: "Add member" }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill("nobody@example.com");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("there is no user");
 

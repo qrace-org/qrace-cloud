@@ -37,7 +37,7 @@ export function ProjectsPage() {
       <PageHeader title="Projects">
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" asChild>
-            <Link to={makeRequestAddress("membership")}>Join a project</Link>
+            <Link to={makeRequestAddress("membership")}>Join</Link>
           </Button>
           <Button asChild>
             <Link to={makeRequestAddress("new-project")}>
@@ -51,7 +51,7 @@ export function ProjectsPage() {
         columns={COLUMNS}
         data={rows}
         searchLabel="Search projects"
-        emptyText="You are in no project yet."
+        emptyText="No projects"
         getDrawerContent={({ original }) => (
           <ProjectSummary project={original} myId={me.id} />
         )}

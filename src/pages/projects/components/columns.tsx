@@ -29,17 +29,17 @@ export const COLUMNS: ColumnDef<ProjectRow>[] = [
   {
     accessorKey: "qpu_seconds",
     enableGlobalFilter: false,
-    header: ({ column }) => <SortHeader label="Chip time left" column={column} />,
+    header: ({ column }) => <SortHeader label="Time" column={column} />,
     cell: ({ row }) => formatSeconds(row.original.qpu_seconds),
   },
   {
     accessorKey: "role",
-    header: ({ column }) => <SortHeader label="You are" column={column} />,
+    header: ({ column }) => <SortHeader label="Role" column={column} />,
   },
   {
     id: "status",
     accessorFn: getProjectStatus,
-    header: ({ column }) => <SortHeader label="State" column={column} />,
+    header: ({ column }) => <SortHeader label="Status" column={column} />,
     cell: ({ row }) => <StatusBadge status={getProjectStatus(row.original)} />,
   },
 ];

@@ -77,12 +77,11 @@ it("offers a member to leave, and nothing that only the owner may do", async () 
   await userEvent.click(await screen.findByText("Chemistry"));
 
   expect(await screen.findByText("hedy@example.com")).toBeVisible();
-  expect(screen.getByText(/The owner decides/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Leave project" })).toBeVisible();
-  for (const name of ["Add a member", "Make owner", "Remove", "Delete project"]) {
+  for (const name of ["Add member", "More for grace@example.com", "Delete project"]) {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
-  expect(screen.getByRole("link", { name: "Ask for your own pulses" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Request pulses" })).toHaveAttribute(
     "href",
     "/requests?new=pulses&project=2",
   );
@@ -93,10 +92,10 @@ it("has no members in one's personal project, which cannot be left", async () =>
 
   await userEvent.click(await screen.findByText("grace@example.com"));
 
-  expect(screen.getByRole("link", { name: "Ask for more time" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Request time" })).toBeVisible();
   expect(screen.queryByText("Members")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /project$/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Ask for your own pulses" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Request pulses" })).not.toBeInTheDocument();
 });
 
 it("offers nothing to ask for a project that is not active", async () => {
@@ -105,7 +104,7 @@ it("offers nothing to ask for a project that is not active", async () => {
   await userEvent.click(await screen.findByText("Course"));
 
   expect(await screen.findByRole("button", { name: "Leave project" })).toBeVisible();
-  expect(screen.queryByRole("link", { name: /^Ask for/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /^Request/ })).not.toBeInTheDocument();
 });
 
 function renderPage() {

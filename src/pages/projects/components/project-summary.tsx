@@ -12,6 +12,7 @@
 
 
 import { useQueryClient } from "@tanstack/react-query";
+import { LogOut, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -59,58 +60,57 @@ export function ProjectSummary({ project, myId }: Props) {
         )}
       </header>
       <dl className="grid gap-3 text-sm">
-        <DetailItem label="State">
+        <DetailItem label="Status">
           <StatusBadge status={getProjectStatus(project)} />
         </DetailItem>
-        <DetailItem label="Chip time left">
+        <DetailItem label="Time">
           {formatSeconds(project.qpu_seconds)}
+          {project.is_active && (
+            <RequestLink kind="time" projectId={project.id} />
+          )}
         </DetailItem>
-        <DetailItem
-          label="Your own pulses"
-          info={EXPLANATIONS.pulses}
-        >
-          {project.is_pulse_allowed ? "Allowed" : "Not allowed"}
+        <DetailItem label="Pulses" info={EXPLANATIONS.pulses}>
+          {project.is_pulse_allowed ? "Enabled" : "Disabled"}
+          {project.is_active && !project.is_pulse_allowed && (
+            <RequestLink kind="pulses" projectId={project.id} />
+          )}
         </DetailItem>
         <DetailItem label="Created">
           <RelativeTime time={project.created_at} />
         </DetailItem>
       </dl>
-      {project.is_active && (
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" size="sm" asChild>
-            <Link to={makeRequestAddress("time", project.id)}>
-              Ask for more time
-            </Link>
-          </Button>
-          {!project.is_pulse_allowed && (
-            <Button variant="outline" size="sm" asChild>
-              <Link to={makeRequestAddress("pulses", project.id)}>
-                Ask for your own pulses
-              </Link>
-            </Button>
-          )}
-        </div>
-      )}
       {!project.is_personal && (
         <>
           <ProjectMembers project={project} isOwner={isOwner} />
-          {isOwner ? (
-            <ConfirmDialog
-              trigger={<Button variant="outline">Delete project</Button>}
-              title={`Delete “${project.name}”?`}
-              description="Its members can run no more jobs for it, its tokens end at once, and the time that it has left is lost."
-              confirmText="Delete"
-              onConfirm={handleDelete}
-            />
-          ) : (
-            <ConfirmDialog
-              trigger={<Button variant="outline">Leave project</Button>}
-              title={`Leave “${project.name}”?`}
-              description="Your tokens for it end at once, and only its owner can let you in again."
-              confirmText="Leave"
-              onConfirm={handleLeave}
-            />
-          )}
+          <div className="border-t pt-6">
+            {isOwner ? (
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline" aria-label="Delete project">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </Button>
+                }
+                title={`Delete “${project.name}”?`}
+                description="Its tokens stop working, and the time that it has left is lost."
+                confirmText="Delete"
+                onConfirm={handleDelete}
+              />
+            ) : (
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline" aria-label="Leave project">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Leave
+                  </Button>
+                }
+                title={`Leave “${project.name}”?`}
+                description="Your tokens for this project stop working."
+                confirmText="Leave"
+                onConfirm={handleLeave}
+              />
+            )}
+          </div>
         </>
       )}
     </div>
@@ -120,4 +120,22 @@ export function ProjectSummary({ project, myId }: Props) {
 interface Props {
   project: Project;
   myId: string;
+}
+
+/** Leads to the form that asks for more of something for a project. */
+function RequestLink({ kind, projectId }: RequestLinkProps) {
+  return (
+    <Link
+      to={makeRequestAddress(kind, projectId)}
+      aria-label={`Request ${kind}`}
+      className="ml-3 text-primary underline-offset-4 hover:underline"
+    >
+      Request
+    </Link>
+  );
+}
+
+interface RequestLinkProps {
+  kind: "time" | "pulses";
+  projectId: string;
 }

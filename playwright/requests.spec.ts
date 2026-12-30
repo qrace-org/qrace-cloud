@@ -59,7 +59,7 @@ test("asks for pulses of your own in a project", async ({ page }) => {
   await logIn(page, "donna@example.com");
   await page.goto("/projects");
   await page.getByRole("row", { name: "donna@example.com" }).click();
-  await page.getByRole("link", { name: "Ask for your own pulses" }).click();
+  await page.getByRole("link", { name: "Request pulses" }).click();
   await page.getByLabel("Reason").fill("I shape them by hand.");
 
   await page.getByRole("button", { name: "Submit" }).click();
