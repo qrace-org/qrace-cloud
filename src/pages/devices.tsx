@@ -12,7 +12,7 @@
 
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Cpu } from "lucide-react";
+import { Cpu } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   Card,
@@ -59,12 +59,9 @@ function DeviceCard({ device }: { device: Device }) {
     >
       <Card className="flex h-full flex-col text-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-device-hover">
         <CardHeader className="gap-4">
-          <div className="flex items-start justify-between">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-accent-foreground">
-              <Cpu className="h-5 w-5" />
-            </span>
-            <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-          </div>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+            <Cpu className="h-5 w-5" />
+          </span>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-xl">{device.name}</CardTitle>
             <StatusBadge status={getDeviceStatus(device)} />
