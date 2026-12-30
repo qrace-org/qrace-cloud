@@ -44,7 +44,7 @@ Added the Authentication/Authorization/Accounting features
 Added integration test suite plus CI/CD
 Implemented version v2 of the API
 
-### Adilet Tuleouv
+### Adilet Tuleuov
 
 Implemented parts of version v2 of the API
 
