@@ -38,7 +38,7 @@ export function DevicesPage() {
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
       <PageHeader title="Chips" />
       {devices.length === 0 && (
-        <p>There are no chips yet. Whoever runs this cloud has to add one.</p>
+        <p className="text-sm text-muted-foreground">No chips</p>
       )}
       <ul className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {devices.map((device) => (

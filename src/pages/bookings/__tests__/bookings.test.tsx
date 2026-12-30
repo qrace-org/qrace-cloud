@@ -49,7 +49,7 @@ beforeEach(() => {
 
 it.each([
   ["offline", { is_online: false }],
-  ["switched off", { is_switched_off: true }],
+  ["disabled", { is_switched_off: true }],
 ])("says that a chip that is %s cannot be booked", async (state, change) => {
   answer({ ...ANSWERS, "/devices/loke": { ...DEVICE, ...change } });
   renderPage();

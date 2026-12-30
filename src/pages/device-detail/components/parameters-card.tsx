@@ -70,23 +70,23 @@ export function ParametersCard({ device, calibration }: Props) {
                 )}
               </div>
             ) : (
-              <CardTitle>Chip parameters</CardTitle>
+              <CardTitle>Parameters</CardTitle>
             )}
             <CardDescription>
               {calibration && parameter ? (
                 <>
-                  Last calibrated{" "}
+                  Calibrated{" "}
                   <RelativeTime time={calibration.last_calibrated} />
                 </>
               ) : (
-                "This chip has no measured parameters yet"
+                "Not calibrated"
               )}
             </CardDescription>
           </div>
           <TabsList>
             <TabsTrigger value="map">Map</TabsTrigger>
-            <TabsTrigger value="bars" disabled={!points}>
-              Bars
+            <TabsTrigger value="chart" disabled={!points}>
+              Chart
             </TabsTrigger>
             <TabsTrigger value="table" disabled={!points}>
               Table
@@ -99,7 +99,7 @@ export function ParametersCard({ device, calibration }: Props) {
           </TabsContent>
           {points && (
             <>
-              <TabsContent value="bars">
+              <TabsContent value="chart">
                 <ParametersBarChart parameter={parameter} points={points} />
               </TabsContent>
               <TabsContent value="table">

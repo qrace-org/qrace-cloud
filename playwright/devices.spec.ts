@@ -27,10 +27,10 @@ test("lists the chips, and opens one", async ({ page }) => {
   await chip.click();
   await expect(page).toHaveURL("/devices/sim_2q");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("sim_2q");
-  await expect(page.getByText("There are none.")).toBeVisible();
+  await expect(page.getByText("No bookings")).toBeVisible();
 });
 
-test("shows the parameters of a chip on a drawing, as bars and in a table", async ({
+test("shows the parameters of a chip on a drawing, on a chart and in a table", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -39,14 +39,14 @@ test("shows the parameters of a chip on a drawing, as bars and in a table", asyn
   });
   await logIn(page, "mary@example.com");
   await page.goto("/devices/sim_2q");
-  await expect(page.getByText(/Last calibrated .* ago/)).toBeVisible();
+  await expect(page.getByText(/Calibrated (just now|.* ago)/)).toBeVisible();
 
   await page.getByRole("img", { name: "Qubit 0" }).hover();
   await expect(page.getByRole("tooltip")).toContainText(/Frequency: [\d.]+ GHz/);
   await page.getByRole("img", { name: "Qubit 1" }).focus();
   await expect(page.getByRole("tooltip").filter({ hasText: "Qubit 1 (q13)" })).toBeAttached();
 
-  await page.getByRole("tab", { name: "Bars" }).click();
+  await page.getByRole("tab", { name: "Chart" }).click();
   await expect(page.getByRole("img", { name: /Qubit 1: [\d.]+ GHz/ })).toBeVisible();
 
   await page.getByRole("tab", { name: "Table" }).click();
@@ -72,7 +72,7 @@ test("shows that a chip goes offline and comes back while one looks at it", asyn
   await expect(page.getByRole("main").getByText("online", { exact: true })).toBeVisible();
 });
 
-test("shows that a chip is switched off", async ({ page, browser }) => {
+test("shows that a chip is disabled", async ({ page, browser }) => {
   await openChip(page, "jean@example.com");
   const admin = await browser.newContext();
   await logIn(await admin.newPage(), ADMINISTRATOR);
@@ -84,7 +84,7 @@ test("shows that a chip is switched off", async ({ page, browser }) => {
 
   try {
     expect((await setSwitch(false)).ok()).toBe(true);
-    await expect(page.getByText("switched off")).toBeVisible();
+    await expect(page.getByText("disabled")).toBeVisible();
   } finally {
     await setSwitch(true);
     await admin.close();

@@ -83,6 +83,6 @@ export function getCalibrationQuery(name: string) {
 }
 
 export function getDeviceStatus(device: Device) {
-  if (device.is_switched_off) return "switched off";
+  if (device.is_switched_off) return "disabled";
   return device.is_online ? "online" : "offline";
 }

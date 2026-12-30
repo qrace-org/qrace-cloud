@@ -14,7 +14,7 @@
 /** What the words mean that someone new to quantum chips may not know. */
 export const EXPLANATIONS = {
   pulses:
-    "Instead of the gates that a chip offers, your jobs may say themselves which microwave pulses it plays.",
-  T1: "About how long a qubit stays 1 before it falls back to 0: the longer, the better.",
-  T2: "About how long a qubit keeps a mixture of 0 and 1, a superposition: the longer, the better.",
+    "Jobs may set the microwave pulses themselves, instead of using gates",
+  T1: "How long a qubit stays 1 before it falls back to 0",
+  T2: "How long a qubit keeps a superposition of 0 and 1",
 };

@@ -24,23 +24,30 @@ import { EXPLANATIONS } from "@/lib/explanations";
 import {
   calculateMedian,
   formatValue,
+  PARAMETERS,
   type Parameter,
 } from "./parameter-values";
 
-const MEDIANS: [Parameter, label: string, explanation?: string][] = [
-  ["t1_decoherence", "Median T1", EXPLANATIONS.T1],
-  ["t2_decoherence", "Median T2", EXPLANATIONS.T2],
-  ["readout_assignment_error", "Median readout error"],
+const MEDIANS: [Parameter, info?: string][] = [
+  ["t1_decoherence", EXPLANATIONS.T1],
+  ["t2_decoherence", EXPLANATIONS.T2],
+  ["readout_assignment_error"],
 ];
 
 /** Says what a chip is, and how good its qubits are in the middle. */
 export function DeviceSummary({ device, calibration }: Props) {
+  const medians = MEDIANS.map(([parameter, info]) => ({
+    label: PARAMETERS[parameter],
+    info,
+    median: calculateMedian(calibration?.qubits ?? [], parameter),
+  })).filter(({ median }) => median);
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>About this chip</CardTitle>
+        <CardTitle>Details</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-6">
         <dl className="grid gap-3 text-sm">
           {!device.is_online && device.last_online && (
             <DetailItem label="Last online">
@@ -48,32 +55,27 @@ export function DeviceSummary({ device, calibration }: Props) {
             </DetailItem>
           )}
           <DetailItem label="Type">
-            {device.is_simulator ? "Simulator" : "Quantum chip"}
+            {device.is_simulator ? "Simulator" : "Chip"}
           </DetailItem>
           <DetailItem label="Qubits">{device.number_of_qubits}</DetailItem>
           <DetailItem label="Gates">{device.basis_gates.join(", ")}</DetailItem>
-          <DetailItem
-            label="Your own pulses"
-            info={EXPLANATIONS.pulses}
-          >
-            {device.open_pulse ? "Allowed" : "Not allowed"}
+          <DetailItem label="Pulses" info={EXPLANATIONS.pulses}>
+            {device.open_pulse ? "Enabled" : "Disabled"}
           </DetailItem>
           <DetailItem label="Version">{device.version}</DetailItem>
-          {MEDIANS.map(([parameter, label, explanation]) => {
-            const median = calculateMedian(calibration?.qubits ?? [], parameter);
-            return (
-              median && (
-                <DetailItem
-                  key={parameter}
-                  label={label}
-                  info={explanation}
-                >
-                  {formatValue(median)}
-                </DetailItem>
-              )
-            );
-          })}
         </dl>
+        {medians.length > 0 && (
+          <section className="grid gap-3">
+            <h4 className="text-sm font-medium">Median</h4>
+            <dl className="grid gap-3 text-sm">
+              {medians.map(({ label, info, median }) => (
+                <DetailItem key={label} label={label} info={info}>
+                  {formatValue(median!)}
+                </DetailItem>
+              ))}
+            </dl>
+          </section>
+        )}
       </CardContent>
     </Card>
   );

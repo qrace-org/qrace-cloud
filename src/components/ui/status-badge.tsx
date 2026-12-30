@@ -29,7 +29,7 @@ type Schemas = components["schemas"];
 export type Status =
   | "online"
   | "offline"
-  | "switched off"
+  | "disabled"
   | "active"
   | "inactive"
   | "valid"
@@ -46,7 +46,7 @@ const NEUTRAL = "text-muted-foreground";
 const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   online: [Circle, cn(GOOD, "fill-current")],
   offline: [CircleSlash, NOTABLE],
-  "switched off": [CirclePause, NEUTRAL],
+  disabled: [CirclePause, NEUTRAL],
   active: [CircleCheck, GOOD],
   inactive: [CirclePause, NEUTRAL],
   valid: [CircleCheck, GOOD],

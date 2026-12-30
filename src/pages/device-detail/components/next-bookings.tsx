@@ -18,38 +18,30 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { meQuery } from "@/lib/api/auth";
 import { getNextBookingsQuery } from "@/lib/api/bookings";
-import { type Device, getDeviceStatus } from "@/lib/api/devices";
+import type { Device } from "@/lib/api/devices";
 
 const MAX_SHOWN = 5;
 
 /** Lists when a chip is booked next. The chip keeps its bookings itself, so without it there is no telling. */
 export function NextBookings({ device }: Props) {
   const { data: me } = useSuspenseQuery(meQuery);
-  const status = getDeviceStatus(device);
   const { data: bookings, error } = useQuery(getNextBookingsQuery(device.name));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Next bookings</CardTitle>
-        <CardDescription>
-          A booked chip runs the jobs of one person.
-        </CardDescription>
+        <CardTitle>Bookings</CardTitle>
       </CardHeader>
       <CardContent className="text-sm">
-        {bookings?.length === 0 && <p>There are none.</p>}
+        {bookings?.length === 0 && <p className="text-muted-foreground">No bookings</p>}
         {error && (
-          <p className="mb-3">
-            {bookings
-              ? "This may have changed since: the chip cannot be asked "
-              : "They cannot be shown "}
-            {status === "online" ? "just now" : `while the chip is ${status}`}.
+          <p className="mb-3 text-muted-foreground">
+            {bookings ? "May be outdated" : "Not available"}
           </p>
         )}
         <ul className="grid gap-3">
@@ -57,13 +49,13 @@ export function NextBookings({ device }: Props) {
             <li key={booking.id} className="flex justify-between gap-4">
               <BookingTimes booking={booking} />
               {booking.user_id === me.id && (
-                <span className="font-medium text-primary">Yours</span>
+                <span className="font-medium text-primary">You</span>
               )}
             </li>
           ))}
         </ul>
         <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
-          <Link to="bookings">All bookings</Link>
+          <Link to="bookings">View all</Link>
         </Button>
       </CardContent>
     </Card>

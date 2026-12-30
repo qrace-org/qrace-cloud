@@ -86,7 +86,7 @@ it("draws the qubits of a chip that was never calibrated", async () => {
 
   renderPage();
 
-  expect(await screen.findByText("This chip has no measured parameters yet")).toBeVisible();
+  expect(await screen.findByText("Not calibrated")).toBeVisible();
   expect(screen.getAllByRole("img", { name: /^Qubit/ })).toHaveLength(3);
   expect(screen.getByRole("tab", { name: "Table" })).toBeDisabled();
 });
@@ -95,7 +95,7 @@ it("explains the words that not everyone knows", async () => {
   renderPage();
 
   await userEvent.click(
-    await screen.findByRole("button", { name: "About Your own pulses" }),
+    await screen.findByRole("button", { name: "About Pulses" }),
   );
 
   expect(await screen.findByRole("tooltip")).toHaveTextContent("microwave pulses");
@@ -113,7 +113,7 @@ it("has the parameter that is shown as its heading, and as the menu to choose an
 
   expect(screen.getByRole("heading", { name: "Anharmonicity" })).toBeVisible();
   await userEvent.click(screen.getByRole("tab", { name: "Table" }));
-  expect(screen.getByRole("heading", { name: "Chip parameters" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Parameters" })).toBeVisible();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
 
@@ -151,7 +151,7 @@ it("lists the bookings that are not over, and says which are one's own", async (
 
   renderPage();
 
-  const mine = (await screen.findByText("Yours")).closest("li")!;
+  const mine = (await screen.findByText("You")).closest("li")!;
   expect(within(mine.closest("ul")!).getAllByRole("listitem")).toHaveLength(2);
 });
 
@@ -170,10 +170,9 @@ it("shows the days of a booking above its hours", async () => {
 });
 
 it.each([
-  ["just now", {}],
-  ["while the chip is offline", { is_online: false }],
-  ["while the chip is switched off", { is_online: false, is_switched_off: true }],
-])("says that the bookings cannot be shown %s", async (when, state) => {
+  ["cannot be asked", {}],
+  ["is offline", { is_online: false }],
+])("has no bookings to show if the chip %s", async (_, state) => {
   answer({
     ...ANSWERS,
     "/devices/loke": { ...DEVICE, ...state },
@@ -182,7 +181,7 @@ it.each([
 
   renderPage();
 
-  expect(await screen.findByText(`They cannot be shown ${when}.`)).toBeVisible();
+  expect(await screen.findByText("Not available")).toBeVisible();
 });
 
 it("says that bookings may be out of date once the chip is offline", async () => {
@@ -198,7 +197,7 @@ it("says that bookings may be out of date once the chip is offline", async () =>
   });
   queryClient.invalidateQueries();
 
-  expect(await screen.findByText(/^This may have changed since/)).toBeVisible();
+  expect(await screen.findByText("May be outdated")).toBeVisible();
   expect(screen.getByRole("listitem")).toBeVisible();
 });
 
