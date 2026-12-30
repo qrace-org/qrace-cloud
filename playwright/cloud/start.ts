@@ -118,6 +118,8 @@ function configureCloud(url: string, client: Client): string {
   return `
 server = { url = "${url}", address = "127.0.0.1:${CLOUD_PORT}", folder = "cloud-files", pages = "${PAGES}" }
 database.url = "sqlite://cloud.db"
+# all tests come from one address
+limits.requests_per_minute = 100000
 
 [accounts]
 admins = ["${ADMINISTRATOR}"]
