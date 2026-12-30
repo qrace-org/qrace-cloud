@@ -60,7 +60,7 @@ async fn two_devices(
     let context = SettingsContext {
         environment: Default::default(),
         current_dir: folder.path().to_owned(),
-        app_root: std::path::PathBuf::from(env!("REPOSITORY_ROOT")),
+        app_root: std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")),
     };
     let devices = Devices::load(&env_files, &context).expect("the settings");
     let api = Api::start(&devices).await.expect("an API");

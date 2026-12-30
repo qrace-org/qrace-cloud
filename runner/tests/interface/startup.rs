@@ -60,7 +60,7 @@ async fn hardware_config_is_broken() {
 #[tokio::test]
 async fn a_worker_starts_on_the_examples_as_they_are() {
     let folder = tempfile::tempdir().unwrap();
-    let root = std::path::PathBuf::from(env!("REPOSITORY_ROOT"));
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let example = |name: &str| root.join(name).display().to_string();
     let examples = [
         ("CONFIG", example("examples/runner_config.example.toml")),

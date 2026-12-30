@@ -20,7 +20,7 @@ const SECRET: &str = "a secret of thirty-two bytes or more, as HS256 wants";
 
 /// What the Python backend made
 fn python(name: &str) -> String {
-    let file = std::path::Path::new(env!("REPOSITORY_ROOT"))
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/reference/cloud/vectors.json");
     let vectors: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
     vectors[name].as_str().unwrap().to_owned()

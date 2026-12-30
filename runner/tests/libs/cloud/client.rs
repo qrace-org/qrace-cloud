@@ -175,7 +175,7 @@ fn client_of_settings(address: &str, extra: &[(&str, &str)]) -> (tempfile::TempD
     let context = SettingsContext {
         environment: Default::default(),
         current_dir: folder.path().to_owned(),
-        app_root: std::path::PathBuf::from(env!("REPOSITORY_ROOT")),
+        app_root: std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")),
     };
     let devices = Devices::load(&[env_file], &context).unwrap();
     let client = CloudClient::from_settings(

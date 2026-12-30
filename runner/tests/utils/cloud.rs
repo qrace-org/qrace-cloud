@@ -27,7 +27,7 @@ use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, 
 
 /// A file of the repository's test fixtures
 pub fn fixture(name: &str) -> PathBuf {
-    Path::new(env!("REPOSITORY_ROOT"))
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name)
 }

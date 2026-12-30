@@ -295,7 +295,7 @@ fn each_device_gets_a_heavy_worker_and_shares_the_light_ones() {
         .iter()
         .map(|name| {
             let file = folder.path().join(format!("{name}.env"));
-            let fixtures = std::path::Path::new(env!("REPOSITORY_ROOT")).join("tests/fixtures");
+            let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
             let text = format!(
                 "QRACE_RUNNER_DEFAULT_PREFIX={name}\nQRACE_RUNNER_JWT_SECRET=secret\n\
                  QRACE_RUNNER_PRIVATE_KEY_FILE={fixtures}/private-runner-key.pem\n\
@@ -477,7 +477,7 @@ fn systemd_is_told_runner_start_is_alive_while_a_worker_backs_off() {
 fn a_lone_worker_under_a_watchdog_keeps_it_fed_within_its_start_up_deadline() {
     let folder = tempfile::tempdir().unwrap();
     let env_file = folder.path().join("sim.env");
-    let fixtures = std::path::Path::new(env!("REPOSITORY_ROOT")).join("tests/fixtures");
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let text = format!(
         "QRACE_RUNNER_DEFAULT_PREFIX=sim_1q\nQRACE_RUNNER_JWT_SECRET=secret\nQRACE_RUNNER_STORAGE_ROOT={folder}\n\
          QRACE_RUNNER_BOOKING_DB_URL=sqlite:///{folder}/qrace-runner.db\n\

@@ -19,7 +19,7 @@ use sqlx::sqlite::SqlitePool;
 
 /// A file of tests/fixtures/reference/db, recorded from the Python backend
 pub fn reference(name: &str) -> String {
-    let file = Path::new(env!("REPOSITORY_ROOT"))
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/reference/db")
         .join(name);
     std::fs::read_to_string(&file).expect("the recorded reference")

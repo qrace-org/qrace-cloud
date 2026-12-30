@@ -50,7 +50,7 @@ jobs:
             parts=
             if is_changed '^(ui/|api/openapi/)'; then parts="$parts ui"; fi
             if is_changed '^api/(src|tests|migrations|examples|openapi|build|Cargo)'; then parts="$parts api"; fi
-            if is_changed '^runner/(src|tests|examples|openapi|\.cargo|Cargo)'; then parts="$parts runner"; fi
+            if is_changed '^runner/(src|tests|examples|openapi|Cargo)'; then parts="$parts runner"; fi
             if is_changed '^(docs/|tools/(book|drawings)/|[^/]*\.md$)'; then parts="$parts docs"; fi
             if is_changed '^ui/playwright'; then parts="$parts browser"; fi
             packages=

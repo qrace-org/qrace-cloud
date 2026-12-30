@@ -19,7 +19,7 @@ use qrace_runner::libs::config::{Environment, SettingsContext};
 
 /// The repository's root, where the example configs are
 pub fn root() -> PathBuf {
-    Path::new(env!("REPOSITORY_ROOT"))
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .to_path_buf()
         .canonicalize()
         .expect("the repository's root")

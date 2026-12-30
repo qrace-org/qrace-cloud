@@ -25,7 +25,7 @@ fn an_executor_starts_on_the_examples_as_they_are() {
     on_large_stack(|| {
         let folder = tempfile::tempdir().unwrap();
         let root = |name: &str| {
-            std::path::Path::new(env!("REPOSITORY_ROOT"))
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .to_path_buf()
                 .join(name)
         };

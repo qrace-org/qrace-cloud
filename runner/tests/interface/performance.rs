@@ -126,7 +126,7 @@ async fn measure_in_turn(
 /// The file of the baseline recorded on this machine
 fn baseline_file() -> PathBuf {
     std::env::var_os("QRACE_RUNNER_PERF_BASELINE").map_or_else(
-        || Path::new(env!("REPOSITORY_ROOT")).join("tests/fixtures/performance/baseline.csv"),
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/performance/baseline.csv"),
         PathBuf::from,
     )
 }

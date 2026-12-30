@@ -67,7 +67,7 @@ impl Lab {
 }
 
 fn fixture(name: &str) -> PathBuf {
-    Path::new(env!("REPOSITORY_ROOT"))
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name)
 }
@@ -248,7 +248,7 @@ fn install(folder: &Path) -> PathBuf {
     std::fs::create_dir_all(folder.join("bin")).unwrap();
     // A link, as Linux starts no program that is still being written, by a process that another test starts.
     std::fs::hard_link(PROGRAM, &program).unwrap();
-    let script = Path::new(env!("REPOSITORY_ROOT")).join("pkg/share.sh");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("pkg/share.sh");
     let share = folder.join("share/qrace-runner");
     let gathered = Command::new(script).arg(share).status().unwrap();
     assert!(gathered.success());

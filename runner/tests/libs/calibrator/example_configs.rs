@@ -59,7 +59,7 @@ const fn simulator(runner_config: &'static str, seed: &'static str) -> Device {
 
 /// The file of the path from the repository's root
 fn root(path: &str) -> PathBuf {
-    Path::new(env!("REPOSITORY_ROOT")).join(path)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
 /// An address of this machine that nothing answers at

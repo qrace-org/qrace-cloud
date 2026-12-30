@@ -426,7 +426,7 @@ async fn a_pulse_level_job_beyond_the_limits_is_refused_at_upload() {
 /// Its Python test stubs the calibrated frequencies out; libs::circuits's own tests cover the
 /// frame the calibration leaves out
 #[tokio::test]
-#[ignore = "needs the calibrated frequencies stubbed, as libs::circuits's tests do"]
+#[ignore = "needs the calibrated frequencies stubbed, as the tests in libs/circuits do"]
 async fn a_pulse_level_job_on_a_frame_not_calibrated_is_refused_at_upload() {}
 
 const SIM_1Q: usize = 1;

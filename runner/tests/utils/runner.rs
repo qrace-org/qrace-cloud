@@ -169,7 +169,7 @@ pub fn settings(
     let (name, runner, seed) = device;
     let fixture = |name: &str| fixture(name).display().to_string();
     let root = |name: &str| {
-        let root = std::path::PathBuf::from(env!("REPOSITORY_ROOT"));
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         root.join(name).display().to_string()
     };
     let port = cloud_url.rsplit(':').next().unwrap_or_default();
@@ -238,7 +238,7 @@ pub fn settings(
     let context = SettingsContext {
         environment: Default::default(),
         current_dir: folder.to_owned(),
-        app_root: std::path::PathBuf::from(env!("REPOSITORY_ROOT")),
+        app_root: std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")),
     };
     Devices::load(&[env_file], &context).expect("the test settings")
 }
