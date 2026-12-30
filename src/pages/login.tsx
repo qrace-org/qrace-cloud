@@ -16,14 +16,25 @@ import { ArrowRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DarkToggleBtn } from "@/components/ui/dark-toggle-btn";
+import { ErrorText } from "@/components/ui/error-text";
 import { Logo } from "@/components/ui/logo";
 import { makeLoginAddress, providersQuery } from "@/lib/api/auth";
 
-/** Shows the ways to sign in. One comes back to the page in `return_to` of the address, or else to the first. */
+/** What a sign-in that failed says, by the code that the cloud puts in the address. */
+const ERRORS: Record<string, Error> = {
+  "given-up": new Error("Sign-in cancelled"),
+  expired: new Error("Sign-in expired"),
+  "other-way": new Error("This email signs in another way"),
+  "not-allowed": new Error("Access denied"),
+  "provider-failed": new Error("Sign-in not available"),
+};
+
+/** Shows the ways to sign in, and why the last try failed. One comes back to the page in `return_to` of the address, or else to the first. */
 export function LoginPage() {
   const { data: providers } = useSuspenseQuery(providersQuery);
   const [query] = useSearchParams();
   const returnTo = query.get("return_to") ?? "/";
+  const error = ERRORS[query.get("error") ?? ""] ?? null;
 
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[1.08fr_0.92fr]">
@@ -35,6 +46,7 @@ export function LoginPage() {
         </div>
         <div className="my-auto grid w-full max-w-md gap-4 self-center py-16">
           <h1 className="text-4xl font-semibold tracking-tight">Sign in</h1>
+          <ErrorText error={error} />
           {providers.length === 0 && (
             <p className="text-muted-foreground">
               No sign-in methods configured

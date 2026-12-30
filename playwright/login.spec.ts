@@ -29,6 +29,13 @@ test("sends one to the sign-in, and back to the page one came for", async ({
   await expect(page.getByText("lise@example.com").last()).toBeVisible();
 });
 
+test("says why a sign-in failed", async ({ page }) => {
+  await page.goto("/api/v1/auth/test/callback?code=old&state=old");
+
+  await expect(page).toHaveURL("/login?error=expired");
+  await expect(page.getByRole("alert")).toHaveText("Sign-in expired");
+});
+
 test("signs out", async ({ page }) => {
   await logIn(page, "emmy@example.com");
 
