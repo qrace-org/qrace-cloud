@@ -8,7 +8,9 @@
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc && vite build",
     "test": "vitest",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "generate:api": "openapi-typescript openapi/openapi.json -o src/lib/api/schema.d.ts",
+    "check:api": "npm run generate:api -- --check"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
