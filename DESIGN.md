@@ -45,7 +45,8 @@ verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule befor
 - **An answer that fails** is shown by `pages/error-alert.tsx` in place of the page, inside the bars if they have theirs. If
   nobody is signed in, it sends them to the sign-in, which leads back to the same address.
 - **`lib/api/events.ts` hears what changes** in the cloud, and has react-query ask again for what that touches. A page does
-  nothing for it, and nothing asks at intervals. A new kind of query gets its place in the list there.
+  nothing for it, and nothing asks at intervals. A hidden tab does not listen, and catches up when it is shown. A new kind of
+  query gets its place in the list there.
 
 `lib/api/schema.d.ts` is made from `openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
 something that the cloud lacks does not build.

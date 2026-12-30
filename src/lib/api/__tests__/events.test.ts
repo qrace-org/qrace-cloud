@@ -48,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   stop();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 it("asks again for what a change names, and for nothing else", () => {
@@ -67,6 +68,7 @@ it("asks again for everything when the cloud says so", () => {
 });
 
 it("asks again for everything when the browser is connected again", () => {
+  FakeEventSource.all[0].onerror();
   expect(findStale()).toEqual([]);
 
   FakeEventSource.all[0].onopen();
@@ -85,6 +87,29 @@ it("connects again after a while if it is refused", () => {
   expect(FakeEventSource.all).toHaveLength(2);
 });
 
+it("asks again for everything if the first connection was refused", () => {
+  stop();
+  stop = watchChanges(queryClient);
+  FakeEventSource.all[1].readyState = FakeEventSource.CLOSED;
+  FakeEventSource.all[1].onerror();
+  vi.advanceTimersByTime(30_000);
+
+  FakeEventSource.all[2].onopen();
+
+  expect(findStale()).toEqual(["me", "projects", "devices"]);
+});
+
+it("does not listen while the tab is hidden, and then catches up", () => {
+  setHidden(true);
+  expect(FakeEventSource.all[0].close).toHaveBeenCalled();
+  expect(FakeEventSource.all).toHaveLength(1);
+
+  setHidden(false);
+  FakeEventSource.all[1].onopen();
+
+  expect(findStale()).toEqual(["me", "projects", "devices"]);
+});
+
 it("listens no longer once it is stopped", () => {
   FakeEventSource.all[0].readyState = FakeEventSource.CLOSED;
   FakeEventSource.all[0].onerror();
@@ -95,6 +120,11 @@ it("listens no longer once it is stopped", () => {
   expect(FakeEventSource.all[0].close).toHaveBeenCalled();
   expect(FakeEventSource.all).toHaveLength(1);
 });
+
+function setHidden(isHidden: boolean) {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(isHidden);
+  document.dispatchEvent(new Event("visibilitychange"));
+}
 
 function findStale(): unknown[] {
   const queries = queryClient.getQueryCache().getAll();

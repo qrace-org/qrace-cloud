@@ -31,15 +31,17 @@ const CHANGED: Record<Change["kind"], QueryKey[]> = {
 };
 
 /**
- * Listens to what changes in the cloud, and asks again for what an open page shows of it.
+ * Listens to what changes in the cloud, and asks again for what an open page shows of it. A tab that is hidden does not
+ * listen: a browser has six connections to a cloud for all its tabs together, unless the cloud is behind HTTP/2.
  *
  * @param queryClient - which keeps what the pages show
  * @returns what stops it
  */
 export function watchChanges(queryClient: QueryClient): () => void {
-  let events: EventSource;
+  let events: EventSource | undefined;
   let retry: ReturnType<typeof setTimeout>;
-  let isFirst = true;
+  // whether something may have changed that nobody told
+  let isBehind = false;
 
   function refresh(change: Change["kind"]) {
     for (const queryKey of CHANGED[change]) {
@@ -50,22 +52,35 @@ export function watchChanges(queryClient: QueryClient): () => void {
   function connect() {
     events = new EventSource(ADDRESS);
     events.onopen = () => {
-      // nobody told what changed since the last connection ended
-      if (!isFirst) refresh("everything");
-      isFirst = false;
+      if (isBehind) refresh("everything");
+      isBehind = false;
     };
     events.onmessage = ({ data }) => refresh(JSON.parse(data).kind);
     events.onerror = () => {
+      isBehind = true;
       // the browser connects again when a stream ends, but not when it is refused
-      if (events.readyState !== EventSource.CLOSED) return;
+      if (events?.readyState !== EventSource.CLOSED) return;
       queryClient.invalidateQueries(meQuery);
-      retry = setTimeout(connect, RETRY_MILLISECONDS);
+      // not all at once, when a cloud is back
+      retry = setTimeout(connect, Math.random() * RETRY_MILLISECONDS);
     };
   }
 
-  connect();
-  return () => {
+  function disconnect() {
     clearTimeout(retry);
-    events.close();
+    events?.close();
+  }
+
+  function updateConnection() {
+    disconnect();
+    if (document.hidden) isBehind = true;
+    else connect();
+  }
+
+  updateConnection();
+  document.addEventListener("visibilitychange", updateConnection);
+  return () => {
+    document.removeEventListener("visibilitychange", updateConnection);
+    disconnect();
   };
 }
