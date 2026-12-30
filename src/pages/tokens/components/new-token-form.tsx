@@ -67,7 +67,7 @@ export function NewTokenForm({ onSubmit, isPending, error }: Props) {
           control={form.control}
           name="project"
           label="Project"
-          info="Without a project, it cannot run jobs"
+          info="Without a project, it has full access to your account, but runs no jobs"
         >
           {(field) => (
             <SelectInput
