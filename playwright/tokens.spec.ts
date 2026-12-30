@@ -91,7 +91,7 @@ test("says how long a token may be valid", async ({ page }) => {
 
   await page.getByRole("button", { name: "Create" }).click();
 
-  await expect(page.getByRole("alert")).toHaveText("a token lives from 1 to 365 days");
+  await expect(page.getByText("Max 365 days ahead")).toBeVisible();
 });
 
 /** Makes a token for the current project, and gives the panel that shows it. */

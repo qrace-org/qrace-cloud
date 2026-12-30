@@ -35,6 +35,7 @@ const ANSWERS: Record<string, unknown> = {
       { id: "2", name: "Chemistry", is_personal: false, is_active: false },
     ],
   },
+  "GET /token-rules": { max_days: 90 },
   "GET /tokens": {
     data: [
       { id: "a", title: "Laptop", project_id: "1", expires_at: "2099-01-01T00:00:00Z" },
@@ -85,6 +86,8 @@ it("counts the days until the expiry", async () => {
   fireEvent.change(expiry, { target: { value: DateTime.now().toISODate() } });
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(await screen.findByText("Must be in the future")).toBeVisible();
+  fireEvent.change(expiry, { target: { value: "2999-01-01" } });
+  expect(await screen.findByText("Max 90 days ahead")).toBeVisible();
 
   const day = DateTime.now().plus({ days: 7 }).toISODate();
   fireEvent.change(expiry, { target: { value: day } });

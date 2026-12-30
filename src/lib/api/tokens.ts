@@ -33,6 +33,12 @@ export const tokensQuery = queryOptions({
   },
 });
 
+/** What the cloud allows in a token. */
+export const tokenRulesQuery = queryOptions({
+  queryKey: ["token-rules"],
+  queryFn: async () => (await client.GET("/token-rules")).data!,
+});
+
 /** Creates a token. Its `secret` is in this answer, and in no other. */
 export async function createToken(token: NewToken): Promise<CreatedToken> {
   const { data } = await client.POST("/tokens", { body: token });

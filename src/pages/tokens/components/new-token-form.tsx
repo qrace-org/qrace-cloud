@@ -12,6 +12,7 @@
 
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { DateTime } from "luxon";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -21,28 +22,28 @@ import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
 import { SelectInput } from "@/components/ui/select-input";
 import { useCurrentProject } from "@/hooks/use-current-project";
-import type { NewToken } from "@/lib/api/tokens";
+import { type NewToken, tokenRulesQuery } from "@/lib/api/tokens";
 import { z } from "@/lib/zod";
 
 const DEFAULT_DAYS = 30;
 const NO_PROJECT = "none";
-const SCHEMA = z.object({
-  title: z.string().trim().min(1, "Required"),
-  project: z.string(),
-  expiry: z.string().transform((day, context) => {
-    const days = countDaysUntil(day);
-    if (days >= 1) return days;
-    const message = day ? "Must be in the future" : "Required";
-    context.addIssue({ code: "custom", message });
-    return z.NEVER;
-  }),
-});
-
 /** Asks for the name of a token, its project and the day until which it is valid. */
 export function NewTokenForm({ onSubmit, isPending, error }: Props) {
   const { project, projects } = useCurrentProject();
+  const { data: rules } = useQuery(tokenRulesQuery);
+  const maxDays = rules?.max_days ?? Infinity;
+  const schema = z.object({
+    title: z.string().trim().min(1, "Required"),
+    project: z.string(),
+    expiry: z.string().transform((day, context) => {
+      const days = countDaysUntil(day);
+      const message = findProblem(days, maxDays);
+      if (message) context.addIssue({ code: "custom", message });
+      return days;
+    }),
+  });
   const form = useForm({
-    resolver: zodResolver(SCHEMA),
+    resolver: zodResolver(schema),
     defaultValues: {
       title: "",
       project: project?.id ?? NO_PROJECT,
@@ -51,7 +52,7 @@ export function NewTokenForm({ onSubmit, isPending, error }: Props) {
   });
   const options = projects.map(({ id, name }) => ({ value: id, text: name }));
 
-  function handleSubmit({ title, project, expiry }: z.output<typeof SCHEMA>) {
+  function handleSubmit({ title, project, expiry }: z.output<typeof schema>) {
     const project_id = project === NO_PROJECT ? null : project;
     onSubmit({ title, project_id, days: expiry });
   }
@@ -92,6 +93,14 @@ interface Props {
   isPending: boolean;
   /** Why the last try failed. */
   error: Error | null;
+}
+
+/** Finds why a token cannot live for so many days. */
+function findProblem(days: number, maxDays: number): string | undefined {
+  if (isNaN(days)) return "Required";
+  if (days < 1) return "Must be in the future";
+  if (days > maxDays) return `Max ${maxDays} days ahead`;
+  return undefined;
 }
 
 /** Counts the days from today to another, given as "2027-01-29". */
