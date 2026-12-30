@@ -35,10 +35,14 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
   const hasBegun = DateTime.fromISO(booking.starts_at) <= DateTime.now();
 
   async function handleCancel() {
-    await cancelBooking(deviceName, booking.id);
-    await queryClient.invalidateQueries({
-      queryKey: getBookingsKey(deviceName),
-    });
+    try {
+      await cancelBooking(deviceName, booking.id);
+    } finally {
+      // it may be cancelled already, so also if it fails
+      await queryClient.invalidateQueries({
+        queryKey: getBookingsKey(deviceName),
+      });
+    }
     onCancelled();
   }
 
