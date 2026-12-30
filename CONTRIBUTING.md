@@ -15,6 +15,21 @@ npm test -- --run
 
 The build checks the types first.
 
+## Words
+
+The pages are an interface, not a text to read:
+
+- **Names** are the standard ones that people know from GitHub or Google Cloud. Menu items, headings, tabs, columns and labels are
+  one word, or two if one would be unclear. What the page says already is not said again: a chip's page has "Parameters", not
+  "Chip parameters".
+- **No sentence** stands below a heading, a field or a button. What someone could not know goes in an `InfoTooltip`.
+- **What stays visible** are errors, what happens if something that cannot be undone is confirmed, in one sentence, and that a
+  new token is shown once.
+- **Buttons** are verbs. Known icons, such as copy, close and more (⋯), may stand alone, with a tooltip and a label for screen
+  readers.
+- **Data** goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says "No tokens".
+- **Numbers and times** are short: "2 h", "5 min ago". There is no full stop after labels and short messages.
+
 ## Tests in a browser
 
 They sign in to a real cloud. `playwright/cloud/start.ts` starts it for them, with a backend that has a simulated chip and a
