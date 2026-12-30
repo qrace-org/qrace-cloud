@@ -18,7 +18,7 @@ import { formatRelative } from "@/lib/time";
 const TICK_MILLISECONDS = 30_000;
 
 /** Says how far away a time is, such as "3 min ago", and keeps it right. A hint has the time itself. A time that cannot be read is left out. */
-export function RelativeTime({ time }: Props) {
+export function RelativeTime({ time, isInText }: Props) {
   const [, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MILLISECONDS);
@@ -27,10 +27,11 @@ export function RelativeTime({ time }: Props) {
 
   const date = DateTime.fromISO(time);
   if (!date.isValid) return null;
+  const text = formatRelative(date);
 
   return (
     <time dateTime={time} title={date.toLocaleString(DateTime.DATETIME_FULL)}>
-      {formatRelative(date)}
+      {isInText ? text : capitalize(text)}
     </time>
   );
 }
@@ -38,4 +39,10 @@ export function RelativeTime({ time }: Props) {
 interface Props {
   /** In ISO 8601. */
   time: string;
+  /** Whether words stand before it, as in "Last online 3 min ago". */
+  isInText?: boolean;
+}
+
+function capitalize(text: string): string {
+  return text[0].toUpperCase() + text.slice(1);
 }

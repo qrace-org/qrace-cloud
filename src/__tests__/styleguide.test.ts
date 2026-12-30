@@ -22,7 +22,7 @@ const SKIPPED_DIRS = new Set(["__tests__", "node_modules"]);
 // a new verb is added here in review, never to the baseline
 const VERBS = new Set([
   "accept", "add", "apply", "approve", "authenticate", "build", "calculate",
-  "cancel", "check", "choose", "clear", "close", "collect", "compare",
+  "cancel", "capitalize", "check", "choose", "clear", "close", "collect", "compare",
   "compute", "confirm", "connect", "convert", "copy", "count", "create", "decide",
   "decode", "delete", "derive", "disconnect", "dismiss", "edit", "emit", "encode", "ensure", "erase",
   "extend", "extract", "fetch", "filter", "find", "focus", "format", "forward",

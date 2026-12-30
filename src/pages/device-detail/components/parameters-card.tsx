@@ -76,7 +76,7 @@ export function ParametersCard({ device, calibration }: Props) {
               {calibration && parameter ? (
                 <>
                   Calibrated{" "}
-                  <RelativeTime time={calibration.last_calibrated} />
+                  <RelativeTime time={calibration.last_calibrated} isInText />
                 </>
               ) : (
                 "Not calibrated"

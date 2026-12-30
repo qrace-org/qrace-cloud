@@ -23,6 +23,22 @@ it("says how long ago a time was", () => {
   expect(screen.getByText("1 h ago")).toHaveAttribute("datetime", hourAgo);
 });
 
+it("begins with a capital where it stands alone", () => {
+  const now = new Date().toISOString();
+
+  render(
+    <>
+      <RelativeTime time={now} />
+      <p>
+        Calibrated <RelativeTime time={now} isInText />
+      </p>
+    </>,
+  );
+
+  expect(screen.getByText("Just now")).toBeVisible();
+  expect(screen.getByText("just now")).toBeVisible();
+});
+
 it("shows nothing for a time that cannot be read", () => {
   const { container } = render(<RelativeTime time="yesterday" />);
 

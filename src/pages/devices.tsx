@@ -73,7 +73,7 @@ function DeviceCard({ device }: { device: Device }) {
           )}
           {!device.is_online && device.last_online && (
             <p>
-              Last online <RelativeTime time={device.last_online} />
+              Last online <RelativeTime time={device.last_online} isInText />
             </p>
           )}
         </CardContent>

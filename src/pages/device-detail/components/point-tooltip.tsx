@@ -36,7 +36,7 @@ export function PointTooltip({ point, parameter, children }: Props) {
         )}
         {point.date && (
           <p className="text-muted-foreground">
-            Measured <RelativeTime time={point.date} />
+            Measured <RelativeTime time={point.date} isInText />
           </p>
         )}
       </TooltipContent>
