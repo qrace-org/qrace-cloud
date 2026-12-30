@@ -12,12 +12,25 @@
 
 
 import type { PropsWithChildren } from "react";
+import { Explanation } from "@/components/ui/explanation";
 
 /** A line of a list `<dl>`, with a label and what it is. */
-export function DetailItem({ label, children }: PropsWithChildren<Props>) {
+export function DetailItem({
+  label,
+  explanation,
+  children,
+}: PropsWithChildren<Props>) {
   return (
     <div className="flex flex-wrap justify-between gap-x-4">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="text-muted-foreground">
+        {label}
+        {explanation && (
+          <>
+            {" "}
+            <Explanation word={label} text={explanation} />
+          </>
+        )}
+      </dt>
       <dd>{children}</dd>
     </div>
   );
@@ -25,4 +38,6 @@ export function DetailItem({ label, children }: PropsWithChildren<Props>) {
 
 interface Props {
   label: string;
+  /** What the label means, for those who do not know the word. */
+  explanation?: string;
 }

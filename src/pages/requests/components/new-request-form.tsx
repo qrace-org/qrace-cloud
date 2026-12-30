@@ -28,6 +28,7 @@ import {
   requestsQuery,
   type WishKind,
 } from "@/lib/api/requests";
+import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { WISHES } from "@/lib/wishes";
 import { z } from "@/lib/zod";
@@ -96,7 +97,12 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
         onSubmit={form.handleSubmit((values) => mutate(values))}
         className="grid gap-6"
       >
-        <FormRow control={form.control} name="kind" label="What do you need?">
+        <FormRow
+          control={form.control}
+          name="kind"
+          label="What do you need?"
+          hint={kind === "pulses" ? EXPLANATIONS.pulses : undefined}
+        >
           {(field) => <SelectInput {...field} options={KINDS} />}
         </FormRow>
         {(kind === "time" || kind === "pulses") && (

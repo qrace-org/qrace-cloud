@@ -23,6 +23,10 @@ export function CreatedTokenView({ token, onCopy, onDone }: Props) {
         It cannot be shown again. If you lose it, delete it and make another.
       </p>
       <CopyableCode label="Your token" code={token.secret} onCopy={onCopy} />
+      <CopyableCode
+        label="Install what it needs"
+        code={`pip install ${token.project_id ? "qrace" : '"qrace[cloud]"'}`}
+      />
       <CopyableCode label="In Python" code={writeExample(token)} onCopy={onCopy} />
       <Button onClick={onDone}>I have copied it</Button>
     </>

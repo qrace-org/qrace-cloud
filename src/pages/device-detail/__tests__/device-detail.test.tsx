@@ -92,6 +92,16 @@ it("draws the qubits of a chip that was never calibrated", async () => {
   expect(screen.getByRole("tab", { name: "Table" })).toBeDisabled();
 });
 
+it("explains the words that not everyone knows", async () => {
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "What is this: Your own pulses?" }),
+  );
+
+  expect(await screen.findByText(/which microwave pulses it plays/)).toBeVisible();
+});
+
 it("has the parameter that is shown as its heading, and as the menu to choose another", async () => {
   const [q1, ...others] = CALIBRATION.qubits;
   const qubits = [{ ...q1, t1_decoherence: { value: 1e-5, unit: "s" } }, ...others];

@@ -20,15 +20,16 @@ import {
 import { DetailItem } from "@/components/ui/detail-item";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { Calibration, Device } from "@/lib/api/devices";
+import { EXPLANATIONS } from "@/lib/explanations";
 import {
   calculateMedian,
   formatValue,
   type Parameter,
 } from "./parameter-values";
 
-const MEDIANS: [Parameter, label: string][] = [
-  ["t1_decoherence", "Median T1"],
-  ["t2_decoherence", "Median T2"],
+const MEDIANS: [Parameter, label: string, explanation?: string][] = [
+  ["t1_decoherence", "Median T1", EXPLANATIONS.T1],
+  ["t2_decoherence", "Median T2", EXPLANATIONS.T2],
   ["readout_assignment_error", "Median readout error"],
 ];
 
@@ -51,15 +52,22 @@ export function DeviceSummary({ device, calibration }: Props) {
           </DetailItem>
           <DetailItem label="Qubits">{device.number_of_qubits}</DetailItem>
           <DetailItem label="Gates">{device.basis_gates.join(", ")}</DetailItem>
-          <DetailItem label="Your own pulses">
+          <DetailItem
+            label="Your own pulses"
+            explanation={EXPLANATIONS.pulses}
+          >
             {device.open_pulse ? "Allowed" : "Not allowed"}
           </DetailItem>
           <DetailItem label="Version">{device.version}</DetailItem>
-          {MEDIANS.map(([parameter, label]) => {
+          {MEDIANS.map(([parameter, label, explanation]) => {
             const median = calculateMedian(calibration?.qubits ?? [], parameter);
             return (
               median && (
-                <DetailItem key={parameter} label={label}>
+                <DetailItem
+                  key={parameter}
+                  label={label}
+                  explanation={explanation}
+                >
                   {formatValue(median)}
                 </DetailItem>
               )

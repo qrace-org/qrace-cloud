@@ -85,6 +85,7 @@ page uses them.
 - **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
   row opens the panel at the side with more of it.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
+- **A word that not everyone knows**, such as T1, has an `Explanation` beside it, with a sentence from `lib/explanations.ts`.
 - **What cannot be undone** asks first with a `ConfirmDialog`, in one sentence that says what happens.
 
 ## Tests

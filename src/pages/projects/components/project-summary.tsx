@@ -25,6 +25,7 @@ import {
   type Project,
   removeMember,
 } from "@/lib/api/projects";
+import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { makeRequestAddress } from "@/lib/wishes";
 import { ProjectMembers } from "./project-members";
@@ -64,7 +65,10 @@ export function ProjectSummary({ project, myId }: Props) {
         <DetailItem label="Chip time left">
           {formatSeconds(project.qpu_seconds)}
         </DetailItem>
-        <DetailItem label="Your own pulses">
+        <DetailItem
+          label="Your own pulses"
+          explanation={EXPLANATIONS.pulses}
+        >
           {project.is_pulse_allowed ? "Allowed" : "Not allowed"}
         </DetailItem>
         <DetailItem label="Created">

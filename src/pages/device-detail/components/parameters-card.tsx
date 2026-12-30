@@ -19,18 +19,26 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Explanation } from "@/components/ui/explanation";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Calibration, Device } from "@/lib/api/devices";
+import { EXPLANATIONS } from "@/lib/explanations";
 import { ChipMap } from "./chip-map";
 import { ParameterTitle } from "./parameter-title";
 import {
   getMeasuredParameters,
   getPoints,
+  PARAMETERS,
   type Parameter,
 } from "./parameter-values";
 import { ParametersBarChart } from "./parameters-bar-chart";
 import { ParametersTable } from "./parameters-table";
+
+const PARAMETER_EXPLANATIONS: Partial<Record<Parameter, string>> = {
+  t1_decoherence: EXPLANATIONS.T1,
+  t2_decoherence: EXPLANATIONS.T2,
+};
 
 /** Draws the chip, and shows its measured parameters: on the drawing, as bars and in a table. */
 export function ParametersCard({ device, calibration }: Props) {
@@ -39,6 +47,7 @@ export function ParametersCard({ device, calibration }: Props) {
   const [view, setView] = useState("map");
   const [chosen, setChosen] = useState<Parameter>();
   const parameter = parameters.find((name) => name === chosen) ?? parameters[0];
+  const explanation = parameter && PARAMETER_EXPLANATIONS[parameter];
   const points = parameter && getPoints(qubits, parameter);
   const isOneShown = view !== "table" || parameters.length === 1;
 
@@ -48,11 +57,16 @@ export function ParametersCard({ device, calibration }: Props) {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-4 space-y-0">
           <div className="grid gap-1.5">
             {parameter && isOneShown ? (
-              <ParameterTitle
-                parameters={parameters}
-                value={parameter}
-                onValueChange={setChosen}
-              />
+              <div className="flex items-center gap-2">
+                <ParameterTitle
+                  parameters={parameters}
+                  value={parameter}
+                  onValueChange={setChosen}
+                />
+                {explanation && (
+                  <Explanation word={PARAMETERS[parameter]} text={explanation} />
+                )}
+              </div>
             ) : (
               <CardTitle>Chip parameters</CardTitle>
             )}
