@@ -13,6 +13,9 @@ All notable changes to qrace-ui are listed here. The format follows
 - Pages show what changes in the cloud without a reload.
 - The chips of the cloud, and a page for each with its state, its qubits, its parameters and its next bookings.
 - Tokens for programs, with the days that they are valid and the lines of Python that use them.
+- Projects, with the time that they have left. Their owner adds and removes members, gives the project away or deletes it, and
+  a member can leave.
+- Requests for chip time, a new project, a place in a project or your own pulses, with the answer to each.
 
 ### Changed
 

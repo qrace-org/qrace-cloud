@@ -80,6 +80,8 @@ page uses them.
 - **What the API calls a device, the pages call a chip**, in all that people read.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
 - **A form** opens in the panel at the side when a button asks for it, and has a `FormRow` for each field.
+- **All that people ask for** is asked with the one form on the page of the requests. `makeRequestAddress` gives the address that
+  opens it, so other pages link to it and people can send each other the link.
 - **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
   row opens the panel at the side with more of it.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
