@@ -29,16 +29,16 @@ export function QpuMeter({ isExpanded }: Props) {
   if (!isExpanded) {
     return (
       <Tooltip>
-        <TooltipTrigger aria-label={`QPU time left: ${time}`}>
+        <TooltipTrigger aria-label={`Chip time left: ${time}`}>
           <Gauge className="h-4 w-4 text-sidebar-muted" />
         </TooltipTrigger>
-        <TooltipContent side="right">QPU time left: {time}</TooltipContent>
+        <TooltipContent side="right">Chip time left: {time}</TooltipContent>
       </Tooltip>
     );
   }
   return (
     <div className="grid w-[calc(100%-2rem)] gap-1 rounded-lg border border-sidebar-highlight/10 bg-sidebar-highlight/[0.04] p-3 text-xs">
-      <span className="text-sidebar-subtle">QPU time left</span>
+      <span className="text-sidebar-subtle">Chip time left</span>
       <span
         className={cn(
           "font-medium",
