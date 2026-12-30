@@ -1,5 +1,8 @@
-qrace
+qrace-cloud
 Copyright 2026 Chalmers Next Labs AB
+
+Its runner is built with the toolkit qrace (https://github.com/qrace-org/qrace),
+which has the files that are named below.
 
 This product includes software derived from qblox-scheduler
 (https://gitlab.com/qblox/packages/software/qblox-scheduler). The compiler in
@@ -53,8 +56,8 @@ is
 Copyright (c) 2017-2020 Ingy döt Net
 Copyright (c) 2006-2016 Kirill Simonov
 
-The programs and libraries of qrace hold the libraries below, and Rust's
-standard library. A package holds those that its own part needs.
+The programs qrace-cloud and qrace-runner hold the libraries below, and Rust's
+standard library. A package holds those that its own program needs.
 
 Under the Apache License, Version 2.0:
 
@@ -82,20 +85,15 @@ Under the Apache License, Version 2.0:
   chacha20 0.10.2
   chrono 0.4.46
   cipher 0.4.4
-  clap 4.5.61
   clap 4.6.10
-  clap_builder 4.5.61
   clap_builder 4.6.10
   clap_complete 4.6.12
-  clap_lex 1.0.1
   clap_lex 1.1.2
   clap_mangen 0.3.4
   cmov 0.5.4
   colorchoice 1.0.6
   const-oid 0.10.3
   const-oid 0.9.6
-  cookie 0.18.4
-  cookie_store 0.22.1
   core-foundation 0.10.1
   core-foundation-sys 0.8.7
   core_detect 1.0.0
@@ -112,7 +110,6 @@ Under the Apache License, Version 2.0:
   crypto-common 0.1.7
   crypto-common 0.2.2
   crypto-primes 0.7.2
-  ctor 1.0.15
   ctutils 0.4.9
   der 0.7.10
   der 0.8.3
@@ -136,7 +133,6 @@ Under the Apache License, Version 2.0:
   flate2 1.2.0
   flume 0.12.0
   form_urlencoded 1.2.3
-  futures 0.3.34
   futures-channel 0.3.34
   futures-core 0.3.34
   futures-executor 0.3.34
@@ -191,7 +187,6 @@ Under the Apache License, Version 2.0:
   itertools 0.14.0
   itoa 1.0.19
   lazy_static 1.5.1
-  libc 0.2.191
   libc 0.2.192
   linux-raw-sys 0.12.1
   lock_api 0.4.14
@@ -202,7 +197,6 @@ Under the Apache License, Version 2.0:
   md-5 0.11.0
   mime 0.3.18
   nalgebra 0.34.2
-  nohash-hasher 0.2.0
   num-bigint 0.4.8
   num-bigint-dig 0.8.6
   num-complex 0.4.6
@@ -237,15 +231,24 @@ Under the Apache License, Version 2.0:
   ppv-lite86 0.2.21
   primefield 0.14.0
   primeorder 0.14.0
-  proc-macro2 1.0.107
   psm 0.1.32
   py_literal 0.4.0
-  pyo3 0.30.1
-  pyo3-ffi 0.30.1
+  qrace-control 2027.1.0-rc.5
+  qrace-control-dataset 2027.1.0-rc.5
+  qrace-control-emulator 2027.1.0-rc.5
+  qrace-control-error 2027.1.0-rc.5
+  qrace-control-gates 2027.1.0-rc.5
+  qrace-control-qasm 2027.1.0-rc.5
+  qrace-control-qblox 2027.1.0-rc.5
+  qrace-control-schedule 2027.1.0-rc.5
+  qrace-control-spirack 2027.1.0-rc.5
+  qrace-control-timeouts 2027.1.0-rc.5
+  qrace-tuner 2027.1.0-rc.5
+  qrace-tuner-fit 2027.1.0-rc.5
+  qrace-twin 2027.1.0-rc.5
   quinn 0.11.12
   quinn-proto 0.11.19
   quinn-udp 0.5.16
-  quote 1.0.47
   rand 0.10.5
   rand 0.8.8
   rand 0.9.5
@@ -265,7 +268,6 @@ Under the Apache License, Version 2.0:
   rsa 0.10.0
   rsa 0.9.10
   rustc-hash 2.1.5
-  rustix 1.1.6
   rustix 1.1.7
   rustls 0.23.49
   rustls-native-certs 0.8.5
@@ -310,7 +312,6 @@ Under the Apache License, Version 2.0:
   stable_deref_trait 1.2.1
   stacker 0.1.25
   stringprep 0.1.5
-  syn 2.0.119
   sync_wrapper 1.0.3
   tempfile 3.27.0
   thiserror 1.0.69
@@ -334,11 +335,8 @@ Under the Apache License, Version 2.0:
   ucd-trie 0.1.8
   unicase 2.10.0
   unicode-bidi 0.3.18
-  ureq 3.6.1
-  ureq-proto 0.7.3
   url 2.5.9
   utf-8 0.7.6
-  utf8-zero 0.8.1
   utf8_iter 1.1.0
   utf8parse 0.2.2
   utf_types 1.0.0
@@ -1752,23 +1750,6 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 
-  libloading 0.9.1
-
-Copyright © 2015, Simonas Kazlauskas
-
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without
-fee is hereby granted, provided that the above copyright notice and this permission notice appear
-in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
-SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
-AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
-NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-------------------------------------------------------------------------------
-
   libm 0.2.16
 
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -2057,7 +2038,6 @@ THE SOFTWARE.
 ------------------------------------------------------------------------------
 
   libyaml-rs 0.3.0
-  unicode-ident 1.0.27
   unsafe-libyaml 0.2.11
   zmij 1.0.23
 
@@ -2247,54 +2227,6 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 
-  napi 3.18.0
-
-Copyright (c) Nathan Sobo, Yinan Long
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-
-  napi-sys 3.4.1
-
-Copyright (c) LongYinan
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-
   nom 8.0.0
 
 Copyright (c) 2014-2019 Geoffroy Couprie
@@ -2424,30 +2356,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-
-------------------------------------------------------------------------------
-
-  pythonize 0.30.0
-
-Copyright (c) 2022-present David Hewitt and Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ------------------------------------------------------------------------------
 
@@ -3306,51 +3214,6 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 
-  unicode-ident 1.0.27
-  unicode-normalization 0.1.26
-
-UNICODE LICENSE V3
-
-COPYRIGHT AND PERMISSION NOTICE
-
-Copyright © 1991-2023 Unicode, Inc.
-
-NOTICE TO USER: Carefully read the following legal agreement. BY
-DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
-SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
-DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of data files and any associated documentation (the "Data Files") or
-software and any associated documentation (the "Software") to deal in the
-Data Files or Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, and/or sell
-copies of the Data Files or Software, and to permit persons to whom the
-Data Files or Software are furnished to do so, provided that either (a)
-this copyright and permission notice appear with all copies of the Data
-Files or Software, or (b) this copyright and permission notice appear in
-associated Documentation.
-
-THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
-KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
-THIRD PARTY RIGHTS.
-
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
-BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
-OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
-FILES OR SOFTWARE.
-
-Except as contained in this notice, the name of a copyright holder shall
-not be used in advertising or otherwise to promote the sale, use or other
-dealings in these Data Files or Software without prior written
-authorization of the copyright holder.
-
-------------------------------------------------------------------------------
-
   unicode-normalization 0.1.26
   unicode-properties 0.1.5
 
@@ -3392,6 +3255,50 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+  unicode-normalization 0.1.26
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2023 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
 
 ------------------------------------------------------------------------------
 
@@ -3439,7 +3346,6 @@ authorization of the copyright holder.
 
 ------------------------------------------------------------------------------
 
-  untrusted 0.7.1
   untrusted 0.9.0
 
 // Copyright 2015-2016 Brian Smith.
@@ -3479,72 +3385,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-------------------------------------------------------------------------------
-
-  webpki-roots 1.0.12
-
-# Community Data License Agreement - Permissive - Version 2.0
-
-This is the Community Data License Agreement - Permissive, Version
-2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree
-as follows:
-
-## 1. Provision of the Data
-
-1.1. A Data Recipient may use, modify, and share the Data made
-available by Data Provider(s) under this agreement if that Data
-Recipient follows the terms of this agreement.
-
-1.2. This agreement does not impose any restriction on a Data
-Recipient's use, modification, or sharing of any portions of the
-Data that are in the public domain or that may be used, modified,
-or shared under any other legal exception or limitation.
-
-## 2. Conditions for Sharing Data
-
-2.1. A Data Recipient may share Data, with or without modifications, so
-long as the Data Recipient makes available the text of this agreement
-with the shared Data.
-
-## 3. No Restrictions on Results
-
-3.1. This agreement does not impose any restriction or obligations
-with respect to the use, modification, or sharing of Results.
-
-## 4. No Warranty; Limitation of Liability
-
-4.1. All Data Recipients receive the Data subject to the following
-terms:
-
-THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS,
-WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED
-INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE,
-NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
-
-NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT,
-INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING
-WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS,
-EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
-
-## 5. Definitions
-
-5.1. "Data" means the material received by a Data Recipient under
-this agreement.
-
-5.2. "Data Provider" means any person who is the source of Data
-provided under this agreement and in reliance on a Data Recipient's
-agreement to its terms.
-
-5.3. "Data Recipient" means any person who receives Data directly
-or indirectly from a Data Provider and agrees to the terms of this
-agreement.
-
-5.4. "Results" means any outcome obtained by computational analysis
-of Data, including for example machine learning models and models'
-insights.
 
 ------------------------------------------------------------------------------
 

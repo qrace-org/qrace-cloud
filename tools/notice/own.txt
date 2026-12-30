@@ -1,0 +1,57 @@
+qrace-cloud
+Copyright 2026 Chalmers Next Labs AB
+
+Its runner is built with the toolkit qrace (https://github.com/qrace-org/qrace),
+which has the files that are named below.
+
+This product includes software derived from qblox-scheduler
+(https://gitlab.com/qblox/packages/software/qblox-scheduler). The compiler in
+qrace-control/crates/instruments/qblox/src/compile is a port to Rust of parts
+of its `backends.qblox` package, and the fixtures in
+qrace-control/crates/instruments/qblox/tests/fixtures are its output.
+qblox-scheduler is licensed as follows:
+
+Copyright (c) 2026, Qblox.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+This product includes software derived from tergite-twin
+(https://github.com/tergite/tergite-twin). The sequencer of the emulated
+cluster in qrace-control/crates/twin/emulator/src/qblox/run is a port to Rust
+of parts of its `sequencer` package, and the fixture q1_timelines.json in
+qrace-control/crates/twin/emulator/tests/fixtures is its output. The chip of
+qrace-control/crates/twin/twin is a port to Rust of parts of its `chip` package
+and of its wiring, and the fixtures twin_chip.json and coupler_chip.json in
+qrace-control/crates/twin/twin/tests/fixtures are its output.
+tergite-twin is (C) Copyright Chalmers Next Labs AB 2026, and is licensed
+under the Apache License, Version 2.0.
+
+Two of the libraries below, unsafe-libyaml and libyaml-rs, are translations to
+Rust of libyaml (https://github.com/yaml/libyaml), which has their licence and
+is
+
+Copyright (c) 2017-2020 Ingy döt Net
+Copyright (c) 2006-2016 Kirill Simonov
