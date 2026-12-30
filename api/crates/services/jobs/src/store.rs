@@ -314,6 +314,18 @@ impl Jobs {
         Ok(())
     }
 
+    /// Fails the jobs of a device that is there no more, but for those that have ended.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn end_all(&self, device: &str, reason: &str) -> Result<(), JobError> {
+        for id in self.find_ids(device, "1 = 1", true, Utc::now()).await? {
+            self.end(&id, JobStatus::Failed, reason).await?;
+        }
+        Ok(())
+    }
+
     /// Fails a job that its device does not have.
     ///
     /// # Errors

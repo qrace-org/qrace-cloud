@@ -18,7 +18,7 @@ use std::sync::Arc;
 use chrono::TimeDelta;
 use qrace_cloud_accounts::Projects;
 use qrace_cloud_db::Db;
-use qrace_cloud_devices::Links;
+use qrace_cloud_devices::{CloudKey, Links};
 use qrace_cloud_jobs::{
     Courier, Delivery, Job, JobError, JobFiles, JobShape, JobStatus, JobUpdate, Jobs, NewJob,
 };
@@ -83,7 +83,8 @@ async fn a_job_that_has_ended_takes_no_circuits() {
     let (_database, jobs, project) = start().await;
     let folder = tempfile::tempdir().unwrap();
     let files = JobFiles::open(folder.path(), 1).await.unwrap();
-    let courier = Courier::new(jobs.clone(), files, Arc::new(Links::new(None)));
+    let key = CloudKey::read_or_make(&folder.path().join("key.pem")).unwrap();
+    let courier = Courier::new(jobs.clone(), files, Arc::new(Links::new(key)));
     let job = create(&jobs, &project).await;
     jobs.end(&job.id, JobStatus::Cancelled, "no more")
         .await
@@ -179,7 +180,7 @@ async fn what_a_device_tells_at_once_costs_no_more_than_the_time_that_has_passed
         updates.push(serde_json::from_str::<JobUpdate>(&update).unwrap());
     }
     for statement in [
-        "INSERT INTO devices (name, is_switched_off) VALUES ('loke', 0)",
+        "INSERT INTO devices (name, public_key, registered_at) VALUES ('loke', '', 0)",
         "UPDATE jobs SET created_at = created_at - 100000",
     ] {
         sqlx::query(statement).execute(db.pool()).await.unwrap();

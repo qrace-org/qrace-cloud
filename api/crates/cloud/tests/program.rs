@@ -72,7 +72,14 @@ fn every_command_has_a_page_of_the_manual_with_an_example() {
         .unwrap();
 
     assert!(written.success());
-    for command in ["start", "token", "sign-in", "openapi", "completions"] {
+    for command in [
+        "start",
+        "token",
+        "sign-in",
+        "new-chip",
+        "openapi",
+        "completions",
+    ] {
         let page = folder.path().join(format!("qrace-cloud-{command}.1"));
         let text = fs::read_to_string(page).unwrap();
         assert!(text.contains("Example:"), "{command} has no example");
@@ -127,4 +134,24 @@ fn nobody_is_signed_in_so_on_a_cloud_that_others_reach() {
     assert!(!refused.status.success() && refused.stdout.is_empty());
     let reason = String::from_utf8(refused.stderr).unwrap();
     assert!(reason.contains("only its own machine reaches"), "{reason}");
+}
+
+#[test]
+fn an_operator_gets_the_command_that_registers_a_runner() {
+    let folder = tempfile::tempdir().unwrap();
+    configure(folder.path(), "url = \"https://cloud.example.com\"");
+    let add = |name| {
+        let mut command = Command::new(PROGRAM);
+        command.args(["new-chip", name]).current_dir(folder.path());
+        command.output().unwrap()
+    };
+
+    let printed = String::from_utf8(add("loke").stdout).unwrap();
+    let refused = String::from_utf8(add("lo/ke").stderr).unwrap();
+
+    let start =
+        "sudo qrace-runner register --url https://cloud.example.com --token qrace_reg_loke.";
+    assert!(printed.starts_with(start), "{printed}");
+    assert!(printed.contains(" --fingerprint "), "{printed}");
+    assert!(refused.contains("a name has up to 64"), "{refused}");
 }

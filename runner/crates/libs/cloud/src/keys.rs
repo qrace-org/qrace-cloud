@@ -22,7 +22,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use md5::Md5;
 use rsa::pkcs1::{DecodeRsaPrivateKey, DecodeRsaPublicKey};
-use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey};
+use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePublicKey, LineEnding};
 use rsa::traits::PublicKeyParts;
 use rsa::{Oaep, Pss, RsaPrivateKey, RsaPublicKey};
 use sha2::{Digest, Sha256};
@@ -141,6 +141,18 @@ impl PublicKey {
             RsaPublicKey::from_public_key_pem(pem).map_err(to_invalid)
         };
         key.map(Self)
+    }
+
+    /// The key as a `PUBLIC KEY` PEM
+    pub fn to_pem(&self) -> Result<String, KeyError> {
+        self.0.to_public_key_pem(LineEnding::LF).map_err(to_invalid)
+    }
+
+    /// The SHA-256 of the key in hex digits, by which a person or a cloud knows it again
+    pub fn fingerprint(&self) -> Result<String, KeyError> {
+        let der = self.0.to_public_key_der().map_err(to_invalid)?;
+        let digest = Sha256::digest(der.as_bytes());
+        Ok(format!("{digest:x}"))
     }
 
     /// How long the key is

@@ -29,7 +29,7 @@ adds has its default until you set it, and `/usr/share/qrace-cloud/cloud.toml` s
 
 | Path | Holds |
 | --- | --- |
-| `/etc/qrace-cloud/` | `cloud.toml` and the devices' public keys, which the service cannot change |
+| `/etc/qrace-cloud/` | `cloud.toml`, which the service cannot change |
 | `/var/lib/qrace-cloud/` | the cloud's private key, the files of the jobs, and the database if it is SQLite |
 
 **SQLite or PostgreSQL**: a file is enough for a laboratory and its guests. Take PostgreSQL if you run one already, or want
@@ -85,13 +85,13 @@ Sign in with an email of `accounts.admins`, or make a token without a login:
 sudo -u qrace-cloud qrace-cloud token you@example.com --everything --config /etc/qrace-cloud/cloud.toml
 ```
 
-After that, [connect the devices](configuration.md#devices).
+After that, [add the chips](configuration.md#devices).
 
 ## Keep it
 
 - **Back up** the folder `/var/lib/qrace-cloud`, and PostgreSQL if you use it. SQLite is copied while the cloud runs with
   `sudo -u qrace-cloud sqlite3 /var/lib/qrace-cloud/cloud.db ".backup '/var/lib/qrace-cloud/backup.db'"`. Without the private
-  key, every laboratory has to be given a new public one.
+  key, every runner has to register again.
 - **Update** by installing the package of the next version. It changes the database when it starts, and an older version does
   not start with that database again, so back up first. If its minor version is another, update the runners too: the log
   names those that differ.

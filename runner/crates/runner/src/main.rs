@@ -15,7 +15,9 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use qrace_runner::cli::{self, Command, check_gate_level, manual, provision, serve, start, worker};
+use qrace_runner::cli::{
+    self, Command, check_gate_level, manual, provision, register, serve, start, worker,
+};
 use qrace_runner_config::{Devices, SettingsContext};
 
 /// Runs the command that the arguments name, and reports why it failed
@@ -27,6 +29,7 @@ fn main() -> ExitCode {
     let outcome = match &cli.command {
         Command::CheckGateLevel(args) => check_gate_level::run(&args.env_files),
         Command::Provision(args) => provision::run(args),
+        Command::Register(args) => register::run(args),
         Command::Completions { shell } => manual::print_completions(*shell),
         Command::Manual { folder } => manual::write_manual(folder),
         command => run_command(command).map(|()| ExitCode::SUCCESS),

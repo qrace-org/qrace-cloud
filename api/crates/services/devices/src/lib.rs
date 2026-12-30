@@ -22,6 +22,7 @@ mod handshakes;
 mod keys;
 mod links;
 mod properties;
+mod registrations;
 mod store;
 
 pub use error::{DeviceError, make_line};
@@ -33,4 +34,5 @@ pub use properties::{
     CalibratedCoupler, CalibratedPart, CalibratedValue, Calibration, FoundValue, Properties,
     PulseLimits,
 };
-pub use store::{Device, DeviceConfig, Devices};
+pub use registrations::{Registration, RegistrationToken};
+pub use store::{Device, Devices};

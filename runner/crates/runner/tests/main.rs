@@ -131,6 +131,7 @@ fn arguments_argparse_refuses_exit_with_2() {
         &["help"],
         &["provision"],
         &["provision", "lab1", "--device", "other"],
+        &["register", "--token", "qrace_reg_loke.x"],
     ] {
         let error = cli::parse(arguments(line)).expect_err("refused");
 
@@ -189,6 +190,7 @@ fn every_command_has_a_page_of_the_manual() {
         "qrace-runner-check-gate-level",
         "qrace-runner-completions",
         "qrace-runner-provision",
+        "qrace-runner-register",
         "qrace-runner-serve",
         "qrace-runner-start",
         "qrace-runner-worker",

@@ -15,7 +15,7 @@ no port and its network stays closed. Circuits and results pass through the clou
 | --- | --- |
 | A person in a browser | a login with their organization, over OAuth2 or OpenID. The cloud keeps no password |
 | A person's program | a token, which they made in their browser, for one project |
-| A runner | a signature with its device's key, which is taken once, for five minutes |
+| A runner | a signature with its device's key, which is taken once, for five minutes. To register that key, a token of an administrator |
 
 ## People, projects and tokens
 
@@ -38,6 +38,11 @@ The runner of a device opens two kinds of WebSockets:
 
 A device is **online** while it has a link and is not switched off. A link on which nothing was heard for a minute is lost, and
 the runner opens another. What was asked meanwhile may or may not have been done, so whoever asked must be able to ask again.
+
+A device is there once a runner has [registered](../runner/cloud.md#register-it) for it, with a token that an administrator made.
+The token works once, for 30 minutes, and the database has only its hash. The runner signs the token, its own key and the
+fingerprint of the cloud's, so a request that somebody else catches is of no use for another key or another cloud. A new
+registration takes the place of the one before: connections with the old key end at once, as they do when a device is deleted.
 
 What goes over them is described [with the runner](../runner/cloud.md). A cloud is one process, since a link
 belongs to the process it was opened to.

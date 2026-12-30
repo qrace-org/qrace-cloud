@@ -21,12 +21,13 @@ use clap::{ArgAction, Args, CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
 
 /// The names of the commands
-const COMMANDS: [&str; 7] = [
+const COMMANDS: [&str; 8] = [
     "start",
     "serve",
     "worker",
     "check-gate-level",
     "provision",
+    "register",
     "completions",
     "manual",
 ];
@@ -63,6 +64,14 @@ pub enum Command {
   qrace-runner provision sim1 --device sim_2q --folder .
   sudo qrace-runner provision lab1 --port 8011")]
     Provision(ProvisionArgs),
+    /// Connect this computer to a cloud, as the runner of a device
+    ///
+    /// An administrator of the cloud gets the token with "New chip" or `qrace-cloud new-chip`. It works once, for 30 minutes.
+    /// If there is no instance of the device's name here, one is created first, as by `provision`.
+    #[command(after_help = "Examples:
+  sudo qrace-runner register --url https://cloud.example.com --token qrace_reg_loke.x7Yq
+  qrace-runner register --url http://localhost:8030 --token qrace_reg_sim1.k2Pz --device sim_2q --folder .")]
+    Register(RegisterArgs),
     /// Print what lets a shell complete these commands as they are typed
     #[command(after_help = "Example:\n  source <(qrace-runner completions zsh)")]
     Completions {
@@ -96,6 +105,29 @@ pub enum ProvisionedDevice {
 pub struct ProvisionArgs {
     /// The instance's name, by which a cloud knows it: letters, digits, _ and -.
     pub name: String,
+    #[command(flatten)]
+    pub instance: InstanceArgs,
+}
+
+/// The arguments of `register`
+#[derive(Debug, Args)]
+pub struct RegisterArgs {
+    /// The address of the cloud, as in a browser.
+    #[arg(long)]
+    pub url: String,
+    /// The token; default: it is asked for, which keeps it out of the shell's history.
+    #[arg(long)]
+    pub token: Option<String>,
+    /// The fingerprint of the cloud's key, to refuse any other cloud.
+    #[arg(long)]
+    pub fingerprint: Option<String>,
+    #[command(flatten)]
+    pub instance: InstanceArgs,
+}
+
+/// The instance that is created
+#[derive(Debug, Clone, Args)]
+pub struct InstanceArgs {
     /// The device it is for.
     #[arg(long, value_enum, default_value = "cluster")]
     pub device: ProvisionedDevice,
@@ -189,7 +221,10 @@ impl Command {
             Self::Serve(args) => &args.env.env_files,
             Self::Worker(args) => &args.env.env_files,
             Self::CheckGateLevel(args) => &args.env_files,
-            Self::Provision(_) | Self::Completions { .. } | Self::Manual { .. } => &[],
+            Self::Provision(_)
+            | Self::Register(_)
+            | Self::Completions { .. }
+            | Self::Manual { .. } => &[],
         }
     }
 }

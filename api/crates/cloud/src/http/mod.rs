@@ -26,6 +26,7 @@ mod notices;
 mod page;
 mod privacy;
 mod projects;
+mod registrations;
 mod requests;
 mod runners;
 mod statistics;
@@ -80,7 +81,7 @@ use crate::limiter::{Limiter, Turns};
 pub const API_PATH: &str = "/api/v1";
 
 /// The private key of a cloud, in its folder.
-const KEY_FILE: &str = "private-key.pem";
+pub const KEY_FILE: &str = "private-key.pem";
 /// The largest body with circuits to check, in bytes. It is less than a job may have, as a check costs nobody any time.
 const MAX_CHECK_BYTES: usize = 1 << 20;
 const CLEANING_INTERVAL: Duration = Duration::from_secs(3600);
@@ -148,9 +149,6 @@ pub enum StartError {
     /// A login cannot be used as it is configured.
     #[error("the logins: {0}")]
     Logins(String),
-    /// A device cannot be used as it is configured.
-    #[error("the devices: {0}")]
-    Devices(String),
     #[error(transparent)]
     Mail(#[from] MailConfigError),
     #[error("the key of the cloud: {0}")]
@@ -217,17 +215,11 @@ impl Cloud {
         };
         let logins = Logins::new(db.clone(), config.logins.clone(), get_callback)
             .map_err(StartError::Logins)?;
-        let device_keys = Devices::read_keys(&config.devices).map_err(StartError::Devices)?;
         let folder = &config.server.folder;
         let job_files = JobFiles::open(&folder.join("jobs"), config.limits.max_data_bytes)
             .await
             .map_err(StartError::Files)?;
-        // A cloud without devices signs nothing.
-        let key = match config.devices.is_empty() {
-            true => None,
-            false => Some(CloudKey::read_or_make(&folder.join(KEY_FILE))?),
-        };
-        let links = Arc::new(Links::new(key));
+        let links = Arc::new(Links::new(CloudKey::read_or_make(&folder.join(KEY_FILE))?));
         let jobs = Jobs::new(db.clone());
         let mailer = match &config.mail {
             Some(mail) => Some(Mailer::new(mail, config.server.url.as_str())?),
@@ -246,8 +238,8 @@ impl Cloud {
             erasures: Erasures::new(db.clone()),
             projects: Projects::new(db.clone()),
             tokens: Tokens::new(db.clone()),
-            devices: Devices::new(db.clone(), &config.devices),
-            handshakes: Handshakes::new(device_keys),
+            devices: Devices::new(db.clone()),
+            handshakes: Handshakes::default(),
             courier: Courier::new(jobs.clone(), job_files.clone(), links.clone()),
             links,
             jobs,
@@ -417,8 +409,10 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(tokens::list_tokens, tokens::create_token))
         .routes(routes!(tokens::delete_token))
         .routes(routes!(tokens::get_token_rules))
-        .routes(routes!(devices::list_devices))
-        .routes(routes!(devices::get_device))
+        .routes(routes!(devices::list_devices, registrations::add_device))
+        .routes(routes!(devices::get_device, registrations::delete_device))
+        .routes(routes!(registrations::renew_token))
+        .routes(routes!(registrations::register_runner))
         .routes(routes!(devices::get_calibration))
         .routes(routes!(devices::get_public_key))
         .routes(routes!(bookings::list_bookings, bookings::create_booking))

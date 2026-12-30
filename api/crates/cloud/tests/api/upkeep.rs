@@ -18,14 +18,14 @@ use serde_json::{Value, json};
 
 use crate::utils::Answer;
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
-use crate::utils::runner::{Asked, SETTINGS, Socket, describe_device};
+use crate::utils::runner::{Asked, Socket, describe_device};
 
 const LOKE: &str = "/api/v1/devices/loke";
 const ID: &str = "68530559-b54d-4ffe-9f3b-d17bbf141c43";
 
 /// Starts a cloud that has a link to a device.
 async fn start() -> (SharedCloud, Socket) {
-    let shared = SharedCloud::start_with(SETTINGS).await;
+    let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
     events.tell("initialized", describe_device("loke")).await;

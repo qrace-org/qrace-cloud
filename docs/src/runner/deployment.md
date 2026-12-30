@@ -95,6 +95,7 @@ file must give each of them as an absolute path, as `qrace-runner provision` wri
 | `qrace-runner worker --kind heavy` / `--kind light` | one worker alone |
 | `qrace-runner check-gate-level <env files>` | a check of devices' configs for gate-level jobs, without their instruments |
 | `qrace-runner provision <name>` | the creation of an instance: a service as root, or one of your own in `--folder` |
+| `qrace-runner register --url <address>` | the [registration](cloud.md#register-it) with a cloud, and the creation of the instance if there is none |
 
 `start` and `serve` take `--port`, `--host` and `--forwarded-allow-ips`. The API is one process
 that serves requests on every processor. Restart it to read a changed config.

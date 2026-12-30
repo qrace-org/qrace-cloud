@@ -351,9 +351,8 @@ impl Courier {
         let token_request = Request::new("POST", "/token").with_json(&claims);
         let answer = self.links.ask(&job.device, &asker, token_request).await?;
         let answer: TokenAnswer = answer.read_json().await?;
-        let key = self.links.key();
-        let key = key.ok_or_else(|| DeviceError::Unavailable(job.device.clone()))?;
-        let token = key.decrypt(&answer.access_token).ok_or_else(|| {
+        let token = self.links.key().decrypt(&answer.access_token);
+        let token = token.ok_or_else(|| {
             DeviceError::Unreadable("its token is not encrypted for this cloud".to_owned())
         })?;
         Ok((asker, format!("Bearer {token}")))

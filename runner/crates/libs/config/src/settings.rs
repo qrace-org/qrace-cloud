@@ -879,7 +879,7 @@ fn resolve_sqlite_path(url: String, folder: &Path) -> String {
 }
 
 /// Refuses a cloud whose requests could be read or changed on the way, but for one on this machine
-fn check_cloud_url(url: &str) -> Result<(), String> {
+pub fn check_cloud_url(url: &str) -> Result<(), String> {
     let (scheme, rest) = split_scheme(url);
     let host = get_host(rest);
     let is_own_machine = matches!(host, "localhost" | "127.0.0.1" | "::1");

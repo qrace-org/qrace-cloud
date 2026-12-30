@@ -127,7 +127,8 @@ export interface paths {
         /** Lists the devices, by name. */
         get: operations["list_devices"];
         put?: never;
-        post?: never;
+        /** Prepares a device, for administrators. It is there once its runner has registered with the token. */
+        post: operations["add_device"];
         delete?: never;
         options?: never;
         head?: never;
@@ -145,7 +146,8 @@ export interface paths {
         get: operations["get_device"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Deletes a device, for administrators. Its runner gets in no more, its jobs that have not ended fail, and the others stay. */
+        delete: operations["delete_device"];
         options?: never;
         head?: never;
         patch?: never;
@@ -325,6 +327,26 @@ export interface paths {
         /** Switches a device off, so that it takes no jobs, or on again. */
         put: operations["switch_device"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{name}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes a token for another computer to become the runner of a device, for administrators. The one before it goes on until the
+         *     token is used.
+         */
+        post: operations["renew_token"];
         delete?: never;
         options?: never;
         head?: never;
@@ -727,6 +749,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Makes the computer that asks the runner of a device. It needs no login, as it shows the token that an administrator made. */
+        post: operations["register_runner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/requests": {
         parameters: {
             query?: never;
@@ -1067,6 +1106,16 @@ export interface components {
             /** @description Where to send the file with its circuits. */
             upload_url: string;
         };
+        /** @description What a computer needs to become the runner of a device, within 30 minutes and once. The token is shown this once. */
+        CreatedRegistration: {
+            /** @description The name of the device. */
+            device: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description The SHA-256 of the cloud's public key, with which a runner checks that it speaks to this cloud. */
+            fingerprint: string;
+            token: string;
+        };
         /** @description A token, with the secret that is shown this once. */
         CreatedToken: components["schemas"]["Token"] & {
             /** @description What a program is to show. */
@@ -1094,6 +1143,11 @@ export interface components {
              * @description When it last did, if it does not now.
              */
             last_online?: string | null;
+            /**
+             * Format: date-time
+             * @description When its runner was registered.
+             */
+            registered_at: string;
             /**
              * Format: int64
              * @description How many jobs from this cloud wait for it. It may have others, of its own.
@@ -1334,6 +1388,11 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
         };
+        /** @description A device to be. */
+        NewDevice: {
+            /** @description Up to 64 of a-z, A-Z, 0-9, `-` and `_`. */
+            name: string;
+        };
         /** @description A job to be. */
         NewJobBody: {
             /** @description The `last_calibrated` of the calibration that its circuits were made for. */
@@ -1427,6 +1486,11 @@ export interface components {
                  * @description When it last did, if it does not now.
                  */
                 last_online?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When its runner was registered.
+                 */
+                registered_at: string;
                 /**
                  * Format: int64
                  * @description How many jobs from this cloud wait for it. It may have others, of its own.
@@ -1846,6 +1910,23 @@ export interface components {
             next_run_at?: string | null;
             /** @description What it calibrates, in order. */
             nodes: string[];
+        };
+        /** @description The device whose runner a computer is now. */
+        Registered: {
+            /** @description The name of the device. */
+            device: string;
+        };
+        /** @description What a computer sends to become the runner of a device. */
+        Registration: {
+            /** @description The runner's own key, in PEM. */
+            public_key: string;
+            /**
+             * @description The signature with its private half, in base64, of
+             *     `register|<token>|<fingerprint of the runner's key>|<fingerprint of the cloud's key>`.
+             */
+            signature: string;
+            /** @description The token that an administrator made. */
+            token: string;
         };
         /** @description What a user asked for, and what became of it. */
         Request: {
@@ -2273,6 +2354,61 @@ export interface operations {
             };
         };
     };
+    add_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDevice"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedRegistration"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_device: {
         parameters: {
             query?: never;
@@ -2293,6 +2429,49 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3107,6 +3286,51 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    renew_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedRegistration"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4255,7 +4479,38 @@ export interface operations {
                     "application/x-pem-file": string;
                 };
             };
-            404: {
+        };
+    };
+    register_runner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Registered"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

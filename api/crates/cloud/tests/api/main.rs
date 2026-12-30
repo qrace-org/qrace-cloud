@@ -20,6 +20,7 @@ mod logins;
 mod openapi;
 mod operator;
 mod privacy;
+mod registrations;
 mod requests;
 mod server;
 mod strangers;

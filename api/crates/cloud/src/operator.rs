@@ -16,10 +16,12 @@ use chrono::{TimeDelta, Utc};
 use qrace_cloud_accounts::{AccountError, Projects, Sessions, Tokens, User, Users};
 use qrace_cloud_db::time::to_millis;
 use qrace_cloud_db::{Db, DbError};
+use qrace_cloud_devices::{CloudKey, DeviceError, Devices, KeyError};
 use url::Url;
 use uuid::Uuid;
 
 use crate::config::Config;
+use crate::http::KEY_FILE;
 
 const TITLE: &str = "from the operator";
 /// Where an address that signs a browser in leads.
@@ -61,6 +63,17 @@ pub(crate) enum SignInError {
     NotOwnMachine,
     #[error(transparent)]
     User(#[from] TokenError),
+}
+
+/// Why a device was not added.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum AddError {
+    #[error(transparent)]
+    Device(#[from] DeviceError),
+    #[error("the key of the cloud: {0}")]
+    Key(#[from] KeyError),
+    #[error(transparent)]
+    Database(#[from] DbError),
 }
 
 /// Makes a token of a user, and gives its secret, which is not kept.
@@ -114,6 +127,30 @@ pub(crate) async fn create_sign_in(config: &Config, email: &str) -> Result<Url, 
     url.set_path(SIGN_IN_PATH);
     url.query_pairs_mut().append_pair("secret", &secret);
     Ok(url)
+}
+
+/// Prepares a device, and gives the command that makes a computer its runner, once and within 30 minutes. The cloud may be running.
+///
+/// # Errors
+///
+/// Fails if the name does not fit or is taken, or if the database or the key of the cloud cannot be used.
+pub(crate) async fn add_device(config: &Config, name: &str) -> Result<String, AddError> {
+    let fingerprint = CloudKey::read_or_make(&config.server.folder.join(KEY_FILE))?.fingerprint();
+    let db = Db::connect(&config.database.url).await?;
+    let token = Devices::new(db.clone()).offer_new(name, None).await?;
+    note(&db, "add-device", name).await?;
+    db.close().await;
+    let url = config.server.url.as_str().trim_end_matches('/');
+    // On one's own computer nobody needs a service, which only root makes.
+    let sudo = if config.server.is_for_own_machine() {
+        ""
+    } else {
+        "sudo "
+    };
+    Ok(format!(
+        "{sudo}qrace-runner register --url {url} --token {} --fingerprint {fingerprint}",
+        token.secret
+    ))
 }
 
 /// Prepares a session of a user, and gives the secret that begins it.

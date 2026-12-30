@@ -95,12 +95,6 @@ audit_days = 365
 #password = "what-the-mail-server-gave-for-it"
 #from = "The Lab <cloud@example.com>"
 
-# The devices it shares, each with a section of its own. None is there by default.
-#[[devices]]
-# The QRACE_RUNNER_DEFAULT_PREFIX of its runner.
-#name = "loke"
-#public_key = "/etc/qrace-cloud/loke.pem"
-
 # The ways to sign in, each with a section of its own. None is there by default.
 #[[logins]]
 #name = "university"

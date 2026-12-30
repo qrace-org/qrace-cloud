@@ -21,7 +21,7 @@ use clap_complete::Shell;
 use tokio::runtime::Runtime;
 use tracing_subscriber::EnvFilter;
 
-use crate::operator::create_sign_in;
+use crate::operator::{add_device, create_sign_in};
 use crate::{Cloud, Config, TokenScope, create_token, write_openapi};
 
 /// Shares quantum devices over the internet.
@@ -68,6 +68,18 @@ enum Command {
     SignIn {
         /// The email of the user.
         email: String,
+        /// The file that configures the cloud.
+        #[arg(long, default_value = "cloud.toml", env = "QRACE_CLOUD_CONFIG")]
+        config: PathBuf,
+    },
+    /// Add a chip, and print the command that connects its runner.
+    ///
+    /// Run that command on the computer beside the chip, once and within 30 minutes. The chip is there from then on. The cloud
+    /// may be running.
+    #[command(after_help = "Example:\n  qrace-cloud new-chip loke")]
+    NewChip {
+        /// The name of the chip, of a-z, A-Z, 0-9, - and _.
+        name: String,
         /// The file that configures the cloud.
         #[arg(long, default_value = "cloud.toml", env = "QRACE_CLOUD_CONFIG")]
         config: PathBuf,
@@ -129,6 +141,10 @@ async fn run_command(command: Command) -> Result<(), Box<dyn std::error::Error>>
         }
         Command::SignIn { email, config } => {
             println!("{}", create_sign_in(&Config::read(&config)?, &email).await?);
+            Ok(())
+        }
+        Command::NewChip { name, config } => {
+            println!("{}", add_device(&Config::read(&config)?, &name).await?);
             Ok(())
         }
         Command::Openapi => {
