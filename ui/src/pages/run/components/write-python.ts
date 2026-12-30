@@ -19,7 +19,7 @@ export function writePython({ chip, qasm, shots }: Run): string {
 provider = Provider("${window.location.origin}/api/v1", "<token>")
 backend = provider.get_backend("${chip}")
 
-circuit = QuantumCircuit.from_qasm("""
+circuit = QuantumCircuit.from_qasm(r"""
 ${qasm.trim()}
 """)
 job = backend.run(transpile(circuit, backend.target()).circuit, shots=${shots})

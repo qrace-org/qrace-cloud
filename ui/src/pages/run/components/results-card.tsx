@@ -16,13 +16,13 @@ import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { getJobName, getJobQuery } from "@/lib/api/jobs";
+import { getJobName, getJobQuery, type Run } from "@/lib/api/jobs";
 import { formatSeconds } from "@/lib/time";
 import { CountsView } from "./counts-view";
 import { JobActions } from "./job-actions";
 
 /** Shows a job: how far it is, what it measured or why it failed, and what one can do with it. */
-export function ResultsCard({ jobId, onDeleted }: Props) {
+export function ResultsCard({ jobId, onEdit, onDeleted }: Props) {
   const { data: job, error } = useQuery({
     ...getJobQuery(jobId ?? ""),
     enabled: !!jobId,
@@ -55,6 +55,11 @@ export function ResultsCard({ jobId, onDeleted }: Props) {
               <DetailItem label="Created">
                 <RelativeTime time={job.created_at} />
               </DetailItem>
+              {job.cancellation_reason && (
+                <DetailItem label="Reason">
+                  {job.cancellation_reason}
+                </DetailItem>
+              )}
             </dl>
             {job.failure_reason && (
               <p
@@ -65,7 +70,12 @@ export function ResultsCard({ jobId, onDeleted }: Props) {
               </p>
             )}
             {job.result && <CountsView key={job.job_id} result={job.result} />}
-            <JobActions job={job} onDeleted={onDeleted} />
+            <JobActions
+              key={`${job.job_id} actions`}
+              job={job}
+              onEdit={onEdit}
+              onDeleted={onDeleted}
+            />
           </>
         )}
       </CardContent>
@@ -76,5 +86,6 @@ export function ResultsCard({ jobId, onDeleted }: Props) {
 interface Props {
   /** Null if none is open. */
   jobId: string | null;
+  onEdit: (run: Run) => void;
   onDeleted: () => void;
 }

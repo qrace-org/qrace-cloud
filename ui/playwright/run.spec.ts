@@ -65,6 +65,10 @@ test("runs the circuit that is there from the beginning", async ({ page }) => {
 test("marks what the chip would not run, and makes no job of it", async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   await openRunPage(page, "maria@example.com");
   await writeCircuit(page, BROKEN_CIRCUIT);
 
@@ -72,7 +76,9 @@ test("marks what the chip would not run, and makes no job of it", async ({
 
   await expect(page.getByRole("alert")).toContainText("';'");
   await expect(page.locator(".cm-lintRange-error")).toBeVisible();
+  await expect(page.locator(".cm-lint-marker-error")).toBeVisible();
   await expect(page.getByText("No jobs")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 async function openRunPage(page: Page, email: string) {

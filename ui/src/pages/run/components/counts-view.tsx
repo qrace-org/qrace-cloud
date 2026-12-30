@@ -10,33 +10,13 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
-import { DataTable, SortHeader } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table";
 import { Label } from "@/components/ui/label";
 import { SelectInput } from "@/components/ui/select-input";
 import type { JobResult } from "@/lib/api/jobs";
-import { getCircuitCounts, type OutcomeCount } from "@/lib/qasm/counts";
-
-const COLUMNS: ColumnDef<OutcomeCount>[] = [
-  {
-    accessorKey: "outcome",
-    header: ({ column }) => <SortHeader label="Outcome" column={column} />,
-    cell: ({ row }) => (
-      <span className="break-all font-mono">{row.original.outcome}</span>
-    ),
-  },
-  {
-    accessorKey: "count",
-    header: ({ column }) => <SortHeader label="Count" column={column} />,
-  },
-  {
-    accessorKey: "share",
-    header: ({ column }) => <SortHeader label="Share" column={column} />,
-    cell: ({ row }) => <ShareBar share={row.original.share} />,
-    meta: { headerClassName: "w-1/2" },
-  },
-];
+import { getCircuitCounts } from "@/lib/qasm/counts";
+import { OUTCOME_COLUMNS } from "./outcome-columns";
 
 /** Shows how often each outcome of a job came up, of one circuit at a time. */
 export function CountsView({ result }: Props) {
@@ -63,7 +43,7 @@ export function CountsView({ result }: Props) {
       )}
       <DataTable
         key={index}
-        columns={COLUMNS}
+        columns={OUTCOME_COLUMNS}
         data={circuit.counts}
         emptyText="No counts"
       />
@@ -73,19 +53,4 @@ export function CountsView({ result }: Props) {
 
 interface Props {
   result: JobResult;
-}
-
-function ShareBar({ share }: { share: number }) {
-  const percent = `${(share * 100).toFixed(1)}%`;
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-3 flex-1 rounded-sm bg-muted">
-        <div
-          className="h-full rounded-sm bg-primary"
-          style={{ width: percent }}
-        />
-      </div>
-      <span className="w-12 text-right tabular-nums">{percent}</span>
-    </div>
-  );
 }

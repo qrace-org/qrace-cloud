@@ -86,21 +86,27 @@ export async function createJob(run: Run, projectId: string): Promise<string> {
     body: { device: run.chip, project_id: projectId },
   });
   const { job_id, access_token } = data!;
-  await sendCircuits(access_token, { job_id, params });
+  try {
+    await sendCircuits(access_token, { job_id, params });
+  } catch (error) {
+    // or it would wait for its circuits, and take the place of another
+    await cancelJob(job_id).catch(() => undefined);
+    throw error;
+  }
   return job_id;
 }
 
-/** Gets the circuits of a job, as they were sent. */
+/** Gets the circuits of a job, as they were sent. A program may have left something out. */
 export async function getRuns(job: Job): Promise<Run[]> {
   const { data } = await client.GET("/jobs/{id}/circuits", {
     params: { path: { id: job.job_id } },
   });
-  const { params } = data as unknown as CircuitsFile;
-  return params.circuits.map(({ name, qasm }) => ({
+  const { params } = data as unknown as SentFile;
+  return params.circuits.map(({ name = "", qasm = "" }) => ({
     chip: job.device,
     name,
     qasm,
-    shots: params.shots,
+    shots: params.shots ?? NaN,
   }));
 }
 
@@ -131,6 +137,11 @@ export function isOpen({ status }: Job): boolean {
 interface CircuitsFile {
   job_id: string;
   params: Params;
+}
+
+/** The same as a program sent it, which may have left out what made its job fail. */
+interface SentFile {
+  params: { circuits: Partial<Params["circuits"][number]>[]; shots?: number };
 }
 
 interface Params {

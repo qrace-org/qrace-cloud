@@ -18,20 +18,22 @@ import { ErrorText } from "@/components/ui/error-text";
 import {
   cancelJob,
   deleteJob,
+  getJobName,
   getRuns,
   isOpen,
   type Job,
+  type Run,
 } from "@/lib/api/jobs";
-import { useDraft } from "../draft";
 
 /** The buttons of a job: to edit its circuit, to download all that it measured, and to cancel or delete it. */
-export function JobActions({ job, onDeleted }: Props) {
+export function JobActions({ job, onEdit, onDeleted }: Props) {
   const queryClient = useQueryClient();
-  const changeDraft = useDraft(({ changeDraft }) => changeDraft);
   const editing = useMutation({
     mutationFn: () => getRuns(job),
-    onSuccess: ([run]) => changeDraft(run),
+    onSuccess: ([run]) => onEdit(run),
   });
+
+  const name = getJobName(job);
 
   // it may have ended meanwhile, so also if it fails
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
@@ -46,7 +48,7 @@ export function JobActions({ job, onDeleted }: Props) {
     <div className="grid gap-3">
       <ErrorText error={editing.error} />
       <div className="flex flex-wrap justify-end gap-2">
-        {job.circuits_url && (
+        {job.circuits_url && job.circuit_count === 1 && (
           <Button
             variant="outline"
             onClick={() => editing.mutate()}
@@ -64,10 +66,12 @@ export function JobActions({ job, onDeleted }: Props) {
             </a>
           </Button>
         )}
+        {/* the keys, or a question that is open would become the other one as the job ends */}
         {isOpen(job) ? (
           <ConfirmDialog
+            key="cancel"
             trigger={<Button variant="destructive-outline">Cancel job</Button>}
-            title="Cancel job?"
+            title={`Cancel job “${name}”?`}
             description="It cannot be started again."
             confirmText="Cancel job"
             cancelText="Keep"
@@ -76,8 +80,9 @@ export function JobActions({ job, onDeleted }: Props) {
           />
         ) : (
           <ConfirmDialog
+            key="delete"
             trigger={<Button variant="destructive-outline">Delete</Button>}
-            title="Delete job?"
+            title={`Delete job “${name}”?`}
             description="What it measured is lost."
             confirmText="Delete"
             isDestructive
@@ -91,5 +96,7 @@ export function JobActions({ job, onDeleted }: Props) {
 
 interface Props {
   job: Job;
+  /** Called with the circuit of the job, to write another one from it. */
+  onEdit: (run: Run) => void;
   onDeleted: () => void;
 }

@@ -43,6 +43,14 @@ const THEME = EditorView.theme({
     backgroundColor: "hsl(var(--accent))",
     color: "hsl(var(--accent-foreground))",
   },
+  ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
+    { backgroundColor: "hsl(var(--primary) / 0.25)" },
+  // in place of a picture in the style, which the cloud's policy refuses
+  ".cm-lint-marker-error": { content: "normal" },
+  ".cm-lint-marker-error::before": {
+    content: '"●"',
+    color: "hsl(var(--destructive))",
+  },
   ".cm-lintRange-error": {
     backgroundImage: "none",
     textDecoration: "underline wavy hsl(var(--destructive))",
@@ -152,7 +160,13 @@ export function QasmEditor({
   }, [errors]);
 
   return (
-    <div ref={hostRef} className={cn("min-h-0 overflow-hidden", className)} />
+    <div
+      ref={hostRef}
+      className={cn(
+        "min-h-0 overflow-hidden focus-within:ring-2 focus-within:ring-ring",
+        className,
+      )}
+    />
   );
 }
 

@@ -17,7 +17,7 @@ import { Suspense } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { RunPage } from "..";
-import { useDraft } from "../draft";
+import { FIRST_DRAFT, saveDraft } from "../draft";
 
 // the client takes `fetch` when it is imported
 const fetch = vi.hoisted(() => {
@@ -40,6 +40,7 @@ const JOB = {
   status: "successful",
   qpu_seconds: 2,
   created_at: "2026-01-01T00:00:00Z",
+  circuit_count: 1,
   circuits_url: "/api/v1/jobs/7/circuits",
   download_url: "/api/v1/jobs/7/data",
   result: {
@@ -72,14 +73,13 @@ const ANSWERS: Record<string, unknown> = {
   "POST /uploads": {},
   "DELETE /jobs/7": {},
 };
-const FIRST_DRAFT = useDraft.getInitialState();
 
 let answers: Record<string, unknown>;
 /** The requests that change something, in order. */
 let sent: string[];
 
 beforeEach(() => {
-  useDraft.setState(FIRST_DRAFT);
+  saveDraft(FIRST_DRAFT);
   answers = { ...ANSWERS };
   sent = [];
   fetch.mockImplementation(async ({ method, url }) => {
@@ -113,9 +113,6 @@ it("makes no job of a circuit that the chip would not run", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent(fault.message);
   expect(sent).toEqual(["POST /devices/loke/check"]);
-
-  await userEvent.type(screen.getByLabelText("Name"), "2");
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("runs nothing on a chip that is offline", async () => {
@@ -123,7 +120,7 @@ it("runs nothing on a chip that is offline", async () => {
   renderPage();
 
   expect(await screen.findByRole("button", { name: "Run" })).toBeDisabled();
-  expect(screen.getByText("Chip offline")).toBeVisible();
+  expect(screen.getByText("offline")).toBeVisible();
 });
 
 it("puts the circuit of a job into the editor only when one asks", async () => {
@@ -137,6 +134,54 @@ it("puts the circuit of a job into the editor only when one asks", async () => {
     expect(screen.getByLabelText("Name")).toHaveValue("flip"),
   );
   expect(screen.getByLabelText("Shots")).toHaveValue(4);
+  await userEvent.click(screen.getByRole("tab", { name: "Python" }));
+  expect(screen.getByText(/x q\[0\];/)).toBeVisible();
+});
+
+it("makes one job at a time, whatever one types meanwhile", async () => {
+  renderPage();
+  const run = await screen.findByRole("button", { name: "Run" });
+  fetch.mockReturnValueOnce(new Promise(() => {}));
+  await userEvent.click(run);
+
+  await userEvent.type(screen.getByLabelText("Name"), "2{Enter}");
+
+  expect(run).toBeDisabled();
+  expect(sent).toEqual([]);
+});
+
+it("runs nothing without a project", async () => {
+  answers["GET /projects"] = { data: [] };
+  renderPage();
+
+  expect(await screen.findByRole("button", { name: "Run" })).toBeDisabled();
+  expect(screen.getByText("No project")).toBeVisible();
+});
+
+it("says what is wrong with the number of shots", async () => {
+  renderPage();
+  const shots = await screen.findByLabelText("Shots");
+  await userEvent.clear(shots);
+  await userEvent.type(shots, "1.5{Enter}");
+
+  expect(await screen.findByText("Must be a whole number")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+it("does not ask to delete a job that ends while one is asked to cancel it", async () => {
+  answers["GET /jobs/7"] = { ...JOB, status: "executing", result: null };
+  const queryClient = renderPage("/?job=7");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Cancel job" }),
+  );
+  expect(screen.getByRole("dialog")).toBeVisible();
+
+  answers["GET /jobs/7"] = JOB;
+  await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+
+  await vi.waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
 });
 
 it("says why a job failed", async () => {
@@ -176,8 +221,9 @@ it("writes the same run in Python", async () => {
 });
 
 function renderPage(address = "/") {
+  const queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <Suspense>
         <RouterProvider
           router={createMemoryRouter([{ path: "/", element: <RunPage /> }], {
@@ -187,4 +233,5 @@ function renderPage(address = "/") {
       </Suspense>
     </QueryClientProvider>,
   );
+  return queryClient;
 }

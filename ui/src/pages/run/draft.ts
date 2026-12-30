@@ -10,19 +10,25 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { create } from "zustand";
 import type { Run } from "@/lib/api/jobs";
 import { BELL_CIRCUIT } from "@/lib/qasm/language";
 
-/** The circuit that one writes. It stays while one looks at other pages, and is forgotten with the tab. */
-interface DraftState {
-  /** Without a chip until one is chosen. */
-  draft: Omit<Run, "chip"> & { chip?: string };
-  changeDraft: (change: Partial<Run>) => void;
+/** What the form has at first. Without a chip, the page chooses one. */
+export const FIRST_DRAFT: Run = {
+  chip: "",
+  name: "bell",
+  qasm: BELL_CIRCUIT,
+  shots: 1024,
+};
+
+let draft = FIRST_DRAFT;
+
+/** Keeps what one was writing while one looks at other pages, until the tab is closed. */
+export function saveDraft(run: Run) {
+  draft = run;
 }
 
-export const useDraft = create<DraftState>()((set) => ({
-  draft: { name: "bell", qasm: BELL_CIRCUIT, shots: 1024 },
-  changeDraft: (change) =>
-    set(({ draft }) => ({ draft: { ...draft, ...change } })),
-}));
+/** Gets what one was writing. */
+export function getDraft(): Run {
+  return draft;
+}
