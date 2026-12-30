@@ -19,6 +19,7 @@ import { ChipDetailPage } from "./pages/chip-detail";
 import { ChipsPage } from "./pages/chips";
 import { CloudPage } from "./pages/cloud";
 import { ErrorAlert } from "./pages/error-alert";
+import { JoinPage } from "./pages/join";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { ProjectsPage } from "./pages/projects";
@@ -36,6 +37,7 @@ export const routes = createRoutesFromElements(
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="requests" element={<RequestsPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />
+        <Route path="join/:projectId" element={<JoinPage />} />
         <Route path="tokens" element={<TokensPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -78,8 +78,8 @@ which has it do without.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
 - **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
   gets its line in the list there.
-- **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they say it](./CONTRIBUTING.md#words) is
-  short.
+- **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they
+  say it](./CONTRIBUTING.md#words) is short.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
 - **A form** opens in the panel at the side when a button asks for it, and has a `FormRow` for each field.
 - **All that people ask for** is asked with the one form on the page of the requests. `makeRequestAddress` gives the address that

@@ -114,6 +114,15 @@ it("sends whoever is not signed in to all the ways to sign in, and back", async 
   expect(router.state.location.pathname).toBe("/login");
 });
 
+it("asks for access to a project where its invite leads", async () => {
+  answer({ ...ANSWERS, "/requests": { data: [] } });
+
+  const router = renderAt("/join/42");
+
+  expect(await screen.findByLabelText("Project ID")).toHaveValue("42");
+  expect(router.state.location.pathname).toBe("/requests");
+});
+
 it("sends to the sign-in when the session ends while a page is open", async () => {
   answer(ANSWERS);
   const router = renderAt("/");

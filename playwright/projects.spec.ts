@@ -69,7 +69,7 @@ test("somebody joins a project with a link, and is taken out of it", async ({
   await logIn(owner, "gerty@example.com");
   await createProject(browser, "Error correction", "gerty@example.com");
   await openProject(owner, "Error correction");
-  const link = await owner.getByText(/requests\?new=membership/).innerText();
+  const link = await owner.getByText(/\/join\//).innerText();
 
   await other.goto(link);
   await other.getByRole("link", { name: "Continue with Test" }).click();

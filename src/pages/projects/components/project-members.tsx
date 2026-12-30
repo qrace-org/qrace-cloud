@@ -32,13 +32,12 @@ import {
   removeMember,
   setOwner,
 } from "@/lib/api/projects";
-import { makeRequestAddress } from "@/lib/wishes";
 import { NewMemberForm } from "./new-member-form";
 
 /** Lists who is in a project. Its owner adds and removes them here, and transfers it to one of them. */
 export function ProjectMembers({ project, isOwner }: Props) {
   const { data: members, error } = useQuery(getMembersQuery(project.id));
-  const address = makeRequestAddress("membership", project.id);
+  const invite = `${window.location.origin}/join/${project.id}`;
 
   return (
     <section className="grid gap-4 border-t pt-6">
@@ -63,7 +62,7 @@ export function ProjectMembers({ project, isOwner }: Props) {
         ))}
       </ul>
       {isOwner && <NewMemberForm projectId={project.id} />}
-      <CopyableCode label="Invite" code={window.location.origin + address} />
+      <CopyableCode label="Invite" code={invite} />
     </section>
   );
 }

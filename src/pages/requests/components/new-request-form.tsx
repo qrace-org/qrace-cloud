@@ -128,7 +128,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             control={form.control}
             name="projectId"
             label="Project ID"
-            info="Members find it in the invite link of the project"
+            info="The last part of an invite"
           >
             {(field) => <Input {...field} />}
           </FormRow>
