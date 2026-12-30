@@ -1,22 +1,28 @@
-import { cn } from "@/lib/utils";
-import { PropsWithChildren } from "react";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function DetailItem({
-  label,
-  value,
-  className,
-  children,
-}: PropsWithChildren<Props>) {
+
+import type { PropsWithChildren } from "react";
+
+/** A line of a list `<dl>`, with a label and what it is. */
+export function DetailItem({ label, children }: PropsWithChildren<Props>) {
   return (
-    <div className={cn("flex", className)}>
-      <span className="mr-2 text-muted-foreground">{label}</span>
-      <span>{value ?? children}</span>
+    <div className="flex flex-wrap justify-between gap-x-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
 
 interface Props {
   label: string;
-  value?: string;
-  className?: string;
 }

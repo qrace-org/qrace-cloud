@@ -13,16 +13,20 @@
 
 import type { PropsWithChildren } from "react";
 
-/** A line of a list `<dl>`, with a label and what it is. */
-export function DetailItem({ label, children }: PropsWithChildren<Props>) {
+/** The title of a page and what it is for, with the page's main button at the right. */
+export function PageHeader({ title, description, children }: PropsWithChildren<Props>) {
   return (
-    <div className="flex flex-wrap justify-between gap-x-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
-    </div>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </header>
   );
 }
 
 interface Props {
-  label: string;
+  title: string;
+  description: string;
 }

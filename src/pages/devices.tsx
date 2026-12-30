@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -34,13 +35,11 @@ export function DevicesPage() {
   const { data: devices } = useSuspenseQuery(devicesQuery);
 
   return (
-    <main className="grid gap-6 p-4 sm:p-7">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight">Chips</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Choose a chip to see its parameters and when it is booked.
-        </p>
-      </header>
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader
+        title="Chips"
+        description="Choose a chip to see its parameters and when it is booked."
+      />
       {devices.length === 0 && (
         <p>There are no chips yet. Whoever runs this cloud has to add one.</p>
       )}

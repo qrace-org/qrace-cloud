@@ -141,7 +141,7 @@ export function DataTable<TData, TValue>({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border/80">
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

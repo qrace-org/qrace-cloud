@@ -17,9 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DetailItem } from "@/components/ui/detail-item";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { Calibration, Device } from "@/lib/api/devices";
-import { DetailItem } from "./detail-item";
 import {
   calculateMedian,
   formatValue,

@@ -35,7 +35,7 @@ export function DeviceDetailPage() {
   };
 
   return (
-    <main className="grid gap-6 p-4 sm:p-7">
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
       <header>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">
