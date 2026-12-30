@@ -137,6 +137,9 @@
   h3 {
     font-family: "Space Grotesk", "DM Sans", sans-serif;
   }
+  [data-radix-select-viewport] {
+    scrollbar-width: none;
+  }
   ::selection {
     background: hsl(var(--primary) / 0.18);
   }
