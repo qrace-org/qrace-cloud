@@ -93,7 +93,12 @@ pub async fn keep_link(
 ) -> Result<Response, ApiError> {
     let revoked = shared.devices.watch_revoked();
     check_runner(&shared, &device, &headers).await?;
-    check_version(&device, &headers);
+    let version = read_version(&headers);
+    check_version(&device, version.as_deref());
+    let devices = &shared.devices;
+    devices
+        .set_runner_version(&device, version.as_deref())
+        .await?;
     let upgrade = upgrade.max_message_size(MAX_LINK_MESSAGE);
     let mut response = upgrade.on_upgrade(async move |socket| {
         tracing::info!("{device} has a link");
@@ -137,13 +142,17 @@ async fn wait_for_revocation(mut revoked: Receiver<String>, device: &str) -> Str
     "its key counts no more".to_owned()
 }
 
+/// The version that a runner says that it is of.
+fn read_version(headers: &HeaderMap) -> Option<String> {
+    let version = headers.get(VERSION_HEADER)?;
+    Some(make_line(&String::from_utf8_lossy(version.as_bytes())))
+}
+
 /// Logs that the runner of a device is of a version that may not work with this one. An older runner tells none.
-fn check_version(device: &str, headers: &HeaderMap) {
-    let Some(version) = headers.get(VERSION_HEADER) else {
-        return;
-    };
-    let version = make_line(&String::from_utf8_lossy(version.as_bytes()));
-    if !is_compatible(&version, VERSION) {
+fn check_version(device: &str, version: Option<&str>) {
+    if let Some(version) = version
+        && !is_compatible(version, VERSION)
+    {
         tracing::warn!(
             "the runner of {device} is {version} and this cloud is {VERSION}: install the same minor version of both"
         );

@@ -4516,6 +4516,13 @@
                 "format": "date-time",
                 "description": "When its runner was registered."
               },
+              "runner_version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The version of its runner, as that last said. It is to have the same minor version as the cloud."
+              },
               "waiting_jobs": {
                 "type": "integer",
                 "format": "int64",
@@ -5429,6 +5436,13 @@
                       "type": "string",
                       "format": "date-time",
                       "description": "When its runner was registered."
+                    },
+                    "runner_version": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The version of its runner, as that last said. It is to have the same minor version as the cloud."
                     },
                     "waiting_jobs": {
                       "type": "integer",

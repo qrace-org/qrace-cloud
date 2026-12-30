@@ -1148,6 +1148,8 @@ export interface components {
              * @description When its runner was registered.
              */
             registered_at: string;
+            /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+            runner_version?: string | null;
             /**
              * Format: int64
              * @description How many jobs from this cloud wait for it. It may have others, of its own.
@@ -1491,6 +1493,8 @@ export interface components {
                  * @description When its runner was registered.
                  */
                 registered_at: string;
+                /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+                runner_version?: string | null;
                 /**
                  * Format: int64
                  * @description How many jobs from this cloud wait for it. It may have others, of its own.
