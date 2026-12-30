@@ -16,6 +16,39 @@ import { cn } from "@/lib/utils";
 const NO_FRAMES: string[] = [];
 const NO_ERRORS: QasmError[] = [];
 
+const THEME = EditorView.theme({
+  "&": { height: "100%", fontSize: "13px" },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": {
+    fontFamily: "ui-monospace, Menlo, Consolas, monospace",
+    lineHeight: "1.625",
+  },
+  ".cm-content": { caretColor: "hsl(var(--foreground))" },
+  ".cm-cursor": { borderLeftColor: "hsl(var(--foreground))" },
+  ".cm-gutters": {
+    borderRight: "1px solid hsl(var(--border))",
+    backgroundColor: "transparent",
+    color: "hsl(var(--muted-foreground))",
+  },
+  ".cm-activeLine, .cm-activeLineGutter": {
+    backgroundColor: "hsl(var(--muted) / 0.4)",
+  },
+  ".cm-tooltip": {
+    border: "1px solid hsl(var(--border))",
+    borderRadius: "6px",
+    backgroundColor: "hsl(var(--popover))",
+    color: "hsl(var(--popover-foreground))",
+  },
+  ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "hsl(var(--accent))",
+    color: "hsl(var(--accent-foreground))",
+  },
+  ".cm-lintRange-error": {
+    backgroundImage: "none",
+    textDecoration: "underline wavy hsl(var(--destructive))",
+  },
+});
+
 /**
  * An OpenQASM 3 editor: highlighting, completion for the device, and errors at their line.
  *
@@ -41,8 +74,12 @@ export function QasmEditor({
   onRunRef.current = onRun;
 
   useEffect(() => {
+    const host = hostRef.current!;
+    // in the page itself, the cloud's policy refuses the styles that the editor brings
+    const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
     const view = new EditorView({
-      parent: hostRef.current!,
+      parent: root,
+      root,
       state: EditorState.create({
         doc: value,
         extensions: [
@@ -58,10 +95,13 @@ export function QasmEditor({
             ]),
           ),
           basicSetup,
+          THEME,
           QASM_LANGUAGE,
           syntaxHighlighting(QASM_HIGHLIGHT),
           completionRef.current.of(
-            autocompletion({ override: [makeQasmCompletions(numberOfQubits, frames)] }),
+            autocompletion({
+              override: [makeQasmCompletions(numberOfQubits, frames)],
+            }),
           ),
           lintGutter(),
           EditorView.contentAttributes.of({ "aria-label": label }),
@@ -85,14 +125,18 @@ export function QasmEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (view && view.state.doc.toString() !== value) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: value },
+      });
     }
   }, [value]);
 
   useEffect(() => {
     viewRef.current?.dispatch({
       effects: completionRef.current.reconfigure(
-        autocompletion({ override: [makeQasmCompletions(numberOfQubits, frames)] }),
+        autocompletion({
+          override: [makeQasmCompletions(numberOfQubits, frames)],
+        }),
       ),
     });
   }, [numberOfQubits, frames]);
@@ -100,17 +144,15 @@ export function QasmEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (view) {
-      const diagnostics = errors.map((error) => convertToDiagnostic(view.state.doc, error));
+      const diagnostics = errors.map((error) =>
+        convertToDiagnostic(view.state.doc, error),
+      );
       view.dispatch(setDiagnostics(view.state, diagnostics));
     }
   }, [errors]);
 
   return (
-    <div
-      ref={hostRef}
-      className={cn("qasm-editor min-h-0 overflow-hidden", className)}
-      data-cy-qasm-editor
-    />
+    <div ref={hostRef} className={cn("min-h-0 overflow-hidden", className)} />
   );
 }
 
@@ -126,7 +168,10 @@ function convertToDiagnostic(doc: Text, error: QasmError): Diagnostic {
     return { from: 0, to: 0, severity: "error", message: error.message };
   }
   const line = doc.line(Math.min(Math.max(error.line, 1), doc.lines));
-  const from = Math.min(line.from + Math.max((error.column ?? 1) - 1, 0), line.to);
+  const from = Math.min(
+    line.from + Math.max((error.column ?? 1) - 1, 0),
+    line.to,
+  );
   return { from, to: line.to, severity: "error", message: error.message };
 }
 

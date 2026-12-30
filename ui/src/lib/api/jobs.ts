@@ -1,78 +1,164 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
-import type { Job, JobStatus, JobSubmission } from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
+import type { components } from "./schema";
 
-// a job not yet final is polled often while it is young, and less as it waits in the queue:
-// [up to this age in ms, poll every ms], the last for any older job
-const POLL_INTERVALS: [number, number][] = [
-  [60_000, 2_000],
-  [600_000, 10_000],
-  [Infinity, 30_000],
-];
-const FINAL_STATUSES: JobStatus[] = ["successful", "failed", "cancelled"];
+const LIMIT = 200;
 
-export function getMyJobsQuery(options: { project_id?: string } = {}) {
-  const { project_id } = options;
+type Schemas = components["schemas"];
+export type Job = Schemas["Job"];
+export type JobResult = Schemas["JobResult"];
+export type Fault = Schemas["Fault"];
+
+/** A circuit in OpenQASM 3, and how to run it. */
+export interface Run {
+  /** The name of the chip. */
+  chip: string;
+  name: string;
+  qasm: string;
+  shots: number;
+}
+
+/** Circuits that a chip would not run, so there is no job of them. */
+export class FaultyCircuitError extends Error {
+  /** @param faults - what is wrong with them, one at least */
+  constructor(readonly faults: Fault[]) {
+    super(faults[0].message);
+  }
+}
+
+/** One's jobs for a project, the newest first. The cloud tells of a change to any key here that begins with "jobs". */
+export function getJobsQuery(projectId: string) {
   return queryOptions({
-    queryKey: ["me", "jobs", project_id ?? ""],
+    queryKey: ["jobs", { projectId }],
     queryFn: async () => {
-      const { data } = await client.GET("/me/jobs/", {
-        params: { query: { project_id } },
+      const { data } = await client.GET("/jobs", {
+        params: { query: { project_id: projectId, limit: LIMIT } },
       });
       return data!.data as Job[];
     },
-    throwOnError: true,
+  });
+}
+
+/** A job, with what it measured. */
+export function getJobQuery(id: string) {
+  return queryOptions({
+    queryKey: ["jobs", id],
+    queryFn: async () => {
+      const { data } = await client.GET("/jobs/{id}", {
+        params: { path: { id } },
+      });
+      return data!;
+    },
   });
 }
 
 /**
- * One of the user's jobs, polled until it is final: every 2 s in its first minute, every
- * 10 s up to ten minutes, then every 30 s, as a job waiting out a booking can wait for hours
+ * Runs a circuit in a new job, if the chip would run it.
+ *
+ * @param run - the circuit
+ * @param projectId - the project whose time it takes
+ * @returns the id of the job
+ * @throws FaultyCircuitError if the chip would not run it
  */
-export function getMyJobQuery(jobId: string) {
-  return queryOptions({
-    queryKey: ["me", "jobs", "one", jobId],
-    queryFn: async () => {
-      const { data } = await client.GET("/me/jobs/{job_id}", {
-        params: { path: { job_id: jobId } },
-      });
-      return data! as Job;
-    },
-    refetchInterval: (query) => {
-      const job = query.state.data;
-      return isFinal(job?.status) ? false : getPollInterval(job?.created_at);
-    },
+export async function createJob(run: Run, projectId: string): Promise<string> {
+  const params = {
+    circuits: [{ name: run.name, qasm: run.qasm }],
+    shots: run.shots,
+    meas_level: 2,
+    meas_return: "single",
+  };
+  const faults = await findFaults(run.chip, projectId, params);
+  if (faults.length > 0) throw new FaultyCircuitError(faults);
+
+  const { data } = await client.POST("/jobs", {
+    body: { device: run.chip, project_id: projectId },
+  });
+  const { job_id, access_token } = data!;
+  await sendCircuits(access_token, { job_id, params });
+  return job_id;
+}
+
+/** Gets the circuits of a job, as they were sent. */
+export async function getRuns(job: Job): Promise<Run[]> {
+  const { data } = await client.GET("/jobs/{id}/circuits", {
+    params: { path: { id: job.job_id } },
+  });
+  const { params } = data as unknown as CircuitsFile;
+  return params.circuits.map(({ name, qasm }) => ({
+    chip: job.device,
+    name,
+    qasm,
+    shots: params.shots,
+  }));
+}
+
+/** Cancels a job that has not ended. */
+export async function cancelJob(id: string) {
+  await client.POST("/jobs/{id}/cancel", {
+    params: { path: { id } },
+    body: {},
   });
 }
 
-/** How often to poll a job not yet final, from how long ago it was created */
-export function getPollInterval(createdAt?: string, now = Date.now()): number {
-  const age = createdAt ? now - Date.parse(createdAt) : 0;
-  return POLL_INTERVALS.find(([maxAge]) => age < maxAge)![1];
+/** Deletes a job, with what it measured. */
+export async function deleteJob(id: string) {
+  await client.DELETE("/jobs/{id}", { params: { path: { id } } });
 }
 
-/** Runs OpenQASM 3 circuits on a device; a circuit it cannot run fails with a 422 */
-export async function submitMyJob(body: JobSubmission): Promise<Job> {
-  const { data } = await client.POST("/me/jobs/", { body });
-  return data! as Job;
+/** The name of a job's first circuit, or a part of its id while there is none. */
+export function getJobName({ circuit_name, job_id }: Job): string {
+  return circuit_name || job_id.slice(0, 8);
 }
 
-export async function cancelMyJob(jobId: string): Promise<void> {
-  await client.POST("/jobs/{job_id}/cancel", {
-    params: { path: { job_id: jobId } },
-    body: { reason: "cancelled from the dashboard" },
+/** Whether a job waits or runs. */
+export function isOpen({ status }: Job): boolean {
+  return status === "pending" || status === "executing";
+}
+
+/** The file that a job's circuits are sent in. */
+interface CircuitsFile {
+  job_id: string;
+  params: Params;
+}
+
+interface Params {
+  circuits: { name: string; qasm: string }[];
+  shots: number;
+}
+
+async function findFaults(
+  chip: string,
+  projectId: string,
+  params: Params,
+): Promise<Fault[]> {
+  const { data } = await client.POST("/devices/{name}/check", {
+    params: { path: { name: chip } },
+    body: { project_id: projectId, params: params as never },
   });
+  return data!.faults;
 }
 
-/** Where the browser downloads a job's logfile, which MSS fetches from the backend */
-export function getMyJobLogfileUrl(jobId: string): string {
-  return `${import.meta.env.VITE_API_BASE_URL}/me/jobs/${jobId}/logfile`;
-}
-
-export function isFinal(status?: JobStatus | null): boolean {
-  return !!status && FINAL_STATUSES.includes(status);
-}
-
-export function refreshMyJobsQueries(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: ["me", "jobs"] });
+async function sendCircuits(token: string, file: CircuitsFile) {
+  await client.POST("/uploads", {
+    headers: { Authorization: `Bearer ${token}` },
+    body: { upload_file: JSON.stringify(file) },
+    bodySerializer: ({ upload_file }) => {
+      const form = new FormData();
+      const content = new Blob([upload_file], { type: "application/json" });
+      form.append("upload_file", content, "circuits.json");
+      return form;
+    },
+  });
 }

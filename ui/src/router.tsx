@@ -25,6 +25,7 @@ import { NotFoundPage } from "./pages/not-found";
 import { PrivacyPage } from "./pages/privacy";
 import { ProjectsPage } from "./pages/projects";
 import { RequestsPage } from "./pages/requests";
+import { RunPage } from "./pages/run";
 import { SettingsPage } from "./pages/settings";
 import { TokensPage } from "./pages/tokens";
 
@@ -36,6 +37,7 @@ export const routes = createRoutesFromElements(
         <Route path="chips" element={<ChipsPage />} />
         <Route path="chips/:name" element={<ChipDetailPage />} />
         <Route path="chips/:name/bookings" element={<BookingsPage />} />
+        <Route path="run" element={<RunPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="requests" element={<RequestsPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />

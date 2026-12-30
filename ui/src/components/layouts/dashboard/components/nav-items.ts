@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MailQuestion,
+  Play,
 } from "lucide-react";
 import { meQuery } from "@/lib/api/auth";
 import { projectsQuery } from "@/lib/api/projects";
@@ -31,6 +32,7 @@ const DECIDE = "/approvals";
 export const NAV_LINKS: NavLink[] = [
   { to: "/", text: "Dashboard", Icon: LayoutDashboard },
   { to: "/chips", text: "Chips", Icon: Cpu },
+  { to: "/run", text: "Run", Icon: Play },
   { to: "/projects", text: "Projects", Icon: FolderOpen },
   { to: "/requests", text: "Requests", Icon: MailQuestion },
   { to: DECIDE, text: "Approvals", Icon: ClipboardCheck },

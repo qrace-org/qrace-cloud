@@ -63,7 +63,8 @@ puts `lib/style-singleton.ts` in its place, which makes a style sheet from the s
 another `<style>`, which `vite.config.ts` takes out. Zod would make functions from text, so schemas import it from `lib/zod.ts`,
 which has it do without.
 
-`QasmEditor` still adds a `<style>` of its own, and looks broken in a cloud. That has to be solved before a page uses it.
+`QasmEditor` is in a shadow root, where CodeMirror brings its styles from the script as well. `index.css` does not reach it there, so its
+look is in the file of the component.
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 
 ## How it looks

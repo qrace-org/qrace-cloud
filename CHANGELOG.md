@@ -41,6 +41,8 @@ tergite-backend.
   bookings.
 - **Pages**: administrators add a chip, move it to another computer and delete it. The page shows the command for its runner, and when it
   was run.
+- **Pages**: running circuits: an editor for OpenQASM that marks what the chip would not run, the same in Python, and one's jobs with
+  their counts and the file of all that they measured.
 - **Pages**: tokens for programs, each with an expiry and the lines of Python that use it.
 - **Pages**: projects, with the time that they have left. Their owner adds and removes members, transfers the project or deletes it, and
   a member can leave.
