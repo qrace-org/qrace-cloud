@@ -49,10 +49,12 @@ const OWN = { id: "9", owner_id: "me", is_personal: false };
 
 let me: object;
 let projects: object[];
+let requests: object[];
 
 beforeEach(() => {
   me = { id: "me", is_admin: false };
   projects = [];
+  requests = [TIME, PULSES];
   fetch.mockImplementation(async ({ url }) => {
     const { pathname, searchParams } = new URL(url);
     const isPending = searchParams.get("status") === "pending";
@@ -60,11 +62,27 @@ beforeEach(() => {
       "/api/v1/me": me,
       "/api/v1/projects": { data: projects },
       "/api/v1/requests": {
-        data: isPending ? [TIME, PULSES] : [TIME, PULSES, WITHDRAWN, DECLINED],
+        data: isPending ? requests : [...requests, WITHDRAWN, DECLINED],
       },
     };
     return new Response(JSON.stringify(answers[pathname]));
   });
+});
+
+it("names one's own personal project, and that of others by their email", async () => {
+  projects = [{ id: "9", name: "ada@example.com", is_personal: true }];
+  requests = [
+    { ...TIME, project_name: "ada@example.com" },
+    {
+      ...PULSES,
+      wish: { kind: "pulses", project_id: "8" },
+      project_name: "hedy@example.com",
+    },
+  ];
+  renderAlone(<ApprovalsPage />);
+
+  expect(await screen.findByRole("row", { name: /for Personal/ })).toBeVisible();
+  expect(screen.getByRole("row", { name: /for hedy@example.com/ })).toBeVisible();
 });
 
 it("lists what is pending, the oldest first, and what is resolved", async () => {

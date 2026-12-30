@@ -66,9 +66,9 @@ it("lists the projects with their time, and what one is in them", async () => {
   renderPage();
 
   const rows = (await screen.findAllByRole("row")).slice(1);
-  expect(rows[0]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*active/);
-  expect(rows[1]).toHaveTextContent(/Course.*Member.*inactive/);
-  expect(rows[2]).toHaveTextContent(/grace@example.com.*1.5 min.*Owner.*active/);
+  expect(rows[0]).toHaveTextContent(/Personal.*1.5 min.*Owner.*active/);
+  expect(rows[1]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*active/);
+  expect(rows[2]).toHaveTextContent(/Course.*Member.*inactive/);
 });
 
 it("offers a member to leave, and nothing that only the owner may do", async () => {
@@ -90,7 +90,7 @@ it("offers a member to leave, and nothing that only the owner may do", async () 
 it("has no members in one's personal project, which cannot be left", async () => {
   renderPage();
 
-  await userEvent.click(await screen.findByText("grace@example.com"));
+  await userEvent.click(await screen.findByText("Personal"));
 
   expect(screen.getByRole("link", { name: "Request time" })).toBeVisible();
   expect(screen.queryByText("Members")).not.toBeInTheDocument();

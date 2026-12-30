@@ -20,6 +20,7 @@ import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
 import { SheetClose } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { useNamedRequests } from "@/hooks/use-named-requests";
 import {
   decideRequest,
   getRequestQuery,
@@ -34,9 +35,10 @@ const MAX_COMMENT = 2000;
 /** Shows a request in the panel at the side, where it is approved or rejected, and leads to the next. */
 export function Approval({ request, next, onNext }: Props) {
   const queryClient = useQueryClient();
-  const { data: current = request } = useQuery(getRequestQuery(request.id));
+  const { data = request } = useQuery(getRequestQuery(request.id));
+  const [current] = useNamedRequests([data]);
   const form = useForm({ defaultValues: { answer: "" } });
-  const { mutate, data, isPending, error } = useMutation({
+  const { mutate, isSuccess, isPending, error } = useMutation({
     mutationFn: (is_granted: boolean) =>
       decideRequest(request.id, { is_granted, ...form.getValues() }),
     onSuccess: (decided) =>
@@ -53,8 +55,8 @@ export function Approval({ request, next, onNext }: Props) {
     return (
       <div className="grid gap-6">
         <RequestDetails request={current} isUserShown />
-        <p role="status" className={data ? "sr-only" : "text-sm"}>
-          {!data && "Already "}
+        <p role="status" className={isSuccess ? "sr-only" : "text-sm"}>
+          {!isSuccess && "Already "}
           {getRequestStatus(current)}
         </p>
         {next ? (

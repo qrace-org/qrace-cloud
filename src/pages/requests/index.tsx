@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
+import { useNamedRequests } from "@/hooks/use-named-requests";
 import { requestsQuery } from "@/lib/api/requests";
 import { makeRequestAddress } from "@/lib/wishes";
 import { COLUMNS } from "./components/columns";
@@ -25,7 +26,8 @@ import { RequestSummary } from "./components/request-summary";
 
 /** Lists what one asked for and what became of it, and asks for more. */
 export function RequestsPage() {
-  const { data: requests } = useSuspenseQuery(requestsQuery);
+  const { data } = useSuspenseQuery(requestsQuery);
+  const requests = useNamedRequests(data);
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">

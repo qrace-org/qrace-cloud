@@ -34,7 +34,7 @@ test("makes a token, which works and is shown this once", async ({
   await panel.getByRole("button", { name: "Done" }).click();
 
   const row = page.getByRole("row", { name: "My laptop" });
-  await expect(row).toContainText("dorothy@example.com");
+  await expect(row).toContainText("Personal");
   await expect(row).toContainText("active");
   await expect(page.getByText(secret)).toHaveCount(0);
 

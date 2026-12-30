@@ -21,14 +21,19 @@ const LIMIT = 200;
 export type Project = components["schemas"]["Project"];
 export type Member = components["schemas"]["Member"];
 
-/** One's own projects, by name. */
+/** One's own projects: "Personal", whose name in the cloud is one's email, and then the others by name. */
 export const projectsQuery = queryOptions({
   queryKey: ["projects"],
   queryFn: async () => {
     const { data } = await client.GET("/projects", {
       params: { query: { limit: LIMIT } },
     });
-    return data!.data;
+    const shared = data!.data.filter((project) => !project.is_personal);
+    const personal = data!.data.filter((project) => project.is_personal);
+    return [
+      ...personal.map((project) => ({ ...project, name: "Personal" })),
+      ...shared,
+    ];
   },
 });
 

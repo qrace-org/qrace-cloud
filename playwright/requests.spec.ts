@@ -19,13 +19,13 @@ test("asks for more time, and hears that it is approved", async ({ page, browser
   await logIn(page, "mae@example.com");
   await page.getByRole("link", { name: "Request time" }).click();
   await expect(page.getByLabel("Type")).toHaveText("Time");
-  await expect(page.getByLabel("Project", { exact: true }).last()).toHaveText("mae@example.com");
+  await expect(page.getByLabel("Project", { exact: true }).last()).toHaveText("Personal");
 
   await page.getByLabel("Amount").fill("120");
   await page.getByLabel("Reason").fill("The course begins on Monday.");
   await page.getByRole("button", { name: "Submit" }).click();
 
-  const request = page.getByRole("row", { name: "Time for mae@example.com" });
+  const request = page.getByRole("row", { name: "Time for Personal" });
   await expect(request).toContainText("2 h");
   await expect(request).toContainText("pending");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -58,13 +58,13 @@ test("asks for a project, not for the same twice, and cancels it", async ({ page
 test("asks for pulses of your own in a project", async ({ page }) => {
   await logIn(page, "donna@example.com");
   await page.goto("/projects");
-  await page.getByRole("row", { name: "donna@example.com" }).click();
+  await page.getByRole("row", { name: "Personal" }).click();
   await page.getByRole("link", { name: "Request pulses" }).click();
   await page.getByLabel("Reason").fill("I shape them by hand.");
 
   await page.getByRole("button", { name: "Submit" }).click();
 
-  await expect(page.getByRole("row", { name: "Pulse access for donna@example.com" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Pulse access for Personal" })).toBeVisible();
 });
 
 /** Fills in the form for a new project, from the page of the projects. */

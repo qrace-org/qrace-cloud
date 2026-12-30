@@ -22,13 +22,13 @@ test("chooses a project, which stays after a reload", async ({
   await logIn(page, "marie@example.com");
   await createProject(browser, "Chemistry", "marie@example.com");
   const project = page.getByRole("combobox", { name: "Project" });
-  await expect(project).toHaveText("marie@example.com");
+  await expect(project).toHaveText("Personal");
 
   await project.click();
   for (const option of await page.getByRole("option").all()) {
     await expect(option).toBeInViewport({ ratio: 1 });
   }
-  await page.keyboard.press("Home");
+  await page.keyboard.press("End");
   await expect(page.getByRole("option", { name: "Chemistry" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(project).toHaveText("Chemistry");

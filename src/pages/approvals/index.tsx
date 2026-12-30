@@ -17,6 +17,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useNamedRequests } from "@/hooks/use-named-requests";
 import {
   pendingRequestsQuery,
   type Request,
@@ -27,7 +28,8 @@ import { Approval } from "./components/approval";
 
 /** Lists what others ask for and one decides on, and what was decided before. */
 export function ApprovalsPage() {
-  const { data: pending } = useSuspenseQuery(pendingRequestsQuery);
+  const { data } = useSuspenseQuery(pendingRequestsQuery);
+  const pending = useNamedRequests(data);
   const [opened, setOpened] = useState<Request>();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -74,7 +76,8 @@ export function ApprovalsPage() {
 }
 
 function ResolvedRequests({ onOpen }: { onOpen: (request: Request) => void }) {
-  const { data: resolved } = useSuspenseQuery(resolvedRequestsQuery);
+  const { data } = useSuspenseQuery(resolvedRequestsQuery);
+  const resolved = useNamedRequests(data);
 
   return (
     <DataTable

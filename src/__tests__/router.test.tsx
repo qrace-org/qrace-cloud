@@ -67,7 +67,7 @@ it("shows the bars around a page", async () => {
 
   expect(await screen.findByRole("link", { name: "Dashboard", current: "page" })).toBeVisible();
   expect(screen.getAllByText("Version 2027.1.0")).not.toHaveLength(0);
-  expect(screen.getByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+  expect(screen.getByRole("combobox", { name: "Project" })).toHaveTextContent("Personal");
   expect(screen.getByText("1.5 min")).toBeVisible();
 });
 
@@ -87,7 +87,7 @@ it("works in one's own project if the chosen one is gone", async () => {
 
   renderAt("/");
 
-  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent("Personal");
 });
 
 it("does not work in the project that somebody else chose in this browser", async () => {
@@ -96,7 +96,7 @@ it("does not work in the project that somebody else chose in this browser", asyn
 
   renderAt("/");
 
-  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent("Personal");
 });
 
 it("sends whoever is not signed in to all the ways to sign in, and back", async () => {

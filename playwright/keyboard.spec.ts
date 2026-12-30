@@ -17,7 +17,7 @@ import { logIn } from "./utils/login";
 test("gives the focus back when a panel closes", async ({ page }) => {
   await logIn(page, "hertha@example.com");
   await page.goto("/projects");
-  const name = page.getByRole("button", { name: "hertha@example.com" });
+  const name = page.getByRole("button", { name: "Personal" });
   await name.focus();
   await page.keyboard.press("Space");
   await closePanel(page);

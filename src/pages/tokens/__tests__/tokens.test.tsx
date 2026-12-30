@@ -60,7 +60,7 @@ it("lists the tokens with their projects, and says which have expired", async ()
   renderPage();
 
   const rows = (await screen.findAllByRole("row")).slice(1);
-  expect(rows[0]).toHaveTextContent(/Laptop.*grace@example.com.*active/);
+  expect(rows[0]).toHaveTextContent(/Laptop.*Personal.*active/);
   expect(rows[1]).toHaveTextContent(/Cluster.*Chemistry.*expired/);
   expect(rows[2]).toHaveTextContent(/Script.*None.*active/);
 });
