@@ -17,7 +17,7 @@ import { formatRelative } from "@/lib/time";
 
 const TICK_MILLISECONDS = 30_000;
 
-/** Says how far away a time is, such as "3 minutes ago", and keeps it right. A hint has the time itself. */
+/** Says how far away a time is, such as "3 minutes ago", and keeps it right. A hint has the time itself. A time that cannot be read is left out. */
 export function RelativeTime({ time }: Props) {
   const [, setNow] = useState(Date.now);
   useEffect(() => {
@@ -26,6 +26,8 @@ export function RelativeTime({ time }: Props) {
   }, []);
 
   const date = DateTime.fromISO(time);
+  if (!date.isValid) return null;
+
   return (
     <time dateTime={time} title={date.toLocaleString(DateTime.DATETIME_FULL)}>
       {formatRelative(date)}

@@ -44,7 +44,7 @@ export function DeviceDetailPage() {
           <StatusBadge status={getDeviceStatus(device)} />
         </div>
         {device.description && (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {device.description}
           </p>
         )}

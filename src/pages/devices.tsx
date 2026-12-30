@@ -75,7 +75,9 @@ function DeviceCard({ device }: { device: Device }) {
           </div>
         </CardHeader>
         <CardContent className="grid gap-2 text-muted-foreground">
-          {device.description && <p>{device.description}</p>}
+          {device.description && (
+            <p className="[overflow-wrap:anywhere]">{device.description}</p>
+          )}
           {!device.is_online && device.last_online && (
             <p>
               Last online <RelativeTime time={device.last_online} />

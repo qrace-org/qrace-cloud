@@ -6,9 +6,6 @@ import {
   DurationUnit,
 } from "luxon";
 
-// luxon's relative format gives up past about 273,000 years
-const MAX_YEARS = 273_000;
-
 /** @returns undefined where the string holds no integer */
 export function parseOptionalInt(value: string): number | undefined {
   const result = parseInt(value);
@@ -54,9 +51,9 @@ export function formatTime({
   return `${paddedHour}:${paddedMinute}${secondsAndMilliseconds}`;
 }
 
-/** A relative datetime string like 'in 5 days', even where luxon gives up */
+/** A relative datetime string like 'in 5 days', or nothing for a date that could not be read */
 export function formatRelative(date: DateTime): string {
-  return date.toRelative({ locale: "en" }) ?? `in +${MAX_YEARS.toLocaleString()} years`;
+  return date.toRelative({ locale: "en" }) ?? "";
 }
 
 /** Combines a date and a time into one DateTime */
