@@ -19,15 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCurrentProject } from "@/hooks/use-current-project";
-import { useAppStore } from "@/lib/app-state";
 
 /** Chooses the project that one works in, whose time the jobs take. */
 export function ProjectSelect() {
-  const { project, projects } = useCurrentProject();
-  const setProjectId = useAppStore((state) => state.setProjectId);
+  const { project, projects, chooseProject } = useCurrentProject();
 
   return (
-    <Select value={project?.id ?? ""} onValueChange={setProjectId}>
+    <Select value={project?.id ?? ""} onValueChange={chooseProject}>
       <SelectTrigger
         aria-label="Project"
         className="w-fit max-w-40 gap-2 rounded-lg bg-card sm:max-w-72"

@@ -16,10 +16,9 @@ import { persist } from "zustand/middleware";
 
 /** What this browser remembers, which is neither the cloud's nor in the address. */
 interface AppState {
-  /** The project that one chose last. */
-  projectId?: string;
-  setProjectId: (projectId: string) => void;
-  forgetProject: () => void;
+  /** The project that was chosen last, and by whom, as several people may use one browser. */
+  choice?: { userId: string; projectId: string };
+  chooseProject: (userId: string, projectId: string) => void;
   isDark: boolean;
   toggleIsDark: () => void;
 }
@@ -27,8 +26,8 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      setProjectId: (projectId) => set({ projectId }),
-      forgetProject: () => set({ projectId: undefined }),
+      chooseProject: (userId, projectId) =>
+        set({ choice: { userId, projectId } }),
       isDark: false,
       toggleIsDark: () => set((state) => ({ isDark: !state.isDark })),
     }),

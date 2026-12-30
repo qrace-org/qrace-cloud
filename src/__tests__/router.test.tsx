@@ -44,7 +44,7 @@ const SHARED = {
 /** What the cloud answers to somebody who is signed in, by the address after `/api/v1`. */
 const ANSWERS = {
   "/health": { status: "ok", version: "2027.1.0" },
-  "/me": { email: "grace@example.com" },
+  "/me": { id: "grace", email: "grace@example.com" },
   "/projects": { data: [SHARED, PERSONAL] },
   "/auth/providers": [
     { name: "chalmers", title: "Chalmers" },
@@ -73,7 +73,7 @@ it("shows the bars around a page", async () => {
 
 it("works in the project that was chosen", async () => {
   answer(ANSWERS);
-  useAppStore.setState({ projectId: SHARED.id });
+  useAppStore.getState().chooseProject("grace", SHARED.id);
 
   renderAt("/");
 
@@ -83,7 +83,16 @@ it("works in the project that was chosen", async () => {
 
 it("works in one's own project if the chosen one is gone", async () => {
   answer(ANSWERS);
-  useAppStore.setState({ projectId: "deleted" });
+  useAppStore.getState().chooseProject("grace", "deleted");
+
+  renderAt("/");
+
+  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+});
+
+it("does not work in the project that somebody else chose in this browser", async () => {
+  answer(ANSWERS);
+  useAppStore.getState().chooseProject("hedy", SHARED.id);
 
   renderAt("/");
 
@@ -107,7 +116,6 @@ it("sends whoever is not signed in to all the ways to sign in, and back", async 
 
 it("sends to the sign-in when the session ends while a page is open", async () => {
   answer(ANSWERS);
-  useAppStore.setState({ projectId: SHARED.id });
   const router = renderAt("/");
   await screen.findByRole("combobox", { name: "Project" });
 
@@ -115,7 +123,6 @@ it("sends to the sign-in when the session ends while a page is open", async () =
   queryClient.invalidateQueries();
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
-  await waitFor(() => expect(useAppStore.getState().projectId).toBeUndefined());
 });
 
 it("says if there is no way to sign in", async () => {

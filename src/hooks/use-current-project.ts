@@ -12,20 +12,27 @@
 
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { meQuery } from "@/lib/api/auth";
 import { projectsQuery } from "@/lib/api/projects";
 import { useAppStore } from "@/lib/app-state";
 
 /**
  * Finds the project that one works in: the one that was chosen, or else the one that is only theirs.
  *
- * @returns the project, and all those that can be chosen
+ * @returns the project, all those that can be chosen, and what chooses one by its id
  */
 export function useCurrentProject() {
   const { data } = useSuspenseQuery(projectsQuery);
-  const chosenId = useAppStore((state) => state.projectId);
+  const { data: me } = useSuspenseQuery(meQuery);
+  const { choice, chooseProject } = useAppStore();
+  const chosenId = choice?.userId === me.id ? choice.projectId : undefined;
   const projects = data.filter((project) => project.is_active);
   const project =
     projects.find(({ id }) => id === chosenId) ??
     projects.find(({ is_personal }) => is_personal);
-  return { project, projects };
+  return {
+    project,
+    projects,
+    chooseProject: (id: string) => chooseProject(me.id, id),
+  };
 }

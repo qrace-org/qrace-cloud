@@ -13,23 +13,17 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DarkToggleBtn } from "@/components/ui/dark-toggle-btn";
 import { Logo } from "@/components/ui/logo";
 import { makeLoginAddress, providersQuery } from "@/lib/api/auth";
-import { useAppStore } from "@/lib/app-state";
 
 /** Shows the ways to sign in. One comes back to the page in `return_to` of the address, or else to the first. */
 export function LoginPage() {
   const { data: providers } = useSuspenseQuery(providersQuery);
   const [query] = useSearchParams();
   const returnTo = query.get("return_to") ?? "/";
-  const forgetProject = useAppStore((state) => state.forgetProject);
-
-  // the next person to sign in here may be another one, and is not to spend its time
-  useEffect(forgetProject, [forgetProject]);
 
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[1.08fr_0.92fr]">

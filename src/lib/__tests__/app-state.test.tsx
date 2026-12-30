@@ -15,11 +15,14 @@ import { expect, it } from "vitest";
 import { useAppStore } from "../app-state";
 
 it("keeps the project and the theme in storage", () => {
-  const { setProjectId, toggleIsDark } = useAppStore.getState();
+  const { chooseProject, toggleIsDark } = useAppStore.getState();
 
-  setProjectId("project-1");
+  chooseProject("user-1", "project-1");
   toggleIsDark();
 
   const stored = JSON.parse(localStorage.getItem("app-state")!);
-  expect(stored.state).toEqual({ projectId: "project-1", isDark: true });
+  expect(stored.state).toEqual({
+    choice: { userId: "user-1", projectId: "project-1" },
+    isDark: true,
+  });
 });
