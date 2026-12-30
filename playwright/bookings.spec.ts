@@ -173,6 +173,26 @@ test("says why there is no calendar while the chip is offline", async ({ page })
   await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
 });
 
+test("keeps what one has typed while the chip is offline for a moment", async ({ page }) => {
+  await logIn(page, "williamina@example.com");
+  const isListening = page.waitForResponse("/api/v1/events");
+  await page.goto(ADDRESS);
+  await isListening;
+  await page.getByRole("button", { name: "New booking" }).click();
+  await page.getByLabel("Minutes").fill("77");
+
+  try {
+    await page.request.post(`${CONTROL_URL}/stop-backend`);
+    await expect(page.getByText(/The chip is offline/)).toBeVisible();
+    await expect(page.getByLabel("Minutes")).toHaveValue("77");
+  } finally {
+    await page.request.post(`${CONTROL_URL}/start-backend`);
+  }
+
+  await expect(page.getByText(/The chip is offline/)).toHaveCount(0);
+  await expect(page.getByLabel("Minutes")).toHaveValue("77");
+});
+
 /** A day of the next week, which is all to come, from 1 for Monday. */
 function getDay(weekday: number): DateTime<true> {
   return DateTime.now().startOf("week").plus({ weeks: 1, days: weekday - 1 });

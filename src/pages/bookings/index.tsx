@@ -82,28 +82,31 @@ export function BookingsPage() {
             onOpen={openBooking}
             onChoose={openForm}
           />
-          <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <SheetContent
-              aria-describedby={undefined}
-              className="overflow-y-auto sm:max-w-md"
-            >
-              {booking ? (
-                <BookingSummary
-                  deviceName={name}
-                  booking={booking}
-                  onCancelled={() => setIsOpen(false)}
-                />
-              ) : (
-                <NewBookingForm
-                  deviceName={name}
-                  rules={rules}
-                  onCreated={setBooking}
-                  {...draft}
-                />
-              )}
-            </SheetContent>
-          </Sheet>
         </>
+      )}
+      {/* also while the chip is offline for a moment, or what one has typed would be lost */}
+      {rules && (
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetContent
+            aria-describedby={undefined}
+            className="overflow-y-auto sm:max-w-md"
+          >
+            {booking ? (
+              <BookingSummary
+                deviceName={name}
+                booking={booking}
+                onCancelled={() => setIsOpen(false)}
+              />
+            ) : (
+              <NewBookingForm
+                deviceName={name}
+                rules={rules}
+                onCreated={setBooking}
+                {...draft}
+              />
+            )}
+          </SheetContent>
+        </Sheet>
       )}
     </main>
   );
