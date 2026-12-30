@@ -53,10 +53,7 @@ export function BookingsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title={`Bookings of ${name}`}
-        description="While a chip is booked, it runs the jobs of one person."
-      >
+      <PageHeader title={`Bookings of ${name}`}>
         {isOnline && rules && (
           <Button onClick={() => openForm({})}>
             <Plus className="mr-2 h-4 w-4" />

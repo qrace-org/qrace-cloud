@@ -29,10 +29,7 @@ export function RequestsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title="Requests"
-        description="Ask for chip time, a project, a place in one, or to send your own pulses."
-      >
+      <PageHeader title="Requests">
         <Button asChild>
           <Link to={makeRequestAddress("time")}>
             <Plus className="mr-2 h-4 w-4" />

@@ -38,10 +38,7 @@ export function ApprovalsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title="Approvals"
-        description="What others ask for, and you can grant or decline."
-      />
+      <PageHeader title="Approvals" />
       <Tabs defaultValue="pending">
         <TabsList className="mb-4">
           <TabsTrigger value="pending">Pending</TabsTrigger>

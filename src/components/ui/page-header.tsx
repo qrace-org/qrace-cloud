@@ -13,14 +13,11 @@
 
 import type { PropsWithChildren } from "react";
 
-/** The title of a page and what it is for, with the page's main button at the right. */
-export function PageHeader({ title, description, children }: PropsWithChildren<Props>) {
+/** The title of a page, with the page's main button at the right. */
+export function PageHeader({ title, children }: PropsWithChildren<Props>) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
-      </div>
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
       {children}
     </header>
   );
@@ -28,5 +25,4 @@ export function PageHeader({ title, description, children }: PropsWithChildren<P
 
 interface Props {
   title: string;
-  description: string;
 }

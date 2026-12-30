@@ -32,10 +32,7 @@ export function TokensPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title="Tokens"
-        description="A program shows a token to use the chips in your name."
-      >
+      <PageHeader title="Tokens">
         <NewTokenPanel />
       </PageHeader>
       <DataTable

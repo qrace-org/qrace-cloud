@@ -34,10 +34,7 @@ export function ProjectsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title="Projects"
-        description="A project has time on the chips, which the jobs of its members use."
-      >
+      <PageHeader title="Projects">
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" asChild>
             <Link to={makeRequestAddress("membership")}>Join a project</Link>

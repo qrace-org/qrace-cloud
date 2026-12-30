@@ -36,10 +36,7 @@ export function DevicesPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader
-        title="Chips"
-        description="Choose a chip to see its parameters and when it is booked."
-      />
+      <PageHeader title="Chips" />
       {devices.length === 0 && (
         <p>There are no chips yet. Whoever runs this cloud has to add one.</p>
       )}
