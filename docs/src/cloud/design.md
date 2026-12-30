@@ -217,14 +217,16 @@ Without `server.pages`, the answer is an error like that of every other route.
 
 ## Its parts
 
-| Folder | Crate | What it does |
-| --- | --- | --- |
-| `crates/cloud` | `qrace-cloud` | The library and the program: configuration, limits, the API |
-| `pkg` | | The package for Debian and Ubuntu, with the service |
-| `crates/services/accounts` | `qrace-cloud-accounts` | Users, logins, projects and tokens |
-| `crates/services/devices` | `qrace-cloud-devices` | Devices, calibrations and the links to their runners |
-| `crates/services/jobs` | `qrace-cloud-jobs` | Jobs, their files, and their way to a device and back |
-| `crates/services/notices` | `qrace-cloud-notices` | What people are told, and its mail |
-| `crates/libs/db` | `qrace-cloud-db` | The database and its tables, in SQLite or PostgreSQL |
-| `crates/libs/test-db` | `qrace-cloud-test-db` | A database for each test |
-| `crates/libs/test-login` | `qrace-cloud-test-login` | A provider that signs in whom a test says |
+The cloud is the crate `qrace-cloud`, in the folder `api`:
+
+| Folder | What it does |
+| --- | --- |
+| `src` | The library and the program: configuration, limits, the commands |
+| `src/http` | The API |
+| `src/services/accounts` | Users, logins, projects and tokens |
+| `src/services/devices` | Devices, calibrations and the links to their runners |
+| `src/services/jobs` | Jobs, their files, and their way to a device and back |
+| `src/services/notices` | What people are told, and its mail |
+| `src/libs/db` | The database, in SQLite or PostgreSQL. Its tables are in `migrations` |
+| `tests` | One program. `tests/utils` has a database for each test, and a provider that signs in whom a test says |
+| `pkg` | The package for Debian and Ubuntu, with the service |

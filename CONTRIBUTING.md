@@ -120,8 +120,8 @@ If a page lacks something in the API, add it there. Do not work around it in the
 - An error is `{"detail": "..."}`, with the status that fits.
 - It is on the open internet: a new route gets a test that a stranger, and a user of another project, are refused.
 - `openapi/openapi.json` describes the API. A test fails when it is out of date; write it again with
-  `QRACE_UPDATE_OPENAPI=1 cargo test -p qrace-cloud --test api openapi`, and look at what changed.
-- A change to the tables is a new file in `crates/libs/db/migrations`. One that has been released is never changed.
+  `QRACE_UPDATE_OPENAPI=1 cargo test --test tests openapi`, and look at what changed.
+- A change to the tables is a new file in `migrations`. One that has been released is never changed.
 - The same statements run on SQLite and PostgreSQL, so a column is `TEXT`, `BIGINT` or `DOUBLE PRECISION`. A time is a `BIGINT`
   of milliseconds since 1970, and yes or no a `BIGINT` of 1 or 0.
 - What reads and then writes does so in one transaction of `Db::begin`.
