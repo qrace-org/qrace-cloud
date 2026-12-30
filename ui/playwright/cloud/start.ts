@@ -129,7 +129,13 @@ qpu_seconds = 60
 [privacy]
 controller = "The Test Laboratory"
 contact = "privacy@example.com"
-policy_url = "https://example.com/privacy"
+legal_basis.service = "Contract, Article 6(1)(b) GDPR"
+legal_basis.security = "Legitimate interest, Article 6(1)(f) GDPR"
+legal_basis.statistics = "Legitimate interest, Article 6(1)(f) GDPR"
+recipients = "We do not sell your data."
+transfers = "None."
+authority = "The Test Authority"
+log_days = 30
 
 [[devices]]
 name = "${DEVICE}"

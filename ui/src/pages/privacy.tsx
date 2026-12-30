@@ -12,25 +12,31 @@
 
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { PropsWithChildren, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { DarkToggleBtn } from "@/components/ui/dark-toggle-btn";
-import { DetailItem } from "@/components/ui/detail-item";
 import { Logo } from "@/components/ui/logo";
 import { PageHeader } from "@/components/ui/page-header";
-import { privacyQuery } from "@/lib/api/privacy";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { type PrivacyInfo, privacyQuery } from "@/lib/api/privacy";
 
 const LINK = "text-primary underline-offset-4 hover:underline";
 
-/** Shows what the cloud's operator says of its privacy, and how long the cloud keeps things. Nobody has to sign in for it. */
+/**
+ * Shows the privacy policy, or where the operator has one of their own. Nobody has to sign in for it.
+ *
+ * It is a document, and the one page with sentences. It says what the cloud and the chips' runners do, and leaves out what
+ * only the operator can say and has not set.
+ */
 export function PrivacyPage() {
   const { data } = useSuspenseQuery(privacyQuery);
-  const { controller, contact, policy_url, retention } = data;
 
   return (
     <div className="min-h-screen bg-background">
@@ -40,67 +46,237 @@ export function PrivacyPage() {
         </Link>
         <DarkToggleBtn />
       </header>
-      <main className="mx-auto grid max-w-3xl grid-cols-1 gap-6 p-4 sm:p-7">
-        <PageHeader title="Privacy" />
-        {(controller || contact || policy_url) && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Operator</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid gap-3 text-sm [overflow-wrap:anywhere]">
-                {controller && (
-                  <DetailItem label="Name">{controller}</DetailItem>
-                )}
-                {contact && (
-                  <DetailItem label="Contact">
-                    <Contact text={contact} />
-                  </DetailItem>
-                )}
-                {policy_url && (
-                  <DetailItem label="Policy">
-                    <a href={policy_url} className={LINK}>
-                      {policy_url}
-                    </a>
-                  </DetailItem>
-                )}
-              </dl>
-            </CardContent>
-          </Card>
+      <main className="mx-auto grid max-w-3xl grid-cols-1 gap-8 p-4 text-sm leading-6 [overflow-wrap:anywhere] sm:p-7">
+        <PageHeader title="Privacy policy" />
+        {data.policy_url ? (
+          <p>
+            You can read it at{" "}
+            <a href={data.policy_url} className={LINK}>
+              {data.policy_url}
+            </a>
+            .
+          </p>
+        ) : (
+          <Policy info={data} />
         )}
-        <Card>
-          <CardHeader>
-            <CardTitle>Retention</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-3 text-sm">
-              <DetailItem label="Jobs" info="After they have ended">
-                {formatDays(retention.job_days)}
-              </DetailItem>
-              <DetailItem label="Requests" info="After they are resolved">
-                {formatDays(retention.request_days)}
-              </DetailItem>
-              <DetailItem label="Notifications">
-                {formatDays(retention.notice_days)}
-              </DetailItem>
-              <DetailItem label="Audit log" info="Who changed what">
-                {formatDays(retention.audit_days)}
-              </DetailItem>
-              <DetailItem
-                label="Unused accounts"
-                info={
-                  retention.unused_account_days
-                    ? `With a warning ${formatDays(retention.warning_days)} before`
-                    : undefined
-                }
-              >
-                {formatDays(retention.unused_account_days)}
-              </DetailItem>
-            </dl>
-          </CardContent>
-        </Card>
       </main>
     </div>
+  );
+}
+
+/** The policy itself, below its title. */
+function Policy({ info }: { info: PrivacyInfo }) {
+  const { controller, contact, recipients, transfers, authority } = info;
+  return (
+    <>
+      <p>
+        This policy says how your personal data is handled when you use this
+        service.
+      </p>
+      {(controller || contact) && (
+        <Section title="Controller">
+          {controller && (
+            <p>{controller} is responsible for your personal data.</p>
+          )}
+          {contact && (
+            <p>
+              Questions and requests: <Contact text={contact} />
+            </p>
+          )}
+        </Section>
+      )}
+      <Collected />
+      <Purposes basis={info.legal_basis} />
+      <Retention info={info} />
+      <Section title="Recipients">
+        <p>
+          Administrators see your email, projects, jobs and bookings. Members of
+          your projects see your email, and so does whoever decides on your
+          requests.
+        </p>
+        <p>
+          The computers that run the chips receive your jobs and bookings with
+          your user ID, but not your email.
+        </p>
+        {recipients && <p>{recipients}</p>}
+      </Section>
+      {transfers && (
+        <Section title="Transfers outside the EU and the EEA">
+          <p>{transfers}</p>
+        </Section>
+      )}
+      <Section title="Cookies">
+        <p>
+          We use only cookies that the service needs: one while you sign in, and
+          one that keeps you signed in. Your browser also stores your theme, and
+          your user ID with the project that you chose. There is no tracking.
+        </p>
+      </Section>
+      <Section title="Your rights">
+        <p>
+          You have the right to see, correct, export and delete your data, to
+          restrict its use, and to object to it. You can export your data and
+          delete your account in Settings.
+        </p>
+        {contact && (
+          <p>
+            For anything else, such as a copy of your bookings or a new email,
+            contact <Contact text={contact} />.
+          </p>
+        )}
+        {authority && <p>You can also complain to {authority}.</p>}
+      </Section>
+    </>
+  );
+}
+
+/** What the cloud holds about somebody. */
+function Collected() {
+  return (
+    <Section title="Data we collect">
+      <ul className="grid list-disc gap-1 pl-5">
+        <li>
+          <b>Account:</b> your email and your account at the provider that you
+          sign in with, both of which the provider gives us, your user ID, when
+          your account was made, and when you were last active.
+        </li>
+        <li>
+          <b>Use:</b> your projects, tokens and bookings, and your requests with
+          the reasons that you give.
+        </li>
+        <li>
+          <b>Jobs:</b> your circuits, their results, and when and on which chip
+          they ran.
+        </li>
+        <li>
+          <b>Notifications:</b> what we told you, what you have read of it, and
+          what you want no email about.
+        </li>
+        <li>
+          <b>Record of changes:</b> what you changed in projects, tokens,
+          requests, chips or for other users, and when.
+        </li>
+        <li>
+          <b>Logs:</b> the IP address, time and page of each request, and the IDs
+          of users and jobs that had a fault.
+        </li>
+      </ul>
+    </Section>
+  );
+}
+
+/** What the data is for, with what of the law allows it where the operator says so. */
+function Purposes({ basis }: { basis: PrivacyInfo["legal_basis"] }) {
+  const purposes = [
+    [
+      "Run your jobs, manage accounts, projects, bookings and time on the chips, and notify you",
+      basis.service,
+    ],
+    ["Keep the service secure, and find faults", basis.security],
+    ["Statistics on the use of the chips", basis.statistics],
+  ];
+  const isBasisSet = purposes.some(([, law]) => law);
+  return (
+    <Section title={isBasisSet ? "Purposes and legal basis" : "Purposes"}>
+      <Facts
+        columns={isBasisSet ? ["Purpose", "Legal basis"] : ["Purpose"]}
+        rows={purposes.map(([purpose, law]) =>
+          isBasisSet ? [purpose, law ?? "Not stated"] : [purpose],
+        )}
+      />
+      <p>
+        Statistics show neither your name nor your circuits. You can object to
+        being told apart in them, in Settings.
+      </p>
+    </Section>
+  );
+}
+
+/** How long everything is kept, and what stays of somebody who deletes their account. */
+function Retention({ info: { retention, log_days } }: { info: PrivacyInfo }) {
+  const { unused_account_days, warning_days } = retention;
+  const rows = [
+    [
+      "Account",
+      formatEnd("you delete it", unused_account_days, "you were last active"),
+    ],
+    ["Projects and tokens", "Until they are deleted"],
+    ["Bookings", "Until you cancel them or delete your account"],
+    ["Jobs", formatEnd("you delete them", retention.job_days, "they end")],
+    [
+      "Requests",
+      formatEnd(
+        "you delete your account",
+        retention.request_days,
+        "they are decided",
+      ),
+    ],
+    [
+      "Notifications",
+      formatEnd("you delete your account", retention.notice_days, "you got them"),
+    ],
+    ["Record of changes", formatDays(retention.audit_days)],
+    ...(log_days ? [["Logs", formatDays(log_days)]] : []),
+  ];
+  return (
+    <Section title="Retention">
+      <Facts columns={["Data", "Kept"]} rows={rows} />
+      {unused_account_days && (
+        <p>
+          We email you {formatDays(warning_days)} before we delete an account
+          that is not used. It stays if that email could not be sent, if it is
+          disabled or an administrator's, or if it owns a project besides the
+          personal one.
+        </p>
+      )}
+      <p>
+        If you delete your account, your personal project, tokens, jobs,
+        requests and notifications go with it. Other projects that you own need
+        another owner first, or have to be deleted. The record of changes and the
+        logs keep your user ID for their time, without your email.
+      </p>
+      <p>
+        The computers that run the chips keep copies of your jobs for a time of
+        their own. If you delete your account, they delete your bookings to come,
+        and remove your user ID from past bookings and from those copies.
+      </p>
+    </Section>
+  );
+}
+
+/** A part of the policy, with its heading. */
+function Section({ title, children }: PropsWithChildren<{ title: string }>) {
+  return (
+    <section className="grid grid-cols-1 gap-3">
+      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A table of short facts. */
+function Facts({ columns, rows }: { columns: string[]; rows: ReactNode[][] }) {
+  return (
+    <Table className="[overflow-wrap:break-word]">
+      <TableHeader>
+        <TableRow>
+          {columns.map((column) => (
+            <TableHead key={column}>{column}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((cells, index) => (
+          <TableRow key={index}>
+            {cells.map((cell, index) => (
+              <TableCell key={index} className="align-top">
+                {cell}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -114,8 +290,19 @@ function Contact({ text }: { text: string }) {
   );
 }
 
-/** Writes how long something is kept, which is until somebody deletes it if there is no number. */
+/** Writes until when something is kept: what one does to end it, or some days after an event if there is a number of them. */
+function formatEnd(
+  deed: string,
+  days: number | null | undefined,
+  event: string,
+): string {
+  return days
+    ? `Until ${deed}, or ${formatDays(days)} after ${event}`
+    : `Until ${deed}`;
+}
+
+/** Writes a number of days, which is without limit if there is none. */
 function formatDays(days?: number | null): string {
-  if (days === undefined || days === null) return "Until deleted";
+  if (days === undefined || days === null) return "Without limit";
   return days === 1 ? "1 day" : `${days} days`;
 }

@@ -1250,6 +1250,24 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "executing" | "successful" | "failed" | "cancelled";
+        /** @description What of the law lets the cloud use data about people, for each purpose, such as `Contract, Article 6(1)(b) GDPR`. */
+        LegalBasis: {
+            /**
+             * @description To keep the cloud secure, and to find faults.
+             * @default null
+             */
+            security: string | null;
+            /**
+             * @description To run jobs, and to manage accounts, projects, bookings and time.
+             * @default null
+             */
+            service: string | null;
+            /**
+             * @description For statistics on the use of the devices.
+             * @default null
+             */
+            statistics: string | null;
+        };
         /** @description How a user signs in. */
         Login: {
             provider: string;
@@ -1618,13 +1636,25 @@ export interface components {
         };
         /** @description Who is responsible for what the cloud holds about people, and how long it holds it. */
         PrivacyInfo: {
+            /** @description Whom to complain to. */
+            authority?: string | null;
             /** @description Whom to ask about it. */
             contact?: string | null;
             /** @description Who runs the cloud. */
             controller?: string | null;
-            /** @description Where their whole policy is. */
+            legal_basis: components["schemas"]["LegalBasis"];
+            /**
+             * Format: int32
+             * @description How many days the log is kept.
+             */
+            log_days?: number | null;
+            /** @description Where a policy of their own for the cloud is, instead of one made of what is here. */
             policy_url?: string | null;
+            /** @description Who else gets any of it. */
+            recipients?: string | null;
             retention: components["schemas"]["Retention"];
+            /** @description Where it goes outside the EU and the EEA. */
+            transfers?: string | null;
         };
         /** @description A group of users with time on the devices. */
         Project: {
