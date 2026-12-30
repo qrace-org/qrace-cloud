@@ -58,13 +58,10 @@ export function NewBookingForm({
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
   const today = DateTime.utc().startOf("day");
-  // one of yesterday may last until today, and one that is over still counts for its day
+  // from the start of the day, as one that is over still counts for its day
   const othersQuery = getBookingsQuery(
     deviceName,
-    Interval.fromDateTimes(
-      today.minus({ days: 1 }),
-      today.plus({ days: rules.max_days_ahead + 1 }),
-    ) as Interval<true>,
+    Interval.after(today, { days: rules.max_days_ahead + 1 }) as Interval<true>,
   );
   const { data: others = [] } = useQuery(othersQuery);
   const schema = z

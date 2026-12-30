@@ -141,9 +141,8 @@ it("sorts the table by value, and not as text", async () => {
   expect(screen.getAllByRole("columnheader")[1]).toHaveAttribute("aria-sort", "ascending");
 });
 
-it("lists the bookings that are not over, and says which are one's own", async () => {
+it("lists the next bookings, and says which are one's own", async () => {
   const data = [
-    makeBooking("over", -3, -2),
     makeBooking("running", -1, 1),
     { ...makeBooking("mine", 2, 3), user_id: "grace" },
   ];

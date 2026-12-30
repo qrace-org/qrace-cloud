@@ -28,18 +28,15 @@ import { useIsPhone } from "@/hooks/use-is-phone";
 import { meQuery } from "@/lib/api/auth";
 import {
   type Booking,
-  type BookingRules,
   getBookingsQuery,
 } from "@/lib/api/bookings";
 import { useBookers } from "./use-bookers";
 
 const PLUGINS = [timeGridPlugin, listPlugin, interactionPlugin];
-const REFETCH_MILLISECONDS = 60_000;
 
 /** Shows the bookings of a chip week by week: on a grid of hours, or on a phone as a list. */
 export function BookingsCalendar({
   deviceName,
-  rules,
   onOpen,
   onChoose,
 }: Props) {
@@ -48,16 +45,8 @@ export function BookingsCalendar({
   const bookers = useBookers();
   const [week, setWeek] = useState(() => getWeek(DateTime.now()));
   const { data: bookings, error } = useQuery({
-    ...getBookingsQuery(
-      deviceName,
-      // one that started before the week may last into it
-      week.set({
-        start: week.start.minus({ seconds: rules.max_length }),
-      }) as Interval<true>,
-    ),
+    ...getBookingsQuery(deviceName, week),
     placeholderData: keepPreviousData,
-    // the cloud does not tell when others book
-    refetchInterval: REFETCH_MILLISECONDS,
   });
   const events = useMemo(
     () =>
@@ -121,7 +110,6 @@ export function BookingsCalendar({
 
 interface Props {
   deviceName: string;
-  rules: BookingRules;
   /** Called with a booking that is clicked. */
   onOpen: (booking: Booking) => void;
   /** Called with a time that is clicked or drawn on the grid. */

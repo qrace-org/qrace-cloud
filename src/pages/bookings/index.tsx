@@ -75,7 +75,6 @@ export function BookingsPage() {
       {isOnline && rules && (
         <BookingsCalendar
           deviceName={name}
-          rules={rules}
           onOpen={openBooking}
           onChoose={openForm}
         />

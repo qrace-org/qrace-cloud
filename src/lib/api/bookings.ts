@@ -32,16 +32,13 @@ export function getNextBookingsQuery(name: string) {
   return queryOptions({
     queryKey: getBookingsKey(name),
     queryFn: async () => {
-      const now = Date.now();
-      // the cloud picks them by when they start, and one that has started may still last
-      const since = DateTime.now().minus({ days: 1 }).toUTC().toISO();
-      const bookings = await listBookings(name, { since });
-      return bookings.filter(({ ends_at }) => Date.parse(ends_at) > now);
+      const since = DateTime.utc().toISO();
+      return listBookings(name, { since });
     },
   });
 }
 
-/** All bookings of a chip that start within some time. */
+/** All bookings of a chip that take some of a time. */
 export function getBookingsQuery(name: string, { start, end }: Interval<true>) {
   const query = { since: start.toUTC().toISO(), until: end.toUTC().toISO() };
   return queryOptions({

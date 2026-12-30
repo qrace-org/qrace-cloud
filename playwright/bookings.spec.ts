@@ -52,12 +52,15 @@ test("books a chip, and cancels the booking, while others see that it is taken",
   await getBooking(other, "Booked").click();
   await expect(other.getByRole("heading", { name: "Booking", exact: true })).toBeVisible();
   await expect(other.getByRole("button", { name: "Cancel booking" })).not.toBeAttached();
+  await other.getByRole("button", { name: "Close" }).click();
 
   await getBooking(page, "You").click();
   await page.getByRole("button", { name: "Cancel booking" }).click();
   await page.getByRole("dialog", { name: "Cancel booking?" })
     .getByRole("button", { name: "Cancel booking" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // they see it without a reload
+  await expect(getBooking(other, "Booked")).toHaveCount(0);
   await expect(getBooking(page, "You")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -203,7 +206,9 @@ function getDay(weekday: number): DateTime<true> {
 async function openBookings(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await logIn(page, email);
+  const isListening = page.waitForResponse("/api/v1/events");
   await page.goto(ADDRESS);
+  await isListening;
   return page;
 }
 
