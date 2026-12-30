@@ -20,9 +20,9 @@ it("says that it has copied", async () => {
   const onCopy = vi.fn();
   // user-event has a clipboard of its own
   const user = userEvent.setup();
-  render(<CopyableCode label="Your token" code="abc" onCopy={onCopy} />);
+  render(<CopyableCode label="Token" code="abc" onCopy={onCopy} />);
 
-  await user.click(screen.getByRole("button", { name: "Copy: Your token" }));
+  await user.click(screen.getByRole("button", { name: "Copy: Token" }));
 
   expect(await navigator.clipboard.readText()).toBe("abc");
   expect(screen.getByRole("status")).toHaveTextContent("Copied");
@@ -33,10 +33,10 @@ it("says that the browser refuses to copy", async () => {
   const onCopy = vi.fn();
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error());
-  render(<CopyableCode label="Your token" code="abc" onCopy={onCopy} />);
+  render(<CopyableCode label="Token" code="abc" onCopy={onCopy} />);
 
-  await user.click(screen.getByRole("button", { name: "Copy: Your token" }));
+  await user.click(screen.getByRole("button", { name: "Copy: Token" }));
 
-  expect(screen.getByRole("status")).toHaveTextContent("did not allow it");
+  expect(screen.getByRole("status")).toHaveTextContent("Copy failed");
   expect(onCopy).not.toHaveBeenCalled();
 });

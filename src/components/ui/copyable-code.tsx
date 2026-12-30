@@ -11,10 +11,11 @@
 // that they have been altered from the originals.
 
 
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 
-/** A text to take elsewhere, with a button that copies it. */
+/** A text to take elsewhere, with an icon that copies it. */
 export function CopyableCode({ label, code, onCopy }: Props) {
   const [result, setResult] = useState<"copied" | "refused">();
 
@@ -35,15 +36,15 @@ export function CopyableCode({ label, code, onCopy }: Props) {
         <h3 className="text-sm font-medium">{label}</h3>
         {/* a browser has no clipboard for a page that came without encryption */}
         {navigator.clipboard && (
-          <Button
+          <IconButton
             type="button"
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            className="h-8 w-8"
+            Icon={result === "copied" ? Check : Copy}
+            tooltip={result === "copied" ? "Copied" : "Copy"}
             aria-label={`Copy: ${label}`}
             onClick={copy}
-          >
-            {result === "copied" ? "Copied" : "Copy"}
-          </Button>
+          />
         )}
       </div>
       <pre className="select-all whitespace-pre-wrap break-all rounded-md border bg-muted p-3 text-xs">
@@ -55,8 +56,7 @@ export function CopyableCode({ label, code, onCopy }: Props) {
         className={result === "refused" ? "text-sm text-destructive" : "sr-only"}
       >
         {result === "copied" && "Copied"}
-        {result === "refused" &&
-          "The browser did not allow it. Select the text above and copy it yourself."}
+        {result === "refused" && "Copy failed"}
       </p>
     </section>
   );
