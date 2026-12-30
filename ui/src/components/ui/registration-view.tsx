@@ -15,6 +15,7 @@ import { CopyableCode } from "@/components/ui/copyable-code";
 import { DetailItem } from "@/components/ui/detail-item";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { useIsPast } from "@/hooks/use-is-past";
 import type { Registration } from "@/lib/api/devices";
 
 const OWN_COMPUTER = ["localhost", "127.0.0.1", "[::1]"];
@@ -25,15 +26,22 @@ export function RegistrationView({
   isRegistered,
   onDone,
 }: Props) {
+  const isExpired = useIsPast(registration.expires_at);
+  const status = isExpired ? "expired" : "pending";
+
   return (
     <>
       <p className="text-sm">
-        Run it on the chip&apos;s computer. It is shown only once.
+        Copy the command now. It is shown only once.
       </p>
-      <CopyableCode label="Command" code={writeCommand(registration)} />
+      <CopyableCode
+        label="Command"
+        info="Run it on the chip's computer"
+        code={writeCommand(registration)}
+      />
       <dl className="grid gap-3 text-sm">
         <DetailItem label="Status">
-          <StatusBadge status={isRegistered ? "registered" : "pending"} />
+          <StatusBadge status={isRegistered ? "registered" : status} />
         </DetailItem>
         {!isRegistered && (
           <DetailItem label="Expiry">
