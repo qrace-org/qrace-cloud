@@ -47,6 +47,7 @@ export default defineConfig({
  * `src/index.css` has the rule in its place.
  */
 function removeSelectStyle(): Plugin {
+  let isFound = false;
   return {
     name: "remove-select-style",
     apply: "build",
@@ -55,7 +56,11 @@ function removeSelectStyle(): Plugin {
       if (!SELECT_STYLE.test(code)) {
         this.error("the <style> of Radix's select is not where it was");
       }
+      isFound = true;
       return { code: code.replace(SELECT_STYLE, ""), map: null };
+    },
+    buildEnd(error) {
+      if (!error && !isFound) this.error("Radix's select is not where it was");
     },
   };
 }
