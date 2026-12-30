@@ -1,123 +1,50 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
-import { myProjectsQuery } from "@/lib/api/projects";
-import { getMyTokensQuery } from "@/lib/api/tokens";
-import { addProjectNames } from "@/lib/app-tokens";
-import { loadOrRedirectIfAuthErr } from "@/lib/loaders";
-import { useAppStore } from "@/lib/app-state";
-import {
-  QueryClient,
-  useQuery,
-} from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLoaderData } from "react-router-dom";
-import type { AppToken, Project } from "@/lib/api/types";
-import type { ExtendedAppToken } from "@/lib/app-tokens";
-import { TokensTable } from "./components/tokens-table";
-import { TokenSummary } from "./components/tokens-sidebar";
-import { SidebarPlaceholder } from "@/components/ui/sidebar-placeholder";
-import { Row, RowSelectionState } from "@tanstack/react-table";
-import { findSelectedRow } from "@/components/ui/data-table/selection";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function Tokens() {
-  const {
-    currentProject,
-    projects: defaultProjects,
-    tokens: defaultTokens,
-  } = useLoaderData() as TokensPageData;
-  const [previousProject, setPreviousProject] = useState<Project>();
-  const { data: projects = defaultProjects } = useQuery(myProjectsQuery);
-  const { data: rawTokens = defaultTokens } = useQuery(
-    getMyTokensQuery({ project_id: currentProject?.id })
-  );
-  const tokens = useMemo(
-    () => addProjectNames(rawTokens, projects),
-    [rawTokens, projects]
-  );
-  const projectName = useMemo(
-    () => currentProject?.name ?? "all projects",
-    [currentProject]
-  );
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const selectedToken = findSelectedRow(tokens, rowSelection);
 
-  const handleRowClick = useCallback(
-    (row: Row<ExtendedAppToken>) => {
-      if (!row.getIsSelected()) {
-        row.toggleSelected();
-        setRowSelection({ [row.id]: true });
-      }
-    },
-    [setRowSelection]
-  );
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { DataTable } from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/page-header";
+import { projectsQuery } from "@/lib/api/projects";
+import { tokensQuery } from "@/lib/api/tokens";
+import { COLUMNS } from "./components/columns";
+import { NewTokenPanel } from "./components/new-token-panel";
+import { TokenSummary } from "./components/token-summary";
 
-  const handleTokenDelete = useCallback(() => {
-    setRowSelection({});
-  }, [setRowSelection]);
-
-  useEffect(() => {
-    // track the changes in current project and reset the current token when projects change
-    if (previousProject?.id != currentProject?.id) {
-      setPreviousProject(currentProject);
-
-      // clear selection
-      setRowSelection({});
-    }
-  }, [currentProject, previousProject, setPreviousProject, setRowSelection]);
+/** Lists one's tokens, and makes and deletes them. */
+export function TokensPage() {
+  const { data: tokens } = useSuspenseQuery(tokensQuery);
+  const { data: projects } = useSuspenseQuery(projectsQuery);
+  const rows = tokens.map((token) => ({
+    ...token,
+    project:
+      projects.find(({ id }) => id === token.project_id)?.name ?? "No project",
+  }));
 
   return (
-    <main className="grid flex-1 items-start gap-4 grid-cols-1 p-4 sm:px-6 sm:py-0 xl:grid-cols-4">
-      <Card className="col-span-1 xl:pt-3 xl:col-span-3">
-        <CardHeader>
-          <CardDescription>API tokens for {projectName}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TokensTable
-            data={tokens}
-            onRowSelectionChange={setRowSelection}
-            rowSelection={rowSelection}
-            onRowClick={handleRowClick}
-          />
-        </CardContent>
-      </Card>
-
-      {selectedToken ? (
-        <TokenSummary
-          token={selectedToken}
-          className="order-first xl:order-none col-span-1"
-          onDelete={handleTokenDelete}
-        />
-      ) : (
-        <SidebarPlaceholder
-          mainTitle="Token title"
-          contentTitle="Token details"
-          contentDetail="Click any row to show details here"
-          className="order-first xl:order-none col-span-1"
-        />
-      )}
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader
+        title="Tokens"
+        description="A program shows a token to use the chips in your name."
+      >
+        <NewTokenPanel />
+      </PageHeader>
+      <DataTable
+        columns={COLUMNS}
+        data={rows}
+        searchLabel="Search tokens"
+        emptyText="You have no tokens yet."
+        getDrawerContent={({ original }) => <TokenSummary token={original} />}
+      />
     </main>
   );
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function loader(queryClient: QueryClient) {
-  return loadOrRedirectIfAuthErr(async (): Promise<TokensPageData> => {
-    const { currentProjectId } = useAppStore.getState();
-    const projects = await queryClient.ensureQueryData(myProjectsQuery);
-    const currentProject = projects.find((v) => v.id === currentProjectId);
-    const tokens = await queryClient.ensureQueryData(
-      getMyTokensQuery({ project_id: currentProject?.id })
-    );
-    return { currentProject, projects, tokens };
-  });
-}
-
-interface TokensPageData {
-  currentProject?: Project;
-  projects: Project[];
-  tokens: AppToken[];
 }

@@ -56,6 +56,11 @@ export function formatRelative(date: DateTime): string {
   return date.toRelative({ locale: "en" }) ?? "";
 }
 
+/** Writes the day of a time in ISO 8601, as "Jan 29, 2027". */
+export function formatDay(time: string): string {
+  return DateTime.fromISO(time).toLocaleString(DateTime.DATE_MED);
+}
+
 /** Combines a date and a time into one DateTime */
 export function mergeDatetime(value: {
   date?: Date;

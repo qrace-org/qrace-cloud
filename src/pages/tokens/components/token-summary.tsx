@@ -1,73 +1,62 @@
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
-import { DetailItem } from "@/components/ui/detail-item";
-import { HealthStatus } from "@/components/ui/health-status";
-import { deleteMyToken, refreshMyTokensQueries } from "@/lib/api/tokens";
-import { cn } from "@/lib/utils";
-import { formatRelative } from "@/lib/time";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ExtendedAppToken } from "@/lib/app-tokens";
-import { TokenDeleteDialog } from "./delete-dialog";
-import { TokenLifespanDialog } from "./lifespan-dialog";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-export function TokenSummary({ token, className = "", onDelete }: Props) {
+
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DetailItem } from "@/components/ui/detail-item";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { SheetTitle } from "@/components/ui/sheet";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { deleteToken, getTokenStatus, tokensQuery } from "@/lib/api/tokens";
+import { formatDay } from "@/lib/time";
+import type { TokenRow } from "./columns";
+
+/** Shows a token in the panel at the side, where it can be deleted. */
+export function TokenSummary({ token }: Props) {
   const queryClient = useQueryClient();
-  const tokenDeletion = useMutation({
-    mutationFn: deleteMyToken,
-    onSuccess: async () => {
-      // before the refresh, or it would clear a row picked meanwhile
-      onDelete(token.id);
-      await refreshMyTokensQueries(queryClient);
-    },
-    throwOnError: true,
-  });
+
+  async function handleDelete() {
+    await deleteToken(token.id);
+    await queryClient.invalidateQueries(tokensQuery);
+  }
 
   return (
-    <Card id="token-summary" className={cn("overflow-hidden", className)}>
-      <CardHeader className="flex flex-row items-start bg-muted/50 justify-between">
-        <div className="grid gap-0.5">
-          <CardTitle className="group flex items-center gap-2 text-lg">
-            {token.title}
-          </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="p-6 text-sm">
-        <div className="grid gap-3">
-          <div className="font-semibold">Details</div>
-          <ul className="grid gap-3">
-            <DetailItem label="Project">{token.project_name}</DetailItem>
-
-            <DetailItem label="Status">
-              <HealthStatus isHealthy={!token.is_expired} />
-            </DetailItem>
-
-            <DetailItem label="Expires">
-              {formatRelative(token.expires_at)}
-            </DetailItem>
-
-            <DetailItem label="Project">{token.project_name}</DetailItem>
-          </ul>
-        </div>
-      </CardContent>
-      <CardFooter className="grid grid-cols-2 gap-2 border-t bg-muted/50 px-6 py-3">
-        <TokenLifespanDialog token={token} isDisabled={token.is_expired} />
-        <TokenDeleteDialog
-          token={token}
-          onDelete={() => tokenDeletion.mutate(token.id)}
-          isDisabled={tokenDeletion.isPending}
-        />
-      </CardFooter>
-    </Card>
+    <div className="grid gap-6">
+      <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
+        {token.title}
+      </SheetTitle>
+      <dl className="grid gap-3 text-sm">
+        <DetailItem label="State">
+          <StatusBadge status={getTokenStatus(token)} />
+        </DetailItem>
+        <DetailItem label="Project">{token.project}</DetailItem>
+        <DetailItem label="Created">
+          <RelativeTime time={token.created_at} />
+        </DetailItem>
+        <DetailItem label="Expires">{formatDay(token.expires_at)}</DetailItem>
+      </dl>
+      <ConfirmDialog
+        trigger={<Button variant="outline">Delete</Button>}
+        title={`Delete the token “${token.title}”?`}
+        description="Programs that use it are refused from then on, and it cannot be brought back."
+        confirmText="Delete"
+        onConfirm={handleDelete}
+      />
+    </div>
   );
 }
 
 interface Props {
-  token: ExtendedAppToken;
-  className?: string;
-  onDelete: (id: string) => void;
+  token: TokenRow;
 }

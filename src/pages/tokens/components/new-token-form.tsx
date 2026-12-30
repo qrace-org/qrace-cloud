@@ -1,197 +1,110 @@
-import { Button } from "@/components/ui/button";
-import { DialogHeader, DialogFooter } from "@/components/ui/dialog";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  FormField,
-  Form,
-  FormControl,
-  FormItem,
-  FormMessage,
-  FormLabel,
-} from "@/components/ui/form";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContentNoPortal,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { refreshMyTokensQueries, updateAppToken } from "@/lib/api/tokens";
-import { cn } from "@/lib/utils";
-import { mergeDatetime } from "@/lib/time";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import type { AppToken, AppTokenUpdateRequest } from "@/lib/api/types";
-import type { ExtendedAppToken } from "@/lib/app-tokens";
-import { z } from "zod";
-import { CalendarIcon } from "@radix-ui/react-icons";
-import { TimeInput } from "@/components/ui/time-input";
-import { DateTime } from "luxon";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-const formSchema = z.object({
-  expiration: z.object({
-    date: z.date(),
-    time: z.object({
-      hour: z.number().int(),
-      minute: z.number().int(),
-      second: z.number().int(),
-      millisecond: z.number().int().optional(),
-    }),
-  }),
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { DateTime } from "luxon";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { ErrorText } from "@/components/ui/error-text";
+import { Form } from "@/components/ui/form";
+import { FormRow } from "@/components/ui/form-row";
+import { Input } from "@/components/ui/input";
+import { SelectInput } from "@/components/ui/select-input";
+import { useCurrentProject } from "@/hooks/use-current-project";
+import type { NewToken } from "@/lib/api/tokens";
+import { z } from "@/lib/zod";
+
+const DEFAULT_DAYS = 30;
+const NO_PROJECT = "none";
+const SCHEMA = z.object({
+  title: z.string().trim().min(1, "Say what the token is for."),
+  project: z.string(),
+  days: z.coerce
+    .number<number>("Give a number of days.")
+    .int("Give whole days.")
+    .min(1, "A token is valid for at least a day."),
 });
 
-export function TokenLifespanDialog({
-  token,
-  onEdit = async () => {},
-  isDisabled,
-}: Props) {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const yesterday = DateTime.now().minus({ day: 1 }).toJSDate();
-  const queryClient = useQueryClient();
-  const editForm = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+/** Asks what a token is for, and how long it is to be valid. */
+export function NewTokenForm({ onSubmit, isPending, error }: Props) {
+  const { project, projects } = useCurrentProject();
+  const form = useForm({
+    resolver: zodResolver(SCHEMA),
+    defaultValues: {
+      title: "",
+      project: project?.id ?? NO_PROJECT,
+      days: DEFAULT_DAYS,
+    },
   });
+  const [chosen, days] = form.watch(["project", "days"]);
+  const options = projects.map(({ id, name }) => ({ value: id, text: name }));
 
-  const tokenEditing = useMutation({
-    mutationKey: ["me", "tokens", token.id, "put"],
-    mutationFn: useCallback(
-      async (values: z.infer<typeof formSchema>) => {
-        const payload: AppTokenUpdateRequest = {
-          expires_at: mergeDatetime(values.expiration).toISO() as string,
-        };
-        return await updateAppToken(token.id, payload);
-      },
-      [token.id]
-    ),
-    onSuccess: useCallback(
-      async (data: AppToken) => {
-        refreshMyTokensQueries(queryClient);
-        return await onEdit(data);
-      },
-      [onEdit, queryClient]
-    ),
-    throwOnError: true,
-  });
-
-  useEffect(() => {
-    editForm.reset({
-      expiration: {
-        date: token.expires_at.toJSDate(),
-        time: token.expires_at,
-      },
-    });
-  }, [editForm, token.expires_at]);
+  function handleSubmit({ title, project, days }: z.output<typeof SCHEMA>) {
+    const project_id = project === NO_PROJECT ? null : project;
+    onSubmit({ title, project_id, days });
+  }
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <DialogTrigger asChild>
-        <Button
-          className="border-green-600 text-green-600"
-          type="button"
-          disabled={isDisabled}
-          variant="outline"
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="grid gap-6">
+        <FormRow control={form.control} name="title" label="What is it for?">
+          {(field) => (
+            <Input {...field} placeholder="My laptop" maxLength={100} />
+          )}
+        </FormRow>
+        <FormRow
+          control={form.control}
+          name="project"
+          label="Project"
+          hint={
+            chosen === NO_PROJECT
+              ? "It does all that you may do yourself, but runs no jobs."
+              : "Its jobs take their time from this project."
+          }
         >
-          Edit lifespan
-        </Button>
-      </DialogTrigger>
-      <DialogContent id="edit-lifespan-dialog">
-        <DialogHeader>
-          <DialogTitle>Edit lifespan of token {token.title}?</DialogTitle>
-          <DialogDescription className="py-5">
-            Increase or decrease the time of expiry of the token.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...editForm}>
-          <form
-            onSubmit={editForm.handleSubmit((values) => {
-              setDialogOpen(false);
-              return tokenEditing.mutate(values);
-            })}
-            className="grid gap-4 w-full"
-          >
-            <FormField
-              control={editForm.control}
-              name="expiration"
-              render={({ field }) => (
-                <FormItem className="grid gap-2">
-                  <FormLabel>Expires at</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          id="datetime-input"
-                          variant={"outline"}
-                          disabled={tokenEditing.isPending}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value?.date && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value?.date ? (
-                            mergeDatetime(field.value)
-                              .setLocale("en-gb")
-                              .toLocaleString(
-                                DateTime.DATETIME_MED_WITH_SECONDS
-                              )
-                          ) : (
-                            <span>Pick a date and time</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContentNoPortal
-                      className="w-auto p-0"
-                      align="start"
-                    >
-                      <Calendar
-                        mode="single"
-                        selected={field.value?.date as Date}
-                        onSelect={(date) =>
-                          field.onChange({ date, time: field.value?.time })
-                        }
-                        disabled={(date) => date < yesterday}
-                        initialFocus
-                      />
-                      <TimeInput
-                        className="w-max py-6 mx-auto my-3"
-                        value={field.value?.time}
-                        onChange={(time) =>
-                          field.onChange({ time, date: field.value?.date })
-                        }
-                      />
-                    </PopoverContentNoPortal>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
+          {(field) => (
+            <SelectInput
+              {...field}
+              options={[...options, { value: NO_PROJECT, text: "No project" }]}
             />
-            <DialogFooter>
-              <Button
-                type="submit"
-                variant="outline"
-                className="mx-auto w-full"
-                disabled={!editForm.formState.isDirty}
-              >
-                Save
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </FormRow>
+        <FormRow
+          control={form.control}
+          name="days"
+          label="Days that it is valid"
+          hint={formatEnd(days)}
+        >
+          {(field) => <Input {...field} type="number" min={1} />}
+        </FormRow>
+        <ErrorText error={error} />
+        <Button type="submit" disabled={isPending}>
+          Make token
+        </Button>
+      </form>
+    </Form>
   );
 }
 
 interface Props {
-  token: ExtendedAppToken;
-  isDisabled: boolean;
-  onEdit?: (data: AppToken) => Promise<void>;
+  onSubmit: (token: NewToken) => void;
+  isPending: boolean;
+  /** Why the last try failed. */
+  error: Error | null;
+}
+
+function formatEnd(days: number): string | undefined {
+  const end = DateTime.now().plus({ days: Number(days) });
+  if (!end.isValid) return undefined;
+  return `Until ${end.toLocaleString(DateTime.DATE_MED)}.`;
 }

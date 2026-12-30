@@ -25,11 +25,13 @@ import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/utils";
 
 type Schemas = components["schemas"];
-/** The states of chips, of jobs and of requests. */
+/** The states of chips, of tokens, of jobs and of requests. */
 export type Status =
   | "online"
   | "offline"
   | "switched off"
+  | "valid"
+  | "expired"
   | Schemas["JobStatus"]
   | Schemas["RequestStatus"];
 
@@ -42,6 +44,8 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   online: [Circle, cn(GOOD, "fill-current")],
   offline: [CircleSlash, NOTABLE],
   "switched off": [CirclePause, NEUTRAL],
+  valid: [CircleCheck, GOOD],
+  expired: [CircleSlash, NEUTRAL],
   pending: [CircleDashed, NEUTRAL],
   executing: [CirclePlay, GOOD],
   successful: [CircleCheck, GOOD],

@@ -23,8 +23,8 @@ const RETRY_MILLISECONDS = 30_000;
 const CHANGED: Record<Change["kind"], QueryKey[]> = {
   // a job takes time from its project
   job: [["jobs"], ["projects"]],
-  // the cloud gives notice of a project that one joins or leaves, and of a request that is decided
-  notice: [["notices"], ["projects"], ["requests"]],
+  // the cloud gives notice of a project that one joins or leaves, whose tokens go too, and of a request that is decided
+  notice: [["notices"], ["projects"], ["requests"], ["tokens"]],
   device: [["devices"]],
   // every key begins with nothing
   everything: [[]],

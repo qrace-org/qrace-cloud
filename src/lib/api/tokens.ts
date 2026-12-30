@@ -1,48 +1,49 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
-import type {
-  AppToken,
-  AppTokenCreationRequest,
-  AppTokenCreationResponse,
-  AppTokenUpdateRequest,
-} from "./types";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
+import type { components } from "./schema";
 
-export function getMyTokensQuery(options: { project_id?: string } = {}) {
-  const { project_id } = options;
-  return queryOptions({
-    queryKey: ["me", "tokens", project_id],
-    queryFn: async () => {
-      const { data } = await client.GET("/me/tokens/", {
-        params: { query: { project_id: project_id ? [project_id] : undefined } },
-      });
-      return data!.data as AppToken[];
-    },
-    throwOnError: true,
-  });
-}
+// the most that the cloud gives at once
+const LIMIT = 200;
 
-export async function createAppToken(
-  payload: AppTokenCreationRequest,
-): Promise<AppTokenCreationResponse> {
-  const { data } = await client.POST("/me/tokens/", { body: payload });
+export type Token = components["schemas"]["Token"];
+export type NewToken = components["schemas"]["NewToken"];
+export type CreatedToken = components["schemas"]["CreatedToken"];
+
+/** One's own tokens, the newest first. */
+export const tokensQuery = queryOptions({
+  queryKey: ["tokens"],
+  queryFn: async () => {
+    const { data } = await client.GET("/tokens", {
+      params: { query: { limit: LIMIT } },
+    });
+    return data!.data;
+  },
+});
+
+/** Creates a token. Its `secret` is in this answer, and in no other. */
+export async function createToken(token: NewToken): Promise<CreatedToken> {
+  const { data } = await client.POST("/tokens", { body: token });
   return data!;
 }
 
-export async function updateAppToken(
-  id: string,
-  payload: AppTokenUpdateRequest,
-): Promise<AppToken> {
-  const { data } = await client.PUT("/me/tokens/{_id}", {
-    params: { path: { _id: id } },
-    body: payload,
-  });
-  return data!;
+/** Deletes a token, which ends it at once. */
+export async function deleteToken(id: string) {
+  await client.DELETE("/tokens/{id}", { params: { path: { id } } });
 }
 
-export async function deleteMyToken(id: string): Promise<void> {
-  await client.DELETE("/me/tokens/{_id}", { params: { path: { _id: id } } });
-}
-
-export function refreshMyTokensQueries(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: ["me", "tokens"] });
+export function getTokenStatus({ expires_at }: Token) {
+  return Date.parse(expires_at) > Date.now() ? "valid" : "expired";
 }
