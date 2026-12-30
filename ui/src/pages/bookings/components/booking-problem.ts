@@ -13,9 +13,7 @@
 
 import { DateTime, Duration, Interval } from "luxon";
 import type { Booking, BookingRules } from "@/lib/api/bookings";
-
-/** How the browser's field for a day and a time writes them, where the reader is. */
-export const FIELD_FORMAT = "yyyy-MM-dd'T'HH:mm";
+import { formatInputTime } from "@/lib/time";
 
 /** What a chip would refuse in a booking, and which field of the form it is about. */
 interface Problem {
@@ -44,7 +42,7 @@ export function findProblem(
     return { field: "start", message: "Required" };
   }
   // luxon moves an hour that is not there to the next
-  if (!text.startsWith(start.toFormat(FIELD_FORMAT))) {
+  if (!text.startsWith(formatInputTime(start))) {
     return { field: "start", message: "Skipped by the clock change" };
   }
   if (start < DateTime.now()) {

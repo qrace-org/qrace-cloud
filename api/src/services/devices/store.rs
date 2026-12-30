@@ -28,8 +28,9 @@ use crate::services::devices::properties::{Calibration, Properties};
 /// How many changes may wait for one who watches.
 const MAX_UNSEEN: usize = 256;
 /// The fields of [`Device`] that the cloud decides, whatever the runner says of them.
-const OWN_FIELDS: [&str; 5] = [
+const OWN_FIELDS: [&str; 6] = [
     "registered_at",
+    "runner_version",
     "is_online",
     "last_online",
     "is_switched_off",
@@ -47,6 +48,8 @@ pub struct Device {
     pub properties: Properties,
     /// When its runner was registered.
     pub registered_at: DateTime<Utc>,
+    /// The version of its runner, as that last said. It is to have the same minor version as the cloud.
+    pub runner_version: Option<String>,
     /// Whether it takes jobs now.
     pub is_online: bool,
     /// When it last did, if it does not now.
@@ -235,6 +238,24 @@ impl Devices {
         Ok(())
     }
 
+    /// Keeps which version the runner of a device says that it is of, if it does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn set_runner_version(
+        &self,
+        name: &str,
+        version: Option<&str>,
+    ) -> Result<(), DeviceError> {
+        sqlx::query("UPDATE devices SET runner_version = $1 WHERE name = $2")
+            .bind(version)
+            .bind(name)
+            .execute(self.db.pool())
+            .await?;
+        Ok(())
+    }
+
     /// Keeps that a device is online now.
     ///
     /// # Errors
@@ -279,6 +300,7 @@ fn read_device(row: &AnyRow, is_linked: impl Fn(&str) -> bool) -> Result<Device,
     Ok(Device {
         properties,
         registered_at: from_millis(row.try_get("registered_at")?),
+        runner_version: row.try_get("runner_version")?,
         is_online,
         last_online: last_online.filter(|_| !is_online).map(from_millis),
         is_switched_off,

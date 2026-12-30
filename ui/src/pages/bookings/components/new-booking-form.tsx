@@ -36,9 +36,9 @@ import {
   getBookingsKey,
   getBookingsQuery,
 } from "@/lib/api/bookings";
+import { formatInputTime } from "@/lib/time";
 import { z } from "@/lib/zod";
 import {
-  FIELD_FORMAT,
   findProblem,
   formatLength,
   formatMaxPerDay,
@@ -78,7 +78,7 @@ export function NewBookingForm({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      start: (start ?? getNextQuarter()).toFormat(FIELD_FORMAT),
+      start: formatInputTime(start ?? getNextQuarter()),
       minutes: Math.min(
         Math.max(minutes, Math.ceil(rules.min_length / 60)),
         Math.floor(rules.max_length / 60),

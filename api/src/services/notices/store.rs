@@ -74,7 +74,7 @@ impl Notices {
         }
     }
 
-    /// Whom each new notice is for, from now on: a user, or everyone for `None`.
+    /// Whose notices change, from now on: those of a user, or of everyone for `None`.
     #[must_use]
     pub fn watch(&self) -> broadcast::Receiver<Option<String>> {
         self.news.subscribe()
@@ -127,6 +127,23 @@ impl Notices {
         Ok(rows.iter().map(read_notice).collect::<Result<_, _>>()?)
     }
 
+    /// Lists what administrators have announced, to whomever, those that start last first. None of it counts as read.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_announced(&self, skip: i64, limit: i64) -> Result<Vec<Notice>, NoticeError> {
+        let rows = sqlx::query(
+            "SELECT notices.*, 0 AS is_read FROM notices WHERE kind = 'announcement' \
+             ORDER BY starts_at DESC, id LIMIT $1 OFFSET $2",
+        )
+        .bind(limit)
+        .bind(skip)
+        .fetch_all(self.db.pool())
+        .await?;
+        Ok(rows.iter().map(read_notice).collect::<Result<_, _>>()?)
+    }
+
     /// Notes that a user has read a notice, or all that they are shown for `None`.
     ///
     /// # Errors
@@ -171,6 +188,7 @@ impl Notices {
         if deleted.rows_affected() == 0 {
             return Err(NoticeError::NotFound);
         }
+        self.tell_of(None);
         Ok(())
     }
 
@@ -393,9 +411,14 @@ impl Notices {
         .bind(mail)
         .execute(self.db.pool())
         .await?;
+        self.tell_of(user_id);
+        Ok(id)
+    }
+
+    /// Tells those who watch that the notices of a user have changed, or those of everyone for `None`.
+    fn tell_of(&self, user_id: Option<&str>) {
         // It fails if nobody watches.
         let _ = self.news.send(user_id.map(str::to_owned));
-        Ok(id)
     }
 
     /// Whether a user gets notices of a kind by mail.

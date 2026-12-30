@@ -1148,6 +1148,8 @@ export interface components {
              * @description When its runner was registered.
              */
             registered_at: string;
+            /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+            runner_version?: string | null;
             /**
              * Format: int64
              * @description How many jobs from this cloud wait for it. It may have others, of its own.
@@ -1450,6 +1452,8 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
             title: string;
+            /** @description Whom it is for. Nothing if it is for everyone. */
+            user_id?: string | null;
         };
         /**
          * @description What a notice is about.
@@ -1491,6 +1495,8 @@ export interface components {
                  * @description When its runner was registered.
                  */
                 registered_at: string;
+                /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+                runner_version?: string | null;
                 /**
                  * Format: int64
                  * @description How many jobs from this cloud wait for it. It may have others, of its own.
@@ -1571,6 +1577,8 @@ export interface components {
                 /** Format: date-time */
                 starts_at: string;
                 title: string;
+                /** @description Whom it is for. Nothing if it is for everyone. */
+                user_id?: string | null;
             }[];
             /** Format: int64 */
             limit: number;
@@ -2005,7 +2013,7 @@ export interface components {
         Schedule: {
             /**
              * Format: double
-             * @description The seconds after which it comes again. If it is left out, the device has its own.
+             * @description The seconds after which it comes again, or 0 for once. If it is left out, the device has its own.
              */
             interval?: number | null;
             /**
@@ -3922,6 +3930,8 @@ export interface operations {
             query?: {
                 /** @description Only those that one has not read. */
                 unread?: boolean;
+                /** @description All that administrators have announced, to whomever, also what is for later or over. For administrators. */
+                all?: boolean;
                 /** @description How many to leave out at the start. */
                 skip?: number;
                 /** @description How many to give. */
@@ -3942,6 +3952,14 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

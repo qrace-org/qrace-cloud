@@ -49,7 +49,7 @@ pub enum Change {
     Job {
         id: String,
     },
-    /// There is a new notice.
+    /// There is a new notice, or one was taken back.
     Notice,
     Device {
         name: String,

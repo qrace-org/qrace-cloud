@@ -29,7 +29,7 @@ import {
 import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { makeRequestAddress } from "@/lib/wishes";
-import { ProjectMembers } from "./project-members";
+import { ProjectMembers } from "@/components/project-members";
 
 /** Shows a project in the panel at the side, with its members, and what one may do with it. */
 export function ProjectSummary({ project, myId }: Props) {
@@ -79,7 +79,7 @@ export function ProjectSummary({ project, myId }: Props) {
       </dl>
       {!project.is_personal && (
         <>
-          <ProjectMembers project={project} isOwner={isOwner} />
+          <ProjectMembers project={project} isEditable={isOwner} />
           <div className="border-t pt-6">
             {isOwner ? (
               <ConfirmDialog

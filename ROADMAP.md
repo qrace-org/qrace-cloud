@@ -4,10 +4,8 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## 1. Before the first release
 
-- The pages that are still in `ui/old`: sending circuits from the browser and their results, the administrators' pages, and the
-  first page.
+- The pages that are still in `ui/old`: sending circuits from the browser and their results, and the first page.
 - The toolkit from crates.io. Until then `runner/Cargo.toml` takes it from a commit.
-- The version of each runner on the administrators' pages, with those that differ from the cloud's.
 
 ## 2. The cloud
 

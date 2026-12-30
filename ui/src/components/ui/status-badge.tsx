@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import {
   Circle,
   CircleCheck,
@@ -25,13 +24,14 @@ import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/utils";
 
 type Schemas = components["schemas"];
-/** The states of chips and their runners, of projects, of tokens, of jobs and of requests. */
+/** The states of all that has one, as chips, projects and jobs. */
 export type Status =
   | "online"
   | "offline"
   | "disabled"
   | "active"
   | "expired"
+  | "scheduled"
   | "approved"
   | "rejected"
   | "registered"
@@ -48,6 +48,7 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   disabled: [CirclePause, NEUTRAL],
   active: [CircleCheck, GOOD],
   expired: [CircleSlash, NEUTRAL],
+  scheduled: [CircleDashed, NEUTRAL],
   pending: [CircleDashed, NEUTRAL],
   executing: [CirclePlay, GOOD],
   successful: [CircleCheck, GOOD],

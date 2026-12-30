@@ -160,6 +160,8 @@ async fn a_runner_of_any_version_gets_a_link_and_hears_the_version_of_the_cloud(
 
         assert_eq!(cloud, env!("CARGO_PKG_VERSION"));
         ada.wait_for_loke(true).await;
+        let device = ada.get("/api/v1/devices/loke").await.json();
+        assert_eq!(device["runner_version"], runner);
         link.close().await;
         ada.wait_for_loke(false).await;
     }

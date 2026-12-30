@@ -2373,6 +2373,15 @@
             }
           },
           {
+            "name": "all",
+            "in": "query",
+            "description": "All that administrators have announced, to whomever, also what is for later or over. For administrators.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "skip",
             "in": "query",
             "description": "How many to leave out at the start.",
@@ -2409,6 +2418,15 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4278,7 +4296,7 @@
           },
           {
             "type": "object",
-            "description": "There is a new notice.",
+            "description": "There is a new notice, or one was taken back.",
             "required": [
               "kind"
             ],
@@ -4515,6 +4533,13 @@
                 "type": "string",
                 "format": "date-time",
                 "description": "When its runner was registered."
+              },
+              "runner_version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The version of its runner, as that last said. It is to have the same minor version as the cloud."
               },
               "waiting_jobs": {
                 "type": "integer",
@@ -5317,6 +5342,13 @@
           },
           "title": {
             "type": "string"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whom it is for. Nothing if it is for everyone."
           }
         }
       },
@@ -5429,6 +5461,13 @@
                       "type": "string",
                       "format": "date-time",
                       "description": "When its runner was registered."
+                    },
+                    "runner_version": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The version of its runner, as that last said. It is to have the same minor version as the cloud."
                     },
                     "waiting_jobs": {
                       "type": "integer",
@@ -5669,6 +5708,13 @@
                 },
                 "title": {
                   "type": "string"
+                },
+                "user_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Whom it is for. Nothing if it is for everyone."
                 }
               }
             },
@@ -6856,8 +6902,8 @@
               "null"
             ],
             "format": "double",
-            "description": "The seconds after which it comes again. If it is left out, the device has its own.",
-            "exclusiveMinimum": 0
+            "description": "The seconds after which it comes again, or 0 for once. If it is left out, the device has its own.",
+            "minimum": 0
           },
           "starts_at": {
             "type": [

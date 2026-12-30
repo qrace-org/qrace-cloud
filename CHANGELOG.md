@@ -20,6 +20,7 @@ tergite-backend.
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
+- **Cloud**: administrators list all announcements, also those for later or over, with whom each is for.
 - **Cloud**: what one exports has one's bookings, past ones too, and names the chips that were offline.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
   what it does and its recommended value, and an upgrade leaves it as it is.
@@ -29,7 +30,8 @@ tergite-backend.
 - **Runner**: it says what is wrong with circuits before there is a job of them, at `POST /jobs/check`, with the line and the column.
 - **Runner**: a package for Debian and Ubuntu, with a service for each instance. `runner.env` has every setting with what it does
   and its recommended value.
-- **Runner**: it tells the cloud its version when it connects, and both log it if their minor versions differ.
+- **Runner**: it tells the cloud its version when it connects, and both log it if their minor versions differ. The cloud's API gives it
+  with each chip.
 - **Runner**: its log says when it is linked to its cloud or loses the link, whatever `QRACE_RUNNER_LOG_LEVEL` is.
 - **Runner**: it deletes bookings `QRACE_RUNNER_PAST_BOOKING_DAYS` days after their end, and keeps them for good without that
   setting. It tells the cloud how long it keeps jobs and bookings, for the privacy policy.
@@ -51,6 +53,8 @@ tergite-backend.
 - **Pages**: approvals, for owners and administrators to approve or reject what others request, with the number that is pending in the menu.
 - **Pages**: the bookings of a chip, on a calendar or on a phone as a list, to book it and to cancel. What the chip would refuse is said
   before it is asked.
+- **Pages**: administration: chips are disabled and calibrated, now or on a schedule, projects are created, changed and deleted, users are
+  disabled, deleted or made administrators, and announcements are published and deleted. A runner of another minor version than the cloud is marked.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
 - **Pages**: settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
 - **Pages**: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in

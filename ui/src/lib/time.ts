@@ -83,6 +83,11 @@ export function formatDateTime(time: string): string {
   return DateTime.fromISO(time).toLocaleString(DateTime.DATETIME_MED);
 }
 
+/** Writes a time where the reader is as a field for a date and a time takes it, as "2027-01-29T09:00". */
+export function formatInputTime(time: DateTime): string {
+  return time.toFormat("yyyy-MM-dd'T'HH:mm");
+}
+
 /** Writes a length of time in the largest unit of which there is at least one, as "1.5 h". */
 export function formatSeconds(seconds: number): string {
   if (seconds <= 0) return "0 h";
@@ -107,7 +112,10 @@ export function mergeDatetime(value: {
  */
 export function convertToInputDuration(
   value: DurationLike,
-  options: { maxUnit?: keyof InputDuration; minUnit?: keyof InputDuration } = {}
+  options: {
+    maxUnit?: keyof InputDuration;
+    minUnit?: keyof InputDuration;
+  } = {},
 ): InputDuration & Duration {
   const durationValue = Duration.fromDurationLike(value);
   const { maxUnit = "days", minUnit = "milliseconds" } = options;
@@ -125,7 +133,7 @@ export function convertToInputDuration(
   const durationLikeObj: DurationLikeObject = {};
   for (const unit of units.slice(startIndex, endIndex)) {
     durationLikeObj[unit] = Math.trunc(
-      durationValue.minus(durationLikeObj).as(unit)
+      durationValue.minus(durationLikeObj).as(unit),
     );
   }
 

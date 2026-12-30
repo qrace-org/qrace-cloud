@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -19,6 +18,7 @@ import { Logo } from "@/components/ui/logo";
 import { NavItem } from "@/components/ui/nav-item";
 import { healthQuery } from "@/lib/api/health";
 import { cn } from "@/lib/utils";
+import { AdminNav } from "./admin-nav";
 import { useNavLinks } from "./nav-items";
 import { QpuMeter } from "./qpu-meter";
 
@@ -44,6 +44,7 @@ export function Sidebar({ isExpanded, onToggle }: Props) {
         {links.map((link) => (
           <NavItem key={link.to} {...link} isTextShown={isExpanded} />
         ))}
+        <AdminNav isTextShown={isExpanded} />
       </nav>
 
       <div className="mt-auto grid justify-items-center gap-4 py-5">

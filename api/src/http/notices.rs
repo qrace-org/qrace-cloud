@@ -73,6 +73,8 @@ pub struct Notice {
     body: String,
     /// The request it tells of.
     request_id: Option<String>,
+    /// Whom it is for. Nothing if it is for everyone.
+    user_id: Option<String>,
     is_for_everyone: bool,
     is_read: bool,
     starts_at: DateTime<Utc>,
@@ -111,6 +113,9 @@ pub struct NoticeQuery {
     /// Only those that one has not read.
     #[serde(default)]
     unread: bool,
+    /// All that administrators have announced, to whomever, also what is for later or over. For administrators.
+    #[serde(default)]
+    all: bool,
 }
 
 /// Lists what one is told, the newest first.
@@ -119,7 +124,11 @@ pub struct NoticeQuery {
     path = "/notices",
     tag = "notices",
     params(NoticeQuery, Part),
-    responses((status = 200, body = Page<Notice>), (status = 401, body = ErrorBody))
+    responses(
+        (status = 200, body = Page<Notice>),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+    )
 )]
 pub async fn list_notices(
     State(shared): State<Arc<Shared>>,
@@ -127,10 +136,17 @@ pub async fn list_notices(
     Query(query): Query<NoticeQuery>,
     part: Part,
 ) -> Result<Json<Page<Notice>>, ApiError> {
-    let found = shared
-        .notices
-        .list(&caller.user.id, query.unread, part.skip, part.limit)
-        .await?;
+    let user = &caller.user;
+    if query.all && !user.is_admin {
+        return Err(ApiError::Forbidden(
+            "only an administrator may list all notices".to_owned(),
+        ));
+    }
+    let (notices, Part { skip, limit }) = (&shared.notices, part);
+    let found = match query.all {
+        true => notices.list_announced(skip, limit).await?,
+        false => notices.list(&user.id, query.unread, skip, limit).await?,
+    };
     Ok(Json(part.hold(found)))
 }
 
@@ -346,6 +362,7 @@ impl From<notices::Notice> for Notice {
             body: notice.body,
             request_id: notice.request_id,
             is_for_everyone: notice.user_id.is_none(),
+            user_id: notice.user_id,
             is_read: notice.is_read,
             starts_at: notice.starts_at,
             ends_at: notice.ends_at,

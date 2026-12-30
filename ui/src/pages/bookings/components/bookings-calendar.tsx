@@ -30,7 +30,7 @@ import {
   type Booking,
   getBookingsQuery,
 } from "@/lib/api/bookings";
-import { useBookers } from "./use-bookers";
+import { useEmails } from "@/hooks/use-emails";
 
 const PLUGINS = [timeGridPlugin, listPlugin, interactionPlugin];
 
@@ -42,7 +42,7 @@ export function BookingsCalendar({
 }: Props) {
   const isPhone = useIsPhone();
   const { data: me } = useSuspenseQuery(meQuery);
-  const bookers = useBookers();
+  const bookers = useEmails();
   const [week, setWeek] = useState(() => getWeek(DateTime.now()));
   const { data: bookings, error } = useQuery({
     ...getBookingsQuery(deviceName, week),
