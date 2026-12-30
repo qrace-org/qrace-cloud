@@ -47,7 +47,12 @@ export function DataTable<TData, TValue>({
     columns,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    onSortingChange: setSorting,
+    onSortingChange: (sorting) => {
+      setSorting(sorting);
+      table.setPageIndex(0);
+    },
+    // it would render again for each new array of data, without end while something beside the table is loading
+    autoResetPageIndex: false,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getRowId: getRowKey,
@@ -61,6 +66,12 @@ export function DataTable<TData, TValue>({
 
   // a row that is gone closes its panel
   const drawerRow = table.getCoreRowModel().rowsById[drawerRowId];
+
+  const { pageIndex } = table.getState().pagination;
+  const lastPage = Math.max(table.getPageCount() - 1, 0);
+  React.useEffect(() => {
+    if (pageIndex > lastPage) table.setPageIndex(lastPage);
+  }, [table, pageIndex, lastPage]);
 
   function openDrawer({ id }: Row<TData>) {
     setDrawerRowId(id);
@@ -81,7 +92,10 @@ export function DataTable<TData, TValue>({
             placeholder="Search…"
             className="pl-9"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              table.setPageIndex(0);
+            }}
           />
         </div>
       )}

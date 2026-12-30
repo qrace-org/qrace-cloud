@@ -94,3 +94,19 @@ it("says that there is nothing yet", () => {
 
   expect(screen.getByText("You have no names yet.")).toBeVisible();
 });
+
+it("stays on its page when the data changes, for as long as there is one", async () => {
+  const makeRows = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `row ${index + 1}` }));
+  const columns = [{ accessorKey: "id", header: "Id" }];
+  const { rerender } = render(<DataTable columns={columns} data={makeRows(25)} />);
+  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  expect(screen.getByText("row 21")).toBeVisible();
+
+  rerender(<DataTable columns={columns} data={makeRows(26)} />);
+  expect(screen.getByText("row 26")).toBeVisible();
+
+  rerender(<DataTable columns={columns} data={makeRows(12)} />);
+  expect(screen.getByText("row 12")).toBeVisible();
+});
