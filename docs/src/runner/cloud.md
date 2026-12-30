@@ -17,24 +17,22 @@ connects to it, and it never connects to the runner, so the laboratory opens no 
 
 ## Set it up
 
-1. Give the cloud's administrator the device's name, `QRACE_RUNNER_DEFAULT_PREFIX`, and the public half of its key:
+1. Give the cloud's administrator the device's name, `QRACE_RUNNER_DEFAULT_PREFIX`, and the public half of its key, which
+   `provision` wrote to `/etc/qrace-runner/<name>/public-runner-key.pem`.
+
+2. Save the cloud's public key where the device's settings expect it:
 
    ```shell
-   openssl pkey -in private-runner-key.pem -pubout -out loke.pem
+   sudo curl --fail https://cloud.example.com/api/v1/public-key -o /etc/qrace-runner/<name>/public-cloud-key.pem
    ```
 
-2. Save the cloud's public key, and name it and the cloud in the device's settings:
-
-   ```shell
-   curl https://cloud.example.com/api/v1/public-key -o public-cloud-key.pem
-   ```
+3. Name the cloud in the device's settings, `/etc/qrace-runner/<name>/runner.env`:
 
    ```shell
    QRACE_RUNNER_CLOUD_URL=https://cloud.example.com/api/v1
-   QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH=public-cloud-key.pem
    ```
 
-3. Restart the runner. Its log says `loke is linked to its cloud`.
+4. Restart the runner with `sudo systemctl restart qrace-runner@<name>`. Its log says `loke is linked to its cloud`.
 
 The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the minor version
 differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.

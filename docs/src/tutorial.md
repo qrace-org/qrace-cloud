@@ -59,7 +59,7 @@ qrace-cloud start
 
 ## 4. Connect the runner
 
-The runner needs the address of the cloud, and the cloud's public key in place of the one that it was made with:
+The runner needs the address of the cloud, and the cloud's public key:
 
 ```shell
 curl --silent --fail --output sim_2q/public-cloud-key.pem http://127.0.0.1:8012/api/v1/public-key

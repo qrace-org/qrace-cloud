@@ -12,7 +12,7 @@
 
 [Unit]
 Description=qrace-cloud, which shares quantum devices over the internet
-Documentation=https://qrace-org.github.io/qrace/
+Documentation=https://qrace-org.github.io/qrace-cloud/latest/
 After=network-online.target postgresql.service
 Wants=network-online.target
 ConditionPathExists=/etc/qrace-cloud/cloud.toml

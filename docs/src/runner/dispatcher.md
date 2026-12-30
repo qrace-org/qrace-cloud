@@ -225,8 +225,7 @@ recalibration. Each of them has a schedule of its own.
   stopped, unless another heavy worker holds the executor
   lock.
 - **Expiry**: an ended row is deleted `QRACE_RUNNER_RECALIBRATIONS_TTL` seconds after it ended, by the
-  next worker pass; the last ended row of each recipe, and of the full recalibration, is kept,
-  as `/recalibration/info` shows the latter.
+  next worker pass; the last ended row of each recipe, and of the full recalibration, is kept.
 
 ## The executor lock
 

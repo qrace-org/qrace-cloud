@@ -36,7 +36,7 @@ An email counts only if the provider has checked that it is the person's:
 Whoever runs the cloud makes a token for someone without a login, to try the cloud or for a program that nobody signs in for:
 
 ```shell
-qrace-cloud token ada@example.com --days 7 --config /etc/qrace-cloud/cloud.toml
+sudo -u qrace-cloud qrace-cloud token ada@example.com --days 7 --config /etc/qrace-cloud/cloud.toml
 ```
 
 It runs jobs in the project that is only theirs. With `--everything` it does all that they may: an administrator rules over

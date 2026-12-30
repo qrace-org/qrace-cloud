@@ -90,8 +90,7 @@ struct Failure {
 }
 
 /// Deletes the device's recalibrations that ended over QRACE_RUNNER_RECALIBRATIONS_TTL ago, but the
-/// last that ended of each recipe, and of the full recalibration, which
-/// /recalibration/info shows
+/// last that ended of each recipe, and of the full recalibration
 pub async fn delete_expired(device: &DeviceResources) -> Result<(), DbError> {
     let milliseconds = (device.settings.recalibrations_ttl * 1e3) as i64;
     let Some(ttl) = TimeDelta::try_milliseconds(milliseconds) else {
