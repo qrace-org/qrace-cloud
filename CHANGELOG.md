@@ -20,6 +20,9 @@ All notable changes to qrace-ui are listed here. The format follows
 - Approvals, for owners and administrators to approve or reject what others request, with the number that is pending in the menu.
 - The bookings of a chip, on a calendar or on a phone as a list, to book it and to cancel. What the chip would refuse is said
   before it is asked.
+- Notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
+- Settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
+- A page on privacy that needs no sign-in, with what the cloud's operator says and how long the cloud keeps things.
 
 ### Changed
 

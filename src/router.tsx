@@ -22,6 +22,7 @@ import { ErrorAlert } from "./pages/error-alert";
 import { JoinPage } from "./pages/join";
 import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
+import { PrivacyPage } from "./pages/privacy";
 import { ProjectsPage } from "./pages/projects";
 import { RequestsPage } from "./pages/requests";
 import { SettingsPage } from "./pages/settings";
@@ -44,6 +45,11 @@ export const routes = createRoutesFromElements(
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Route>
+    <Route
+      path="privacy"
+      element={<PrivacyPage />}
+      errorElement={<ErrorAlert />}
+    />
     <Route
       path="login"
       element={<LoginPage />}

@@ -1,80 +1,91 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import "@testing-library/jest-dom";
-import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { vi, describe, it, expect, beforeEach } from "vitest";
-import DataHandlingPage from "../data-handling";
+import { Suspense } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { expect, it, vi } from "vitest";
+import { PrivacyPage } from "../privacy";
 
-const summary = {
-  controller: "",
-  contact_email: "",
-  notice_url: "",
-  notice_days: 90,
-  inactive_user_days: null as number | null,
-  inactive_warning_days: 30,
-  decided_request_days: null as number | null,
-  deleted_project_days: null as number | null,
-  is_exported: false,
-  export_keep_days: null as number | null,
+// the client takes `fetch` when it is imported
+const fetch = vi.hoisted(() => {
+  const fetch = vi.fn<(request: Request) => Promise<Response>>();
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+});
+
+const RETENTION = {
+  job_days: null,
+  request_days: 365,
+  notice_days: 1,
+  audit_days: 365,
+  unused_account_days: null,
+  warning_days: 30,
 };
-let current = { ...summary };
 
-vi.mock("@/lib/api/privacy", () => ({
-  get privacySummaryQuery() {
-    return queryOptions({ queryKey: ["privacy"], queryFn: async () => current });
-  },
-}));
+it("shows what the operator says, and how long things are kept", async () => {
+  await renderPage({
+    controller: "The Lab",
+    contact: "privacy@example.com",
+    policy_url: "https://example.com/privacy",
+    retention: RETENTION,
+  });
 
-vi.mock("react-router-dom", () => ({
-  Link: ({ to, children }: { to: string; children: ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+  expect(screen.getByText("The Lab")).toBeVisible();
+  expect(screen.getByRole("link", { name: "privacy@example.com" })).toHaveAttribute(
+    "href",
+    "mailto:privacy@example.com",
+  );
+  expect(screen.getByRole("link", { name: /^https/ })).toHaveAttribute(
+    "href",
+    "https://example.com/privacy",
+  );
+  expect(getValue("Requests")).toHaveTextContent("365 days");
+  expect(getValue("Notifications")).toHaveTextContent(/^1 day$/);
+  expect(getValue("Jobs")).toHaveTextContent("Until deleted");
+});
 
-function renderPage() {
+it("leaves out what the operator does not say", async () => {
+  await renderPage({ contact: "The front desk", retention: RETENTION });
+
+  expect(screen.getByText("The front desk")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "The front desk" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Name")).not.toBeInTheDocument();
+});
+
+it("warns before an unused account is deleted", async () => {
+  await renderPage({ retention: { ...RETENTION, unused_account_days: 730 } });
+
+  expect(getValue("Unused accounts")).toHaveTextContent("730 days");
+  expect(screen.getByRole("button", { name: "About Unused accounts" })).toBeVisible();
+  expect(screen.queryByText("Operator")).not.toBeInTheDocument();
+});
+
+async function renderPage(answer: object) {
+  fetch.mockResolvedValue(new Response(JSON.stringify(answer)));
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DataHandlingPage />
+      <MemoryRouter>
+        <Suspense>
+          <PrivacyPage />
+        </Suspense>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
+  await screen.findByRole("heading", { name: "Privacy" });
 }
 
-describe("DataHandlingPage", () => {
-  beforeEach(() => {
-    current = { ...summary };
-  });
-
-  it("says nothing is exported or erased for inactivity when nothing is set", async () => {
-    renderPage();
-
-    expect(await screen.findByTestId("data-export")).toHaveTextContent(
-      "Nothing is sent to a data warehouse.",
-    );
-    expect(screen.getByTestId("data-retention")).toHaveTextContent(
-      "Your account is kept until you delete it.",
-    );
-  });
-
-  it("says what the operator set", async () => {
-    current = {
-      ...summary,
-      controller: "Chalmers Next Labs AB",
-      contact_email: "dpo@example.com",
-      inactive_user_days: 730,
-      is_exported: true,
-      export_keep_days: 7,
-    };
-
-    renderPage();
-
-    expect(await screen.findByTestId("data-controller")).toHaveTextContent(
-      "Chalmers Next Labs AB",
-    );
-    expect(screen.getByRole("link", { name: "dpo@example.com" })).toHaveAttribute(
-      "href",
-      "mailto:dpo@example.com",
-    );
-    expect(screen.getByTestId("data-retention")).toHaveTextContent("after 730 days");
-    expect(screen.getByTestId("data-export")).toHaveTextContent("random codes");
-  });
-});
+function getValue(label: string) {
+  return screen.getByText(label).nextSibling;
+}

@@ -125,6 +125,11 @@ limits.requests_per_minute = 100000
 admins = ["${ADMINISTRATOR}"]
 qpu_seconds = 60
 
+[privacy]
+controller = "The Test Laboratory"
+contact = "privacy@example.com"
+policy_url = "https://example.com/privacy"
+
 [[devices]]
 name = "${DEVICE}"
 public_key = "${DEVICE}/public-backend-key.pem"

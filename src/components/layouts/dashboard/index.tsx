@@ -16,6 +16,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { watchChanges } from "@/lib/api/events";
 import { cn } from "@/lib/utils";
+import { Footer } from "../footer";
 import { Announcement } from "./components/announcement";
 import { Sidebar } from "./components/sidebar";
 import { Topbar } from "./components/topbar";
@@ -35,7 +36,7 @@ export function Dashboard() {
       />
       <div
         className={cn(
-          "transition-[padding] duration-300",
+          "flex min-h-screen flex-col transition-[padding] duration-300",
           isExpanded ? "sm:pl-60" : "sm:pl-20",
         )}
       >
@@ -44,6 +45,9 @@ export function Dashboard() {
         <Suspense>
           <Outlet />
         </Suspense>
+        <div className="mt-auto">
+          <Footer />
+        </div>
       </div>
     </div>
   );

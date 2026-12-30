@@ -14,6 +14,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
+import { Footer } from "@/components/layouts/footer";
 import { Button } from "@/components/ui/button";
 import { DarkToggleBtn } from "@/components/ui/dark-toggle-btn";
 import { ErrorText } from "@/components/ui/error-text";
@@ -60,6 +61,9 @@ export function LoginPage() {
               </a>
             </Button>
           ))}
+        </div>
+        <div className="-mx-4 sm:-mx-7">
+          <Footer />
         </div>
       </section>
     </main>
