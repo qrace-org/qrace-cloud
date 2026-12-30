@@ -58,7 +58,7 @@ test("deletes one's account, once nobody needs its projects", async ({
   await page.goto("/settings");
   await page.getByRole("button", { name: "Delete account" }).click();
   await expect(page.getByText("Transfer or delete “Symmetry” first.")).toBeVisible();
-  await page.getByRole("button", { name: "Projects" }).click();
+  await page.getByRole("button", { name: "View" }).click();
   await page.getByRole("row", { name: "Symmetry" }).click();
   await page.getByRole("button", { name: "Delete project" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();

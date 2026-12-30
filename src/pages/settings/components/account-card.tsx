@@ -74,9 +74,9 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
     return (
       <ConfirmDialog
         trigger={trigger}
-        title="Projects need another owner"
+        title="Transfer projects"
         description={`Transfer or delete ${owned.join(", ")} first.`}
-        confirmText="Projects"
+        confirmText="View"
         onConfirm={async () => navigate("/projects")}
       />
     );
@@ -85,7 +85,7 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
     <ConfirmDialog
       trigger={trigger}
       title="Delete account?"
-      description="Your jobs, tokens, requests, bookings and personal project are lost for good. Only records without your name stay."
+      description="Your jobs, tokens, requests, bookings and personal project are deleted, and only records without your name stay."
       confirmText="Delete"
       isDestructive
       onConfirm={handleDelete}

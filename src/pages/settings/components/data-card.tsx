@@ -48,8 +48,7 @@ export function DataCard() {
           <span className="flex items-center gap-1.5">
             Statistics
             <InfoTooltip label="Statistics" side="right">
-              Whether they show which jobs are of the same user. They never
-              have your name.
+              Links your jobs to each other, never to your name
             </InfoTooltip>
           </span>
           <Switch

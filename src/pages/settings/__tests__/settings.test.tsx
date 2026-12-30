@@ -82,7 +82,7 @@ it("sends an owner to give their projects away first", async () => {
 
   await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
   expect(screen.getByText("Transfer or delete “Chemistry” first.")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Projects" }));
+  await userEvent.click(screen.getByRole("button", { name: "View" }));
 
   expect(await screen.findByText("the projects")).toBeVisible();
   expect(sent).toEqual([]);
