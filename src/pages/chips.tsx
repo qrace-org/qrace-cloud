@@ -31,7 +31,7 @@ import {
 } from "@/lib/api/devices";
 
 /** Lists the chips of the cloud, and whether they take jobs. */
-export function DevicesPage() {
+export function ChipsPage() {
   const { data: devices } = useSuspenseQuery(devicesQuery);
 
   return (
@@ -54,7 +54,7 @@ export function DevicesPage() {
 function DeviceCard({ device }: { device: Device }) {
   return (
     <Link
-      to={`/devices/${encodeURIComponent(device.name)}`}
+      to={`/chips/${encodeURIComponent(device.name)}`}
       className="group block h-full rounded-xl"
     >
       <Card className="flex h-full flex-col text-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-primary/30 group-hover:shadow-device-hover">

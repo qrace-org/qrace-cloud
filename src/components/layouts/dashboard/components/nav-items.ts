@@ -30,7 +30,7 @@ const DECIDE = "/approvals";
 /** All pages that a menu may have. */
 export const NAV_LINKS: NavLink[] = [
   { to: "/", text: "Dashboard", Icon: LayoutDashboard },
-  { to: "/devices", text: "Chips", Icon: Cpu },
+  { to: "/chips", text: "Chips", Icon: Cpu },
   { to: "/projects", text: "Projects", Icon: FolderOpen },
   { to: "/requests", text: "Requests", Icon: MailQuestion },
   { to: DECIDE, text: "Approvals", Icon: ClipboardCheck },

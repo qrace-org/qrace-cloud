@@ -102,12 +102,12 @@ it("does not work in the project that somebody else chose in this browser", asyn
 it("sends whoever is not signed in to all the ways to sign in, and back", async () => {
   answer({ ...ANSWERS, "/me": 401, "/projects": 401 });
 
-  const router = renderAt("/devices/sim_2q?tab=qubits");
+  const router = renderAt("/chips/sim_2q?tab=qubits");
 
   const link = await screen.findByRole("link", { name: "Continue with GitHub" });
   expect(link).toHaveAttribute(
     "href",
-    "/api/v1/auth/github/login?return_to=%2Fdevices%2Fsim_2q%3Ftab%3Dqubits",
+    "/api/v1/auth/github/login?return_to=%2Fchips%2Fsim_2q%3Ftab%3Dqubits",
   );
   expect(screen.getByRole("link", { name: "Continue with Chalmers" })).toBeVisible();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sign in");
@@ -145,7 +145,7 @@ it("says that a page is not found, inside the bars", async () => {
 it("says the same of a chip that is not there", async () => {
   answer({ ...ANSWERS, "/devices/nope": 404, "/calibrations/nope": 404 });
 
-  renderAt("/devices/nope");
+  renderAt("/chips/nope");
 
   expect(await screen.findByText("Not found")).toBeVisible();
 });
@@ -164,7 +164,7 @@ it("says so too when a chip is deleted while its page is open", async () => {
     "/calibrations/loke": 404,
     "/devices/loke/bookings": { data: [] },
   });
-  renderAt("/devices/loke");
+  renderAt("/chips/loke");
   await screen.findByRole("heading", { name: "loke" });
 
   answer({ ...ANSWERS, "/devices/loke": 404, "/calibrations/loke": 404 });

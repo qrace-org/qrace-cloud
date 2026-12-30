@@ -17,14 +17,14 @@ import { logIn } from "./utils/login";
 test("sends one to the sign-in, and back to the page one came for", async ({
   page,
 }) => {
-  await page.goto("/devices?tab=mine");
-  await expect(page).toHaveURL("/login?return_to=%2Fdevices%3Ftab%3Dmine");
+  await page.goto("/chips?tab=mine");
+  await expect(page).toHaveURL("/login?return_to=%2Fchips%3Ftab%3Dmine");
 
   await page.getByRole("link", { name: "Continue with Test" }).click();
   await page.getByLabel("Email").fill("lise@example.com");
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page).toHaveURL("/devices?tab=mine");
+  await expect(page).toHaveURL("/chips?tab=mine");
   await page.getByRole("button", { name: "Account" }).click();
   await expect(page.getByText("lise@example.com").last()).toBeVisible();
 });

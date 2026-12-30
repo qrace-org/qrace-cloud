@@ -78,7 +78,7 @@ which has it do without.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
 - **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
   gets its line in the list there.
-- **What the API calls a device, the pages call a chip**, in all that people read. [How they say it](./CONTRIBUTING.md#words) is
+- **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they say it](./CONTRIBUTING.md#words) is
   short.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
 - **A form** opens in the panel at the side when a button asks for it, and has a `FormRow` for each field.
@@ -87,8 +87,6 @@ which has it do without.
 - **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
   row opens the panel at the side with more of it.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
-- **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
-  `projectsQuery` and `useNamedRequests` see to it.
 - **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
   `projectsQuery` and `useNamedRequests` see to it.
 - **A word that not everyone knows**, such as T1, has an `InfoTooltip` beside it. The words that several pages explain are in

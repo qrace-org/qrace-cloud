@@ -25,7 +25,7 @@ test("lists the chips, and opens one", async ({ page }) => {
   await expect(chip).toContainText("Simulator");
 
   await chip.click();
-  await expect(page).toHaveURL("/devices/sim_2q");
+  await expect(page).toHaveURL("/chips/sim_2q");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("sim_2q");
   await expect(page.getByText("No bookings")).toBeVisible();
 });
@@ -38,7 +38,7 @@ test("shows the parameters of a chip on a drawing, on a chart and in a table", a
     if (message.type() === "error") errors.push(message.text());
   });
   await logIn(page, "mary@example.com");
-  await page.goto("/devices/sim_2q");
+  await page.goto("/chips/sim_2q");
   await expect(page.getByText(/Calibrated (just now|.* ago)/)).toBeVisible();
 
   await page.getByRole("img", { name: "Qubit 0" }).hover();
@@ -96,6 +96,6 @@ test("shows that a chip is disabled", async ({ page, browser }) => {
 async function openChip(page: Page, email: string) {
   await logIn(page, email);
   const isListening = page.waitForResponse("/api/v1/events");
-  await page.goto("/devices/sim_2q");
+  await page.goto("/chips/sim_2q");
   await isListening;
 }

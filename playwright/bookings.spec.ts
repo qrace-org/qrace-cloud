@@ -16,8 +16,8 @@ import { DateTime } from "luxon";
 import { ADMINISTRATOR, CLOUD_URL, CONTROL_URL } from "./cloud/addresses";
 import { logIn } from "./utils/login";
 
-const ADDRESS = "/devices/sim_2q/bookings";
-const API = `/api/v1${ADDRESS}`;
+const ADDRESS = "/chips/sim_2q/bookings";
+const API = "/api/v1/devices/sim_2q/bookings";
 const headers = { Origin: CLOUD_URL };
 
 test("books a chip, and cancels the booking, while others see that it is taken", async ({
@@ -30,7 +30,7 @@ test("books a chip, and cancels the booking, while others see that it is taken",
   });
   const start = getDay(1).set({ hour: 10 });
   await logIn(page, "ida@example.com");
-  await page.goto("/devices/sim_2q");
+  await page.goto("/chips/sim_2q");
   await page.getByRole("link", { name: "View all" }).click();
   await expect(page.getByText(/^Time zone: \S+/)).toBeVisible();
   await page.getByRole("button", { name: "New booking" }).click();

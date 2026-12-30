@@ -18,7 +18,7 @@ import { Settings } from "luxon";
 import { Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
-import { DeviceDetailPage } from "..";
+import { ChipDetailPage } from "..";
 
 // the client takes `fetch` when it is imported
 const fetch = vi.hoisted(() => {
@@ -228,10 +228,10 @@ function renderPage() {
   });
   const page = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/devices/loke"]}>
+      <MemoryRouter initialEntries={["/chips/loke"]}>
         <Suspense>
           <Routes>
-            <Route path="/devices/:name" element={<DeviceDetailPage />} />
+            <Route path="/chips/:name" element={<ChipDetailPage />} />
           </Routes>
         </Suspense>
       </MemoryRouter>

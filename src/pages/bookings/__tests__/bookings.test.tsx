@@ -103,10 +103,10 @@ function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/devices/loke/bookings"]}>
+      <MemoryRouter initialEntries={["/chips/loke/bookings"]}>
         <Suspense>
           <Routes>
-            <Route path="/devices/:name/bookings" element={<BookingsPage />} />
+            <Route path="/chips/:name/bookings" element={<BookingsPage />} />
           </Routes>
         </Suspense>
       </MemoryRouter>

@@ -25,7 +25,7 @@ import { orderQubits } from "./components/parameter-values";
 import { ParametersCard } from "./components/parameters-card";
 
 /** Shows a chip: its state, its qubits and their parameters, and who has it next. */
-export function DeviceDetailPage() {
+export function ChipDetailPage() {
   const { name = "" } = useParams();
   const { data: device } = useSuspenseQuery(getDeviceQuery(name));
   const { data: measured } = useSuspenseQuery(getCalibrationQuery(name));
