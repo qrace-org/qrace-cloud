@@ -43,15 +43,13 @@ check_package() {
     echo "$name installs, starts, is upgraded and is removed."
 }
 
-case "${1:-}" in
-qrace-cloud) check_package api qrace-cloud ;;
-qrace-runner) check_package runner qrace-runner ;;
-"")
-    check_package api qrace-cloud
-    check_package runner qrace-runner
-    ;;
-*)
-    echo "usage: $0 [qrace-cloud|qrace-runner]" >&2
-    exit 2
-    ;;
-esac
+for package in ${1:-qrace-cloud qrace-runner}; do
+    case "$package" in
+    qrace-cloud) check_package api qrace-cloud ;;
+    qrace-runner) check_package runner qrace-runner ;;
+    *)
+        echo "usage: $0 [qrace-cloud|qrace-runner]" >&2
+        exit 2
+        ;;
+    esac
+done

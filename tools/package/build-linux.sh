@@ -14,7 +14,7 @@
 # Runs build.sh on Linux, in an image whose glibc is old: the programs run on that glibc and on every later one. All that it
 # downloads and builds stays in target/.
 #
-#   tools/package/build-linux.sh
+#   tools/package/build-linux.sh [qrace-cloud|qrace-runner]
 
 set -eu
 
@@ -29,5 +29,5 @@ docker run --rm --volume "$root_dir:/work" --workdir /work \
         trap "chown -R $OWNER build/Linux target/Linux" EXIT
         curl --proto "=https" --tlsv1.2 --silent --show-error --fail https://sh.rustup.rs |
             sh -s -- -y --quiet --no-modify-path --profile minimal --default-toolchain "$RUST_VERSION"
-        PATH="$CARGO_HOME/bin:$PATH" tools/package/build.sh
-    '
+        PATH="$CARGO_HOME/bin:$PATH" tools/package/build.sh "$@"
+    ' build "$@"

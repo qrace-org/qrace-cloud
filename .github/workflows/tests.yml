@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       parts: ${{ steps.find.outputs.parts }}
+      packages: ${{ steps.find.outputs.packages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,18 +40,26 @@ jobs:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           parts="ui api runner docs browser recalibration"
+          packages='["qrace-cloud", "qrace-runner"]'
+          # A release builds and tries them itself.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then packages='[]'; fi
           # A tag, a run by hand and the first push to a repository have no commit to compare with.
           if [ "$GITHUB_REF_TYPE" = branch ] && git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
             files=$(git diff --name-only "$BEFORE...HEAD")
             is_changed() { echo "$files" | grep -qE "$1"; }
             parts=
             if is_changed '^(ui/|api/openapi/)'; then parts="$parts ui"; fi
-            if is_changed '^api/'; then parts="$parts api"; fi
-            if is_changed '^runner/'; then parts="$parts runner"; fi
+            if is_changed '^api/(crates|examples|openapi|Cargo)'; then parts="$parts api"; fi
+            if is_changed '^runner/(crates|examples|tests|\.cargo|Cargo)'; then parts="$parts runner"; fi
             if is_changed '^(docs/|tools/(book|drawings)/|[^/]*\.md$)'; then parts="$parts docs"; fi
             if is_changed '^ui/playwright'; then parts="$parts browser"; fi
+            packages=
+            if is_changed '^(api/pkg|tools/package)/'; then packages='"qrace-cloud"'; fi
+            if is_changed '^(runner/pkg|tools/package)/'; then packages="${packages:+$packages, }\"qrace-runner\""; fi
+            packages="[$packages]"
           fi
           echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+          echo "packages=$packages" | tee -a "$GITHUB_OUTPUT"
       # The version is in files of every folder, and the notices are of what the lock files name.
       - run: tools/version.sh
       - run: python3 tools/notice/write_notice.py --check
@@ -121,6 +130,26 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+
+  packages:
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        name: ${{ fromJSON(needs.changes.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - if: matrix.name == 'qrace-cloud'
+        run: npm ci && npm run build
+        working-directory: ui
+      - run: tools/package/build-linux.sh ${{ matrix.name }}
+      - run: tools/package/pack.sh Linux ${{ matrix.name }}
+      - run: tools/package/check.sh ${{ matrix.name }}
 
   # A chip of two qubits, calibrated from rough guesses through every node.
   recalibration:

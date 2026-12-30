@@ -227,7 +227,8 @@ tools/package/pack.sh Linux
 tools/package/check.sh
 ```
 
-`tools/package/check.sh qrace-runner` tries only that one. On a Mac, `tools/package/build.sh`, `tools/package/pack.sh Darwin` and
+The last three take the name of a package, such as `qrace-runner`, for that one only. GitHub tries a package when its files change,
+and GitLab does not. On a Mac, `tools/package/build.sh`, `tools/package/pack.sh Darwin` and
 `tools/package/check-archive.sh` do the same for the archive for macOS.
 
 ## Releases

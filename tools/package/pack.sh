@@ -14,7 +14,8 @@
 # Packs what build.sh built into dist/: for Linux qrace-cloud and qrace-runner, for Debian and Ubuntu, and for macOS one
 # archive with both programs, to try them.
 #
-#   tools/package/pack.sh Linux|Darwin
+#   tools/package/pack.sh Linux [qrace-cloud|qrace-runner]
+#   tools/package/pack.sh Darwin
 
 set -eu
 
@@ -51,8 +52,16 @@ pack_archive() {
 mkdir -p dist
 case "${1:-}" in
 Linux)
-    pack_deb api qrace-cloud qrace-cloud.service
-    pack_deb runner qrace-runner qrace-runner@.service
+    for package in ${2:-qrace-cloud qrace-runner}; do
+        case "$package" in
+        qrace-cloud) pack_deb api qrace-cloud qrace-cloud.service ;;
+        qrace-runner) pack_deb runner qrace-runner qrace-runner@.service ;;
+        *)
+            echo "there is no package $package" >&2
+            exit 2
+            ;;
+        esac
+    done
     ;;
 Darwin) pack_archive ;;
 *)

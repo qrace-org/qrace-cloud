@@ -89,7 +89,7 @@ api:
     - QRACE_CLOUD_TEST_POSTGRES=postgresql://postgres@postgres:5432 cargo test --workspace --locked
   rules:
     - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"
-    - changes: ["api/**/*"]
+    - changes: ["api/{crates,examples,openapi}/**/*", "api/Cargo.*"]
 
 runner:
   extends: .rust
@@ -101,7 +101,7 @@ runner:
     - cargo test --workspace --locked
   rules:
     - if: $CI_COMMIT_TAG || $CI_PIPELINE_SOURCE == "web"
-    - changes: ["runner/**/*"]
+    - changes: ["runner/{crates,examples,tests,.cargo}/**/*", "runner/Cargo.*"]
 
 # A chip of two qubits, calibrated from rough guesses through every node.
 recalibration:
