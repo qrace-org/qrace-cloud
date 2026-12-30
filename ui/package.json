@@ -14,7 +14,7 @@
     "test": "vitest",
     "e2e": "npm run build && playwright test",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "generate:api": "openapi-typescript openapi/openapi.json -o src/lib/api/schema.d.ts",
+    "generate:api": "openapi-typescript ../api/openapi/openapi.json -o src/lib/api/schema.d.ts",
     "check:api": "npm run generate:api -- --check"
   },
   "dependencies": {
