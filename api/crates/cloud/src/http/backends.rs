@@ -21,7 +21,7 @@ use std::time::Duration;
 
 use axum::extract::ws::{Message, WebSocket};
 use axum::extract::{Path, State, WebSocketUpgrade};
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, HeaderValue};
 use axum::response::Response;
 use qrace_cloud_db::DbError;
 use qrace_cloud_devices::{Calibration, DeviceError, Properties, make_line};
@@ -39,6 +39,10 @@ const MAX_SILENCE: Duration = Duration::from_secs(60);
 const MAX_LINK_MESSAGE: usize = 1024 * 1024;
 /// The longest event: one of a job, and what is around it.
 const MAX_EVENT: usize = MAX_UPDATE + 1024;
+
+/// The header with which a runner and the cloud tell each other their versions.
+const VERSION_HEADER: &str = "x-qrace-version";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Something that a backend tells.
 #[derive(Debug, Deserialize)]
@@ -83,8 +87,9 @@ pub async fn keep_link(
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
     check_backend(&shared, &device, &headers)?;
+    check_version(&device, &headers);
     let upgrade = upgrade.max_message_size(MAX_LINK_MESSAGE);
-    Ok(upgrade.on_upgrade(async move |socket| {
+    let mut response = upgrade.on_upgrade(async move |socket| {
         tracing::info!("{device} has a link");
         note_online(&shared, &device).await;
         let reason = tokio::select! {
@@ -95,7 +100,10 @@ pub async fn keep_link(
         };
         tracing::warn!("{device} lost its link: {reason}");
         note_online(&shared, &device).await;
-    }))
+    });
+    let version = HeaderValue::from_static(VERSION);
+    response.headers_mut().insert(VERSION_HEADER, version);
+    Ok(response)
 }
 
 /// Refuses a connection that the backend of the device has not signed.
@@ -107,6 +115,24 @@ fn check_backend(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(
     Err(ApiError::Forbidden(
         "only the backend of the device may do that".to_owned(),
     ))
+}
+
+/// Logs that the runner of a device is of a version that may not work with this one. An older runner tells none.
+fn check_version(device: &str, headers: &HeaderMap) {
+    let Some(version) = headers.get(VERSION_HEADER) else {
+        return;
+    };
+    let version = make_line(&String::from_utf8_lossy(version.as_bytes()));
+    if !is_compatible(&version, VERSION) {
+        tracing::warn!(
+            "the runner of {device} is {version} and this cloud is {VERSION}: install the same minor version of both"
+        );
+    }
+}
+
+/// Whether a runner and a cloud of these versions work together: those of the same year and minor version do.
+fn is_compatible(runner: &str, cloud: &str) -> bool {
+    runner.split('.').take(2).eq(cloud.split('.').take(2))
 }
 
 /// Keeps when a device was online last. A fault is logged, as the link does not depend on it.
@@ -210,6 +236,25 @@ impl Reply {
             id,
             status: "error",
             detail: Some(detail),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_versions_of_the_same_year_and_minor_version_work_together() {
+        for (runner, is_expected) in [
+            ("2027.1.0", true),
+            ("2027.1.3-rc.1", true),
+            ("2027.2.0", false),
+            ("2027.10.0", false),
+            ("2028.1.0", false),
+            ("", false),
+        ] {
+            assert_eq!(is_compatible(runner, "2027.1.0"), is_expected, "{runner}");
         }
     }
 }

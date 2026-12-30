@@ -27,6 +27,7 @@ use rsa::{Oaep, RsaPublicKey};
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::handshake::client::Request;
 use tokio_tungstenite::tungstenite::{Error, Message};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 use uuid::Uuid;
@@ -44,6 +45,22 @@ pub struct Socket(WebSocketStream<MaybeTlsStream<TcpStream>>);
 impl Socket {
     /// Opens a WebSocket as the backend of a device does: `ws` for its events, or `links`.
     pub async fn open(cloud: SocketAddr, kind: &str, device: &str) -> Result<Self, Error> {
+        let request = Self::sign_request(cloud, kind, device)?;
+        Ok(Self(connect_async(request).await?.0))
+    }
+
+    /// Opens the link of a runner that tells its version, and gives the version that the cloud tells.
+    pub async fn open_link_as(cloud: SocketAddr, device: &str, version: &str) -> (Self, String) {
+        let mut request = Self::sign_request(cloud, "links", device).unwrap();
+        let header = "x-qrace-version";
+        let version = version.parse().unwrap();
+        request.headers_mut().insert(header, version);
+        let (socket, response) = connect_async(request).await.unwrap();
+        let version = response.headers()[header].to_str().unwrap();
+        (Self(socket), version.to_owned())
+    }
+
+    fn sign_request(cloud: SocketAddr, kind: &str, device: &str) -> Result<Request, Error> {
         // A key of a cloud signs as one of a backend does.
         let file = concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -63,7 +80,7 @@ impl Socket {
         ] {
             request.headers_mut().insert(name, value.parse().unwrap());
         }
-        Ok(Self(connect_async(request).await?.0))
+        Ok(request)
     }
 
     /// Sends an event, and gives the reply.

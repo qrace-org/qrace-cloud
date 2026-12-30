@@ -32,6 +32,8 @@ use crate::PrivateKey;
 use crate::proxy::{self, Proxies};
 
 const PING_INTERVAL: Duration = Duration::from_secs(20);
+/// the header with which the runner and a cloud tell each other their versions
+const VERSION_HEADER: &str = "x-qrace-version";
 /// the seconds before the first reconnection, unless the most between them is less
 const FIRST_RECONNECTION_DELAY: f64 = 1.0;
 
@@ -180,11 +182,15 @@ impl MssClient {
         )
     }
 
-    /// Opens a websocket to use by oneself, signed as those that this client sends events on
+    /// Opens a websocket to use by oneself, signed as those that this client sends events on. Gives it with the
+    /// version of the cloud at its other end, if that tells one
     pub async fn connect(
         &self,
     ) -> Result<
-        impl Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Send + Unpin,
+        (
+            impl Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Send + Unpin,
+            Option<String>,
+        ),
         MssError,
     > {
         let opened = match self.get_signed_request() {
@@ -230,7 +236,7 @@ impl MssClient {
     /// Opens a websocket to MSS, and starts the task that runs it
     async fn open_socket(&self) -> Result<Socket, Failure> {
         let request = self.get_signed_request()?;
-        let websocket = self.open_websocket(request).await?;
+        let (websocket, _) = self.open_websocket(request).await?;
         let (frames, frames_receiver) = mpsc::channel(1);
         let (replies_sender, replies) = mpsc::unbounded_channel();
         tokio::spawn(run_socket(websocket, frames_receiver, replies_sender));
@@ -254,12 +260,17 @@ impl MssClient {
             let value = HeaderValue::from_bytes(value.as_bytes()).map_err(lose)?;
             request.headers_mut().insert(name, value);
         }
+        let version = HeaderValue::from_static(env!("CARGO_PKG_VERSION"));
+        request.headers_mut().insert(VERSION_HEADER, version);
         Ok(request)
     }
 
     /// Connects, through a proxy if the environment gives one, and upgrades to a websocket,
-    /// within the time opening may take
-    async fn open_websocket(&self, request: Request) -> Result<Websocket, Failure> {
+    /// within the time opening may take. Gives it with the version that the other end tells
+    async fn open_websocket(
+        &self,
+        request: Request,
+    ) -> Result<(Websocket, Option<String>), Failure> {
         let (host, port, is_secure) = self.read_address(request.uri())?;
         let proxies = match &self.options.proxies {
             Some(proxies) => proxies.clone(),
@@ -271,12 +282,14 @@ impl MssClient {
                 .map_err(Failure::Lost)?;
             client_async_tls(request, stream).await.map_err(lose)
         };
-        let (websocket, _) = timeout(to_duration(self.options.open_timeout), handshake)
+        let (websocket, response) = timeout(to_duration(self.options.open_timeout), handshake)
             .await
             .map_err(|_| {
                 Failure::TimedOut("timed out while waiting for handshake response".to_owned())
             })??;
-        Ok(websocket)
+        let version = response.headers().get(VERSION_HEADER);
+        let version = version.and_then(|version| version.to_str().ok());
+        Ok((websocket, version.map(str::to_owned)))
     }
 
     /// The host and port of a `ws` or `wss` address, and whether it is the latter

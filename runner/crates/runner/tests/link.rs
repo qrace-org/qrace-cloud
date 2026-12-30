@@ -41,15 +41,28 @@ struct Answer {
 }
 
 impl Cloud {
-    /// Waits for a device to open a link
+    /// Waits for a device to open a link, and tells no version, as older clouds
     async fn accept(listener: &TcpListener) -> Self {
+        Self::accept_as(listener, None).await
+    }
+
+    /// Waits for a device to open a link, and tells it a version
+    async fn accept_as(listener: &TcpListener, version: Option<&str>) -> Self {
         let (stream, _) = listener.accept().await.unwrap();
         let (mut path, mut device) = (String::new(), String::new());
         #[allow(clippy::result_large_err)]
-        let look = |request: &Request, response: Response| {
+        let look = |request: &Request, mut response: Response| {
             path = request.uri().path().to_owned();
             device = request.headers()["x-id"].to_str().unwrap().to_owned();
             assert!(request.headers().contains_key("x-signature"));
+            assert_eq!(
+                request.headers()["x-qrace-version"],
+                env!("CARGO_PKG_VERSION")
+            );
+            if let Some(version) = version {
+                let version = version.parse().unwrap();
+                response.headers_mut().insert("x-qrace-version", version);
+            }
             Ok(response)
         };
         let websocket = tokio_tungstenite::accept_hdr_async(stream, look)
@@ -191,6 +204,17 @@ async fn requests_whose_pieces_are_mixed_are_told_apart() {
             (&json!(200), &json!(user))
         );
     }
+    link.abort();
+}
+
+#[tokio::test]
+async fn a_cloud_of_any_version_is_answered() {
+    let (api, listener, link) = start_linked().await;
+    let path = format!("/{}/health", api.device);
+
+    let mut cloud = Cloud::accept_as(&listener, Some("2026.12.0")).await;
+
+    assert_eq!(cloud.ask("GET", &path, &[]).await.head["status"], 200);
     link.abort();
 }
 

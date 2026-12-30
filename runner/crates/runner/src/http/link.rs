@@ -48,6 +48,7 @@ const MAX_PIECE: usize = 64 * 1024;
 /// The messages that wait to be sent, which a cloud that reads slowly holds back
 const WAITING_MESSAGES: usize = 16;
 const ID_LENGTH: usize = 16;
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A device's link to its cloud
 pub struct Link {
@@ -86,8 +87,9 @@ impl Link {
         let mut delay = FIRST_DELAY;
         loop {
             match self.client.connect().await {
-                Ok(websocket) => {
+                Ok((websocket, version)) => {
                     tracing::info!("{device} is linked to its cloud");
+                    check_version(device, version.as_deref());
                     let opened = Instant::now();
                     let reason = serve_link(websocket, &api).await;
                     tracing::warn!("{device} lost the link to its cloud: {reason}");
@@ -102,6 +104,22 @@ impl Link {
             delay = delay.min(self.max_delay);
         }
     }
+}
+
+/// Logs that the cloud is of a version that may not work with this one. An older cloud tells none
+fn check_version(device: &str, cloud: Option<&str>) {
+    if let Some(cloud) = cloud
+        && !is_compatible(VERSION, cloud)
+    {
+        tracing::warn!(
+            "the cloud of {device} is {cloud} and this runner is {VERSION}: install the same minor version of both"
+        );
+    }
+}
+
+/// Whether a runner and a cloud of these versions work together: those of the same year and minor version do
+fn is_compatible(runner: &str, cloud: &str) -> bool {
+    runner.split('.').take(2).eq(cloud.split('.').take(2))
 }
 
 /// Answers the requests of a websocket until it ends, and gives why it did
@@ -247,4 +265,23 @@ fn join_piece(id: Uuid, piece: &[u8]) -> Message {
 fn split_piece(message: &[u8]) -> Option<(Uuid, &[u8])> {
     let (id, piece) = message.split_at_checked(ID_LENGTH)?;
     Some((Uuid::from_slice(id).ok()?, piece))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_versions_of_the_same_year_and_minor_version_work_together() {
+        for (cloud, is_expected) in [
+            ("2027.1.0", true),
+            ("2027.1.3-rc.1", true),
+            ("2027.2.0", false),
+            ("2027.10.0", false),
+            ("2028.1.0", false),
+            ("", false),
+        ] {
+            assert_eq!(is_compatible("2027.1.0", cloud), is_expected, "{cloud}");
+        }
+    }
 }

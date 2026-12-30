@@ -145,6 +145,24 @@ async fn nobody_else_opens_a_connection_for_a_device() {
 }
 
 #[tokio::test]
+async fn a_runner_of_any_version_gets_a_link_and_hears_the_version_of_the_cloud() {
+    let shared = SharedCloud::start_with(SETTINGS).await;
+    let address = shared.cloud.serve().await;
+    let ada = shared.sign_in("ada").await;
+
+    for runner in [env!("CARGO_PKG_VERSION"), "2026.12.0", "none"] {
+        let (link, cloud) = Socket::open_link_as(address, "loke", runner).await;
+        let mut events = Socket::open(address, "ws", "loke").await.unwrap();
+        events.tell("initialized", describe_device("loke")).await;
+
+        assert_eq!(cloud, env!("CARGO_PKG_VERSION"));
+        ada.wait_for_loke(true).await;
+        link.close().await;
+        ada.wait_for_loke(false).await;
+    }
+}
+
+#[tokio::test]
 async fn anyone_may_read_the_public_key() {
     let shared = SharedCloud::start_with(SETTINGS).await;
 
