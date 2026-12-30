@@ -1,0 +1,63 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-label="People in browsers, their programs and the runners of the chips all connect to the cloud. It keeps people, projects and jobs in a database, and circuits and results in files.">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="330" rx="12"/>
+<rect class="box other" x="20" y="30" width="190" height="56" rx="8"/>
+<text class="name" x="115" y="54">A browser</text>
+<text class="soft" x="115" y="72">signed in, by a provider</text>
+<rect class="box sdk" x="20" y="130" width="190" height="56" rx="8"/>
+<text class="name" x="115" y="154">A program</text>
+<text class="soft" x="115" y="172">with a token</text>
+<rect class="box group" x="270" y="16" width="220" height="298" rx="12"/>
+<text class="name left" x="284" y="38">qrace-cloud</text>
+<rect class="box cloud" x="290" y="52" width="180" height="134" rx="8"/>
+<text class="name" x="380" y="97">Pages and API</text>
+<text class="soft" x="380" y="115">who may do what,</text>
+<text class="soft" x="380" y="133">limits, bookings,</text>
+<text class="soft" x="380" y="151">requests, notices</text>
+<rect class="box plain" x="290" y="206" width="180" height="44" rx="8"/>
+<text class="name" x="380" y="224">The database</text>
+<text class="soft" x="380" y="242">people, projects, jobs</text>
+<rect class="box plain" x="290" y="258" width="180" height="44" rx="8"/>
+<text class="name" x="380" y="276">Files</text>
+<text class="soft" x="380" y="294">circuits and results</text>
+<rect class="box group" x="550" y="16" width="194" height="104" rx="12"/>
+<text class="name left" x="564" y="38">Beside one chip</text>
+<rect class="box runner" x="566" y="48" width="162" height="56" rx="8"/>
+<text class="name" x="647" y="72">qrace-runner</text>
+<text class="soft" x="647" y="90">and its chip</text>
+<rect class="box group" x="550" y="134" width="194" height="104" rx="12"/>
+<text class="name left" x="564" y="156">Beside another</text>
+<rect class="box runner" x="566" y="166" width="162" height="56" rx="8"/>
+<text class="name" x="647" y="190">qrace-runner</text>
+<text class="soft" x="647" y="208">and its chip</text>
+<path class="line" d="M210 58 L290 58"/>
+<path class="tip" d="M290 58 L281 62.5 L281 53.5Z"/>
+<path class="line" d="M210 158 L290 158"/>
+<path class="tip" d="M290 158 L281 162.5 L281 153.5Z"/>
+<path class="line" d="M566 76 L470 76"/>
+<path class="tip" d="M470 76 L479 71.5 L479 80.5Z"/>
+<path class="line" d="M566 194 L518 194 L518 150 L470 150"/>
+<path class="tip" d="M470 150 L479 145.5 L479 154.5Z"/>
+<path class="line" d="M380 186 L380 206"/>
+<path class="tip" d="M380 206 L375.5 197 L384.5 197Z"/>
+<path class="tip" d="M380 186 L384.5 195 L375.5 195Z"/>
+<text class="soft" x="647" y="272">Every arrow is a connection,</text>
+<text class="soft" x="647" y="290">from the one who opens it</text>
+</svg>

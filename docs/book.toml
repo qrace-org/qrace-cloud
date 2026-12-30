@@ -1,0 +1,22 @@
+[book]
+title = "qrace-cloud"
+authors = ["Chalmers Next Labs AB"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+# It reads each page itself, before mdBook puts included files into it.
+[preprocessor.prepare]
+command = "python3 ../tools/book/prepare.py"
+before = ["links"]
+
+[output.html]
+additional-css = ["theme/drawings.css", "theme/versions.css", "theme/logo.css"]
+additional-js = ["theme/versions.js"]
+git-repository-url = "https://github.com/qrace-org/qrace-cloud"
+
+[output.html.fold]
+enable = true
+level = 0

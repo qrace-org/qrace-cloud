@@ -1,0 +1,54 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 759 386" width="759" height="386" role="img" aria-label="How a job is let in with the token of an account">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="759" height="386" rx="12"/>
+<path class="line dashed" d="M126.5 46 L126.5 374"/>
+<rect class="box sdk" x="41.5" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="126.5" y="34">Your program</text>
+<path class="line dashed" d="M379.5 46 L379.5 374"/>
+<rect class="box other" x="294.5" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="379.5" y="34">tergite-frontend</text>
+<path class="line dashed" d="M632.5 46 L632.5 374"/>
+<rect class="box runner" x="547.5" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="632.5" y="34">qrace-runner</text>
+<path class="line" d="M126.5 88.8 L379.5 88.8"/>
+<path class="tip" d="M379.5 88.8 L370.5 93.3 L370.5 84.3Z"/>
+<text class="soft halo" x="253" y="81.8">a new job, with my app token</text>
+<path class="line" d="M379.5 126.8 L632.5 126.8"/>
+<path class="tip" d="M632.5 126.8 L623.5 131.3 L623.5 122.3Z"/>
+<text class="soft halo" x="506" y="119.8">a token for it, signed with my key</text>
+<path class="line dashed" d="M632.5 164.8 L379.5 164.8"/>
+<path class="tip" d="M379.5 164.8 L388.5 160.3 L388.5 169.3Z"/>
+<text class="soft halo" x="506" y="157.8">the job&#x27;s token</text>
+<path class="line dashed" d="M379.5 202.8 L126.5 202.8"/>
+<path class="tip" d="M126.5 202.8 L135.5 198.3 L135.5 207.3Z"/>
+<text class="soft halo" x="253" y="195.8">where to send it, and its token</text>
+<path class="line" d="M126.5 240.8 L632.5 240.8"/>
+<path class="tip" d="M632.5 240.8 L623.5 245.3 L623.5 236.3Z"/>
+<text class="soft halo" x="379.5" y="233.8">the circuits, with the job&#x27;s token</text>
+<path class="line" d="M632.5 278.8 L379.5 278.8"/>
+<path class="tip" d="M379.5 278.8 L388.5 274.3 L388.5 283.3Z"/>
+<text class="soft halo" x="506" y="271.8">it is done, signed with my key</text>
+<path class="line" d="M126.5 316.8 L379.5 316.8"/>
+<path class="tip" d="M379.5 316.8 L370.5 321.3 L370.5 312.3Z"/>
+<text class="soft halo" x="253" y="309.8">is it done?</text>
+<path class="line dashed" d="M379.5 354.8 L126.5 354.8"/>
+<path class="tip" d="M126.5 354.8 L135.5 350.3 L135.5 359.3Z"/>
+<text class="soft halo" x="253" y="347.8">the results</text>
+</svg>
