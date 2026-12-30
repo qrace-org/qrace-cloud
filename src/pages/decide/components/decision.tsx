@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { RequestDetails } from "@/components/request-details";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { SheetClose } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import {
   decideRequest,
+  getRequestQuery,
   type Request,
   requestsQuery,
   type WishKind,
@@ -39,13 +40,23 @@ const EFFECTS: Record<WishKind, string> = {
     "If you grant it, jobs of the project may have their own pulses at once.",
 };
 
+/** Why there is nothing more to decide, if it was not oneself who decided. */
+const OVERTAKEN: Partial<Record<Request["status"], string>> = {
+  granted: "Somebody else has granted it.",
+  declined: "Somebody else has declined it.",
+  withdrawn: "The one who asked has taken it back.",
+};
+
 /** Shows a request in the panel at the side, takes the answer if it waits for one, and leads to the next. */
 export function Decision({ request, next, onNext }: Props) {
   const queryClient = useQueryClient();
+  const { data: current = request } = useQuery(getRequestQuery(request.id));
   const form = useForm({ defaultValues: { answer: "" } });
   const { mutate, data, isPending, error } = useMutation({
     mutationFn: (is_granted: boolean) =>
       decideRequest(request.id, { is_granted, ...form.getValues() }),
+    onSuccess: (decided) =>
+      queryClient.setQueryData(getRequestQuery(request.id).queryKey, decided),
     // someone else may have decided meanwhile, so also if it fails
     onSettled: () =>
       Promise.all([
@@ -54,12 +65,12 @@ export function Decision({ request, next, onNext }: Props) {
       ]),
   });
 
-  if (data) {
+  if (request.status === "pending" && current.status !== "pending") {
     return (
       <div className="grid gap-6">
-        <RequestDetails request={data} isAskerShown />
+        <RequestDetails request={current} isAskerShown />
         <p role="status" className="text-sm">
-          {data.email} gets your answer.
+          {data ? `${data.email} gets your answer.` : OVERTAKEN[current.status]}
         </p>
         {next ? (
           <Button autoFocus onClick={() => onNext(next)}>
@@ -77,8 +88,8 @@ export function Decision({ request, next, onNext }: Props) {
   }
   return (
     <div className="grid gap-6">
-      <RequestDetails request={request} isAskerShown />
-      {request.status === "pending" && (
+      <RequestDetails request={current} isAskerShown />
+      {current.status === "pending" && (
         <Form {...form}>
           <FormRow
             control={form.control}

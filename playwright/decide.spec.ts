@@ -92,7 +92,10 @@ test("says that somebody was faster", async ({ page, browser }) => {
 
   await page.getByRole("button", { name: "Grant" }).click();
 
-  await expect(page.getByRole("alert")).toContainText("was taken back");
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByText("The one who asked has taken it back.")).toBeVisible();
+  await expect(panel.getByText("withdrawn")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Grant" })).toHaveCount(0);
   await asker.context().close();
 });
 

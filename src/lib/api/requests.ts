@@ -33,6 +33,19 @@ export const requestsQuery = queryOptions({
   },
 });
 
+/** A request that one made or may decide on, as it is now. */
+export function getRequestQuery(id: string) {
+  return queryOptions({
+    queryKey: ["requests", id],
+    queryFn: async () => {
+      const { data } = await client.GET("/requests/{id}", {
+        params: { path: { id } },
+      });
+      return data!;
+    },
+  });
+}
+
 /** The requests that wait for one's word, those that have waited longest first. */
 export const waitingRequestsQuery = queryOptions({
   queryKey: ["requests", "waiting"],
