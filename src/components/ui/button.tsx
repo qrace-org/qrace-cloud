@@ -69,7 +69,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       {...props}
       ref={ref}
       className={cn(
-        "focus:ring-1 transform active:scale-75 transition-transform",
+        "focus:ring-1 focus:ring-ring transform active:scale-75 transition-transform",
         className
       )}
       size={size}

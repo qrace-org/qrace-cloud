@@ -69,9 +69,7 @@ module.exports = {
           muted: "hsl(var(--sidebar-muted))",
           subtle: "hsl(var(--sidebar-subtle))",
           primary: "hsl(var(--sidebar-primary))",
-          "primary-soft": "hsl(var(--sidebar-primary-soft))",
-          ring: "hsl(var(--sidebar-ring))",
-          veil: "hsl(var(--sidebar-veil))",
+          signal: "hsl(var(--sidebar-signal))",
         },
       },
       // Tailwind drops the alpha of an hsl(var()) colour in a shadow, so these live in index.css
