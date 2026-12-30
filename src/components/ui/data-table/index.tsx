@@ -40,7 +40,7 @@ export function DataTable<TData, TValue>({
   onRowClick,
   getDrawerContent,
   searchLabel,
-  emptyText = "No results.",
+  emptyText = "No results",
   options = {},
 }: Props<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -104,7 +104,7 @@ export function DataTable<TData, TValue>({
           <Input
             type="search"
             aria-label={searchLabel}
-            placeholder={searchLabel}
+            placeholder="Search…"
             className="mb-3 mr-auto max-w-xs"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -189,7 +189,7 @@ export function DataTable<TData, TValue>({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  {data.length === 0 ? emptyText : "No results."}
+                  {data.length === 0 ? emptyText : "No results"}
                 </TableCell>
               </TableRow>
             )}
