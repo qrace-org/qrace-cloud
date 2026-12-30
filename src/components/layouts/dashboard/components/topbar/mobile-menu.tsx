@@ -1,96 +1,64 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { PanelLeft } from "lucide-react";
+import { useState } from "react";
+import { IconButton } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { NavItem } from "@/components/ui/nav-item";
 import {
   Sheet,
-  SheetTrigger,
   SheetContent,
   SheetTitle,
+  SheetTrigger,
 } from "@/components/ui/sheet";
-import { PanelLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { NAV_GROUPS, type NavGroup } from "../nav-items";
+import { NAV_LINKS } from "../nav-items";
+import { QpuMeter } from "../qpu-meter";
 
-export function MobileMenu({ pendingRequestsCount, isAdmin }: Props) {
+/** The menu on a small screen, which has no room for the sidebar. */
+export function MobileMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
-    <Sheet>
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button size="icon" variant="outline" className="sm:hidden">
-          <PanelLeft className="h-5 w-5" />
-          <span className="sr-only">Toggle Menu</span>
-        </Button>
+        <IconButton
+          variant="outline"
+          className="sm:hidden"
+          Icon={PanelLeft}
+          aria-label="Menu"
+        />
       </SheetTrigger>
       <SheetContent
-        data-testid="mobile-menu"
         side="left"
-        className="border-sidebar-highlight/10 bg-sidebar p-0 text-sidebar-foreground sm:max-w-xs"
+        aria-describedby={undefined}
+        className="[--ring:var(--sidebar-primary)] flex flex-col border-sidebar-highlight/10 bg-sidebar p-0 text-sidebar-foreground"
       >
-        <SheetTitle>
+        <SheetTitle className="flex h-[70px] shrink-0 items-center border-b border-sidebar-highlight/10 px-5 text-sidebar-highlight">
           <Logo />
         </SheetTitle>
-
-        <nav className="grid max-h-[75vh] gap-4 overflow-y-auto px-4 py-6 text-lg font-medium">
-          {NAV_GROUPS.filter(
-            (group) => isAdmin || !group.isAdminOnly
-          ).map((group) => (
-            <MobileMenuGroup
-              key={group.name}
-              group={group}
-              pendingRequestsCount={pendingRequestsCount}
-            />
+        <nav
+          className="grid gap-1 overflow-y-auto px-4 py-6"
+          onClick={() => setIsOpen(false)}
+        >
+          {NAV_LINKS.map((link) => (
+            <NavItem key={link.to} {...link} />
           ))}
         </nav>
+        <div className="mt-auto grid justify-items-center py-5">
+          <QpuMeter isExpanded />
+        </div>
       </SheetContent>
     </Sheet>
   );
-}
-
-function MobileMenuGroup({ group, pendingRequestsCount }: GroupProps) {
-  const [isOpen, setIsOpen] = useState(true);
-  const links = group.links.map(({ to, text, Icon, shouldShowPendingCount }) => (
-    <NavItem key={to} to={to} Icon={Icon} isBig={true} text={text}>
-      {shouldShowPendingCount && !!pendingRequestsCount && (
-        <Badge variant="default">{pendingRequestsCount}</Badge>
-      )}
-    </NavItem>
-  ));
-  if (!group.title || !group.Icon) return <>{links}</>;
-
-  return (
-    <Collapsible
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      className="w-full"
-      data-testid={`${group.name}-submenu`}
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          variant="ghost"
-          className="flex h-9 w-full justify-start gap-4 px-3 text-sm font-semibold uppercase tracking-[0.14em] text-sidebar-subtle hover:bg-sidebar-highlight/[0.04] hover:text-sidebar-soft"
-        >
-          <group.Icon className="h-5 w-5 font-medium" />
-          {group.title}
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="my-2 flex flex-col gap-1">
-        {links}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-interface GroupProps {
-  group: NavGroup;
-  pendingRequestsCount: number;
-}
-
-interface Props {
-  pendingRequestsCount: number;
-  isAdmin: boolean;
 }

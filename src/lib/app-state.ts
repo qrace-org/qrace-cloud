@@ -1,29 +1,35 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** What is neither server data nor URL state */
-export interface AppState {
-  currentProjectId?: string;
-  setCurrentProjectId: (value?: string) => void;
-  apiToken?: string;
-  setApiToken: (value?: string) => void;
-  clear: () => void;
+/** What this browser remembers, which is neither the cloud's nor in the address. */
+interface AppState {
+  /** The project that one chose last. */
+  projectId?: string;
+  setProjectId: (projectId: string) => void;
   isDark: boolean;
   toggleIsDark: () => void;
 }
 
-// only the theme outlives the page: an API token must never reach storage
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      currentProjectId: undefined,
-      setCurrentProjectId: (currentProjectId) => set({ currentProjectId }),
-      apiToken: undefined,
-      setApiToken: (apiToken) => set({ apiToken }),
-      clear: () => set({ currentProjectId: undefined, apiToken: undefined }),
+      setProjectId: (projectId) => set({ projectId }),
       isDark: false,
       toggleIsDark: () => set((state) => ({ isDark: !state.isDark })),
     }),
-    { name: "app-state", partialize: (state) => ({ isDark: state.isDark }) },
+    { name: "app-state" },
   ),
 );

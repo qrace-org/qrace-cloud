@@ -1,23 +1,161 @@
-import { createMemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import { Suspense } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
 import { useAppStore } from "../lib/app-state";
-import { revalidateOnProjectChange } from "../router";
+import { queryClient } from "../lib/query-client";
+import { routes } from "../router";
 
-describe("revalidateOnProjectChange", () => {
-  afterEach(() => useAppStore.getState().clear());
-
-  it("reloads the routes only when the selected project changes", () => {
-    const router = createMemoryRouter([{ path: "/", element: <div /> }]);
-    const revalidate = vi.spyOn(router, "revalidate");
-    useAppStore.getState().setCurrentProjectId("project-1");
-    const unsubscribe = revalidateOnProjectChange(router);
-
-    useAppStore.getState().setCurrentProjectId("project-1");
-    useAppStore.getState().toggleIsDark();
-    expect(revalidate).not.toHaveBeenCalled();
-
-    useAppStore.getState().setCurrentProjectId("project-2");
-    expect(revalidate).toHaveBeenCalledTimes(1);
-    unsubscribe();
-  });
+// the client takes `fetch` when it is imported
+const fetch = vi.hoisted(() => {
+  const fetch = vi.fn<(request: Request) => Promise<Response>>();
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
 });
+
+const PERSONAL = {
+  id: "1",
+  name: "grace@example.com",
+  is_personal: true,
+  is_active: true,
+  qpu_seconds: 90,
+};
+const SHARED = {
+  id: "2",
+  name: "Chemistry",
+  is_personal: false,
+  is_active: true,
+  qpu_seconds: 0,
+};
+/** What the cloud answers to somebody who is signed in, by the address after `/api/v1`. */
+const ANSWERS = {
+  "/health": { status: "ok", version: "2027.1.0" },
+  "/me": { email: "grace@example.com" },
+  "/projects": { data: [SHARED, PERSONAL] },
+  "/auth/providers": [
+    { name: "chalmers", title: "Chalmers" },
+    { name: "github", title: "GitHub" },
+  ],
+};
+
+beforeEach(() => {
+  queryClient.clear();
+  useAppStore.setState(useAppStore.getInitialState());
+  // React prints what an error page shows
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+it("shows the bars around a page", async () => {
+  answer(ANSWERS);
+
+  renderAt("/");
+
+  expect(await screen.findByRole("link", { name: "Home", current: "page" })).toBeVisible();
+  expect(screen.getAllByText("Version 2027.1.0")).not.toHaveLength(0);
+  expect(screen.getByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+  expect(screen.getByText("1.5 min")).toBeVisible();
+});
+
+it("works in the project that was chosen", async () => {
+  answer(ANSWERS);
+  useAppStore.setState({ projectId: SHARED.id });
+
+  renderAt("/");
+
+  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(SHARED.name);
+  expect(screen.getByText("None")).toBeVisible();
+});
+
+it("works in one's own project if the chosen one is gone", async () => {
+  answer(ANSWERS);
+  useAppStore.setState({ projectId: "deleted" });
+
+  renderAt("/");
+
+  expect(await screen.findByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
+});
+
+it("sends whoever is not signed in to all the ways to sign in, and back", async () => {
+  answer({ ...ANSWERS, "/me": 401, "/projects": 401 });
+
+  const router = renderAt("/devices/sim_2q?tab=qubits");
+
+  const link = await screen.findByRole("link", { name: "Continue with GitHub" });
+  expect(link).toHaveAttribute(
+    "href",
+    "/api/v1/auth/github/login?return_to=%2Fdevices%2Fsim_2q%3Ftab%3Dqubits",
+  );
+  expect(screen.getByRole("link", { name: "Continue with Chalmers" })).toBeVisible();
+  expect(router.state.location.pathname).toBe("/login");
+});
+
+it("sends to the sign-in when the session ends while a page is open", async () => {
+  answer(ANSWERS);
+  const router = renderAt("/");
+  await screen.findByRole("combobox", { name: "Project" });
+
+  answer({ ...ANSWERS, "/me": 401, "/projects": 401 });
+  queryClient.invalidateQueries();
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+});
+
+it("says if there is no way to sign in", async () => {
+  answer({ ...ANSWERS, "/auth/providers": [] });
+
+  renderAt("/login");
+
+  expect(await screen.findByText(/There is no way to sign in yet/)).toBeVisible();
+});
+
+it("says that there is no such page, inside the bars", async () => {
+  answer(ANSWERS);
+
+  renderAt("/nowhere");
+
+  expect(await screen.findByText("Nothing is at /nowhere.")).toBeVisible();
+  expect(screen.getByRole("combobox", { name: "Project" })).toBeVisible();
+});
+
+it("says why an answer failed", async () => {
+  answer({ ...ANSWERS, "/projects": 500 });
+  renderAt("/");
+  expect(await screen.findByRole("alert")).toHaveTextContent("/projects failed");
+});
+
+/** Has the cloud give each answer, or fail with its status if it is a number. */
+function answer(answers: Record<string, unknown>) {
+  fetch.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname.replace("/api/v1", "");
+    const body = answers[path];
+    if (typeof body !== "number") return new Response(JSON.stringify(body));
+    const detail = `${path} failed`;
+    return new Response(JSON.stringify({ detail }), { status: body });
+  });
+}
+
+function renderAt(address: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [address] });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Suspense>
+        <RouterProvider router={router} />
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  return router;
+}

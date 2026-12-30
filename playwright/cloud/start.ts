@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+  ADMINISTRATOR,
   BACKEND_PORT,
   CLOUD_PORT,
   CLOUD_URL,
@@ -37,7 +38,6 @@ import { type Client, startSignIn } from "./sign-in.ts";
 const PAGES = resolve(import.meta.dirname, "../../dist");
 const API = `${CLOUD_URL}/api/v1`;
 const DEVICE = "sim_2q";
-const ADMINISTRATOR = "ada@example.com";
 // asks whether the backend is there, before anyone signs in
 const WATCHER = "watcher@example.com";
 const START_SECONDS = 60;

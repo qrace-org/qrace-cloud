@@ -1,93 +1,66 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { Gauge } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useCurrentProject } from "@/hooks/use-current-project";
 import { cn } from "@/lib/utils";
-import { Gauge } from "lucide-react";
-import { Link } from "react-router-dom";
-import type { Project } from "@/lib/api/types";
 
-/**
- * Remaining QPU seconds on the user's personal project.
- *
- * Shows the personal project rather than the selected one: it is the number with no
- * other home, since every user has exactly one and it governs their own experiments
- * rather than a balance shared with a group.
- *
- * Deliberately a number rather than a proportional bar. The configured allowance lives
- * in MSS config that the dashboard cannot see, and "40% of an allowance" answers a less
- * useful question than "how long have I got".
- */
-export function QpuMeter({ project, isExpanded }: Props) {
-  if (!project) {
-    return null;
-  }
+/** Shows how much time the current project has left on the devices. */
+export function QpuMeter({ isExpanded }: Props) {
+  const { project } = useCurrentProject();
+  if (!project) return null;
 
-  const remaining = Math.max(project.qpu_seconds, 0);
-  const isEmpty = remaining <= 0;
-  const label = isEmpty
-    ? "No QPU time on your personal project"
-    : `${formatSeconds(remaining)} of QPU time left`;
-
+  const time = formatSeconds(project.qpu_seconds);
   if (!isExpanded) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>
-          <div data-cy-qpu-meter className="mx-auto">
-            <Gauge
-              className={cn(
-                "h-4 w-4",
-                isEmpty ? "text-destructive" : "text-sidebar-muted",
-              )}
-            />
-          </div>
+        <TooltipTrigger aria-label={`QPU time left: ${time}`}>
+          <Gauge className="h-4 w-4 text-sidebar-muted" />
         </TooltipTrigger>
-        <TooltipContent side="right">{label}</TooltipContent>
+        <TooltipContent side="right">QPU time left: {time}</TooltipContent>
       </Tooltip>
     );
   }
-
   return (
-    <div
-      data-cy-qpu-meter
-      className="mx-4 grid w-[calc(100%-2rem)] gap-1 rounded-lg border border-sidebar-highlight/10 bg-sidebar-highlight/[0.04] px-3 py-3 text-xs"
-    >
-      <span className="text-sidebar-subtle">My QPU time</span>
-      {isEmpty ? (
-        // a user cannot grant themselves time, so this points at the request flow
-        <Link
-          to="/projects"
-          data-cy-request-qpu-time
-          className="underline text-destructive"
-        >
-          None left — request more
-        </Link>
-      ) : (
-        <span data-cy-qpu-remaining className="font-medium text-sidebar-strong">
-          {formatSeconds(remaining)} left
-        </span>
-      )}
+    <div className="grid w-[calc(100%-2rem)] gap-1 rounded-lg border border-sidebar-highlight/10 bg-sidebar-highlight/[0.04] p-3 text-xs">
+      <span className="text-sidebar-subtle">QPU time left</span>
+      <span
+        className={cn(
+          "font-medium",
+          project.qpu_seconds > 0
+            ? "text-sidebar-strong"
+            : "text-sidebar-signal",
+        )}
+      >
+        {time}
+      </span>
     </div>
   );
 }
 
 interface Props {
-  project?: Project;
   isExpanded: boolean;
 }
 
-/**
- * Renders a duration in seconds in the largest unit that keeps it readable
- *
- * @param value - the number of seconds
- */
-function formatSeconds(value: number): string {
-  if (value >= 3600) {
-    return `${Math.round(value / 3600)}h`;
-  }
-  if (value >= 60) {
-    return `${Math.round(value / 60)}m`;
-  }
-  return `${Math.round(value)}s`;
+/** Writes a time in the largest unit of which there is at least one. */
+function formatSeconds(seconds: number): string {
+  if (seconds <= 0) return "None";
+  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)} h`;
+  if (seconds >= 60) return `${(seconds / 60).toFixed(1)} min`;
+  return `${seconds.toFixed(1)} s`;
 }

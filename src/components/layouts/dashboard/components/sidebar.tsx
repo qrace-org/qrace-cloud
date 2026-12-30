@@ -1,135 +1,70 @@
-import {
-  PanelLeftClose,
-  PanelRightClose,
-  ChevronDown,
-  ChevronRight,
-  Sparkles,
-} from "lucide-react";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Link } from "react-router-dom";
+import { IconButton } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
-import { Button, IconButton } from "@/components/ui/button";
-import { useState } from "react";
-import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { CollapsibleContent } from "@radix-ui/react-collapsible";
 import { NavItem } from "@/components/ui/nav-item";
-import { Badge } from "@/components/ui/badge";
-import type { Project } from "@/lib/api/types";
+import { healthQuery } from "@/lib/api/health";
+import { cn } from "@/lib/utils";
+import { NAV_LINKS } from "./nav-items";
 import { QpuMeter } from "./qpu-meter";
-import { NAV_GROUPS, type NavGroup } from "./nav-items";
 
-// the year and month of the release, as its version is year.month.patch
-const RELEASE = import.meta.env.VITE_APP_VERSION.split(".").slice(0, 2).join(".");
-
-export function Sidebar({
-  isExpanded,
-  onIsExpandedChange,
-  isAdmin,
-  pendingRequestsCount,
-  personalProject,
-}: Props) {
-  const widthClass = isExpanded ? "w-60" : "w-20";
+/** The menu at the side, with the version of the cloud and the time one has left. It can be made narrow. */
+export function Sidebar({ isExpanded, onToggle }: Props) {
+  const { data: health } = useSuspenseQuery(healthQuery);
 
   return (
     <aside
-      data-testid="sidebar"
-      className={`fixed inset-y-0 left-0 z-40 hidden ${widthClass} flex-col border-r border-sidebar-highlight/10 bg-sidebar text-sidebar-foreground shadow-sidebar transition-[width] duration-300 sm:flex`}
+      className={cn(
+        "[--ring:var(--sidebar-primary)] fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-sidebar-highlight/10 bg-sidebar text-sidebar-foreground shadow-sidebar transition-[width] duration-300 sm:flex",
+        isExpanded ? "w-60" : "w-20",
+      )}
     >
-      <Logo isExpanded={isExpanded} />
-      <nav className="flex max-h-[75vh] flex-col gap-5 overflow-y-auto px-4 py-6">
-        {NAV_GROUPS.filter((group) => isAdmin || !group.isAdminOnly).map(
-          (group) => (
-            <SidebarGroup
-              key={group.name}
-              group={group}
-              isExpanded={isExpanded}
-              pendingRequestsCount={pendingRequestsCount}
-            />
-          )
-        )}
+      <Link
+        to="/"
+        className="flex h-[70px] shrink-0 items-center border-b border-sidebar-highlight/10 px-5 text-sidebar-highlight"
+      >
+        <Logo isNameShown={isExpanded} />
+      </Link>
+      <nav className="flex flex-col gap-1 overflow-y-auto px-4 py-6">
+        {NAV_LINKS.map((link) => (
+          <NavItem key={link.to} {...link} isTextShown={isExpanded} />
+        ))}
       </nav>
 
-      <p
-        data-cy-release
-        title={`Release ${import.meta.env.VITE_APP_VERSION}`}
-        className={`mt-auto flex items-center gap-1.5 pb-3 text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-subtle ${isExpanded ? "px-7" : "justify-center"}`}
-      >
-        {isExpanded && <Sparkles className="h-3 w-3 shrink-0" />}
-        {isExpanded ? `Release ${RELEASE}` : RELEASE}
-      </p>
-      <div className="grid justify-items-center gap-4 border-t border-sidebar-highlight/10 py-5 text-sidebar-soft">
-        <QpuMeter project={personalProject} isExpanded={isExpanded} />
-        {/* the toggle keeps its own wrapper: tests click the button's parent */}
-        <div className="mx-auto">
-          {isExpanded && (
-            <IconButton
-              variant="ghost"
-              className="text-sidebar-muted hover:bg-sidebar-highlight/10 hover:text-sidebar-highlight"
-              Icon={PanelLeftClose}
-              onClick={() => onIsExpandedChange()}
-            />
-          )}
-          {!isExpanded && (
-            <IconButton
-              variant="ghost"
-              className="text-sidebar-muted hover:bg-sidebar-highlight/10 hover:text-sidebar-highlight"
-              Icon={PanelRightClose}
-              onClick={() => onIsExpandedChange()}
-            />
-          )}
-        </div>
+      <div className="mt-auto grid justify-items-center gap-4 py-5">
+        {isExpanded && (
+          <p className="w-full px-7 text-xs text-sidebar-subtle">
+            Version {health.version}
+          </p>
+        )}
+        <QpuMeter isExpanded={isExpanded} />
+        <IconButton
+          variant="ghost"
+          className="text-sidebar-muted hover:bg-sidebar-highlight/10 hover:text-sidebar-highlight"
+          Icon={isExpanded ? PanelLeftClose : PanelLeftOpen}
+          aria-label={isExpanded ? "Make the menu narrow" : "Make the menu wide"}
+          onClick={onToggle}
+        />
       </div>
     </aside>
   );
 }
 
-function SidebarGroup({ group, isExpanded, pendingRequestsCount }: GroupProps) {
-  const [isOpen, setIsOpen] = useState(true);
-  const links = group.links.map(({ to, text, Icon, shouldShowPendingCount }) => (
-    <NavItem key={to} to={to} Icon={Icon} isExpanded={isExpanded} text={text}>
-      {shouldShowPendingCount && " "}
-      {shouldShowPendingCount && !!pendingRequestsCount && isExpanded && (
-        <Badge variant="default">{pendingRequestsCount}</Badge>
-      )}
-    </NavItem>
-  ));
-  if (!group.title || !group.Icon) return <>{links}</>;
-
-  return (
-    <Collapsible
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      className="w-full"
-      data-testid={`${group.name}-submenu`}
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          variant="ghost"
-          className="flex h-8 w-full justify-start gap-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-sidebar-subtle hover:bg-sidebar-highlight/[0.04] hover:text-sidebar-soft"
-        >
-          <group.Icon className="h-4 w-4" />
-          {isExpanded ? <span>{group.title}</span> : null}
-          {isExpanded && !isOpen && <ChevronRight className="ml-auto h-4 w-4" />}
-          {isExpanded && isOpen && <ChevronDown className="ml-auto h-4 w-4" />}
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent
-        className={`my-2 flex flex-col gap-1 ${isExpanded ? "ml-1" : ""}`}
-      >
-        {links}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-interface GroupProps {
-  group: NavGroup;
-  isExpanded: boolean;
-  pendingRequestsCount: number;
-}
-
 interface Props {
   isExpanded: boolean;
-  onIsExpandedChange: () => void;
-  pendingRequestsCount: number;
-  isAdmin: boolean;
-  personalProject?: Project;
+  onToggle: () => void;
 }

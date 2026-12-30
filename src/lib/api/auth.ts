@@ -1,58 +1,43 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
-import type { AuthProviderResponse } from "./types";
-import type { AppState } from "../app-state";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 
-export const currentUserQuery = queryOptions({
+/** Who is signed in. */
+export const meQuery = queryOptions({
   queryKey: ["me"],
-  queryFn: async () => {
-    const { data } = await client.GET("/me/profile");
-    return data!;
-  },
-  refetchInterval: false,
-  throwOnError: true,
+  queryFn: async () => (await client.GET("/me")).data!,
 });
 
-/** The auth providers that users with this email address may log in with */
-export async function getAuthProviders(
-  email: string,
-): Promise<AuthProviderResponse[]> {
-  const email_domain = email.split("@")[1];
-  const { data } = await client.GET("/auth/providers/", {
-    params: { query: { email_domain } },
-  });
-  return data!.data;
+/** The ways to sign in. */
+export const providersQuery = queryOptions({
+  queryKey: ["providers"],
+  queryFn: async () => (await client.GET("/auth/providers")).data!,
+});
+
+/**
+ * Makes the address that signs a browser in.
+ *
+ * @param provider - the name of the way to sign in
+ * @param returnTo - the page to go to in the end, from its first `/`
+ */
+export function makeLoginAddress(provider: string, returnTo: string): string {
+  const query = new URLSearchParams({ return_to: returnTo });
+  return `/api/v1/auth/${encodeURIComponent(provider)}/login?${query}`;
 }
 
-export async function logout(queryClient: QueryClient, appState: AppState) {
-  appState.clear();
-  queryClient.clear();
+/** Signs this browser out. */
+export async function logOut() {
   await client.POST("/auth/logout");
-}
-
-/** Sets whether the current user's jobs are exported without naming them */
-export async function setExcludedFromStatistics(isExcluded: boolean) {
-  const { data } = await client.PATCH("/me/profile", {
-    body: { is_excluded_from_statistics: isExcluded },
-  });
-  return data!;
-}
-
-/** Everything MSS holds about the current user, as the JSON they may download */
-export async function getMyData(): Promise<Blob> {
-  const { data } = await client.GET("/me/data");
-  return new Blob([JSON.stringify(data, null, 2)], {
-    type: "application/json",
-  });
-}
-
-/** Erases the current user, who confirms with their own email, and clears the app */
-export async function eraseMe(
-  email: string,
-  queryClient: QueryClient,
-  appState: AppState,
-) {
-  await client.DELETE("/me/", { body: { email } });
-  appState.clear();
-  queryClient.clear();
 }

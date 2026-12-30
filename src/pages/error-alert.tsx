@@ -1,71 +1,50 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+
+import { Navigate, useLocation, useRouteError } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ErrorInfo } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
-import { useNavigate, useRevalidator, useRouteError } from "react-router-dom";
-import { useContext } from "react";
-import { ErrorBoundaryContext } from "react-error-boundary";
+import { isSignedOut } from "@/lib/api/client";
 
-export default function ErrorAlert({ className = "", error }: Props) {
-  // a route's errorElement renders outside any ErrorBoundary, where retrying means reloading the route
-  const boundary = useContext(ErrorBoundaryContext);
-  const revalidator = useRevalidator();
-  const routeError = useRouteError() as ErrorInfo;
-  const navigate = useNavigate();
-  const displayedError = error ?? routeError;
+/** Says in place of a page why it cannot be shown. Whoever is not signed in is sent to do so, and then comes back. */
+export function ErrorAlert() {
+  const error = useRouteError();
+  const { pathname, search } = useLocation();
+
+  if (isSignedOut(error)) {
+    const query = new URLSearchParams({ return_to: pathname + search });
+    return <Navigate to={`/login?${query}`} replace />;
+  }
 
   return (
-    <div
-      id="error-page"
-      className={cn(
-        "flex h-full w-full items-center justify-center",
-        className
-      )}
-    >
-      <Card>
+    <main className="grid min-h-[60vh] place-items-center p-4">
+      <Card className="w-full max-w-md" role="alert">
         <CardHeader>
-          <CardTitle className="text-2xl">
-            {displayedError.status ?? "Oops!"}
-          </CardTitle>
-          <CardDescription className="text-lg">
-            Sorry, an unexpected error has occurred.
-          </CardDescription>
+          <CardTitle>Something went wrong</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="text-destructive">
-            <i>
-              {displayedError?.statusText ||
-                displayedError?.message ||
-                "Sorry, an unexpected error has occurred."}
-            </i>
-          </div>
+        <CardContent className="text-destructive">
+          {error instanceof Error ? error.message : String(error)}
         </CardContent>
-        <CardFooter className="flex justify-between">
-          <Button
-            variant="default"
-            onClick={() =>
-              boundary ? boundary.resetErrorBoundary() : revalidator.revalidate()
-            }
-          >
-            Try again
-          </Button>
-          <Button variant="secondary" onClick={() => navigate(-1)}>
-            Back
-          </Button>
+        <CardFooter>
+          <Button onClick={() => window.location.reload()}>Try again</Button>
         </CardFooter>
       </Card>
-    </div>
+    </main>
   );
-}
-
-interface Props {
-  className?: string;
-  error?: ErrorInfo;
 }

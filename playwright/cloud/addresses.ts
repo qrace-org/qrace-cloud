@@ -20,3 +20,6 @@ export const SIGN_IN_PORT = 8033;
 export const CLOUD_URL = `http://${HOST}:${CLOUD_PORT}`;
 /** Where one signs in to it. */
 export const SIGN_IN_URL = `http://${HOST}:${SIGN_IN_PORT}`;
+
+/** Who may do everything in it. */
+export const ADMINISTRATOR = "ada@example.com";

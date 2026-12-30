@@ -37,7 +37,13 @@ client.use({
   async onResponse({ response }) {
     if (!response.ok) throw await parseError(response);
   },
+  onError: () => new Error("the cloud does not answer"),
 });
+
+/** Whether the cloud answered that nobody is signed in. */
+export function isSignedOut(error: unknown): boolean {
+  return error instanceof CloudError && error.status === 401;
+}
 
 async function parseError(response: Response): Promise<CloudError> {
   // what stands between a browser and the cloud may answer with a page of its own

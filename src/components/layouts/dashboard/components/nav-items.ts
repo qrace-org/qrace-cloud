@@ -1,67 +1,23 @@
-import {
-  ClipboardList,
-  Cpu,
-  FolderKanban,
-  HardHat,
-  HelpingHand,
-  Home,
-  KeyRound,
-  KeySquare,
-  Play,
-  Settings2,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
 
-// the sidebar and the mobile menu both render these; a group without a title is not folded
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    name: "main",
-    links: [
-      { to: "/", text: "Dashboard", Icon: Home },
-      { to: "/run", text: "Run", Icon: Play },
-      { to: "/devices", text: "Devices", Icon: Cpu },
-    ],
-  },
-  {
-    name: "access",
-    title: "Access",
-    Icon: KeyRound,
-    links: [
-      { to: "/projects", text: "Projects", Icon: FolderKanban },
-      { to: "/tokens", text: "Tokens", Icon: KeySquare },
-      { to: "/requests", text: "Requests", Icon: ClipboardList },
-    ],
-  },
-  {
-    name: "admin",
-    title: "Admin",
-    Icon: Settings2,
-    isAdminOnly: true,
-    links: [
-      {
-        to: "/admin-requests",
-        text: "Requests",
-        Icon: HelpingHand,
-        shouldShowPendingCount: true,
-      },
-      { to: "/admin-projects", text: "Projects", Icon: HardHat },
-      { to: "/admin-control", text: "Control", Icon: SlidersHorizontal },
-    ],
-  },
-];
 
-export type NavGroup = {
-  name: string;
-  title?: string;
-  Icon?: LucideIcon;
-  isAdminOnly?: boolean;
-  links: NavLink[];
-};
+import { Home, type LucideIcon } from "lucide-react";
 
-export type NavLink = {
+/** The pages in the menu, which the sidebar and the menu of a small screen both show. */
+export const NAV_LINKS: NavLink[] = [{ to: "/", text: "Home", Icon: Home }];
+
+interface NavLink {
   to: string;
   text: string;
   Icon: LucideIcon;
-  shouldShowPendingCount?: boolean;
-};
+}
