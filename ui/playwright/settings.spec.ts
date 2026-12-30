@@ -47,6 +47,8 @@ test("exports what the cloud holds about one", async ({ page }) => {
   expect(download.suggestedFilename()).toBe("qrace-data.json");
   const data = JSON.parse(readFileSync(await download.path(), "utf-8"));
   expect(data.user.email).toBe("barbara@example.com");
+  expect(data.bookings).toEqual([{ device: "sim_2q", bookings: [] }]);
+  expect(data.missing_devices).toEqual([]);
 });
 
 test("deletes one's account, once nobody needs its projects", async ({

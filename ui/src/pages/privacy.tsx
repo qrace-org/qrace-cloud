@@ -116,12 +116,12 @@ function Policy({ info }: { info: PrivacyInfo }) {
         <p>
           You have the right to see, correct, export and delete your data, to
           restrict its use, and to object to it. You can export your data and
-          delete your account in Settings.
+          delete your account in Settings. The export names the chips that were
+          offline, as your bookings on them are missing in it.
         </p>
         {contact && (
           <p>
-            For anything else, such as a copy of your bookings, contact{" "}
-            <Contact text={contact} />.
+            For anything else, contact <Contact text={contact} />.
           </p>
         )}
         {authority && <p>You can also complain to {authority}.</p>}

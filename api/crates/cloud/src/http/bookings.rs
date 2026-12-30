@@ -31,6 +31,9 @@ use super::caller::{Caller, SignedIn, read_id};
 use super::page::{Page, Part};
 use crate::error::{ApiError, ErrorBody};
 
+/// How many bookings are asked of a runner at once.
+const PAGE_LENGTH: usize = 200;
+
 /// A time in which a device runs the jobs of one user.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Booking {
@@ -275,6 +278,33 @@ pub async fn get_booking_rules(
 }
 
 impl Shared {
+    /// Lists all bookings of one's own that the runner of a device has, past ones too.
+    pub(super) async fn list_own_bookings(
+        &self,
+        device: &str,
+        asker: &SignedIn,
+    ) -> Result<Vec<Booking>, ApiError> {
+        let own = Which {
+            since: None,
+            until: None,
+            mine: true,
+        };
+        let mut bookings = Vec::new();
+        for skip in (0..).step_by(PAGE_LENGTH) {
+            let limit = PAGE_LENGTH as i64;
+            let query = write_query(&own, Part { skip, limit }, asker);
+            let request = Request::new("GET", format!("/bookings?{query}"));
+            let answer = self.ask_device(device, asker, request).await?;
+            let page: RunnerPage = answer.read_json().await?;
+            let is_last = page.data.len() < PAGE_LENGTH;
+            bookings.extend(page.data.into_iter().map(|booking| booking.show_to(asker)));
+            if is_last {
+                break;
+            }
+        }
+        Ok(bookings)
+    }
+
     /// Refuses a user who may run nothing, or anyone who can sign in could keep a device from those who have time on it.
     async fn check_has_time(&self, user: &User) -> Result<(), ApiError> {
         if self.projects.has_time(user).await? {

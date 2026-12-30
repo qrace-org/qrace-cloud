@@ -17,17 +17,19 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
+use futures_util::future::join_all;
 use qrace_cloud_accounts::RequestFilter;
 use qrace_cloud_db::DbError;
 use qrace_cloud_db::time::from_millis;
 use qrace_cloud_devices::{Device, Properties};
-use qrace_cloud_jobs::JobFilter;
+use qrace_cloud_jobs::{Data, JobFilter};
 use serde::Serialize;
 use sqlx::Row;
 use utoipa::ToSchema;
 
 use super::Shared;
-use super::caller::{Admin, Browser, Caller};
+use super::bookings::Booking;
+use super::caller::{Admin, Browser, Caller, SignedIn};
 use super::jobs::Job;
 use super::notices::{Notice, NoticeKind};
 use super::projects::Project;
@@ -78,7 +80,7 @@ pub struct DeviceRetention {
     past_booking_days: Option<i64>,
 }
 
-/// All that a cloud holds about a user, but for the files of their jobs, which are at the addresses given with them.
+/// All that a cloud holds about a user. The circuits of each job and what it measured are at the addresses given with it.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct PersonalData {
     user: User,
@@ -89,12 +91,23 @@ pub struct PersonalData {
     projects: Vec<Project>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,
+    /// Those that are over too, as long as the runner of the device keeps them.
+    bookings: Vec<DeviceBookings>,
+    /// The devices that did not answer, so that their bookings are missing here.
+    missing_devices: Vec<String>,
     requests: Vec<Request>,
     notices: Vec<Notice>,
     /// The kinds of notices that they want no mail of.
     refused_mail: Vec<NoticeKind>,
     /// What they have changed for others or in projects.
     changes: Vec<Change>,
+}
+
+/// The bookings of a device.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct DeviceBookings {
+    device: String,
+    bookings: Vec<Booking>,
 }
 
 /// How a user signs in.
@@ -143,7 +156,8 @@ pub async fn get_privacy(State(shared): State<Arc<Shared>>) -> Result<Json<Priva
     }))
 }
 
-/// Gets all that the cloud holds about oneself. The bookings of a device are with the device.
+/// Gets all that the cloud holds about oneself, and one's bookings, which the devices are asked for. It names those that did not
+/// answer.
 #[utoipa::path(
     get,
     path = "/me/data",
@@ -155,14 +169,20 @@ pub async fn get_my_data(
     caller: Caller,
 ) -> Result<Json<PersonalData>, ApiError> {
     const ALL: i64 = i64::MAX;
-    let user = caller.user;
+    let signed_in = SignedIn::from(caller);
+    let (bookings, missing_devices) = shared.collect_bookings(&signed_in).await?;
+    let user = signed_in.user;
     let id = user.id.as_str();
     let logins = shared.users.list_logins(id).await?.into_iter();
     let own_jobs = JobFilter {
         user_id: Some(id),
         ..JobFilter::default()
     };
-    let jobs = shared.jobs.list(&own_jobs, 0, ALL).await?;
+    let mut jobs = shared.jobs.list(&own_jobs, 0, ALL).await?;
+    // Of these there is no file any more, only the result, which a list leaves out.
+    for job in jobs.iter_mut().filter(|job| job.data == Data::Missing) {
+        *job = shared.jobs.get(&job.id).await?;
+    }
     let made = RequestFilter {
         is_to_decide: false,
         status: None,
@@ -179,6 +199,8 @@ pub async fn get_my_data(
         projects: convert(shared.projects.list(Some(id), 0, ALL).await?),
         tokens: convert(shared.tokens.list(&user, 0, ALL).await?),
         jobs: jobs.into_iter().map(|job| shared.show(job)).collect(),
+        bookings,
+        missing_devices,
         requests: convert(shared.requests.list(&user, made, 0, ALL).await?),
         notices: convert(shared.notices.list(id, false, 0, ALL).await?),
         refused_mail: convert(shared.notices.get_mail_refusals(id).await?),
@@ -234,6 +256,26 @@ pub async fn delete_user(
 }
 
 impl Shared {
+    /// Gets the bookings of a user from each device, and the names of those that did not answer.
+    async fn collect_bookings(
+        &self,
+        user: &SignedIn,
+    ) -> Result<(Vec<DeviceBookings>, Vec<String>), ApiError> {
+        let devices = self.devices.list(|_| false).await?;
+        let answers = join_all(devices.into_iter().map(async |device| {
+            let bookings = self.list_own_bookings(&device.properties.name, user).await;
+            (device.properties.name, bookings)
+        }));
+        let (mut found, mut missing) = (Vec::new(), Vec::new());
+        for (device, bookings) in answers.await {
+            match bookings {
+                Ok(bookings) => found.push(DeviceBookings { device, bookings }),
+                Err(_) => missing.push(device),
+            }
+        }
+        Ok((found, missing))
+    }
+
     /// Lists what a user has changed, the newest first.
     async fn list_changes(&self, user_id: &str) -> Result<Vec<Change>, DbError> {
         let rows = sqlx::query(

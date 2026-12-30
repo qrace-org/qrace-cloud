@@ -484,7 +484,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets all that the cloud holds about oneself. The bookings of a device are with the device. */
+        /**
+         * Gets all that the cloud holds about oneself, and one's bookings, which the devices are asked for. It names those that did not
+         *     answer.
+         */
         get: operations["get_my_data"];
         put?: never;
         post?: never;
@@ -1097,6 +1100,11 @@ export interface components {
              */
             waiting_jobs: number;
         };
+        /** @description The bookings of a device. */
+        DeviceBookings: {
+            bookings: components["schemas"]["Booking"][];
+            device: string;
+        };
         /** @description How many days the runners of the devices keep things of their own: the longest of them. It is left out unless each tells. */
         DeviceRetention: {
             /**
@@ -1177,6 +1185,8 @@ export interface components {
             circuit_count?: number | null;
             /** @description The name of its first circuit, once the circuits are there. */
             circuit_name?: string | null;
+            /** @description Where the file of its circuits is, once they are there. */
+            circuits_url?: string | null;
             /** Format: date-time */
             created_at: string;
             /** @description The name of the device. */
@@ -1441,6 +1451,8 @@ export interface components {
                 circuit_count?: number | null;
                 /** @description The name of its first circuit, once the circuits are there. */
                 circuit_name?: string | null;
+                /** @description Where the file of its circuits is, once they are there. */
+                circuits_url?: string | null;
                 /** Format: date-time */
                 created_at: string;
                 /** @description The name of the device. */
@@ -1632,12 +1644,16 @@ export interface components {
             /** Format: int64 */
             skip: number;
         };
-        /** @description All that a cloud holds about a user, but for the files of their jobs, which are at the addresses given with them. */
+        /** @description All that a cloud holds about a user. The circuits of each job and what it measured are at the addresses given with it. */
         PersonalData: {
+            /** @description Those that are over too, as long as the runner of the device keeps them. */
+            bookings: components["schemas"]["DeviceBookings"][];
             /** @description What they have changed for others or in projects. */
             changes: components["schemas"]["Change"][];
             jobs: components["schemas"]["Job"][];
             logins: components["schemas"]["Login"][];
+            /** @description The devices that did not answer, so that their bookings are missing here. */
+            missing_devices: string[];
             notices: components["schemas"]["Notice"][];
             /** @description Those that they are a member of. */
             projects: components["schemas"]["Project"][];

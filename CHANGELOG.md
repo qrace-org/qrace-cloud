@@ -18,6 +18,7 @@ tergite-backend.
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
+- **Cloud**: what one exports has one's bookings, past ones too, and names the chips that were offline.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
   what it does and its recommended value, and an upgrade leaves it as it is.
 - **Runner**: jobs on one or more chips with bookings, a queue and recalibration on a schedule or by recipe, for a cloud or for

@@ -2058,7 +2058,7 @@
         "tags": [
           "privacy"
         ],
-        "summary": "Gets all that the cloud holds about oneself. The bookings of a device are with the device.",
+        "summary": "Gets all that the cloud holds about oneself, and one's bookings, which the devices are asked for. It names those that did not\nanswer.",
         "operationId": "get_my_data",
         "responses": {
           "200": {
@@ -4286,6 +4286,25 @@
         ],
         "description": "A device."
       },
+      "DeviceBookings": {
+        "type": "object",
+        "description": "The bookings of a device.",
+        "required": [
+          "device",
+          "bookings"
+        ],
+        "properties": {
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Booking"
+            }
+          },
+          "device": {
+            "type": "string"
+          }
+        }
+      },
       "DeviceRetention": {
         "type": "object",
         "description": "How many days the runners of the devices keep things of their own: the longest of them. It is left out unless each tells.",
@@ -4481,6 +4500,13 @@
               "null"
             ],
             "description": "The name of its first circuit, once the circuits are there."
+          },
+          "circuits_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the file of its circuits is, once they are there."
           },
           "created_at": {
             "type": "string",
@@ -5215,6 +5241,13 @@
                   ],
                   "description": "The name of its first circuit, once the circuits are there."
                 },
+                "circuits_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Where the file of its circuits is, once they are there."
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
@@ -5764,7 +5797,7 @@
       },
       "PersonalData": {
         "type": "object",
-        "description": "All that a cloud holds about a user, but for the files of their jobs, which are at the addresses given with them.",
+        "description": "All that a cloud holds about a user. The circuits of each job and what it measured are at the addresses given with it.",
         "required": [
           "user",
           "logins",
@@ -5772,12 +5805,21 @@
           "projects",
           "tokens",
           "jobs",
+          "bookings",
+          "missing_devices",
           "requests",
           "notices",
           "refused_mail",
           "changes"
         ],
         "properties": {
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceBookings"
+            },
+            "description": "Those that are over too, as long as the runner of the device keeps them."
+          },
           "changes": {
             "type": "array",
             "items": {
@@ -5796,6 +5838,13 @@
             "items": {
               "$ref": "#/components/schemas/Login"
             }
+          },
+          "missing_devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The devices that did not answer, so that their bookings are missing here."
           },
           "notices": {
             "type": "array",
