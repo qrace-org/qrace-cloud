@@ -42,6 +42,7 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
 
   await panel.getByRole("button", { name: "Next request" }).click();
   await expect(panel.getByText("I am curious.")).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "A place in Parity" })).toBeFocused();
   await panel.getByLabel("Your answer").fill("Ask again next year.");
   await panel.getByRole("button", { name: "Decline" }).click();
   await panel.getByRole("button", { name: "Close" }).first().click();

@@ -70,7 +70,7 @@ const SheetContent = React.forwardRef<
           onCloseAutoFocus?.(event)
           // Radix would give the focus to a `SheetTrigger` only
           event.preventDefault()
-          setFocus(opener.current)
+          restoreFocus(opener.current)
         }}
         {...props}
       >
@@ -113,16 +113,26 @@ const SheetFooter = ({
 )
 SheetFooter.displayName = "SheetFooter"
 
+/** The title of a panel. It gets the focus when it takes the place of what had it. */
 const SheetTitle = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Title
-    ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
-    {...props}
-  />
-))
+>(({ className, ...props }, ref) => {
+  const title = React.useRef<HTMLHeadingElement>(null)
+  React.useImperativeHandle(ref, () => title.current!)
+  React.useEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus()
+  }, [])
+
+  return (
+    <SheetPrimitive.Title
+      ref={title}
+      tabIndex={-1}
+      className={cn("text-lg font-semibold text-foreground outline-none", className)}
+      {...props}
+    />
+  )
+})
 SheetTitle.displayName = SheetPrimitive.Title.displayName
 
 const SheetDescription = React.forwardRef<
@@ -151,7 +161,7 @@ export {
 }
 
 /** Gives the focus to what opened a panel, or if that is gone, to the list of the page. */
-function setFocus(opener: Element | null) {
+function restoreFocus(opener: Element | null) {
   const isThere = opener?.isConnected && opener !== document.body
   const target = isThere ? opener : document.querySelector("[data-list]")
   if (target instanceof HTMLElement) target.focus()

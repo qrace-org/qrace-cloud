@@ -80,7 +80,12 @@ export function BookingsCalendar({
   );
 
   return (
-    <section className="grid gap-3" aria-label="Calendar">
+    <section
+      className="grid gap-3 outline-none"
+      aria-label="Calendar"
+      data-list
+      tabIndex={-1}
+    >
       <ErrorText error={error} />
       <EventCalendar
         // a calendar takes its first view only once

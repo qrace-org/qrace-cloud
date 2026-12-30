@@ -140,8 +140,9 @@ test("books and opens a booking with the keyboard, on a phone", async ({ page })
   await page.getByRole("button", { name: "New booking" }).press("Enter");
   await page.getByLabel("Starts").fill(getDay(5).set({ hour: 9 }).toFormat("yyyy-MM-dd'T'HH:mm"));
   await page.getByLabel("Minutes").press("Enter");
-  await expect(page.getByRole("heading", { name: "Your booking" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your booking" })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "New booking" })).toBeFocused();
 
   await page.getByRole("button", { name: "Next" }).press("Enter");
   const booking = getBooking(page, "Yours");
@@ -154,6 +155,7 @@ test("books and opens a booking with the keyboard, on a phone", async ({ page })
   await page.getByRole("dialog", { name: "Cancel your booking?" })
     .getByRole("button", { name: "Cancel booking" }).press("Enter");
   await expect(page.getByText("No bookings this week")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Calendar" })).toBeFocused();
 });
 
 test("says why there is no calendar while the chip is offline", async ({ page }) => {
