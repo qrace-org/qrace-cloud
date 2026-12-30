@@ -1,0 +1,68 @@
+# Contributing to qrace-ui
+
+[qrace's page for contributors](https://github.com/qrace-org/qrace/blob/main/CONTRIBUTING.md) holds here too: how code,
+documentation, commits and changelog entries are written, and who develops it. This page has what differs.
+
+## Checks
+
+```shell
+npm ci
+npm run lint
+npm run check:api
+npm run build
+npm test -- --run
+```
+
+The build checks the types first.
+
+## Tests in a browser
+
+They sign in to a real cloud. `playwright/cloud/start.ts` starts it for them, with a backend that has a simulated chip and a
+sign-in that believes any email, and stops it all in the end. It needs `qrace`, as the [README](./README.md#try-it) installs
+it, and the tests need a browser:
+
+```shell
+npx playwright install chromium
+npm run e2e
+```
+
+To test with a `qrace` that you built yourself, name the folders of its programs `qrace`, `qrace-backend` and `qrace-cloud`:
+
+```shell
+QRACE_PROGRAMS=<folder>:<folder> npm run e2e
+```
+
+## See a change at once
+
+Start a cloud that expects people at the address of the development server, and that server in another terminal. It shows each
+change as you save it, at <http://127.0.0.1:5173>:
+
+```shell
+npm run cloud -- http://127.0.0.1:5173
+npm run dev
+```
+
+## Another version of qrace
+
+The types are made from the description of the cloud's API in `openapi/`, which is that of the version in
+`openapi/qrace-version`. To work with another version, install it, and write both again:
+
+```shell
+qrace cloud openapi > openapi/openapi.json
+echo <version> > openapi/qrace-version
+npm run generate:api
+```
+
+Change the version in the README too, and say so in the changelog.
+
+## Bring a page back from `old/`
+
+`old/` has the paths of the repository below it, so a page returns to where it was:
+
+1. Move its files with `git mv` in a commit of their own, so that `git log --follow` finds who wrote them.
+2. Then change them to use the cloud's API. Leave out what the cloud does not need.
+3. Add tests of its own: one in a browser, and those of its parts that are easier to test alone.
+
+If a page lacks something in the API, add it to `qrace-cloud`. Do not work around it here.
+
+Branches are merged, and never squashed. [CREDITS.md](./CREDITS.md) keeps every name in it, also when a page is written anew.
