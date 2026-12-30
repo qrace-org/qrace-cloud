@@ -194,7 +194,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that
+         *     cannot be moved there stays as it is.
+         */
+        put: operations["change_booking"];
         post?: never;
         /** Cancels a booking of one's own that has not started, or for an administrator, of anyone. */
         delete: operations["cancel_booking"];
@@ -765,7 +769,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Grants a request, which gives what it asks for, or declines it. The one who asked is told. */
+        /** Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told. */
         post: operations["decide_request"];
         delete?: never;
         options?: never;
@@ -1070,6 +1074,11 @@ export interface components {
             /** @description What to tell the one who asked. */
             answer?: string;
             is_granted: boolean;
+            /**
+             * Format: double
+             * @description The time to give, if it is another than was asked for.
+             */
+            qpu_seconds?: number | null;
         };
         /** @description A device. */
         Device: components["schemas"]["Properties"] & {
@@ -1275,7 +1284,7 @@ export interface components {
             starts_at?: string | null;
             title: string;
         };
-        /** @description A booking to be. */
+        /** @description The times that a booking is to have. */
         NewBooking: {
             /** Format: date-time */
             ends_at: string;
@@ -1529,6 +1538,11 @@ export interface components {
                 decided_at?: string | null;
                 /** @description The email of the user. */
                 email: string;
+                /**
+                 * Format: double
+                 * @description The time that it was granted with, if it asked for time.
+                 */
+                granted_qpu_seconds?: number | null;
                 id: string;
                 /** @description The name of the project it is about. */
                 project_name: string;
@@ -1770,6 +1784,11 @@ export interface components {
             decided_at?: string | null;
             /** @description The email of the user. */
             email: string;
+            /**
+             * Format: double
+             * @description The time that it was granted with, if it asked for time.
+             */
+            granted_qpu_seconds?: number | null;
             id: string;
             /** @description The name of the project it is about. */
             project_name: string;
@@ -2340,6 +2359,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Booking"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Another booking is in the way */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBooking"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             401: {
@@ -4286,6 +4388,14 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

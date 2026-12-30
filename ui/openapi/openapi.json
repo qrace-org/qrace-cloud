@@ -640,6 +640,116 @@
       }
     },
     "/devices/{name}/bookings/{id}": {
+      "put": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that\ncannot be moved there stays as it is.",
+        "operationId": "change_booking",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBooking"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another booking is in the way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "bookings"
@@ -3055,7 +3165,7 @@
         "tags": [
           "requests"
         ],
-        "summary": "Grants a request, which gives what it asks for, or declines it. The one who asked is told.",
+        "summary": "Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told.",
         "operationId": "decide_request",
         "parameters": [
           {
@@ -3106,6 +3216,15 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4004,7 +4123,7 @@
           },
           {
             "type": "object",
-            "description": "A booking of a device was made or cancelled, or a user was deleted who may have had some.",
+            "description": "A booking of a device was made, changed or cancelled, or a user was deleted who may have had some.",
             "required": [
               "device",
               "kind"
@@ -4116,6 +4235,14 @@
           },
           "is_granted": {
             "type": "boolean"
+          },
+          "qpu_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The time to give, if it is another than was asked for."
           }
         },
         "additionalProperties": false
@@ -4669,7 +4796,7 @@
       },
       "NewBooking": {
         "type": "object",
-        "description": "A booking to be.",
+        "description": "The times that a booking is to have.",
         "required": [
           "starts_at",
           "ends_at"
@@ -5415,6 +5542,14 @@
                   "type": "string",
                   "description": "The email of the user."
                 },
+                "granted_qpu_seconds": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double",
+                  "description": "The time that it was granted with, if it asked for time."
+                },
                 "id": {
                   "type": "string"
                 },
@@ -6130,6 +6265,14 @@
           "email": {
             "type": "string",
             "description": "The email of the user."
+          },
+          "granted_qpu_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The time that it was granted with, if it asked for time."
           },
           "id": {
             "type": "string"
