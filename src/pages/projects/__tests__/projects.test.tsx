@@ -75,6 +75,7 @@ it("offers a member to leave, and nothing that only the owner may do", async () 
   await userEvent.click(await screen.findByText("Chemistry"));
 
   expect(await screen.findByText("hedy@example.com")).toBeVisible();
+  expect(screen.getByText(/The owner decides/)).toBeVisible();
   expect(screen.getByRole("button", { name: "Leave project" })).toBeVisible();
   for (const name of ["Add a member", "Make owner", "Remove", "Delete project"]) {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();

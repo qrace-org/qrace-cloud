@@ -52,10 +52,16 @@ export function ProjectMembers({ project, isOwner }: Props) {
         ))}
       </ul>
       {isOwner && <NewMemberForm projectId={project.id} />}
-      <CopyableCode
-        label="Link to ask for a place"
-        code={window.location.origin + address}
-      />
+      <div className="grid gap-2">
+        <CopyableCode
+          label="Link to join"
+          code={window.location.origin + address}
+        />
+        <p className="text-sm text-muted-foreground">
+          Whoever opens it can ask to join.{" "}
+          {isOwner ? "You decide." : "The owner decides."}
+        </p>
+      </div>
     </section>
   );
 }
