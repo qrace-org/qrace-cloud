@@ -36,6 +36,7 @@ const DEVICE = {
   is_simulator: false,
   is_online: true,
   is_switched_off: false,
+  waiting_jobs: 2,
   basis_gates: ["rz", "cz"],
   open_pulse: false,
   coordinates: [[0, 0], [1, 0], [1, 1]],
@@ -139,6 +140,12 @@ it("sorts the table by value, and not as text", async () => {
     "–",
   ]);
   expect(screen.getAllByRole("columnheader")[1]).toHaveAttribute("aria-sort", "ascending");
+});
+
+it("says how many jobs wait for the chip", async () => {
+  renderPage();
+
+  expect((await screen.findByText("Queue")).nextSibling).toHaveTextContent("2 jobs");
 });
 
 it("lists the next bookings, and says which are one's own", async () => {

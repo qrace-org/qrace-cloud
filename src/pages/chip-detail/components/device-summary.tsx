@@ -54,6 +54,9 @@ export function DeviceSummary({ device, calibration }: Props) {
               <RelativeTime time={device.last_online} />
             </DetailItem>
           )}
+          <DetailItem label="Queue">
+            {device.waiting_jobs} {device.waiting_jobs === 1 ? "job" : "jobs"}
+          </DetailItem>
           <DetailItem label="Type">
             {device.is_simulator ? "Simulator" : "Chip"}
           </DetailItem>
