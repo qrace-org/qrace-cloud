@@ -275,6 +275,12 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
             "POST /loke/recalibration/init?start_timestamp=2027-01-01T10%3A00%3A00.000Z&interval=60",
         ),
         (
+            Method::PUT,
+            "/recalibration-schedule",
+            json!({"interval": 0}),
+            "POST /loke/recalibration/init?interval=0",
+        ),
+        (
             Method::DELETE,
             "/recalibration-schedule",
             json!({}),

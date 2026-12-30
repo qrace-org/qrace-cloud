@@ -63,8 +63,8 @@ pub struct Recalibration {
 pub struct Schedule {
     /// The first time. Now, if it is left out.
     starts_at: Option<DateTime<Utc>>,
-    /// The seconds after which it comes again. If it is left out, the device has its own.
-    #[schema(exclusive_minimum = 0)]
+    /// The seconds after which it comes again, or 0 for once. If it is left out, the device has its own.
+    #[schema(minimum = 0)]
     interval: Option<f64>,
 }
 
@@ -304,8 +304,8 @@ fn write_query(schedule: &Schedule) -> Result<String, ApiError> {
         query.append_pair("start_timestamp", &time);
     }
     if let Some(interval) = schedule.interval {
-        if interval <= 0.0 {
-            return Err(ApiError::Invalid("interval is above 0".to_owned()));
+        if interval < 0.0 {
+            return Err(ApiError::Invalid("interval is 0 or more".to_owned()));
         }
         query.append_pair("interval", &interval.to_string());
     }

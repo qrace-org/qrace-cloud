@@ -2013,7 +2013,7 @@ export interface components {
         Schedule: {
             /**
              * Format: double
-             * @description The seconds after which it comes again. If it is left out, the device has its own.
+             * @description The seconds after which it comes again, or 0 for once. If it is left out, the device has its own.
              */
             interval?: number | null;
             /**

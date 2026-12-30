@@ -6902,8 +6902,8 @@
               "null"
             ],
             "format": "double",
-            "description": "The seconds after which it comes again. If it is left out, the device has its own.",
-            "exclusiveMinimum": 0
+            "description": "The seconds after which it comes again, or 0 for once. If it is left out, the device has its own.",
+            "minimum": 0
           },
           "starts_at": {
             "type": [
