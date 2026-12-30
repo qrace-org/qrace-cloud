@@ -134,17 +134,37 @@ it("shows the days of a booking above its hours", async () => {
   expect(hours.previousSibling).toHaveTextContent("Jan 31 – Feb 1, 2099");
 });
 
-it("says that an offline chip cannot tell its bookings", async () => {
+it.each([
+  ["just now", {}],
+  ["while the chip is offline", { is_online: false }],
+  ["while the chip is switched off", { is_online: false, is_switched_off: true }],
+])("says that the bookings cannot be shown %s", async (when, state) => {
   answer({
     ...ANSWERS,
-    "/devices/loke": { ...DEVICE, is_online: false },
+    "/devices/loke": { ...DEVICE, ...state },
     "/devices/loke/bookings": 503,
   });
 
   renderPage();
 
-  expect(await screen.findByText(/while the chip is offline/)).toBeVisible();
-  expect(screen.getByText("offline")).toBeVisible();
+  expect(await screen.findByText(`They cannot be shown ${when}.`)).toBeVisible();
+});
+
+it("says that bookings may be out of date once the chip is offline", async () => {
+  const data = [makeBooking("next", 1, 2)];
+  answer({ ...ANSWERS, "/devices/loke/bookings": { data } });
+  const { queryClient } = renderPage();
+  await screen.findByRole("listitem");
+
+  answer({
+    ...ANSWERS,
+    "/devices/loke": { ...DEVICE, is_online: false },
+    "/devices/loke/bookings": 503,
+  });
+  queryClient.invalidateQueries();
+
+  expect(await screen.findByText(/^This may have changed since/)).toBeVisible();
+  expect(screen.getByRole("listitem")).toBeVisible();
 });
 
 /** Makes a booking that starts and ends so many hours from now. */
@@ -172,7 +192,7 @@ function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const page = render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <MemoryRouter initialEntries={["/devices/loke"]}>
@@ -185,4 +205,5 @@ function renderPage() {
       </TooltipProvider>
     </QueryClientProvider>,
   );
+  return { ...page, queryClient };
 }

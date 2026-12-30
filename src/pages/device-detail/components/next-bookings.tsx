@@ -24,6 +24,7 @@ import { meQuery } from "@/lib/api/auth";
 import {
   type Booking,
   type Device,
+  getDeviceStatus,
   getNextBookingsQuery,
 } from "@/lib/api/devices";
 
@@ -32,6 +33,7 @@ const MAX_SHOWN = 5;
 /** Lists when a chip is booked next. The chip keeps its bookings itself, so without it there is no telling. */
 export function NextBookings({ device }: Props) {
   const { data: me } = useSuspenseQuery(meQuery);
+  const status = getDeviceStatus(device);
   const { data: bookings, error } = useQuery(getNextBookingsQuery(device.name));
 
   return (
@@ -44,11 +46,12 @@ export function NextBookings({ device }: Props) {
       </CardHeader>
       <CardContent className="text-sm">
         {bookings?.length === 0 && <p>There are none.</p>}
-        {!bookings && error && (
-          <p>
-            {device.is_online
-              ? error.message
-              : "They cannot be shown while the chip is offline."}
+        {error && (
+          <p className="mb-3">
+            {bookings
+              ? "This may have changed since: the chip cannot be asked "
+              : "They cannot be shown "}
+            {status === "online" ? "just now" : `while the chip is ${status}`}.
           </p>
         )}
         <ul className="grid gap-3">
