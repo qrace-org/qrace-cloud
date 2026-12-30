@@ -59,6 +59,29 @@ it("asks again for what a change names, and for nothing else", () => {
   expect(findStale()).toEqual(["devices"]);
 });
 
+it("asks again for the bookings of the chip that a change names", () => {
+  for (const name of ["sim_2q", "loke"]) {
+    queryClient.setQueryData(["devices", name, "bookings"], []);
+  }
+
+  FakeEventSource.all[0].onmessage({
+    data: JSON.stringify({ kind: "booking", device: "loke" }),
+  });
+
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: ({ state }) => state.isInvalidated,
+  });
+  expect(queries.map(({ queryKey }) => queryKey)).toEqual([["devices", "loke", "bookings"]]);
+});
+
+it("goes on after a change of a kind that it does not know", () => {
+  FakeEventSource.all[0].onmessage({ data: JSON.stringify({ kind: "weather" }) });
+  expect(findStale()).toEqual([]);
+
+  FakeEventSource.all[0].onmessage({ data: JSON.stringify({ kind: "project", id: "1" }) });
+  expect(findStale()).toEqual(["projects"]);
+});
+
 it("asks again for everything when the cloud says so", () => {
   FakeEventSource.all[0].onmessage({
     data: JSON.stringify({ kind: "everything" }),
