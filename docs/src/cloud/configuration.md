@@ -97,7 +97,7 @@ and, from `[retention]`, for how long. What the cloud cannot know, you say in `[
 | `log_days` | How many days you keep the cloud's log, which has the IP address of each request |
 | `policy_url` | Where a policy of your own for the cloud is. The links then lead there, and nothing else is needed |
 
-The [example](../examples/cloud.toml) has a value to start from for each. The policy leaves out what is not set, and the cloud
+The [example](../../../api/examples/cloud.toml) has a value to start from for each. The policy leaves out what is not set, and the cloud
 names it in its log when it starts. Which values are right for you is a question for whoever answers for data protection where
 you are, not for the cloud.
 
