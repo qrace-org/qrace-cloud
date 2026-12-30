@@ -3,19 +3,6 @@
 # Names set by a library or the DOM (React Router's loader, react-query's mutationFn,
 # Radix and shadcn props such as asChild, open, disabled) stay listed.
 boolean: src/components/ui/breadcrumb.tsx::asChild
-boolean: src/components/ui/button-group.tsx::asChild
 boolean: src/components/ui/button.tsx::asChild
-boolean: src/components/ui/datetime-input.tsx::disabled
 boolean: src/components/ui/dropdown-menu.tsx::inset
-boolean: src/components/ui/pagination.tsx::iconOnly
-private-helper-position: src/hooks/use-toast.ts::reducer
-props-position: src/components/ui/duration-input.tsx::Props
-verb: src/components/ui/duration-input.tsx::toLooseISOFormat
-verb: src/components/ui/multi-input.tsx::_MultiInput
-verb: src/components/ui/multi-input.tsx::toStringValue
-verb: src/components/ui/multi-input.tsx::toinputValue
-verb: src/hooks/use-toast.ts::dispatch
-verb: src/hooks/use-toast.ts::genId
-verb: src/hooks/use-toast.ts::reducer
-verb: src/hooks/use-toast.ts::toast
 verb: src/lib/utils.ts::cn

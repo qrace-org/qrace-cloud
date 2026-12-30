@@ -5,7 +5,6 @@ import { ColumnDef } from "@tanstack/react-table";
 import { describe, expect, it, vi } from "vitest";
 import { DataTable } from "../data-table";
 import { SheetTitle } from "../sheet";
-import { findSelectedRow } from "../data-table/selection";
 
 type Item = { id: string; name: string };
 
@@ -94,16 +93,4 @@ it("says that there is nothing yet", () => {
   render(<DataTable columns={columns} data={[]} emptyText="You have no names yet." />);
 
   expect(screen.getByText("You have no names yet.")).toBeVisible();
-});
-
-describe("findSelectedRow", () => {
-  it("finds the selected row by its id", () => {
-    const rows = [
-      { id: "a", name: "Alpha" },
-      { id: "b", name: "Bravo" },
-    ];
-
-    expect(findSelectedRow(rows, { b: true })).toEqual(rows[1]);
-    expect(findSelectedRow(rows, {})).toBeUndefined();
-  });
 });

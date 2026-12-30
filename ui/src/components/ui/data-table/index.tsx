@@ -1,6 +1,5 @@
 import {
   ColumnDef,
-  ColumnFiltersState,
   Row,
   SortDirection,
   SortingState,
@@ -23,26 +22,15 @@ import {
 } from "@/components/ui/table";
 import React from "react";
 import { IconButton } from "../button";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  RefreshCcw,
-  Search,
-} from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "../popover";
-import { DataFilterForm, DataTableFormConfig } from "./filter-form";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { DataTableRow } from "./table-row";
 import { Input } from "../input";
 import { Sheet, SheetContent } from "../sheet";
-export type { DataTableFormConfig, DataTableFilterField } from "./filter-form";
 export { SortHeader } from "./sort-header";
 
 export function DataTable<TData, TValue>({
   columns,
   data,
-  filterFormProps,
-  onRefreshData,
   onRowClick,
   getDrawerContent,
   searchLabel,
@@ -50,23 +38,9 @@ export function DataTable<TData, TValue>({
   options = {},
 }: Props<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
   const [search, setSearch] = React.useState("");
   const [drawerRowId, setDrawerRowId] = React.useState("");
   const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
-  const currentFiltersMap: {
-    [k: string]: string | number | readonly string[] | undefined;
-  } = React.useMemo(
-    () =>
-      columnFilters.reduce(
-        (prev, curr) => ({ ...prev, [curr.id]: curr.value }),
-        {}
-      ),
-    [columnFilters]
-  );
-  const isFiltered = columnFilters.length > 0;
 
   const table = useReactTable({
     data,
@@ -75,13 +49,11 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
-    onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
     getRowId: getRowKey,
     ...options,
     state: {
       sorting,
-      columnFilters,
       globalFilter: search,
       ...(options.state || {}),
     },
@@ -95,65 +67,24 @@ export function DataTable<TData, TValue>({
     setIsDrawerOpen(true);
   }
 
-  const isFilterFormAvailable = !!filterFormProps;
-
-  const onFilterSubmit = (values: object) => {
-    for (const [key, value] of Object.entries(values)) {
-      table.getColumn(key)?.setFilterValue(value);
-    }
-  };
-
   return (
     <div>
-      <div className="flex justify-end gap-2">
-        {searchLabel && (
-          <div className="relative mb-3 mr-auto w-full max-w-xs">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              aria-label={searchLabel}
-              placeholder="Search…"
-              className="pl-9"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-        )}
-        {onRefreshData && (
-          <IconButton
-            variant="outline"
-            className="mb-3 rounded-lg"
-            Icon={RefreshCcw}
-            aria-label="Refresh"
-            onClick={onRefreshData}
+      {searchLabel && (
+        <div className="relative mb-3 w-full max-w-xs">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
           />
-        )}
-        {isFilterFormAvailable && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <IconButton
-                variant="outline"
-                className="mb-3 rounded-lg"
-                Icon={Filter}
-                aria-label="Filter"
-                iconClassName={isFiltered ? "fill-secondary-foreground" : ""}
-              />
-            </PopoverTrigger>
-            <PopoverContent>
-              <DataFilterForm
-                onSubmit={onFilterSubmit}
-                onReset={() => setColumnFilters([])}
-                fieldsConfig={filterFormProps}
-                isFiltered={isFiltered}
-                values={currentFiltersMap}
-              />
-            </PopoverContent>
-          </Popover>
-        )}
-      </div>
+          <Input
+            type="search"
+            aria-label={searchLabel}
+            placeholder="Search…"
+            className="pl-9"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+      )}
 
       <div
         // a panel gives the focus to it if what opened the panel is gone
@@ -178,7 +109,7 @@ export function DataTable<TData, TValue>({
                         ? null
                         : flexRender(
                             header.column.columnDef.header,
-                            header.getContext()
+                            header.getContext(),
                           )}
                     </TableHead>
                   );
@@ -188,13 +119,15 @@ export function DataTable<TData, TValue>({
           </TableHeader>
           <TableBody>
             {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <DataTableRow
-                  key={row.id}
-                  row={row}
-                  onClick={getDrawerContent ? openDrawer : onRowClick}
-                />
-              ))
+              table
+                .getRowModel()
+                .rows.map((row) => (
+                  <DataTableRow
+                    key={row.id}
+                    row={row}
+                    onClick={getDrawerContent ? openDrawer : onRowClick}
+                  />
+                ))
             ) : (
               <TableRow>
                 <TableCell
@@ -229,7 +162,10 @@ export function DataTable<TData, TValue>({
         </div>
       )}
       {getDrawerContent && (
-        <Sheet open={isDrawerOpen && !!drawerRow} onOpenChange={setIsDrawerOpen}>
+        <Sheet
+          open={isDrawerOpen && !!drawerRow}
+          onOpenChange={setIsDrawerOpen}
+        >
           <SheetContent
             aria-describedby={undefined}
             className="overflow-y-auto sm:max-w-md"
@@ -245,8 +181,6 @@ export function DataTable<TData, TValue>({
 interface Props<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
-  filterFormProps?: DataTableFormConfig;
-  onRefreshData?: () => void;
   /** What a panel at the side shows of a row that is clicked, with a `SheetTitle`. */
   getDrawerContent?: (row: Row<TData>) => React.ReactElement;
   onRowClick?: (row: Row<TData>) => void;
