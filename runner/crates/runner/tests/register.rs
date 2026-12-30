@@ -178,6 +178,20 @@ async fn a_runner_that_is_refused_stays_as_it_was() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_token_is_not_used_up_by_a_runner_that_cannot_keep_the_key_of_the_cloud() {
+    let lab = Lab::start().await;
+    let settings = lab
+        .read("runner.env")
+        .replace("/cloud.pem", "/gone/cloud.pem");
+    std::fs::write(lab.folder.path().join("loke/runner.env"), settings).unwrap();
+
+    let error = read_error(&lab.register(&["--token", TOKEN]));
+
+    assert!(error.contains("/gone/cloud.pem"), "{error}");
+    assert!(lab.registrations.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn settings_in_another_place_are_named_and_are_of_the_device_of_the_token() {
     let lab = Lab::start().await;
     let env_file = lab.folder.path().join("lab.env");

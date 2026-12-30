@@ -14,7 +14,7 @@
 
 use std::fs::{self, Permissions};
 use std::io::{self, Write};
-use std::os::unix::fs::{MetadataExt, PermissionsExt, chown};
+use std::os::unix::fs::{MetadataExt, PermissionsExt, fchown};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -169,8 +169,10 @@ fn prepare_like(model: &Path, path: &Path, text: &str) -> Result<NamedTempFile, 
         let folder = path.parent().filter(|folder| *folder != Path::new(""));
         let mut new = NamedTempFile::new_in(folder.unwrap_or(Path::new(".")))?;
         new.write_all(text.as_bytes())?;
-        chown(new.path(), Some(model.uid()), Some(model.gid()))?;
-        fs::set_permissions(new.path(), Permissions::from_mode(model.mode()))?;
+        // By the open file: whoever owns the folder could put a link in the place of its path.
+        let file = new.as_file();
+        fchown(file, Some(model.uid()), Some(model.gid()))?;
+        file.set_permissions(Permissions::from_mode(model.mode()))?;
         Ok(new)
     };
     prepare().map_err(|error| describe(path, &error))
