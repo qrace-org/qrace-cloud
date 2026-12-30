@@ -26,7 +26,7 @@ import { ChevronLeft, ChevronRight, Filter, RefreshCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { DataFilterForm, DataTableFormConfig } from "./filter-form";
 import { DataTableRow } from "./table-row";
-import { Drawer, DrawerContent, DrawerTrigger } from "../drawer";
+import { Sheet, SheetContent, SheetTrigger } from "../sheet";
 import { cn } from "@/lib/utils";
 export type { DataTableFormConfig, DataTableFilterField } from "./filter-form";
 export { SortHeader } from "./sort-header";
@@ -192,6 +192,7 @@ interface Props<TData, TValue> {
   data: TData[];
   filterFormProps?: DataTableFormConfig;
   onRefreshData?: () => void;
+  /** What a panel at the side shows of a row that is clicked, with a `SheetTitle`. */
   getDrawerContent?: (row: Row<TData>) => React.ReactElement;
   onRowClick?: (row: Row<TData>) => void;
   options?: Partial<TableOptions<TData>>;
@@ -204,12 +205,12 @@ function DetailDrawer<TData>({
   children,
 }: React.PropsWithChildren<DetailDrawerProps<TData>>) {
   return (
-    <Drawer direction="right">
-      <DrawerTrigger asChild>{children}</DrawerTrigger>
-      <DrawerContent className={cn("inset-y-0 right-0", drawerClassName)}>
+    <Sheet>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent className={cn("overflow-y-auto", drawerClassName)}>
         {getDrawerContent(row)}
-      </DrawerContent>
-    </Drawer>
+      </SheetContent>
+    </Sheet>
   );
 }
 

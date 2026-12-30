@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
+import userEvent from "@testing-library/user-event";
 import { ColumnDef } from "@tanstack/react-table";
 import { describe, expect, it } from "vitest";
 import { DataTable } from "../data-table";
+import { SheetTitle } from "../sheet";
 import { findSelectedRow } from "../data-table/selection";
 
 type Item = { id: string; name: string };
@@ -33,6 +35,22 @@ describe("DataTable", () => {
       "selected",
     );
   });
+});
+
+it("opens a panel with more of the row that is clicked", async () => {
+  render(
+    <DataTable
+      columns={columns}
+      data={[{ id: "a", name: "Alpha" }]}
+      getDrawerContent={({ original }) => (
+        <SheetTitle>More of {original.name}</SheetTitle>
+      )}
+    />,
+  );
+
+  await userEvent.click(screen.getByText("Alpha"));
+
+  expect(screen.getByRole("dialog", { name: "More of Alpha" })).toBeVisible();
 });
 
 describe("findSelectedRow", () => {
