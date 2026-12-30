@@ -104,16 +104,6 @@ The pages are an interface, not a text to read:
 - **The privacy policy** is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
   others or logged changes it too.
 
-### Bring a page back from `ui/old`
-
-`ui/old` has the pages of tergite-frontend's dashboard that do not use the cloud's API yet, with the paths of `ui` below it:
-
-1. Move a page's files with `git mv` in a commit of their own, so that `git log --follow` finds who wrote them.
-2. Then change them to use the cloud's API. Leave out what the cloud does not need.
-3. Add tests of its own: one in a browser, and those of its parts that are easier to test alone.
-
-If a page lacks something in the API, add it there. Do not work around it in the page.
-
 ## The cloud
 
 - Everything of the API is below `/api/v1`. What is there may gain fields and routes, and loses none: what breaks a program goes

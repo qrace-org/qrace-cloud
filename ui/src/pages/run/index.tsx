@@ -80,7 +80,7 @@ export function RunPage() {
           onDeleted={() => setSearchParams({})}
         />
       </div>
-      {project && <JobsTable projectId={project.id} />}
+      {project && <JobsTable key={project.id} projectId={project.id} />}
     </main>
   );
 }

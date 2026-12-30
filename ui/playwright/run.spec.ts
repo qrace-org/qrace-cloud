@@ -77,7 +77,7 @@ test("marks what the chip would not run, and makes no job of it", async ({
   await expect(page.getByRole("alert")).toContainText("';'");
   await expect(page.locator(".cm-lintRange-error")).toBeVisible();
   await expect(page.locator(".cm-lint-marker-error")).toBeVisible();
-  await expect(page.getByText("No jobs")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "No jobs" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

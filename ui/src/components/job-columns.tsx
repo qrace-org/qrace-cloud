@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getJobName, type Job } from "@/lib/api/jobs";
 import { formatSeconds } from "@/lib/time";
 
+/** The columns of a list of jobs, whose names lead to what they measured. */
 export const JOB_COLUMNS: ColumnDef<Job>[] = [
   {
     id: "name",
@@ -25,7 +26,7 @@ export const JOB_COLUMNS: ColumnDef<Job>[] = [
     header: ({ column }) => <SortHeader label="Name" column={column} />,
     cell: ({ row }) => (
       <Link
-        to={{ search: `?job=${row.original.job_id}` }}
+        to={`/run?job=${row.original.job_id}`}
         className="font-medium underline-offset-4 hover:underline"
       >
         {getJobName(row.original)}

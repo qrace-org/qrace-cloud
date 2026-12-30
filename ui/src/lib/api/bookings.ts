@@ -14,7 +14,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { DateTime, type Interval } from "luxon";
 import { client } from "./client";
-import type { components } from "./schema";
+import type { components, operations } from "./schema";
 
 // the most that the cloud gives at once
 const LIMIT = 200;
@@ -34,6 +34,17 @@ export function getNextBookingsQuery(name: string) {
     queryFn: async () => {
       const since = DateTime.utc().toISO();
       return listBookings(name, { since });
+    },
+  });
+}
+
+/** One's own bookings of a chip that are not over, by when they start. */
+export function getMyNextBookingsQuery(name: string) {
+  return queryOptions({
+    queryKey: [...getBookingsKey(name), "mine"],
+    queryFn: async () => {
+      const since = DateTime.utc().toISO();
+      return listBookings(name, { since, mine: true });
     },
   });
 }
@@ -82,7 +93,7 @@ export async function cancelBooking(name: string, id: string) {
 /** Asks for one part after the other, as a booking that is left out would look like a time that is free. */
 async function listBookings(
   name: string,
-  query: { since: string; until?: string },
+  query: operations["list_bookings"]["parameters"]["query"],
 ): Promise<Booking[]> {
   const bookings: Booking[] = [];
   let isMore = true;

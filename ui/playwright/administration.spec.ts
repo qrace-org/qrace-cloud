@@ -126,7 +126,7 @@ test("shows none of it to others", async ({ page }) => {
 
 async function openChip(page: Page) {
   await logIn(page, ADMINISTRATOR);
-  await page.getByRole("link", { name: "Chips" }).last().click();
+  await page.getByRole("link", { name: "Chips", exact: true }).last().click();
   await expect(page).toHaveURL("/admin/chips");
   await page.getByRole("link", { name: "sim_2q" }).click();
 }

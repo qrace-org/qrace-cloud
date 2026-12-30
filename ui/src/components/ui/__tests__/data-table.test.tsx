@@ -5,7 +5,6 @@ import { ColumnDef } from "@tanstack/react-table";
 import { describe, expect, it, vi } from "vitest";
 import { DataTable } from "../data-table";
 import { SheetTitle } from "../sheet";
-import { findSelectedRow } from "../data-table/selection";
 
 type Item = { id: string; name: string };
 
@@ -96,14 +95,18 @@ it("says that there is nothing yet", () => {
   expect(screen.getByText("You have no names yet.")).toBeVisible();
 });
 
-describe("findSelectedRow", () => {
-  it("finds the selected row by its id", () => {
-    const rows = [
-      { id: "a", name: "Alpha" },
-      { id: "b", name: "Bravo" },
-    ];
+it("stays on its page when the data changes, for as long as there is one", async () => {
+  const makeRows = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `row ${index + 1}` }));
+  const columns = [{ accessorKey: "id", header: "Id" }];
+  const { rerender } = render(<DataTable columns={columns} data={makeRows(25)} />);
+  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  expect(screen.getByText("row 21")).toBeVisible();
 
-    expect(findSelectedRow(rows, { b: true })).toEqual(rows[1]);
-    expect(findSelectedRow(rows, {})).toBeUndefined();
-  });
+  rerender(<DataTable columns={columns} data={makeRows(26)} />);
+  expect(screen.getByText("row 26")).toBeVisible();
+
+  rerender(<DataTable columns={columns} data={makeRows(12)} />);
+  expect(screen.getByText("row 12")).toBeVisible();
 });

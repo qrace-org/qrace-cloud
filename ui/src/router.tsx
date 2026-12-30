@@ -23,7 +23,7 @@ import { ApprovalsPage } from "./pages/approvals";
 import { BookingsPage } from "./pages/bookings";
 import { ChipDetailPage } from "./pages/chip-detail";
 import { ChipsPage } from "./pages/chips";
-import { CloudPage } from "./pages/cloud";
+import { DashboardPage } from "./pages/dashboard";
 import { ErrorAlert } from "./pages/error-alert";
 import { JoinPage } from "./pages/join";
 import { LoginPage } from "./pages/login";
@@ -39,7 +39,7 @@ export const routes = createRoutesFromElements(
   <>
     <Route element={<Dashboard />} errorElement={<ErrorAlert />}>
       <Route errorElement={<ErrorAlert />}>
-        <Route index element={<CloudPage />} />
+        <Route index element={<DashboardPage />} />
         <Route path="chips" element={<ChipsPage />} />
         <Route path="chips/:name" element={<ChipDetailPage />} />
         <Route path="chips/:name/bookings" element={<BookingsPage />} />
