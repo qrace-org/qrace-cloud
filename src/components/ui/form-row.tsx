@@ -20,7 +20,6 @@ import type {
 } from "react-hook-form";
 import {
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,7 +32,7 @@ export function FormRow<
   Values extends FieldValues,
   Name extends FieldPath<Values>,
   Checked,
->({ control, name, label, info, hint, children }: Props<Values, Name, Checked>) {
+>({ control, name, label, info, children }: Props<Values, Name, Checked>) {
   return (
     <FormField
       control={control}
@@ -45,7 +44,6 @@ export function FormRow<
             {info && <InfoTooltip label={label}>{info}</InfoTooltip>}
           </div>
           <FormControl>{children(field)}</FormControl>
-          {hint && <FormDescription>{hint}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}
@@ -63,7 +61,6 @@ interface Props<
   label: string;
   /** What someone could not know of it, for a tooltip beside the label. */
   info?: ReactNode;
-  hint?: string;
   /** Makes what one types in or chooses from. */
   children: (field: ControllerRenderProps<Values, Name>) => ReactElement;
 }

@@ -130,15 +130,15 @@ it("says if there is no way to sign in", async () => {
 
   renderAt("/login");
 
-  expect(await screen.findByText(/There is no way to sign in yet/)).toBeVisible();
+  expect(await screen.findByText("No sign-in methods configured")).toBeVisible();
 });
 
-it("says that there is no such page, inside the bars", async () => {
+it("says that a page is not found, inside the bars", async () => {
   answer(ANSWERS);
 
   renderAt("/nowhere");
 
-  expect(await screen.findByText("Nothing is at /nowhere.")).toBeVisible();
+  expect(await screen.findByText("Not found")).toBeVisible();
   expect(screen.getByRole("combobox", { name: "Project" })).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ it("says the same of a chip that is not there", async () => {
 
   renderAt("/devices/nope");
 
-  expect(await screen.findByText("Nothing is at /devices/nope.")).toBeVisible();
+  expect(await screen.findByText("Not found")).toBeVisible();
 });
 
 it("says so too when a chip is deleted while its page is open", async () => {
@@ -170,7 +170,7 @@ it("says so too when a chip is deleted while its page is open", async () => {
   answer({ ...ANSWERS, "/devices/loke": 404, "/calibrations/loke": 404 });
   queryClient.invalidateQueries();
 
-  expect(await screen.findByText("Nothing is at /devices/loke.")).toBeVisible();
+  expect(await screen.findByText("Not found")).toBeVisible();
 });
 
 it("says why an answer failed", async () => {
@@ -185,7 +185,7 @@ it("lets one sign out from an error, and says if that fails too", async () => {
 
   (await screen.findByRole("button", { name: "Sign out" })).click();
 
-  expect(await screen.findByText("Not signed out: /auth/logout failed")).toBeVisible();
+  expect(await screen.findByText("Sign-out failed: /auth/logout failed")).toBeVisible();
 });
 
 /** Has the cloud give each answer, or fail with its status if it is a number. */

@@ -11,11 +11,10 @@
 // that they have been altered from the originals.
 
 
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -23,20 +22,15 @@ import {
 
 /** Says that there is no page at an address. */
 export function NotFoundPage() {
-  const { pathname } = useLocation();
-
   return (
     <main className="grid min-h-[60vh] place-items-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>There is no such page</CardTitle>
+          <CardTitle>Not found</CardTitle>
         </CardHeader>
-        <CardContent className="break-words">
-          Nothing is at {pathname}.
-        </CardContent>
         <CardFooter>
           <Button asChild>
-            <Link to="/">Go home</Link>
+            <Link to="/">Dashboard</Link>
           </Button>
         </CardFooter>
       </Card>

@@ -57,7 +57,8 @@ export function Sidebar({ isExpanded, onToggle }: Props) {
           variant="ghost"
           className="text-sidebar-muted hover:bg-sidebar-highlight/10 hover:text-sidebar-highlight"
           Icon={isExpanded ? PanelLeftClose : PanelLeftOpen}
-          aria-label={isExpanded ? "Make the menu narrow" : "Make the menu wide"}
+          tooltip={isExpanded ? "Collapse" : "Expand"}
+          aria-label={isExpanded ? "Collapse menu" : "Expand menu"}
           onClick={onToggle}
         />
       </div>

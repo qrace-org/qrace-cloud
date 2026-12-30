@@ -40,7 +40,7 @@ test("chooses a project, which stays after a reload", async ({
 
 test("stays dark after a reload", async ({ page }) => {
   await logIn(page, "vera@example.com");
-  await page.getByRole("button", { name: "Use dark colours" }).click();
+  await page.getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator("html")).toHaveClass("dark");
 
   await page.reload();
@@ -72,7 +72,7 @@ test("says why an answer failed, and tries again", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("the disk is full");
 
   await page.unroute("/api/v1/projects?*");
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Retry" }).click();
 
   await expect(page.getByRole("combobox", { name: "Project" })).toBeVisible();
 });
@@ -83,7 +83,7 @@ test("has a menu on a small screen", async ({ page }) => {
 
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu.getByText("Chip time left")).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Request time" })).toBeVisible();
   await menu.getByRole("link", { name: "Dashboard" }).click();
 
   await expect(menu).toBeHidden();
@@ -102,9 +102,9 @@ test("needs nothing that the cloud's policy refuses", async ({ page }) => {
   await page.getByRole("button", { name: "Account" }).click();
   await expectStill(page);
   await closeOpen(page);
-  await page.getByRole("button", { name: "Make the menu narrow" }).click();
-  await page.getByRole("link", { name: /Chip time left/ }).hover();
-  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.getByRole("button", { name: "Collapse menu" }).click();
+  await page.getByRole("link", { name: /^Time left/ }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText(/^Time left: /);
 
   expect(errors).toEqual([]);
 });

@@ -17,7 +17,7 @@ import { logIn } from "./utils/login";
 
 test("asks for more time, and hears that it is approved", async ({ page, browser }) => {
   await logIn(page, "mae@example.com");
-  await page.getByRole("link", { name: "Ask for more" }).click();
+  await page.getByRole("link", { name: "Request time" }).click();
   await expect(page.getByLabel("Type")).toHaveText("Time");
   await expect(page.getByLabel("Project", { exact: true }).last()).toHaveText("mae@example.com");
 

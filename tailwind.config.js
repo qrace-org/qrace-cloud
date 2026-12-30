@@ -65,7 +65,6 @@ module.exports = {
           foreground: "hsl(var(--sidebar-foreground))",
           highlight: "hsl(var(--sidebar-highlight))",
           strong: "hsl(var(--sidebar-strong))",
-          soft: "hsl(var(--sidebar-soft))",
           muted: "hsl(var(--sidebar-muted))",
           subtle: "hsl(var(--sidebar-subtle))",
           primary: "hsl(var(--sidebar-primary))",

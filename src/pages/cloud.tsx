@@ -15,10 +15,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { healthQuery } from "@/lib/api/health";
 
 /** Says which cloud serves these pages. */
@@ -26,11 +26,11 @@ export function CloudPage() {
   const { data: health } = useSuspenseQuery(healthQuery);
 
   return (
-    <main className="p-4 sm:p-7">
+    <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
+      <PageHeader title="Dashboard" />
       <Card className="max-w-md">
         <CardHeader>
           <CardTitle>qrace-cloud</CardTitle>
-          <CardDescription>Many chips behind one interface</CardDescription>
         </CardHeader>
         <CardContent>Version {health.version}</CardContent>
       </Card>

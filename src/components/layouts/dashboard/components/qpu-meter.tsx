@@ -36,18 +36,18 @@ export function QpuMeter({ isExpanded }: Props) {
         <TooltipTrigger asChild>
           <Link
             to={address}
-            aria-label={`Chip time left: ${time}. Ask for more`}
+            aria-label={`Time left: ${time}. Request time`}
           >
             <Gauge className="h-4 w-4 text-sidebar-muted" />
           </Link>
         </TooltipTrigger>
-        <TooltipContent side="right">Chip time left: {time}</TooltipContent>
+        <TooltipContent side="right">Time left: {time}</TooltipContent>
       </Tooltip>
     );
   }
   return (
     <div className="grid w-[calc(100%-2rem)] gap-1 rounded-lg border border-sidebar-highlight/10 bg-sidebar-highlight/[0.04] p-3 text-xs">
-      <span className="text-sidebar-subtle">Chip time left</span>
+      <span className="text-sidebar-subtle">Time left</span>
       <span
         className={cn(
           "font-medium",
@@ -60,9 +60,10 @@ export function QpuMeter({ isExpanded }: Props) {
       </span>
       <Link
         to={address}
+        aria-label="Request time"
         className="w-fit text-sidebar-muted underline underline-offset-2 hover:text-sidebar-highlight"
       >
-        Ask for more
+        Request
       </Link>
     </div>
   );

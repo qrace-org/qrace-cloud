@@ -37,8 +37,7 @@ export function LoginPage() {
           <h1 className="text-4xl font-semibold tracking-tight">Sign in</h1>
           {providers.length === 0 && (
             <p className="text-muted-foreground">
-              There is no way to sign in yet. Whoever runs this cloud has to add
-              one to its configuration.
+              No sign-in methods configured
             </p>
           )}
           {providers.map(({ name, title }) => (
@@ -55,7 +54,7 @@ export function LoginPage() {
   );
 }
 
-/** Says beside the sign-in what a cloud is, where there is room. */
+/** Shows the name beside the sign-in, where there is room. */
 function Welcome() {
   return (
     <section className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-highlight lg:flex lg:flex-col xl:p-16">
@@ -65,16 +64,9 @@ function Welcome() {
         className="absolute -bottom-32 -right-32 w-[36rem] opacity-10"
       />
       <Logo />
-      <div className="relative my-auto max-w-xl">
-        <p className="mb-6 text-sm font-semibold text-sidebar-signal">qrace-cloud</p>
-        <p className="font-display text-5xl font-semibold leading-[1.08] tracking-tight xl:text-6xl">
-          Many chips behind one interface.
-        </p>
-        <p className="mt-6 max-w-lg leading-relaxed text-sidebar-soft">
-          Send a circuit to any of them, and follow it from the queue to its
-          result.
-        </p>
-      </div>
+      <p className="relative my-auto max-w-xl font-display text-5xl font-semibold leading-[1.08] tracking-tight xl:text-6xl">
+        Many chips behind one interface
+      </p>
     </section>
   );
 }

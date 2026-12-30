@@ -22,7 +22,7 @@ export function DarkToggleBtn() {
   return (
     <IconButton
       Icon={isDark ? Sun : Moon}
-      aria-label={isDark ? "Use light colours" : "Use dark colours"}
+      aria-label={isDark ? "Light mode" : "Dark mode"}
       onClick={toggleIsDark}
       variant="outline"
       className="rounded-full"

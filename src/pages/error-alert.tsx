@@ -43,14 +43,16 @@ export function ErrorAlert() {
     <main className="grid min-h-[60vh] place-items-center p-4">
       <Card className="w-full max-w-md" role="alert">
         <CardHeader>
-          <CardTitle>Something went wrong</CardTitle>
+          <CardTitle>Error</CardTitle>
         </CardHeader>
         <CardContent className="text-destructive">
-          <p>{error instanceof Error ? error.message : String(error)}</p>
-          {signOutError && <p>Not signed out: {signOutError.message}</p>}
+          <p className="first-letter:uppercase">
+            {error instanceof Error ? error.message : String(error)}
+          </p>
+          {signOutError && <p>Sign-out failed: {signOutError.message}</p>}
         </CardContent>
         <CardFooter className="gap-3">
-          <Button onClick={() => window.location.reload()}>Try again</Button>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
           <Button variant="outline" onClick={() => signOut()}>
             Sign out
           </Button>
