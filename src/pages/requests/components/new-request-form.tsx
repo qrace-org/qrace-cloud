@@ -19,6 +19,7 @@ import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { SelectInput } from "@/components/ui/select-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentProject } from "@/hooks/use-current-project";
@@ -29,38 +30,38 @@ import {
   type WishKind,
 } from "@/lib/api/requests";
 import { EXPLANATIONS } from "@/lib/explanations";
-import { formatSeconds } from "@/lib/time";
 import { WISHES } from "@/lib/wishes";
 import { z } from "@/lib/zod";
 
 const MAX_NAME = 100;
 const MAX_TEXT = 2000;
+const NOT_FOUND = new Error("Project not found");
 const KINDS = Object.entries(WISHES).map(([value, text]) => ({ value, text }));
 const MINUTES = z.coerce
-  .number<number>("Give a number of minutes.")
-  .positive("Ask for more than none.");
-const REASON = z.string().trim().min(1, "Say why.");
-const PROJECT = z.string().min(1, "Choose a project.");
+  .number<number>("Required")
+  .positive("Must be more than 0");
+const TEXT = z.string().trim().min(1, "Required");
+const PROJECT = z.string().min(1, "Required");
 const SCHEMA = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("time"),
     project: PROJECT,
     minutes: MINUTES,
-    reason: REASON,
+    reason: TEXT,
   }),
   z.object({
     kind: z.literal("new-project"),
-    name: z.string().trim().min(1, "Give the project a name."),
+    name: TEXT,
     description: z.string(),
     minutes: MINUTES,
-    reason: REASON,
+    reason: TEXT,
   }),
   z.object({
     kind: z.literal("membership"),
-    projectId: z.string().trim().min(1, "Give the id of the project."),
-    reason: REASON,
+    projectId: TEXT,
+    reason: TEXT,
   }),
-  z.object({ kind: z.literal("pulses"), project: PROJECT, reason: REASON }),
+  z.object({ kind: z.literal("pulses"), project: PROJECT, reason: TEXT }),
 ]);
 
 /** Asks for one of the things that people can ask for, each with the fields that it needs. */
@@ -82,7 +83,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
       reason: "",
     },
   });
-  const [kind, minutes] = form.watch(["kind", "minutes"]);
+  const [kind, chosen] = form.watch(["kind", "project"]);
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: Values) => createRequest(makeRequest(values)),
     onSuccess: async () => {
@@ -100,44 +101,34 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
         <FormRow
           control={form.control}
           name="kind"
-          label="What do you need?"
-          hint={kind === "pulses" ? EXPLANATIONS.pulses : undefined}
+          label="Type"
+          info={kind === "pulses" ? EXPLANATIONS.pulses : undefined}
         >
           {(field) => <SelectInput {...field} options={KINDS} />}
         </FormRow>
         {(kind === "time" || kind === "pulses") && (
-          <FormRow
-            control={form.control}
-            name="project"
-            label="Project"
-            hint={
-              isLost
-                ? "The one that this link is for is not active, or you are not in it."
-                : undefined
-            }
-          >
-            {(field) => (
-              <SelectInput
-                {...field}
-                placeholder="Choose a project"
-                options={projects.map(({ id, name }) => ({
-                  value: id,
-                  text: name,
-                }))}
-              />
-            )}
-          </FormRow>
+          <div className="grid gap-2">
+            <FormRow control={form.control} name="project" label="Project">
+              {(field) => (
+                <SelectInput
+                  {...field}
+                  placeholder="Select…"
+                  options={projects.map(({ id, name }) => ({
+                    value: id,
+                    text: name,
+                  }))}
+                />
+              )}
+            </FormRow>
+            {isLost && !chosen && <ErrorText error={NOT_FOUND} />}
+          </div>
         )}
         {kind === "membership" && (
           <FormRow
             control={form.control}
             name="projectId"
-            label="Id of the project"
-            hint={
-              projectId
-                ? "It is from the link. If you do not know which project it is, ask whoever sent you the link."
-                : "Someone in the project can send you a link that has it."
-            }
+            label="Project ID"
+            info="Members find it in the invite link of the project"
           >
             {(field) => <Input {...field} />}
           </FormRow>
@@ -150,39 +141,36 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             <FormRow
               control={form.control}
               name="description"
-              label="What it is about"
+              label="Description"
             >
-              {(field) => <Textarea {...field} maxLength={MAX_TEXT} />}
+              {(field) => (
+                <Textarea
+                  {...field}
+                  maxLength={MAX_TEXT}
+                  placeholder="Optional"
+                />
+              )}
             </FormRow>
           </>
         )}
         {(kind === "time" || kind === "new-project") && (
-          <FormRow
-            control={form.control}
-            name="minutes"
-            label="Minutes on the chips"
-            hint={
-              minutes >= 60 ? `That is ${formatSeconds(minutes * 60)}.` : undefined
-            }
-          >
-            {(field) => <Input {...field} type="number" min={0} step="any" />}
+          <FormRow control={form.control} name="minutes" label="Amount">
+            {(field) => (
+              <NumberInput
+                {...field}
+                unit="min"
+                aria-label="Amount in minutes"
+                min={0}
+              />
+            )}
           </FormRow>
         )}
-        <FormRow
-          control={form.control}
-          name="reason"
-          label="Why?"
-          hint={
-            kind === "membership"
-              ? "The owner of the project reads this and decides."
-              : "An administrator reads this and decides."
-          }
-        >
+        <FormRow control={form.control} name="reason" label="Reason">
           {(field) => <Textarea {...field} maxLength={MAX_TEXT} />}
         </FormRow>
         <ErrorText error={error} />
         <Button type="submit" disabled={isPending}>
-          Send request
+          Submit
         </Button>
       </form>
     </Form>

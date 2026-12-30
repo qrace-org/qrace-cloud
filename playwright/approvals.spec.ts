@@ -20,46 +20,46 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
   const first = await logInElsewhere(browser, "wu.first@example.com");
   const second = await logInElsewhere(browser, "wu.second@example.com");
   await logIn(page, "wu.owner@example.com");
-  await expect(page.getByRole("link", { name: "To decide" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Approvals" })).toHaveCount(0);
   const project_id = await createProject(browser, "Parity", "wu.owner@example.com");
   await page.reload();
   const entry = page
     .getByRole("complementary")
-    .getByRole("link", { name: "To decide" });
-  await expect(entry).toHaveText("To decide");
+    .getByRole("link", { name: "Approvals" });
+  await expect(entry).toHaveText("Approvals");
 
   await ask(first, { kind: "membership", project_id }, "We work together.");
-  await expect(entry).toHaveText("To decide1 waiting");
+  await expect(entry).toHaveText("Approvals1 pending");
   await ask(second, { kind: "membership", project_id }, "I am curious.");
-  await expect(entry).toHaveText("To decide2 waiting");
+  await expect(entry).toHaveText("Approvals2 pending");
 
   await entry.click();
   const panel = page.getByRole("dialog");
   await page.getByRole("row", { name: "wu.first@example.com" }).click();
   await expect(panel.getByText("We work together.")).toBeVisible();
-  await panel.getByRole("button", { name: "Grant" }).click();
-  await expect(panel.getByText("wu.first@example.com gets your answer.")).toBeVisible();
+  await panel.getByRole("button", { name: "Approve" }).click();
+  await expect(panel.getByRole("status")).toHaveText("approved");
 
-  await panel.getByRole("button", { name: "Next request" }).click();
+  await panel.getByRole("button", { name: "Next" }).click();
   await expect(panel.getByText("I am curious.")).toBeVisible();
-  await expect(panel.getByRole("heading", { name: "A place in Parity" })).toBeFocused();
-  await panel.getByLabel("Your answer").fill("Ask again next year.");
-  await panel.getByRole("button", { name: "Decline" }).click();
+  await expect(panel.getByRole("heading", { name: "Access" })).toBeFocused();
+  await panel.getByLabel("Comment").fill("Ask again next year.");
+  await panel.getByRole("button", { name: "Reject" }).click();
   await panel.getByRole("button", { name: "Close" }).first().click();
 
-  await expect(page.getByText("Nothing waits for you.")).toBeVisible();
-  await expect(entry).toHaveText("To decide");
-  await page.getByRole("tab", { name: "Decided" }).click();
+  await expect(page.getByText("No requests")).toBeVisible();
+  await expect(entry).toHaveText("Approvals");
+  await page.getByRole("tab", { name: "Resolved" }).click();
   const row = page.getByRole("row", { name: "wu.second@example.com" });
-  await expect(row).toContainText("declined");
+  await expect(row).toContainText("rejected");
   await row.click();
   await expect(panel.getByText("Ask again next year.")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Grant" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Approve" })).toHaveCount(0);
 
   await first.goto("/projects");
   await expect(first.getByRole("row", { name: "Parity" })).toContainText("Member");
   await second.goto("/requests");
-  await second.getByRole("row", { name: "A place in Parity" }).click();
+  await second.getByRole("row", { name: "Access for Parity" }).click();
   await expect(second.getByText("Ask again next year.")).toBeVisible();
   await first.context().close();
   await second.context().close();
@@ -68,14 +68,14 @@ test("an owner decides who joins, one after the other", async ({ page, browser }
 test("an administrator decides on a new project", async ({ page, browser }) => {
   const asker = await logInElsewhere(browser, "sofia@example.com");
   await logIn(page, ADMINISTRATOR);
-  await page.getByRole("link", { name: "To decide" }).click();
+  await page.getByRole("link", { name: "Approvals" }).click();
 
   const wish = { kind: "new-project", name: "Spinning tops", qpu_seconds: 3600 };
   await ask(asker, wish, "It needs its own time.");
-  await page.getByRole("row", { name: "New project Spinning tops" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Chip time1 h");
-  await page.getByRole("button", { name: "Grant" }).click();
-  await expect(page.getByText("sofia@example.com gets your answer.")).toBeVisible();
+  await page.getByRole("row", { name: "Project for Spinning tops" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Amount1 h");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText("approved");
 
   await asker.goto("/projects");
   await expect(asker.getByRole("row", { name: "Spinning tops" })).toContainText("Owner");
@@ -88,15 +88,14 @@ test("says that somebody was faster", async ({ page, browser }) => {
   const id = await ask(asker, wish, "To cut them.");
   await logIn(page, ADMINISTRATOR);
   await page.goto("/approvals");
-  await page.getByRole("row", { name: "New project Cones" }).click();
+  await page.getByRole("row", { name: "Project for Cones" }).click();
   await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
 
-  await page.getByRole("button", { name: "Grant" }).click();
+  await page.getByRole("button", { name: "Approve" }).click();
 
   const panel = page.getByRole("dialog");
-  await expect(panel.getByText("The one who asked has taken it back.")).toBeVisible();
-  await expect(panel.getByText("withdrawn")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Grant" })).toHaveCount(0);
+  await expect(panel.getByText("Already cancelled")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await asker.context().close();
 });
 

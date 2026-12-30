@@ -15,55 +15,53 @@ import { DetailItem } from "@/components/ui/detail-item";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { Request } from "@/lib/api/requests";
-import { formatSeconds } from "@/lib/time";
-import { formatWish } from "@/lib/wishes";
+import { getRequestStatus, type Request } from "@/lib/api/requests";
+import { formatAmount, WISHES } from "@/lib/wishes";
 
 /** Shows in a panel at the side what is asked for and why, and what was answered, as each of its parties sees it. */
-export function RequestDetails({ request, isAskerShown }: Props) {
-  const { wish, status, email, reason, answer, created_at, decided_at } =
-    request;
+export function RequestDetails({ request, isUserShown }: Props) {
+  const { wish, email, reason, answer, created_at, decided_at } = request;
+  const amount = formatAmount(request);
 
   return (
     <>
-      <SheetTitle className="pr-6 [overflow-wrap:anywhere]">
-        {formatWish(request)}
-      </SheetTitle>
+      <SheetTitle className="pr-6">{WISHES[wish.kind]}</SheetTitle>
       <dl className="grid gap-3 text-sm">
-        <DetailItem label="State">
-          <StatusBadge status={status} />
+        <DetailItem label="Status">
+          <StatusBadge status={getRequestStatus(request)} />
         </DetailItem>
-        {isAskerShown && (
-          <DetailItem label="From">
+        <DetailItem label={wish.kind === "new-project" ? "Name" : "Project"}>
+          <span className="[overflow-wrap:anywhere]">
+            {request.project_name}
+          </span>
+        </DetailItem>
+        {amount && <DetailItem label="Amount">{amount}</DetailItem>}
+        {isUserShown && (
+          <DetailItem label="User">
             <span className="[overflow-wrap:anywhere]">{email}</span>
           </DetailItem>
         )}
-        <DetailItem label="Asked">
+        <DetailItem label="Created">
           <RelativeTime time={created_at} />
         </DetailItem>
         {decided_at && (
-          <DetailItem label={status === "withdrawn" ? "Taken back" : "Decided"}>
+          <DetailItem label="Resolved">
             <RelativeTime time={decided_at} />
-          </DetailItem>
-        )}
-        {wish.kind === "new-project" && (
-          <DetailItem label="Chip time">
-            {formatSeconds(wish.qpu_seconds)}
           </DetailItem>
         )}
       </dl>
       {wish.kind === "new-project" && wish.description && (
-        <Paragraph title="What it is about" text={wish.description} />
+        <Paragraph title="Description" text={wish.description} />
       )}
-      <Paragraph title="Why" text={reason} />
-      {answer && <Paragraph title="The answer" text={answer} />}
+      <Paragraph title="Reason" text={reason} />
+      {answer && <Paragraph title="Comment" text={answer} />}
     </>
   );
 }
 
 interface Props {
   request: Request;
-  isAskerShown?: boolean;
+  isUserShown?: boolean;
 }
 
 function Paragraph({ title, text }: { title: string; text: string }) {

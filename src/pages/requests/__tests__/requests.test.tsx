@@ -51,8 +51,8 @@ it("asks for time for the project in the address", async () => {
   const router = renderAt("/requests?new=time&project=2");
   expect(await screen.findByLabelText("Project")).toHaveTextContent("Chemistry");
 
-  await userEvent.type(screen.getByLabelText("Why?"), "A course");
-  await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+  await userEvent.type(screen.getByLabelText("Reason"), "A course");
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
   await vi.waitFor(() => expect(router.state.location.search).toBe(""));
   const wish = { kind: "time", project_id: "2", qpu_seconds: 3600 };
@@ -61,39 +61,37 @@ it("asks for time for the project in the address", async () => {
 
 it("chooses no other project for one that cannot be chosen", async () => {
   renderAt("/requests?new=time&project=gone");
-  expect(await screen.findByLabelText("Project")).toHaveTextContent("Choose a project");
-  expect(screen.getByText(/this link is for is not active/)).toBeVisible();
-  await userEvent.type(screen.getByLabelText("Why?"), "A course");
+  expect(await screen.findByLabelText("Project")).toHaveTextContent("Select…");
+  expect(screen.getByText("Project not found")).toBeVisible();
+  await userEvent.type(screen.getByLabelText("Reason"), "A course");
 
-  await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-  expect(await screen.findByText("Choose a project.")).toBeVisible();
+  expect(await screen.findByText("Required")).toBeVisible();
   expect(sent).toEqual([]);
 });
 
-it("asks for a place in the project of a link", async () => {
+it("asks for access to the project of a link", async () => {
   renderAt("/requests?new=membership&project=42");
 
-  expect(await screen.findByLabelText("Id of the project")).toHaveValue("42");
-  expect(screen.getByText(/The owner of the project reads this/)).toBeVisible();
+  expect(await screen.findByLabelText("Project ID")).toHaveValue("42");
 });
 
 it("sends nothing until it has all that a new project needs", async () => {
   renderAt("/requests?new=new-project");
-  await userEvent.clear(await screen.findByLabelText("Minutes on the chips"));
+  await userEvent.clear(await screen.findByLabelText("Amount in minutes"));
 
-  await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-  expect(await screen.findByText("Give the project a name.")).toBeVisible();
-  expect(screen.getByText("Ask for more than none.")).toBeVisible();
-  expect(screen.getByText("Say why.")).toBeVisible();
+  expect(await screen.findAllByText("Required")).toHaveLength(2);
+  expect(screen.getByText("Must be more than 0")).toBeVisible();
   expect(sent).toEqual([]);
 });
 
 it("opens no form for an address that asks for nothing known", async () => {
   renderAt("/requests?new=toString");
 
-  expect(await screen.findByText("You have asked for nothing yet.")).toBeVisible();
+  expect(await screen.findByText("No requests")).toBeVisible();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 

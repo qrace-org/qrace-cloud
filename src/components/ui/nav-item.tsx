@@ -38,7 +38,7 @@ export function NavItem({ to, text, Icon, count, isTextShown = true }: Props) {
           )}
         >
           {count}
-          <span className="sr-only"> waiting</span>
+          <span className="sr-only"> pending</span>
         </span>
       )}
     </NavLink>

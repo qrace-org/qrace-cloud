@@ -18,16 +18,16 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  decidedRequestsQuery,
+  pendingRequestsQuery,
   type Request,
-  waitingRequestsQuery,
+  resolvedRequestsQuery,
 } from "@/lib/api/requests";
-import { DECIDED_COLUMNS, WAITING_COLUMNS } from "./components/columns";
+import { PENDING_COLUMNS, RESOLVED_COLUMNS } from "./components/columns";
 import { Approval } from "./components/approval";
 
 /** Lists what others ask for and one decides on, and what was decided before. */
 export function ApprovalsPage() {
-  const { data: waiting } = useSuspenseQuery(waitingRequestsQuery);
+  const { data: pending } = useSuspenseQuery(pendingRequestsQuery);
   const [opened, setOpened] = useState<Request>();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -39,26 +39,26 @@ export function ApprovalsPage() {
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
       <PageHeader
-        title="To decide"
+        title="Approvals"
         description="What others ask for, and you can grant or decline."
       />
-      <Tabs defaultValue="waiting">
+      <Tabs defaultValue="pending">
         <TabsList className="mb-4">
-          <TabsTrigger value="waiting">Waiting</TabsTrigger>
-          <TabsTrigger value="decided">Decided</TabsTrigger>
+          <TabsTrigger value="pending">Pending</TabsTrigger>
+          <TabsTrigger value="resolved">Resolved</TabsTrigger>
         </TabsList>
-        <TabsContent value="waiting">
+        <TabsContent value="pending">
           <DataTable
-            columns={WAITING_COLUMNS}
-            data={waiting}
+            columns={PENDING_COLUMNS}
+            data={pending}
             searchLabel="Search requests"
-            emptyText="Nothing waits for you."
+            emptyText="No requests"
             onRowClick={({ original }) => handleOpen(original)}
           />
         </TabsContent>
-        <TabsContent value="decided">
+        <TabsContent value="resolved">
           <Suspense>
-            <DecidedRequests onOpen={handleOpen} />
+            <ResolvedRequests onOpen={handleOpen} />
           </Suspense>
         </TabsContent>
       </Tabs>
@@ -67,7 +67,7 @@ export function ApprovalsPage() {
           <Approval
             key={opened.id}
             request={opened}
-            next={waiting.find(({ id }) => id !== opened.id)}
+            next={pending.find(({ id }) => id !== opened.id)}
             onNext={handleOpen}
           />
         )}
@@ -76,15 +76,15 @@ export function ApprovalsPage() {
   );
 }
 
-function DecidedRequests({ onOpen }: { onOpen: (request: Request) => void }) {
-  const { data: decided } = useSuspenseQuery(decidedRequestsQuery);
+function ResolvedRequests({ onOpen }: { onOpen: (request: Request) => void }) {
+  const { data: resolved } = useSuspenseQuery(resolvedRequestsQuery);
 
   return (
     <DataTable
-      columns={DECIDED_COLUMNS}
-      data={decided}
+      columns={RESOLVED_COLUMNS}
+      data={resolved}
       searchLabel="Search requests"
-      emptyText="Nothing was decided yet."
+      emptyText="No requests"
       onRowClick={({ original }) => onOpen(original)}
     />
   );

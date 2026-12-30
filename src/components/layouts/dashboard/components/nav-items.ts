@@ -13,27 +13,27 @@
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
+  ClipboardCheck,
   Cpu,
   FolderOpen,
-  Gavel,
-  Home,
   KeyRound,
+  LayoutDashboard,
   type LucideIcon,
   MailQuestion,
 } from "lucide-react";
 import { meQuery } from "@/lib/api/auth";
 import { projectsQuery } from "@/lib/api/projects";
-import { waitingRequestsQuery } from "@/lib/api/requests";
+import { pendingRequestsQuery } from "@/lib/api/requests";
 
 const DECIDE = "/approvals";
 
 /** All pages that a menu may have. */
 export const NAV_LINKS: NavLink[] = [
-  { to: "/", text: "Home", Icon: Home },
+  { to: "/", text: "Dashboard", Icon: LayoutDashboard },
   { to: "/devices", text: "Chips", Icon: Cpu },
   { to: "/projects", text: "Projects", Icon: FolderOpen },
-  { to: "/requests", text: "My requests", Icon: MailQuestion },
-  { to: DECIDE, text: "To decide", Icon: Gavel },
+  { to: "/requests", text: "Requests", Icon: MailQuestion },
+  { to: DECIDE, text: "Approvals", Icon: ClipboardCheck },
   { to: "/tokens", text: "Tokens", Icon: KeyRound },
 ];
 
@@ -44,14 +44,14 @@ export function useNavLinks(): NavLink[] {
   const isDecider =
     me.is_admin ||
     projects.some((project) => !project.is_personal && project.owner_id === me.id);
-  const { data: waiting } = useQuery({
-    ...waitingRequestsQuery,
+  const { data: pending } = useQuery({
+    ...pendingRequestsQuery,
     enabled: isDecider,
   });
 
   if (!isDecider) return NAV_LINKS.filter(({ to }) => to !== DECIDE);
   return NAV_LINKS.map((link) =>
-    link.to === DECIDE ? { ...link, count: waiting?.length } : link,
+    link.to === DECIDE ? { ...link, count: pending?.length } : link,
   );
 }
 

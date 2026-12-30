@@ -21,7 +21,7 @@ import {
   withdrawRequest,
 } from "@/lib/api/requests";
 
-/** Shows a request of one's own in the panel at the side, where it can be taken back. */
+/** Shows a request of one's own in the panel at the side, where it can be cancelled. */
 export function RequestSummary({ request }: Props) {
   const queryClient = useQueryClient();
   const withdrawal = useMutation({
@@ -37,10 +37,11 @@ export function RequestSummary({ request }: Props) {
       {request.status === "pending" && (
         <Button
           variant="outline"
+          className="w-fit"
           disabled={withdrawal.isPending}
           onClick={() => withdrawal.mutate()}
         >
-          Take back
+          Cancel request
         </Button>
       )}
     </div>

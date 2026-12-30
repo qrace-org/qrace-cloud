@@ -44,7 +44,7 @@ test("gives the focus to the list when what opened a panel is gone", async ({
   await expect(page.locator("[data-list]")).toBeFocused();
 
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Request" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Type" })).toBeFocused();
 });
 
 /** Closes the panel at the side with the keyboard, once it is open. */

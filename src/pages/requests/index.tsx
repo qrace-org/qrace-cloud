@@ -30,7 +30,7 @@ export function RequestsPage() {
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
       <PageHeader
-        title="My requests"
+        title="Requests"
         description="Ask for chip time, a project, a place in one, or to send your own pulses."
       >
         <Button asChild>
@@ -44,7 +44,7 @@ export function RequestsPage() {
         columns={COLUMNS}
         data={requests}
         searchLabel="Search requests"
-        emptyText="You have asked for nothing yet."
+        emptyText="No requests"
         getDrawerContent={({ original }) => <RequestSummary request={original} />}
       />
       <NewRequestPanel />

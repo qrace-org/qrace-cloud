@@ -12,38 +12,24 @@
 
 
 import type { ColumnDef } from "@tanstack/react-table";
+import {
+  CREATED_COLUMN,
+  STATUS_COLUMN,
+  WISH_COLUMNS,
+} from "@/components/request-columns";
 import { SortHeader } from "@/components/ui/data-table";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { StatusBadge } from "@/components/ui/status-badge";
 import type { Request } from "@/lib/api/requests";
-import { formatWish } from "@/lib/wishes";
 
-export const WAITING_COLUMNS: ColumnDef<Request>[] = [
-  {
-    id: "wish",
-    accessorFn: formatWish,
-    header: ({ column }) => <SortHeader label="Request" column={column} />,
-    cell: ({ row }) => (
-      <span className="font-medium">{formatWish(row.original)}</span>
-    ),
-  },
+export const PENDING_COLUMNS: ColumnDef<Request>[] = [
+  ...WISH_COLUMNS,
   {
     accessorKey: "email",
-    header: ({ column }) => <SortHeader label="From" column={column} />,
+    header: ({ column }) => <SortHeader label="User" column={column} />,
   },
-  {
-    accessorKey: "created_at",
-    enableGlobalFilter: false,
-    header: ({ column }) => <SortHeader label="Asked" column={column} />,
-    cell: ({ row }) => <RelativeTime time={row.original.created_at} />,
-  },
+  CREATED_COLUMN,
 ];
 
-export const DECIDED_COLUMNS: ColumnDef<Request>[] = [
-  ...WAITING_COLUMNS,
-  {
-    accessorKey: "status",
-    header: ({ column }) => <SortHeader label="State" column={column} />,
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
-  },
+export const RESOLVED_COLUMNS: ColumnDef<Request>[] = [
+  ...PENDING_COLUMNS,
+  STATUS_COLUMN,
 ];

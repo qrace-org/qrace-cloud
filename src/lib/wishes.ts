@@ -16,24 +16,15 @@ import { formatSeconds } from "@/lib/time";
 
 /** What people can ask for. */
 export const WISHES: Record<WishKind, string> = {
-  time: "More chip time",
-  "new-project": "A new project",
-  membership: "A place in a project",
-  pulses: "Your own pulses",
+  time: "Time",
+  "new-project": "Project",
+  membership: "Access",
+  pulses: "Pulses",
 };
 
-/** Says what is asked for, as "2 h more for Chemistry". */
-export function formatWish({ wish, project_name }: Request): string {
-  switch (wish.kind) {
-    case "time":
-      return `${formatSeconds(wish.qpu_seconds)} more for ${project_name}`;
-    case "new-project":
-      return `New project ${project_name}`;
-    case "membership":
-      return `A place in ${project_name}`;
-    case "pulses":
-      return `Pulses for ${project_name}`;
-  }
+/** Writes how much chip time is asked for, as "2 h", or nothing if it is about something else. */
+export function formatAmount({ wish }: Request): string | undefined {
+  return "qpu_seconds" in wish ? formatSeconds(wish.qpu_seconds) : undefined;
 }
 
 /** Makes the address of the page that asks for something, with its form open. */

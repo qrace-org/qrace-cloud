@@ -70,16 +70,16 @@ test("somebody joins a project with a link, and is taken out of it", async ({
   await other.getByRole("link", { name: "Continue with Test" }).click();
   await other.getByLabel("Email").fill("rita@example.com");
   await other.getByRole("button", { name: "Sign in" }).click();
-  await other.getByLabel("Why?").fill("We measure the same chip.");
-  await other.getByRole("button", { name: "Send request" }).click();
-  const request = other.getByRole("row", { name: "A place in Error correction" });
+  await other.getByLabel("Reason").fill("We measure the same chip.");
+  await other.getByRole("button", { name: "Submit" }).click();
+  const request = other.getByRole("row", { name: "Access for Error correction" });
   await expect(request).toContainText("pending");
 
   await owner.goto("/approvals");
   await owner.getByRole("row", { name: "rita@example.com" }).click();
-  await owner.getByRole("button", { name: "Grant" }).click();
+  await owner.getByRole("button", { name: "Approve" }).click();
 
-  await expect(request).toContainText("granted");
+  await expect(request).toContainText("approved");
   await other.getByRole("combobox", { name: "Project" }).click();
   await expect(other.getByRole("option", { name: "Error correction" })).toBeVisible();
 

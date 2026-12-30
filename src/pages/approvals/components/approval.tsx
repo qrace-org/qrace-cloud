@@ -23,31 +23,15 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   decideRequest,
   getRequestQuery,
+  getRequestStatus,
   type Request,
   requestsQuery,
-  type WishKind,
 } from "@/lib/api/requests";
 import { projectsQuery } from "@/lib/api/projects";
 
-const MAX_ANSWER = 2000;
-/** What happens if one grants a request. */
-const EFFECTS: Record<WishKind, string> = {
-  time: "If you grant it, the project gets the time at once.",
-  "new-project": "If you grant it, they get the project and its time at once.",
-  membership:
-    "If you grant it, they are in the project at once, and their jobs use its time.",
-  pulses:
-    "If you grant it, jobs of the project may have their own pulses at once.",
-};
+const MAX_COMMENT = 2000;
 
-/** Why there is nothing more to decide, if it was not oneself who decided. */
-const OVERTAKEN: Partial<Record<Request["status"], string>> = {
-  granted: "Somebody else has granted it.",
-  declined: "Somebody else has declined it.",
-  withdrawn: "The one who asked has taken it back.",
-};
-
-/** Shows a request in the panel at the side, takes the answer if it waits for one, and leads to the next. */
+/** Shows a request in the panel at the side, where it is approved or rejected, and leads to the next. */
 export function Approval({ request, next, onNext }: Props) {
   const queryClient = useQueryClient();
   const { data: current = request } = useQuery(getRequestQuery(request.id));
@@ -68,13 +52,14 @@ export function Approval({ request, next, onNext }: Props) {
   if (request.status === "pending" && current.status !== "pending") {
     return (
       <div className="grid gap-6">
-        <RequestDetails request={current} isAskerShown />
-        <p role="status" className="text-sm">
-          {data ? `${data.email} gets your answer.` : OVERTAKEN[current.status]}
+        <RequestDetails request={current} isUserShown />
+        <p role="status" className={data ? "sr-only" : "text-sm"}>
+          {!data && "Already "}
+          {getRequestStatus(current)}
         </p>
         {next ? (
           <Button autoFocus onClick={() => onNext(next)}>
-            Next request
+            Next
           </Button>
         ) : (
           <SheetClose asChild>
@@ -88,20 +73,22 @@ export function Approval({ request, next, onNext }: Props) {
   }
   return (
     <div className="grid gap-6">
-      <RequestDetails request={current} isAskerShown />
+      <RequestDetails request={current} isUserShown />
       {current.status === "pending" && (
         <Form {...form}>
           <FormRow
             control={form.control}
             name="answer"
-            label="Your answer"
-            hint="They read it with your decision. You may leave it empty."
+            label="Comment"
           >
-            {(field) => <Textarea {...field} maxLength={MAX_ANSWER} />}
+            {(field) => (
+              <Textarea
+                {...field}
+                maxLength={MAX_COMMENT}
+                placeholder="Optional"
+              />
+            )}
           </FormRow>
-          <p className="text-sm text-muted-foreground">
-            {EFFECTS[request.wish.kind]} A decision cannot be changed.
-          </p>
           <ErrorText error={error} />
           <div className="grid grid-cols-2 gap-3">
             <Button
@@ -109,10 +96,10 @@ export function Approval({ request, next, onNext }: Props) {
               disabled={isPending}
               onClick={() => mutate(false)}
             >
-              Decline
+              Reject
             </Button>
             <Button disabled={isPending} onClick={() => mutate(true)}>
-              Grant
+              Approve
             </Button>
           </div>
         </Form>
@@ -123,7 +110,7 @@ export function Approval({ request, next, onNext }: Props) {
 
 interface Props {
   request: Request;
-  /** Another that waits, if there is one. */
+  /** Another that is pending, if there is one. */
   next?: Request;
   onNext: (request: Request) => void;
 }

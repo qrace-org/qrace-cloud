@@ -34,8 +34,9 @@ export type Status =
   | "inactive"
   | "valid"
   | "expired"
-  | Schemas["JobStatus"]
-  | Schemas["RequestStatus"];
+  | "approved"
+  | "rejected"
+  | Schemas["JobStatus"];
 
 const GOOD = "text-success";
 const NOTABLE = "text-signal";
@@ -55,9 +56,8 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   successful: [CircleCheck, GOOD],
   failed: [CircleX, BAD],
   cancelled: [CircleSlash, NEUTRAL],
-  granted: [CircleCheck, GOOD],
-  declined: [CircleX, BAD],
-  withdrawn: [CircleSlash, NEUTRAL],
+  approved: [CircleCheck, GOOD],
+  rejected: [CircleX, BAD],
 };
 
 /** Shows the state of something, on every page in the same way. */

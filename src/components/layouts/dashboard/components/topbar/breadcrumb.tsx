@@ -40,7 +40,7 @@ export function TopbarBreadcrumb() {
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link to="/">Home</Link>
+            <Link to="/">Dashboard</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         {pages.map(({ address, text }) => (

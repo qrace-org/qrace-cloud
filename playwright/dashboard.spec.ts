@@ -84,7 +84,7 @@ test("has a menu on a small screen", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu.getByText("Chip time left")).toBeVisible();
-  await menu.getByRole("link", { name: "Home" }).click();
+  await menu.getByRole("link", { name: "Dashboard" }).click();
 
   await expect(menu).toBeHidden();
 });

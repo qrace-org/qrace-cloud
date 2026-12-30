@@ -13,15 +13,14 @@
 
 import { expect, it } from "vitest";
 import type { Request } from "@/lib/api/requests";
-import { formatWish, makeRequestAddress } from "../wishes";
+import { formatAmount, makeRequestAddress } from "../wishes";
 
-it.each<[string, Request["wish"]]>([
-  ["1.5 h more for Chemistry", { kind: "time", project_id: "1", qpu_seconds: 5400 }],
-  ["New project Chemistry", { kind: "new-project", name: "Chemistry", qpu_seconds: 60 }],
-  ["A place in Chemistry", { kind: "membership", project_id: "1" }],
-  ["Pulses for Chemistry", { kind: "pulses", project_id: "1" }],
-])("says %s", (text, wish) => {
-  expect(formatWish({ wish, project_name: "Chemistry" } as Request)).toBe(text);
+it.each<[string | undefined, Request["wish"]]>([
+  ["1.5 h", { kind: "time", project_id: "1", qpu_seconds: 5400 }],
+  ["1 min", { kind: "new-project", name: "Chemistry", qpu_seconds: 60 }],
+  [undefined, { kind: "membership", project_id: "1" }],
+])("writes the amount as %s", (text, wish) => {
+  expect(formatAmount({ wish } as Request)).toBe(text);
 });
 
 it("makes an address that says what to ask for", () => {

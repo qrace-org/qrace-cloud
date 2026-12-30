@@ -22,6 +22,13 @@ export type Request = components["schemas"]["Request"];
 export type NewRequest = components["schemas"]["NewRequest"];
 export type WishKind = NewRequest["wish"]["kind"];
 
+const STATUSES = {
+  pending: "pending",
+  granted: "approved",
+  declined: "rejected",
+  withdrawn: "cancelled",
+} as const;
+
 /** The requests that one made, the newest first. */
 export const requestsQuery = queryOptions({
   queryKey: ["requests"],
@@ -47,8 +54,8 @@ export function getRequestQuery(id: string) {
 }
 
 /** The requests that wait for one's word, those that have waited longest first. */
-export const waitingRequestsQuery = queryOptions({
-  queryKey: ["requests", "waiting"],
+export const pendingRequestsQuery = queryOptions({
+  queryKey: ["requests", "pending"],
   queryFn: async () => {
     const { data } = await client.GET("/requests", {
       params: { query: { to_decide: true, status: "pending", limit: LIMIT } },
@@ -58,8 +65,8 @@ export const waitingRequestsQuery = queryOptions({
 });
 
 /** The requests that one might have decided on and that are decided, by oneself or by others, the newest first. */
-export const decidedRequestsQuery = queryOptions({
-  queryKey: ["requests", "decided"],
+export const resolvedRequestsQuery = queryOptions({
+  queryKey: ["requests", "resolved"],
   queryFn: async () => {
     const { data } = await client.GET("/requests", {
       params: { query: { to_decide: true, limit: LIMIT } },
@@ -90,4 +97,9 @@ export async function decideRequest(
     body: decision,
   });
   return data!;
+}
+
+/** Finds the status of a request, in the words that the pages have for it. */
+export function getRequestStatus({ status }: Request) {
+  return STATUSES[status];
 }

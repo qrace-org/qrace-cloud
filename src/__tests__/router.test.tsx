@@ -65,7 +65,7 @@ it("shows the bars around a page", async () => {
 
   renderAt("/");
 
-  expect(await screen.findByRole("link", { name: "Home", current: "page" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Dashboard", current: "page" })).toBeVisible();
   expect(screen.getAllByText("Version 2027.1.0")).not.toHaveLength(0);
   expect(screen.getByRole("combobox", { name: "Project" })).toHaveTextContent(PERSONAL.name);
   expect(screen.getByText("1.5 min")).toBeVisible();

@@ -55,47 +55,47 @@ beforeEach(() => {
   projects = [];
   fetch.mockImplementation(async ({ url }) => {
     const { pathname, searchParams } = new URL(url);
-    const isWaiting = searchParams.get("status") === "pending";
+    const isPending = searchParams.get("status") === "pending";
     const answers: Record<string, unknown> = {
       "/api/v1/me": me,
       "/api/v1/projects": { data: projects },
       "/api/v1/requests": {
-        data: isWaiting ? [TIME, PULSES] : [TIME, PULSES, WITHDRAWN, DECLINED],
+        data: isPending ? [TIME, PULSES] : [TIME, PULSES, WITHDRAWN, DECLINED],
       },
     };
     return new Response(JSON.stringify(answers[pathname]));
   });
 });
 
-it("lists what waits, the longest first, and what was decided", async () => {
+it("lists what is pending, the oldest first, and what is resolved", async () => {
   renderAlone(<ApprovalsPage />);
 
-  const waiting = (await screen.findAllByRole("row")).slice(1);
-  expect(waiting).toHaveLength(2);
-  expect(waiting[0]).toHaveTextContent("Pulses for Chemistryhedy@example.com");
-  expect(waiting[1]).toHaveTextContent("1 h more for Chemistrygrace@example.com");
+  const pending = (await screen.findAllByRole("row")).slice(1);
+  expect(pending).toHaveLength(2);
+  expect(pending[0]).toHaveTextContent(/Pulses.*Chemistry–hedy@example.com/);
+  expect(pending[1]).toHaveTextContent(/Time.*Chemistry1 hgrace@example.com/);
 
-  await userEvent.click(screen.getByRole("tab", { name: "Decided" }));
-  await screen.findByRole("columnheader", { name: "State" });
-  const decided = screen.getAllByRole("row").slice(1);
-  expect(decided).toHaveLength(1);
-  expect(decided[0]).toHaveTextContent("declined");
+  await userEvent.click(screen.getByRole("tab", { name: "Resolved" }));
+  await screen.findByRole("columnheader", { name: "Status" });
+  const resolved = screen.getAllByRole("row").slice(1);
+  expect(resolved).toHaveLength(1);
+  expect(resolved[0]).toHaveTextContent("rejected");
 });
 
 it.each([
   ["one who owns no project", { id: "me", is_admin: false }, [], undefined],
   ["one with only their own project", { id: "me", is_admin: false }, [{ ...OWN, is_personal: true }], undefined],
-  ["an owner", { id: "me", is_admin: false }, [OWN], "To decide 2"],
-  ["an administrator", { id: "me", is_admin: true }, [], "To decide 2"],
-])("shows %s how much waits, if anything can", async (_, person, owned, text) => {
+  ["an owner", { id: "me", is_admin: false }, [OWN], "Approvals 2"],
+  ["an administrator", { id: "me", is_admin: true }, [], "Approvals 2"],
+])("shows %s how much is pending, if anything can be", async (_, person, owned, text) => {
   me = person;
   projects = owned;
 
   renderAlone(<Links />);
 
-  expect(await screen.findByText(/^Home/)).toBeVisible();
+  expect(await screen.findByText(/^Dashboard/)).toBeVisible();
   if (text) expect(await screen.findByText(text)).toBeVisible();
-  else expect(screen.queryByText(/^To decide/)).not.toBeInTheDocument();
+  else expect(screen.queryByText(/^Approvals/)).not.toBeInTheDocument();
 });
 
 function Links() {

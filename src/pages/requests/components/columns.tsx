@@ -12,30 +12,15 @@
 
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { SortHeader } from "@/components/ui/data-table";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  CREATED_COLUMN,
+  STATUS_COLUMN,
+  WISH_COLUMNS,
+} from "@/components/request-columns";
 import type { Request } from "@/lib/api/requests";
-import { formatWish } from "@/lib/wishes";
 
 export const COLUMNS: ColumnDef<Request>[] = [
-  {
-    id: "wish",
-    accessorFn: formatWish,
-    header: ({ column }) => <SortHeader label="Request" column={column} />,
-    cell: ({ row }) => (
-      <span className="font-medium">{formatWish(row.original)}</span>
-    ),
-  },
-  {
-    accessorKey: "created_at",
-    enableGlobalFilter: false,
-    header: ({ column }) => <SortHeader label="Asked" column={column} />,
-    cell: ({ row }) => <RelativeTime time={row.original.created_at} />,
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => <SortHeader label="State" column={column} />,
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
-  },
+  ...WISH_COLUMNS,
+  CREATED_COLUMN,
+  STATUS_COLUMN,
 ];
