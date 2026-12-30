@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/table";
 import React from "react";
 import { IconButton } from "../button";
-import { ChevronLeft, ChevronRight, Filter, RefreshCcw } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  RefreshCcw,
+  Search,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { DataFilterForm, DataTableFormConfig } from "./filter-form";
 import { DataTableRow } from "./table-row";
@@ -101,14 +107,20 @@ export function DataTable<TData, TValue>({
     <div>
       <div className="flex justify-end gap-2">
         {searchLabel && (
-          <Input
-            type="search"
-            aria-label={searchLabel}
-            placeholder="Search…"
-            className="mb-3 mr-auto max-w-xs"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          <div className="relative mb-3 mr-auto w-full max-w-xs">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              aria-label={searchLabel}
+              placeholder="Search…"
+              className="pl-9"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
         )}
         {onRefreshData && (
           <IconButton
