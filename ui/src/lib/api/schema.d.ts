@@ -527,7 +527,7 @@ export interface paths {
             cookie?: never;
         };
         /** Says which mail one gets. */
-        get: operations["get_mail_choice"];
+        get: operations["get_mail"];
         /** Chooses which mail one gets. */
         put: operations["choose_mail"];
         post?: never;
@@ -1356,6 +1356,13 @@ export interface components {
             subject: string;
         };
         /** @description Which mail one gets. */
+        Mail: {
+            /** @description Whether the cloud sends mail at all. */
+            is_sent: boolean;
+            /** @description The kinds of notices that one wants no mail of. */
+            refused: components["schemas"]["NoticeKind"][];
+        };
+        /** @description Which mail one wants. */
         MailChoice: {
             /** @description The kinds of notices that one wants no mail of. That one's account is about to be erased is mailed in any case. */
             refused: components["schemas"]["NoticeKind"][];
@@ -1682,7 +1689,7 @@ export interface components {
                 /** Format: date-time */
                 expires_at: string;
                 id: string;
-                /** @description The project it runs jobs for. Without one it does what its user may do, and runs no job. */
+                /** @description The project it runs jobs for. Without one it does what its user may do, and its jobs name their project. */
                 project_id?: string | null;
                 title: string;
             }[];
@@ -2055,7 +2062,7 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             id: string;
-            /** @description The project it runs jobs for. Without one it does what its user may do, and runs no job. */
+            /** @description The project it runs jobs for. Without one it does what its user may do, and its jobs name their project. */
             project_id?: string | null;
             title: string;
         };
@@ -3836,7 +3843,7 @@ export interface operations {
             };
         };
     };
-    get_mail_choice: {
+    get_mail: {
         parameters: {
             query?: never;
             header?: never;
@@ -3850,7 +3857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailChoice"];
+                    "application/json": components["schemas"]["Mail"];
                 };
             };
             401: {
@@ -3881,7 +3888,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailChoice"];
+                    "application/json": components["schemas"]["Mail"];
                 };
             };
             401: {

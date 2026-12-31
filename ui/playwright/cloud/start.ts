@@ -125,6 +125,13 @@ limits.requests_per_minute = 100000
 admins = ["${ADMINISTRATOR}"]
 qpu_seconds = 60
 
+# nobody listens there
+[mail]
+server = "127.0.0.1"
+port = 9
+encryption = "none"
+from = "The Test Laboratory <cloud@example.com>"
+
 [privacy]
 controller = "The Test Laboratory"
 contact = "privacy@example.com"

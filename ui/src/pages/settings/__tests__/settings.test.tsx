@@ -32,17 +32,19 @@ const JOINED = { ...OWNED, id: "3", name: "Physics", owner_id: "hedy" };
 
 let projects: object[];
 let sent: unknown[];
+let isMailSent: boolean;
 
 beforeEach(() => {
   projects = [PERSONAL, JOINED];
   sent = [];
+  isMailSent = true;
   fetch.mockImplementation(async (request) => {
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     if (request.method === "PUT") sent.push(await request.json());
     if (request.method === "DELETE") sent.push(`delete ${path}`);
     const answers: Record<string, unknown> = {
       "/me": { id: "grace", email: "grace@example.com", is_in_statistics: true },
-      "/me/mail": { refused: ["time"] },
+      "/me/mail": { is_sent: isMailSent, refused: ["time"] },
       "/projects": { data: projects },
     };
     return new Response(JSON.stringify(answers[path]));
@@ -61,6 +63,14 @@ it("sends the whole choice of mail with each change, one after the other", async
   await vi.waitFor(() =>
     expect(sent).toEqual([{ refused: ["time", "request"] }, { refused: ["request"] }]),
   );
+});
+
+it("offers no choice of mail where the cloud sends none", async () => {
+  isMailSent = false;
+  renderPage();
+
+  expect(await screen.findByRole("heading", { name: "Settings" })).toBeVisible();
+  expect(screen.queryByText("Notifications")).not.toBeInTheDocument();
 });
 
 it("deletes the account once one confirms", async () => {

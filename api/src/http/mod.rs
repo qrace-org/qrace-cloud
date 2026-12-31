@@ -438,7 +438,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(notices::delete_announcement))
         .routes(routes!(notices::note_read))
         .routes(routes!(notices::note_all_read))
-        .routes(routes!(notices::get_mail_choice, notices::choose_mail))
+        .routes(routes!(notices::get_mail, notices::choose_mail))
         .routes(routes!(events::watch_changes))
 }
 

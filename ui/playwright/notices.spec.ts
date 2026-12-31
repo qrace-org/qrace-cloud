@@ -35,17 +35,17 @@ test("hears that somebody asks to join, and goes to where one decides", async ({
 
   // without a reload
   await owner.getByRole("button", { name: /^Notifications, \d unread/ }).click();
-  await owner.getByRole("link", { name: /place in Diffraction/ }).click();
+  await owner.getByRole("link", { name: /access request for Diffraction/ }).click();
   await expect(owner).toHaveURL("/approvals");
   await owner.getByRole("row", { name: "maria.g@example.com" }).click();
   await approve(owner);
   await expect(owner.getByRole("dialog").getByRole("status")).toHaveText("approved");
 
   await other.getByRole("button", { name: /^Notifications, \d unread/ }).click();
-  await expect(other.getByRole("link", { name: /^Your request/ })).toBeVisible();
+  await expect(other.getByRole("link", { name: /access request for Diffraction approved/ })).toBeVisible();
   await other.getByRole("button", { name: "Mark all as read" }).click();
   await expect(other.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
-  await expect(other.getByRole("link", { name: /^Your request/ })).toBeVisible();
+  await expect(other.getByRole("link", { name: /access request for Diffraction approved/ })).toBeVisible();
   await other.context().close();
 });
 

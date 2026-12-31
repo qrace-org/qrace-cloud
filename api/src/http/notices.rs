@@ -99,7 +99,16 @@ pub struct NewAnnouncement {
 }
 
 /// Which mail one gets.
-#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Mail {
+    /// Whether the cloud sends mail at all.
+    is_sent: bool,
+    /// The kinds of notices that one wants no mail of.
+    refused: Vec<NoticeKind>,
+}
+
+/// Which mail one wants.
+#[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MailChoice {
     /// The kinds of notices that one wants no mail of. That one's account is about to be erased is mailed in any case.
@@ -267,14 +276,15 @@ pub async fn note_all_read(
     get,
     path = "/me/mail",
     tag = "users",
-    responses((status = 200, body = MailChoice), (status = 401, body = ErrorBody))
+    responses((status = 200, body = Mail), (status = 401, body = ErrorBody))
 )]
-pub async fn get_mail_choice(
+pub async fn get_mail(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
-) -> Result<Json<MailChoice>, ApiError> {
+) -> Result<Json<Mail>, ApiError> {
     let refused = shared.notices.get_mail_refusals(&caller.user.id).await?;
-    Ok(Json(MailChoice {
+    Ok(Json(Mail {
+        is_sent: shared.mailer.is_some(),
         refused: refused.into_iter().map(NoticeKind::from).collect(),
     }))
 }
@@ -285,13 +295,13 @@ pub async fn get_mail_choice(
     path = "/me/mail",
     tag = "users",
     request_body = MailChoice,
-    responses((status = 200, body = MailChoice), (status = 401, body = ErrorBody))
+    responses((status = 200, body = Mail), (status = 401, body = ErrorBody))
 )]
 pub async fn choose_mail(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Body(choice): Body<MailChoice>,
-) -> Result<Json<MailChoice>, ApiError> {
+) -> Result<Json<Mail>, ApiError> {
     let refused: Vec<_> = notices::NoticeKind::ALL
         .into_iter()
         .filter(|kind| *kind != notices::NoticeKind::Account)
@@ -301,7 +311,7 @@ pub async fn choose_mail(
         .notices
         .set_mail_refusals(&caller.user.id, &refused)
         .await?;
-    get_mail_choice(State(shared), caller).await
+    get_mail(State(shared), caller).await
 }
 
 impl From<notices::NoticeKind> for NoticeKind {

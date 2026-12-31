@@ -72,10 +72,10 @@ export async function markAllAsRead() {
   await client.POST("/notices/read");
 }
 
-/** The kinds of notices that one gets no mail of. */
-export const refusedMailQuery = queryOptions({
+/** Whether the cloud sends mail, and the kinds of notices that one gets none of. */
+export const mailQuery = queryOptions({
   queryKey: ["mail"],
-  queryFn: async () => (await client.GET("/me/mail")).data!.refused,
+  queryFn: async () => (await client.GET("/me/mail")).data!,
 });
 
 /** Chooses all the kinds of notices that one gets no mail of. */

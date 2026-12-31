@@ -137,5 +137,8 @@ She finds the request under **Approvals**, and Bob gets a notification with her 
 
 - Stop both programs with Ctrl+C, and delete the folder to remove all that this page made.
 - [How it works together](how-it-works.md) shows which computer runs what, and who may send a job.
+- **From a program**, also [book the chip](https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#bookings) and
+  [ask for time](https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#projects-and-their-time), with a token that
+  is for no project.
 - **For a real cloud**, [deploy it](cloud/deployment.md) as a service, and let people [sign in](cloud/configuration.md#signing-in).
 - **For a real chip**, [deploy a runner](runner/deployment.md) beside it, and [connect it](runner/cloud.md).
