@@ -31,7 +31,8 @@ It is at <https://qrace-org.github.io/qrace-cloud/latest/>, and in this reposito
 
 - [A quantum computer for others to use](./docs/src/tutorial.md), a tutorial
 - [How it works together](./docs/src/how-it-works.md)
-- The cloud: [deployment](./docs/src/cloud/deployment.md) and [configuration](./docs/src/cloud/configuration.md)
+- The cloud: [deployment](./docs/src/cloud/deployment.md), [configuration](./docs/src/cloud/configuration.md) and
+  [administration](./docs/src/cloud/administration.md)
 - The runner: [deployment](./docs/src/runner/deployment.md) and [configuration](./docs/src/runner/configuration.md)
 - [The roadmap](./ROADMAP.md) and [the changelog](./CHANGELOG.md)
 - [How to contribute](./CONTRIBUTING.md)

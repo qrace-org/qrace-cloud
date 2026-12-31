@@ -102,7 +102,7 @@ All of this needs the device to have a link: what cannot be asked now is refused
 
 ## Requests and notices
 
-Who has no right to something asks for it: a project, more time, leave to send pulses, or a place in a project. An
+Who has no right to something asks for it: a project, more time, pulses of their own, or access to a project. An
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who

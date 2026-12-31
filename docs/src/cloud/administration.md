@@ -1,0 +1,52 @@
+# Administration
+
+Administrators have four more pages in the menu, under **Administration**: chips, projects, users and announcements. A click on a
+name in a list opens it. What they do is noted in the table `audit` of the database.
+
+[`accounts.admins`](configuration.md#signing-in) names the first administrators, and they make others on the page **Users**.
+
+## Chips
+
+The page of a chip is where it is switched off and calibrated.
+
+- **Disable** has it take no new jobs. Those in its queue wait until it is enabled again.
+- **Calibration schedule** lists the calibrations that the chip can do: the full one, and the
+  [recipes](../runner/configuration.md#recalibration-recipes) of its runner.
+  - **Run** starts one once the queue is empty, and new jobs wait until it has finished. If the full one has a schedule, that starts
+    again from now. If it has none, it runs once.
+  - **Edit** says when the full one starts and how often it comes again. The runner's settings say it of the recipes.
+- **Calibration progress** is there while one runs. It says at which step the calibration is, how each step went, and for which
+  qubits and couplers it failed. One that failed a step is left out of those after it.
+- **Calibration history** has all that have begun or wait, with their steps. **Cancel** takes back one that
+  waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
+- **Details** has the version of the runner. It is marked if its minor version is not the cloud's.
+
+[Adding, moving and deleting a chip](configuration.md#devices) is on the page **Chips** that everyone has.
+
+## Projects
+
+- **New project** needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
+  that, in the project itself.
+- **Add** gives it more time than it has. A negative amount takes time away.
+- **Pulses** lets its jobs set the pulses themselves.
+- **Disable** has its members run no jobs for it until it is enabled again.
+- **Delete** ends its tokens too, and the time that it has left is lost.
+
+Requests for time, projects and pulses are under **Approvals**, which owners of projects have too. An administrator sees there who
+resolved each.
+
+## Users
+
+Someone is in the list once they have signed in.
+
+- **Role** makes them an administrator, or takes that back.
+- **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
+- **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
+  others are in need another owner first.
+
+## Announcements
+
+An announcement has a title, a message of up to 5000 characters and a severity. It is for everyone, who see it above each page, or
+for selected users, who get it by email too unless they have turned that off. It lasts for an hour if nothing else is chosen. Without
+an end it stays until it is deleted, which the cloud does itself [`notice_days`](configuration.md#privacy) after its start. One that
+starts later is shown when its time comes, also on pages that are open.

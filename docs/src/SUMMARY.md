@@ -9,6 +9,7 @@
 
 - [Deployment](cloud/deployment.md)
 - [Configuration](cloud/configuration.md)
+- [Administration](cloud/administration.md)
 - [Design](cloud/design.md)
 
 # The runner
