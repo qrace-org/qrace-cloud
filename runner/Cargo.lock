@@ -1861,110 +1861,17 @@ dependencies = [
 
 [[package]]
 name = "qrace-control"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "qrace-control-dataset",
- "qrace-control-error",
- "qrace-control-gates",
- "qrace-control-qasm",
- "qrace-control-qblox",
- "qrace-control-schedule",
- "qrace-control-spirack",
-]
-
-[[package]]
-name = "qrace-control-dataset"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
+version = "2027.1.0-rc.6"
+source = "git+https://github.com/qrace-org/qrace?rev=981dc8aa26483e9d641a8c4eeffa4070887b16ab#981dc8aa26483e9d641a8c4eeffa4070887b16ab"
 dependencies = [
  "npyz",
  "num-complex",
- "serde",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "qrace-control-emulator"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "clap",
- "num-complex",
  "rustix",
- "serde_json",
-]
-
-[[package]]
-name = "qrace-control-error"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "qrace-control-gates"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "num-complex",
-]
-
-[[package]]
-name = "qrace-control-qasm"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "qrace-control-error",
- "serde",
-]
-
-[[package]]
-name = "qrace-control-qblox"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "qrace-control-error",
- "qrace-control-schedule",
- "qrace-control-timeouts",
  "serde",
  "serde_json",
- "yaml_serde",
-]
-
-[[package]]
-name = "qrace-control-schedule"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "num-complex",
- "qrace-control-error",
- "qrace-control-gates",
- "qrace-control-qasm",
- "serde",
- "serde_json",
- "yaml_serde",
-]
-
-[[package]]
-name = "qrace-control-spirack"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "qrace-control-error",
- "qrace-control-timeouts",
- "rustix",
  "serial2",
-]
-
-[[package]]
-name = "qrace-control-timeouts"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "rustix",
+ "yaml_serde",
+ "zip",
 ]
 
 [[package]]
@@ -2016,40 +1923,28 @@ dependencies = [
 
 [[package]]
 name = "qrace-tuner"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
+version = "2027.1.0-rc.6"
+source = "git+https://github.com/qrace-org/qrace?rev=981dc8aa26483e9d641a8c4eeffa4070887b16ab#981dc8aa26483e9d641a8c4eeffa4070887b16ab"
 dependencies = [
+ "levenberg-marquardt",
+ "nalgebra",
  "num-complex",
  "qrace-control",
- "qrace-tuner-fit",
  "serde",
  "serde_json",
  "toml 1.2.3+spec-1.1.0",
 ]
 
 [[package]]
-name = "qrace-tuner-fit"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
-dependencies = [
- "levenberg-marquardt",
- "nalgebra",
- "num-complex",
- "qrace-control-dataset",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "qrace-twin"
-version = "2027.1.0-rc.5"
-source = "git+https://github.com/qrace-org/qrace?rev=cdf56bb32599d45064d41d875dcca753b579fb0d#cdf56bb32599d45064d41d875dcca753b579fb0d"
+version = "2027.1.0-rc.6"
+source = "git+https://github.com/qrace-org/qrace?rev=981dc8aa26483e9d641a8c4eeffa4070887b16ab#981dc8aa26483e9d641a8c4eeffa4070887b16ab"
 dependencies = [
  "clap",
  "nalgebra",
  "num-complex",
- "qrace-control-emulator",
  "rand 0.9.5",
+ "rustix",
  "serde",
  "serde_json",
  "toml 0.9.12+spec-1.1.0",

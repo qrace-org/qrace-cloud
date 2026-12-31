@@ -35,9 +35,9 @@ ipnet = { version = "2", features = ["serde"] }
 md-5 = "0.10"
 num-complex = "0.4"
 pkcs8 = { version = "0.10", features = ["3des", "encryption", "pem", "sha1-insecure"] }
-qrace-control = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
-qrace-tuner = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
-qrace-twin = { git = "https://github.com/qrace-org/qrace", rev = "cdf56bb32599d45064d41d875dcca753b579fb0d" }
+qrace-control = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
+qrace-tuner = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
+qrace-twin = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
 rand = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
 rsa = { version = "0.9", features = ["pem", "sha2"] }
