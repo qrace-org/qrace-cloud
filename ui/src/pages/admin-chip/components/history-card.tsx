@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ErrorText } from "@/components/ui/error-text";
 import {
+  getRecalibrationName,
   getRecalibrationsQuery,
   getRecipesQuery,
   isWaiting,
@@ -26,15 +27,12 @@ import { HISTORY_COLUMNS } from "./history-columns";
 export function HistoryCard({ device }: Props) {
   const { data = [], error } = useQuery(getRecalibrationsQuery(device.name));
   const { data: recipes } = useQuery(getRecipesQuery(device.name));
-  const labels = new Map(recipes?.map(({ name, label }) => [name, label]));
   const rows = data
     .filter((one) => one.started_at || isWaiting(one))
     .map((recalibration) => ({
       ...recalibration,
       device: device.name,
-      name: recalibration.recipe
-        ? (labels.get(recalibration.recipe) ?? recalibration.recipe)
-        : "Full",
+      name: getRecalibrationName(recalibration, recipes),
     }));
 
   return (

@@ -38,13 +38,22 @@ test("schedules calibrations, runs one and cancels it", async ({ page }) => {
 
   await page.getByRole("button", { name: "Run Full" }).click();
   await confirm(page, "Run");
-  await page
-    .getByRole("button", { name: "Cancel Full" })
-    .click({ timeout: 30_000 });
+  const progress = page.getByRole("progressbar");
+  await expect(progress).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Step \d+ of \d+ · /)).toBeVisible();
+  const step = page.getByRole("button", { name: /^Resonator spectroscopy / });
+  await step.first().click();
+  const card = page.getByRole("region", { name: "Step" });
+  await expect(card.getByRole("group", { name: "Qubit" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(card.getByRole("img", { name: /^Resonator spectroscopy of / })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel Full" }).first().click();
   await confirm(page, "Cancel calibration");
   await expect(
     page.getByRole("row", { name: /^Full.*cancelled/ }).first(),
   ).toBeVisible({ timeout: 60_000 });
+  await expect(progress).toBeHidden();
 });
 
 test("makes a project, gives it time and deletes it", async ({ page }) => {

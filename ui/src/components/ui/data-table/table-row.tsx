@@ -8,8 +8,14 @@ export const DataTableRow = React.forwardRef(function <TData>(
   ref: React.ForwardedRef<HTMLTableRowElement>
 ) {
   function handleClick(event: React.MouseEvent<HTMLTableRowElement>) {
+    const opener = event.currentTarget.querySelector("button");
+    const target = event.target as Element;
+    const control = target.closest("a, button");
+    // a click on another button of the row, or in the dialog that it opens, is not for the row
+    if (!event.currentTarget.contains(target)) return;
+    if (control && control !== opener) return;
     // the panel that opens gives the focus back to what had it
-    event.currentTarget.querySelector("button")?.focus();
+    opener?.focus();
     onClick?.(row);
   }
 

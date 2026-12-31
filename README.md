@@ -12,6 +12,20 @@ from their programs.
 
 A runner connects to the cloud, and never the other way round, so a laboratory opens no port. It also works alone.
 
+## What it looks like
+
+A circuit runs on a chip, and shows what it measured:
+
+![The page Run: a circuit is sent, waits, runs and has its result](docs/src/pages/pictures/run.gif)
+
+An administrator calibrates a chip, sees how each step goes, and opens one to see what it measured:
+
+![The page of a calibration: its steps finish one after the other, and two of them show their charts](docs/src/pages/pictures/calibration.gif)
+
+The dashboard has one's time, chips and jobs:
+
+![The dashboard](docs/src/pages/pictures/dashboard.png)
+
 ## Install
 
 [Each release](https://github.com/qrace-org/qrace-cloud/releases) has a package of each for Debian and Ubuntu, which makes it a
@@ -31,7 +45,8 @@ It is at <https://qrace-org.github.io/qrace-cloud/latest/>, and in this reposito
 
 - [A quantum computer for others to use](./docs/src/tutorial.md), a tutorial
 - [How it works together](./docs/src/how-it-works.md)
-- The cloud: [deployment](./docs/src/cloud/deployment.md) and [configuration](./docs/src/cloud/configuration.md)
+- The cloud: [deployment](./docs/src/cloud/deployment.md), [configuration](./docs/src/cloud/configuration.md) and
+  [administration](./docs/src/cloud/administration.md)
 - The runner: [deployment](./docs/src/runner/deployment.md) and [configuration](./docs/src/runner/configuration.md)
 - [The roadmap](./ROADMAP.md) and [the changelog](./CHANGELOG.md)
 - [How to contribute](./CONTRIBUTING.md)

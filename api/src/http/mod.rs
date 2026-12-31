@@ -87,6 +87,8 @@ const MAX_CHECK_BYTES: usize = 1 << 20;
 const CLEANING_INTERVAL: Duration = Duration::from_secs(3600);
 /// How often to look for projects with little time left.
 const TIME_INTERVAL: Duration = Duration::from_secs(60);
+/// How often to look for changes that nobody tells of.
+const LOOK_INTERVAL: Duration = Duration::from_secs(5);
 /// How long a job waits for the circuits that its program is to send.
 const MAX_AWAITED: TimeDelta = TimeDelta::days(1);
 /// How long a job goes on that was sent to its device, if nobody knows whether it got there.
@@ -264,6 +266,12 @@ impl Cloud {
         clean_up(&self.shared).await;
     }
 
+    /// Does once what a cloud that is served does every few seconds: it tells those who look of the announcements that have
+    /// started or ended, and of the devices for which another number of jobs waits.
+    pub async fn tell_what_changed(&self) {
+        self.shared.tell_what_changed().await;
+    }
+
     /// All that a cloud answers, for a server of one's own. The server has to say where each request is from, as
     /// [`Router::into_make_service_with_connect_info`] does.
     pub fn router(&self) -> Router {
@@ -354,6 +362,7 @@ impl Cloud {
             tokio::spawn(clean_up_hourly(self.shared.clone())),
             tokio::spawn(tell_of_time(self.shared.clone())),
             tokio::spawn(send_mail(self.shared.clone())),
+            tokio::spawn(tell_what_changed(self.shared.clone())),
         ];
         let shared = self.shared.clone();
         let stop = async move {
@@ -420,6 +429,8 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(bookings::get_booking_rules))
         .routes(routes!(upkeep::switch_device))
         .routes(routes!(upkeep::list_recalibrations))
+        .routes(routes!(upkeep::list_recalibration_nodes))
+        .routes(routes!(upkeep::list_recalibration_results))
         .routes(routes!(
             upkeep::schedule_recalibration,
             upkeep::stop_recalibration
@@ -491,6 +502,15 @@ async fn tell_of_time(shared: Arc<Shared>) {
         if let Err(error) = shared.tell_of_time().await {
             tracing::error!("those with little time left are not told: {error}");
         }
+    }
+}
+
+/// Tells those who look of what nobody else tells, every few seconds.
+async fn tell_what_changed(shared: Arc<Shared>) {
+    let mut times = tokio::time::interval(LOOK_INTERVAL);
+    loop {
+        times.tick().await;
+        shared.tell_what_changed().await;
     }
 }
 

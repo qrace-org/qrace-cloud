@@ -14,7 +14,9 @@
 
 mod calibration;
 mod cancellation;
+mod progress;
 mod recipes;
+mod results;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -33,8 +35,12 @@ use crate::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 
 pub use calibration::get_calibration;
 pub use cancellation::Cancellation;
+pub use progress::{ElementKind, NodeProgress, NodeResults, NodeStatus, Update};
 pub use qrace_tuner;
 pub use recipes::check_recipes;
+pub use results::{ElementResult, FoundValue, Line, Setting, Sweep};
+
+use progress::{note_progress, schedule_nodes};
 
 /// The qubits' nodes, in order: tergite-tuner's of a recalibration
 pub const QUBIT_NODES: [&str; 17] = [
@@ -191,12 +197,16 @@ impl QraceTunerCalibrator {
     /// `cancellation` asks it to stop, which returns [`CalibratorError::Cancelled`]. None if
     /// the recipe has no node that can run on the device.
     ///
+    /// `on_progress` is told how all its nodes go, before the first and as each starts and ends, and
+    /// what each found.
+    ///
     /// The tuner's device state is not written: the caller saves it if it keeps the result.
     pub fn recalibrate(
         &self,
         hardware: &CalibrationHardware<'_>,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<Recalibrated>, CalibratorError> {
         let runner_config = hardware.runner_config;
         let device = &runner_config.device_config;
@@ -208,7 +218,14 @@ impl QraceTunerCalibrator {
         let results_file = self.results_file();
         let start = read_start_state(&results_file, recipe_nodes.is_some())?;
         tracing::info!("recalibrating {:?} and {couplers:?}...", device.qubit_ids);
-        let state = self.run_nodes(hardware, &couplers, start, &nodes, cancellation)?;
+        let state = self.run_nodes(
+            hardware,
+            &couplers,
+            start,
+            &nodes,
+            cancellation,
+            on_progress,
+        )?;
         let results = TunerResults {
             file: results_file,
             state_json: to_compact_json(&state)?,
@@ -271,14 +288,27 @@ impl QraceTunerCalibrator {
         start: Option<DeviceState>,
         nodes: &[&str],
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<DeviceState, CalibratorError> {
+        let mut progress = schedule_nodes(nodes);
+        on_progress(Update {
+            nodes: progress.clone(),
+            found: None,
+        });
         let mut session = self.open_session(hardware, couplers, start)?;
         cancellation.watch(session.get_stopper());
         // the session does not remember a stop asked for before it runs
         if cancellation.is_requested() {
             return Err(CalibratorError::Cancelled);
         }
-        let runs = match session.run_nodes(nodes) {
+        let outcome = session.run_nodes_with(nodes, |change| {
+            let found = note_progress(&mut progress, change);
+            on_progress(Update {
+                nodes: progress.clone(),
+                found,
+            });
+        });
+        let runs = match outcome {
             Ok(runs) => runs,
             Err(error) if error.kind == ErrorKind::Stopped && cancellation.is_requested() => {
                 return Err(CalibratorError::Cancelled);

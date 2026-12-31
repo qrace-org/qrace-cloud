@@ -166,7 +166,7 @@ fn an_executor_without_a_calibrator_never_recalibrates() {
 
     assert!(
         executor
-            .recalibrate(None, &Cancellation::default())
+            .recalibrate(None, &Cancellation::default(), &mut |_| {})
             .unwrap()
             .is_none()
     );

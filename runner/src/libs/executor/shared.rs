@@ -16,7 +16,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use crate::libs::calibrator::Cancellation;
+use crate::libs::calibrator::{Cancellation, Update};
 use crate::libs::circuits::CircuitJobParams;
 use crate::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 use crate::libs::executor::{
@@ -47,11 +47,12 @@ pub trait Executor: Send {
 
     /// Recalibrates with a recipe's nodes, or every node without one, and gets the device's
     /// new calibration, or none if nothing recalibrates it. It keeps nothing:
-    /// [`Executor::keep_calibration`] does
+    /// [`Executor::keep_calibration`] does. `on_progress` is told how the nodes go as they run
     fn recalibrate(
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<DeviceCalibration>, ExecutorError>;
 
     /// Keeps a new calibration, as one that the recalibration found
@@ -95,8 +96,9 @@ impl Executor for QraceControlExecutor {
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<DeviceCalibration>, ExecutorError> {
-        QraceControlExecutor::recalibrate(self, recipe_nodes, cancellation)
+        QraceControlExecutor::recalibrate(self, recipe_nodes, cancellation, on_progress)
     }
 
     fn keep_calibration(&mut self, calibration: &DeviceCalibration) -> Result<(), ExecutorError> {

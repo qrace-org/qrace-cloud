@@ -14,6 +14,7 @@
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { meQuery } from "./auth";
 import { getBookingsKey } from "./bookings";
+import { devicesQuery, getDeviceQuery } from "./devices";
 import type { components } from "./schema";
 
 type Change = components["schemas"]["Change"];
@@ -84,8 +85,8 @@ function findChanged(change: Change): QueryFilters[] {
         { queryKey: ["jobs"] },
         // it takes time from its project
         { queryKey: ["projects"] },
-        // how many jobs wait for each chip, and not what each chip keeps itself
-        { queryKey: ["devices"], exact: true },
+        // the cloud looks at the queues only now and then, and misses a job that ran in between
+        { queryKey: devicesQuery.queryKey, exact: true },
       ];
     case "notice":
       // of a project that one joins or leaves, whose tokens go too, or of a request that is decided
@@ -97,6 +98,12 @@ function findChanged(change: Change): QueryFilters[] {
       ];
     case "device":
       return [{ queryKey: ["devices"] }];
+    case "queue":
+      // how many jobs wait, and not what the chip keeps itself
+      return [
+        { queryKey: devicesQuery.queryKey, exact: true },
+        { queryKey: getDeviceQuery(change.device).queryKey, exact: true },
+      ];
     case "booking":
       return [{ queryKey: getBookingsKey(change.device) }];
     case "project":

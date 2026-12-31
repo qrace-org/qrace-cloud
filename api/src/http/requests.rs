@@ -80,6 +80,8 @@ pub struct Request {
     answer: Option<String>,
     created_at: DateTime<Utc>,
     decided_at: Option<DateTime<Utc>>,
+    /// The email of the one who decided. The one who asked is not told it, unless they are an administrator.
+    decided_by: Option<String>,
     /// The time that it was granted with, if it asked for time.
     granted_qpu_seconds: Option<f64>,
 }
@@ -139,7 +141,11 @@ pub async fn list_requests(
         .requests
         .list(&caller.user, filter, part.skip, part.limit)
         .await?;
-    Ok(Json(part.hold(found)))
+    let requests: Vec<Request> = found
+        .into_iter()
+        .map(|request| show_request(request, &caller.user))
+        .collect();
+    Ok(Json(part.hold(requests)))
 }
 
 /// Asks for a project, for time or pulses, or to be in a project. Those who decide are told.
@@ -178,12 +184,17 @@ pub async fn create_request(
         }
         Wish::Pulses { .. } | Wish::Membership { .. } => {}
     }
+    // Let us therefore draw near with boldness to the throne of grace, that we may receive mercy, and may find grace for
+    // help in time of need. (Hebrews 4:16)
     let request = shared
         .requests
         .create(&caller.user, &new.wish.into(), new.reason.trim())
         .await?;
     Shared::log_untold(shared.tell_of_request(&request).await);
-    Ok((StatusCode::CREATED, Json(request.into())))
+    Ok((
+        StatusCode::CREATED,
+        Json(show_request(request, &caller.user)),
+    ))
 }
 
 /// Gets a request that one made, or that one decides on.
@@ -199,9 +210,8 @@ pub async fn get_request(
     caller: Caller,
     Path(id): Path<String>,
 ) -> Result<Json<Request>, ApiError> {
-    Ok(Json(
-        shared.requests.get_for(&caller.user, &id).await?.into(),
-    ))
+    let request = shared.requests.get_for(&caller.user, &id).await?;
+    Ok(Json(show_request(request, &caller.user)))
 }
 
 /// Takes back a request that one made.
@@ -256,6 +266,7 @@ pub async fn decide_request(
         qpu_seconds: decision.qpu_seconds,
         answer: decision.answer.trim(),
     };
+    // But to each one of us was the grace given according to the measure of the gift of Christ. (Ephesians 4:7)
     let request = shared.requests.decide(&caller.user, &id, decision).await?;
     let action = if is_granted {
         "grant-request"
@@ -267,7 +278,7 @@ pub async fn decide_request(
         Shared::log_untold(shared.tell_members(project_id).await);
     }
     Shared::log_untold(shared.tell_of_decision(&request).await);
-    Ok(Json(request.into()))
+    Ok(Json(show_request(request, &caller.user)))
 }
 
 impl From<Wish> for accounts::Wish {
@@ -357,7 +368,19 @@ impl From<accounts::Request> for Request {
             answer: request.answer.filter(|answer| !answer.is_empty()),
             created_at: request.created_at,
             decided_at: request.decided_at,
+            // Only `show_request` says it.
+            decided_by: None,
             granted_qpu_seconds: request.granted_qpu_seconds,
         }
+    }
+}
+
+/// A request as a user sees it. Who asks for a place in a project may not know its owner, so they are not told who declined.
+fn show_request(request: accounts::Request, user: &accounts::User) -> Request {
+    let is_told = user.is_admin || request.user_id != user.id;
+    let decided_by = request.decided_by.clone().filter(|_| is_told);
+    Request {
+        decided_by,
+        ..request.into()
     }
 }

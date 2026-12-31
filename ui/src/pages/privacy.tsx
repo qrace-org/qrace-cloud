@@ -91,8 +91,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
       <Section title="Recipients">
         <p>
           Administrators see your email, projects, jobs and bookings. Members of
-          your projects see your email, and so does whoever decides on your
-          requests.
+          your projects see your email, and so does whoever may decide on your
+          requests, or on those that you decide on.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with
@@ -251,8 +251,9 @@ function Retention({ info }: { info: PrivacyInfo }) {
           ? `for up to ${formatDays(device_retention.job_days)} after they end`
           : "for a time of their own"}
         . If you delete your account, they delete your bookings to come, and
-        remove your user ID from past bookings and from those copies. We erase a
-        computer that no longer runs a chip.
+        remove your user ID from past bookings and from those copies. When a
+        chip moves to another computer or is deleted, we delete its data from
+        the computer that ran it.
       </p>
     </Section>
   );

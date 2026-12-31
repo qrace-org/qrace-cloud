@@ -24,7 +24,9 @@ use qrace_runner::libs::circuits::{CircuitJobParams, CircuitPool};
 use qrace_runner::libs::config;
 use qrace_runner::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner::libs::db::Db;
-use qrace_runner::libs::executor::{Cancellation, Executor, ExecutorError, SharedExecutor, share};
+use qrace_runner::libs::executor::{
+    Cancellation, Executor, ExecutorError, SharedExecutor, Update, share,
+};
 use qrace_runner::libs::scheduler::{RunOutcome, Scheduler};
 use qrace_runner::services::bookings::Booking;
 use qrace_runner::services::devices::DeviceResources;
@@ -58,9 +60,13 @@ fn call(hook: &Option<Hook>, job_id: &str) -> Result<(), ExecutorError> {
 }
 
 /// Stands in for the calibrator: given the nodes of the recipe run, none for the full
-/// recalibration, and what asks it to stop
+/// recalibration, what asks it to stop, and what to tell how the nodes go
 pub type Calibrate = Arc<
-    dyn Fn(Option<&[String]>, &Cancellation) -> Result<Option<DeviceCalibration>, ExecutorError>
+    dyn Fn(
+            Option<&[String]>,
+            &Cancellation,
+            &mut dyn FnMut(Update),
+        ) -> Result<Option<DeviceCalibration>, ExecutorError>
         + Send
         + Sync,
 >;
@@ -202,12 +208,13 @@ impl Executor for Watched {
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<DeviceCalibration>, ExecutorError> {
         let Some(calibrate) = self.hooks().calibrator else {
             let mut inner = self.inner.lock().unwrap();
-            return inner.recalibrate(recipe_nodes, cancellation);
+            return inner.recalibrate(recipe_nodes, cancellation, on_progress);
         };
-        calibrate(recipe_nodes, cancellation)
+        calibrate(recipe_nodes, cancellation, on_progress)
     }
 
     fn keep_calibration(&mut self, calibration: &DeviceCalibration) -> Result<(), ExecutorError> {

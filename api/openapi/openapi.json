@@ -1347,6 +1347,170 @@
         }
       }
     },
+    "/devices/{name}/recalibrations/{id}/nodes": {
+      "get": {
+        "tags": [
+          "upkeep"
+        ],
+        "summary": "Lists what a calibration calibrates, in order. There is nothing until it has started.",
+        "operationId": "list_recalibration_nodes",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationNode"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{name}/recalibrations/{id}/nodes/{place}/results": {
+      "get": {
+        "tags": [
+          "upkeep"
+        ],
+        "summary": "Lists what a step of a calibration found, of each qubit or coupler. There is nothing until it has ended.",
+        "operationId": "list_recalibration_results",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "place",
+            "in": "path",
+            "description": "The step's place in the calibration, from 0",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationResult"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/devices/{name}/recipes": {
       "get": {
         "tags": [
@@ -4296,7 +4460,7 @@
           },
           {
             "type": "object",
-            "description": "There is a new notice, or one was taken back.",
+            "description": "There is a new notice, or one was read, taken back or is over.",
             "required": [
               "kind"
             ],
@@ -4362,6 +4526,26 @@
                 "type": "string",
                 "enum": [
                   "booking"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Another number of jobs waits for a device.",
+            "required": [
+              "device",
+              "kind"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "description": "The name of the device."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "queue"
                 ]
               }
             }
@@ -4604,6 +4788,14 @@
           }
         }
       },
+      "ElementKind": {
+        "type": "string",
+        "description": "What a step of a calibration is for.",
+        "enum": [
+          "qubit",
+          "coupler"
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The body of every answer that is an error.",
@@ -4700,15 +4892,41 @@
         }
       },
       "FoundValue": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/CalibratedValue",
-            "description": "A value, or nothing where the calibration has none."
+        "type": "object",
+        "description": "A value that a step of a calibration found.",
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "error": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Its standard error, if the fit knows it."
           },
-          {
-            "type": "null"
+          "name": {
+            "type": "string"
+          },
+          "stored_as": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value of the device that it is now, as `clock_freqs:f01`. There is nothing if it only describes the fit."
+          },
+          "unit": {
+            "type": "string",
+            "description": "`Hz`, `s`, `A`, `°`, or nothing for a number alone."
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
           }
-        ]
+        }
       },
       "Health": {
         "type": "object",
@@ -5044,6 +5262,41 @@
           }
         },
         "additionalProperties": false
+      },
+      "Line": {
+        "type": "object",
+        "description": "A line of what was measured, with a value at each point of its sweep.",
+        "required": [
+          "at",
+          "measured"
+        ],
+        "properties": {
+          "at": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Setting"
+            },
+            "description": "What else is swept, and its value here."
+          },
+          "fitted": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "The curve that was fitted, if there is one."
+          },
+          "measured": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
       },
       "Login": {
         "type": "object",
@@ -5956,6 +6209,13 @@
                   ],
                   "format": "date-time"
                 },
+                "decided_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
+                },
                 "email": {
                   "type": "string",
                   "description": "The email of the user."
@@ -6679,6 +6939,124 @@
           }
         }
       },
+      "RecalibrationNode": {
+        "type": "object",
+        "description": "A step of a calibration, which finds some of the values of the qubits or the couplers.",
+        "required": [
+          "name",
+          "status",
+          "element",
+          "depends_on",
+          "stores",
+          "elements",
+          "failed"
+        ],
+        "properties": {
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The nodes that it runs after, by their places in the calibration, from 0."
+          },
+          "element": {
+            "$ref": "#/components/schemas/ElementKind",
+            "description": "Whether it calibrates qubits or couplers."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The qubits or the couplers it is for, once it has started."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Those of them that it did not calibrate."
+          },
+          "name": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecalibrationNodeStatus"
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values of the device that it sets, as `clock_freqs:f01`. One that only measures has none."
+          }
+        }
+      },
+      "RecalibrationNodeStatus": {
+        "type": "string",
+        "description": "How a step of a calibration goes.",
+        "enum": [
+          "scheduled",
+          "started",
+          "finished",
+          "failed",
+          "cancelled",
+          "skipped"
+        ]
+      },
+      "RecalibrationResult": {
+        "type": "object",
+        "description": "What a step of a calibration found of a qubit or a coupler.",
+        "required": [
+          "element",
+          "values"
+        ],
+        "properties": {
+          "element": {
+            "type": "string",
+            "description": "The name of the qubit or the coupler."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it is not calibrated."
+          },
+          "sweep": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Sweep",
+                "description": "What was measured. There is nothing if it does not fit a few lines, as that of two long sweeps."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundValue"
+            }
+          }
+        }
+      },
       "Recipe": {
         "type": "object",
         "description": "A part of a whole calibration that a device can do on its own.",
@@ -6787,6 +7165,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "decided_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
           },
           "email": {
             "type": "string",
@@ -6937,6 +7322,27 @@
         },
         "additionalProperties": false
       },
+      "Setting": {
+        "type": "object",
+        "description": "A value of what else is swept.",
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Severity": {
         "type": "string",
         "description": "How much a notice matters.",
@@ -6976,6 +7382,39 @@
           }
         },
         "additionalProperties": false
+      },
+      "Sweep": {
+        "type": "object",
+        "description": "What was measured at each point of a sweep.",
+        "required": [
+          "name",
+          "unit",
+          "points",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "description": "One, or one for each value of what else is swept."
+          },
+          "name": {
+            "type": "string",
+            "description": "What is swept, as `ro_frequencies`."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
       },
       "Switch": {
         "type": "object",

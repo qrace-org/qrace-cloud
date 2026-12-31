@@ -102,7 +102,7 @@ fn check(device: &Device) {
         timeout: Some(Duration::from_secs(1)),
     };
     let error = calibrator
-        .recalibrate(&hardware, None, &Cancellation::default())
+        .recalibrate(&hardware, None, &Cancellation::default(), &mut |_| {})
         .expect_err("nothing answers");
 
     let CalibratorError::Tuner(error) = error else {

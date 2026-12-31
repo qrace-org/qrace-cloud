@@ -102,11 +102,11 @@ All of this needs the device to have a link: what cannot be asked now is refused
 
 ## Requests and notices
 
-Who has no right to something asks for it: a project, more time, leave to send pulses, or a place in a project. An
+Who has no right to something asks for it: a project, more time, pulses of their own, or access to a project. An
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
-asked is told how much. A user asks for at most 20 things a day, as each is a mail to someone.
+asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a day, as each is a mail to someone.
 
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
 no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
@@ -121,9 +121,10 @@ only what to ask for again, so nothing is shown there that the one who listens m
 | `kind` | What has changed | Who hears of it |
 | --- | --- | --- |
 | `job` | The job `id` | The one whose it is |
-| `notice` | There is a new notice, or one was taken back | The one it is for |
+| `notice` | There is a new notice, or one was read, taken back or is over | The one it is for |
 | `device` | The device `name`, or its calibration | Everyone |
 | `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
+| `queue` | How many jobs wait for the device `device`. The cloud looks every five seconds | Everyone |
 | `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |
 | `everything` | So much at once that some of it is not told | |
 

@@ -15,6 +15,7 @@ import { createRoutesFromElements, Navigate, Route } from "react-router-dom";
 import { AdminOnly } from "./components/layouts/admin-only";
 import { Dashboard } from "./components/layouts/dashboard";
 import { AdminAnnouncementsPage } from "./pages/admin-announcements";
+import { AdminCalibrationPage } from "./pages/admin-calibration";
 import { AdminChipPage } from "./pages/admin-chip";
 import { AdminChipsPage } from "./pages/admin-chips";
 import { AdminProjectsPage } from "./pages/admin-projects";
@@ -54,6 +55,14 @@ export const routes = createRoutesFromElements(
           <Route index element={<Navigate to="chips" replace />} />
           <Route path="chips" element={<AdminChipsPage />} />
           <Route path="chips/:name" element={<AdminChipPage />} />
+          <Route
+            path="chips/:name/calibrations"
+            element={<Navigate to=".." relative="path" replace />}
+          />
+          <Route
+            path="chips/:name/calibrations/:id"
+            element={<AdminCalibrationPage />}
+          />
           <Route path="projects" element={<AdminProjectsPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="announcements" element={<AdminAnnouncementsPage />} />

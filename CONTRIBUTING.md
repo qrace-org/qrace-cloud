@@ -70,6 +70,9 @@ npx playwright install chromium
 QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run e2e
 ```
 
+**The pictures of the pages** in the documentation are taken of the same cloud, in about five minutes, with `npm run pictures`
+instead of `npm run e2e`. It needs [ffmpeg](https://ffmpeg.org). Take them again when a page that they show looks different.
+
 **Speed and memory of the runner** are compared with those of a commit by `runner/dev/compare_performance.sh origin/main`. It fails
 if a measure is more than a tenth worse. Run it for a change that may touch them.
 

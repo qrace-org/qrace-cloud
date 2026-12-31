@@ -57,6 +57,102 @@ pub struct Recalibration {
     is_cancel_requested: bool,
 }
 
+/// A step of a calibration, which finds some of the values of the qubits or the couplers.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct RecalibrationNode {
+    name: String,
+    status: RecalibrationNodeStatus,
+    /// Whether it calibrates qubits or couplers.
+    element: ElementKind,
+    /// The nodes that it runs after, by their places in the calibration, from 0.
+    depends_on: Vec<usize>,
+    /// The values of the device that it sets, as `clock_freqs:f01`. One that only measures has none.
+    stores: Vec<String>,
+    /// The qubits or the couplers it is for, once it has started.
+    elements: Vec<String>,
+    /// Those of them that it did not calibrate.
+    failed: Vec<String>,
+    started_at: Option<DateTime<Utc>>,
+    ended_at: Option<DateTime<Utc>>,
+}
+
+/// How a step of a calibration goes.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum RecalibrationNodeStatus {
+    Scheduled,
+    Started,
+    /// It calibrated at least one qubit or coupler.
+    Finished,
+    /// It calibrated none.
+    Failed,
+    Cancelled,
+    /// It did not run, as every qubit or coupler had failed a step before it, or as the calibration ended first.
+    Skipped,
+}
+
+/// What a step of a calibration is for.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ElementKind {
+    Qubit,
+    Coupler,
+}
+
+/// What a step of a calibration found of a qubit or a coupler.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct RecalibrationResult {
+    /// The name of the qubit or the coupler.
+    element: String,
+    /// Why it is not calibrated.
+    error: Option<String>,
+    values: Vec<FoundValue>,
+    /// What was measured. There is nothing if it does not fit a few lines, as that of two long sweeps.
+    sweep: Option<Sweep>,
+}
+
+/// A value that a step of a calibration found.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct FoundValue {
+    name: String,
+    value: f64,
+    /// Its standard error, if the fit knows it.
+    error: Option<f64>,
+    /// `Hz`, `s`, `A`, `°`, or nothing for a number alone.
+    unit: String,
+    /// The value of the device that it is now, as `clock_freqs:f01`. There is nothing if it only describes the fit.
+    stored_as: Option<String>,
+}
+
+/// What was measured at each point of a sweep.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Sweep {
+    /// What is swept, as `ro_frequencies`.
+    name: String,
+    unit: String,
+    points: Vec<f64>,
+    /// One, or one for each value of what else is swept.
+    lines: Vec<Line>,
+}
+
+/// A line of what was measured, with a value at each point of its sweep.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Line {
+    /// What else is swept, and its value here.
+    at: Vec<Setting>,
+    measured: Vec<f64>,
+    /// The curve that was fitted, if there is one.
+    fitted: Option<Vec<f64>>,
+}
+
+/// A value of what else is swept.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Setting {
+    name: String,
+    value: f64,
+    unit: String,
+}
+
 /// When a device is calibrated as a whole.
 #[derive(Debug, Default, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -135,6 +231,61 @@ pub async fn list_recalibrations(
     let answer = shared.ask_device(&name, &admin.into(), request).await?;
     let all: Vec<Recalibration> = answer.read_json().await?;
     Ok(Json(part.cut(all)))
+}
+
+/// Lists what a calibration calibrates, in order. There is nothing until it has started.
+#[utoipa::path(
+    get,
+    path = "/devices/{name}/recalibrations/{id}/nodes",
+    tag = "upkeep",
+    params(("name" = String, Path), ("id" = String, Path)),
+    responses(
+        (status = 200, body = Vec<RecalibrationNode>),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn list_recalibration_nodes(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path((name, id)): Path<(String, String)>,
+) -> Result<Json<Vec<RecalibrationNode>>, ApiError> {
+    let id = read_id(&id, "such recalibration")?;
+    let request = Request::new("GET", format!("/recalibration/runs/{id}/nodes"));
+    let answer = shared.ask_device(&name, &admin.into(), request).await?;
+    Ok(Json(answer.read_json().await?))
+}
+
+/// Lists what a step of a calibration found, of each qubit or coupler. There is nothing until it has ended.
+#[utoipa::path(
+    get,
+    path = "/devices/{name}/recalibrations/{id}/nodes/{place}/results",
+    tag = "upkeep",
+    params(
+        ("name" = String, Path),
+        ("id" = String, Path),
+        ("place" = usize, Path, description = "The step's place in the calibration, from 0")
+    ),
+    responses(
+        (status = 200, body = Vec<RecalibrationResult>),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn list_recalibration_results(
+    State(shared): State<Arc<Shared>>,
+    admin: Admin,
+    Path((name, id, place)): Path<(String, String, usize)>,
+) -> Result<Json<Vec<RecalibrationResult>>, ApiError> {
+    let id = read_id(&id, "such recalibration")?;
+    let path = format!("/recalibration/runs/{id}/nodes/{place}/results");
+    let request = Request::new("GET", path);
+    let answer = shared.ask_device(&name, &admin.into(), request).await?;
+    Ok(Json(answer.read_json().await?))
 }
 
 /// Says when a device is calibrated as a whole, in place of what was said before.

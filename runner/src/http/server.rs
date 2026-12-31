@@ -155,12 +155,12 @@ impl Api {
             .find_device(&request.path)
             .ok_or_else(|| ApiError::Internal("no device is served".to_owned()))?;
         match router::find(&request.method, rest) {
-            Matched::Route(route, parameter) => {
+            Matched::Route(route, parameters) => {
                 let call = Call {
                     api: self,
                     device,
                     prefix: &prefix,
-                    parameter,
+                    parameters,
                     request,
                 };
                 (route.handle)(&call).await

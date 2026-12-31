@@ -36,6 +36,8 @@ pub(super) const ROUTES: &[Route] = routes![
     GET "/recalibration/recipes" => view_recipes(device, request),
     POST "/recalibration/recipes/{name}/run" => run_recipe(device, request, name),
     GET "/recalibration/runs" => view_runs(device, request),
+    GET "/recalibration/runs/{run_id}/nodes" => view_nodes(device, request, run_id),
+    GET "/recalibration/runs/{run_id}/nodes/{place}/results" => view_results(device, request, run_id, place),
     POST "/recalibration/runs/{run_id}/cancel" => cancel_run(device, request, run_id),
 ];
 
@@ -147,6 +149,29 @@ async fn view_runs(device: &Device, request: &Request) -> Result<Reply, ApiError
     let recalibrations = recalibration::list(&device.db, device.name()).await?;
     let runs: Vec<Run> = recalibrations.into_iter().map(Run::from).collect();
     model(&runs)
+}
+
+/// How the nodes of a recalibration go, in order; none until it starts
+async fn view_nodes(device: &Device, request: &Request, run_id: &str) -> Result<Reply, ApiError> {
+    verify_cloud_admin(device, request).await?;
+    let nodes = recalibration::find_nodes(&device.db, device.name(), run_id).await?;
+    model(&nodes.ok_or_else(|| get_missing_run_error(run_id))?)
+}
+
+/// What the node at a place of a recalibration, from 0, found; nothing until it has ended
+async fn view_results(
+    device: &Device,
+    request: &Request,
+    run_id: &str,
+    place: &str,
+) -> Result<Reply, ApiError> {
+    verify_cloud_admin(device, request).await?;
+    let nodes = recalibration::find_nodes(&device.db, device.name(), run_id).await?;
+    let count = nodes.ok_or_else(|| get_missing_run_error(run_id))?.len();
+    let place = place.parse().ok().filter(|place| *place < count);
+    let place =
+        place.ok_or_else(|| not_found(format!("no such node of recalibration {run_id}")))?;
+    model(&recalibration::list_results(&device.db, run_id, place).await?)
 }
 
 /// Cancels a recalibration that is scheduled, or asks the worker to stop one under way

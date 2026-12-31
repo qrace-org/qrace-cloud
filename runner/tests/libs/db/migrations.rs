@@ -21,9 +21,9 @@ use sqlx::AssertSqlSafe;
 
 use crate::utils::database::{connect, reference, schema, url};
 
-const REVISIONS: [&str; 13] = [
+const REVISIONS: [&str; 14] = [
     "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011", "0012",
-    "0013",
+    "0013", "0014",
 ];
 
 #[tokio::test]

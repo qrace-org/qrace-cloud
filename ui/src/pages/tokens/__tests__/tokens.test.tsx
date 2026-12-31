@@ -18,6 +18,7 @@ import { DateTime } from "luxon";
 import { Suspense } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import { tokenRulesQuery } from "@/lib/api/tokens";
 import { TokensPage } from "..";
 
 // the client takes `fetch` when it is imported
@@ -79,7 +80,9 @@ it("asks for what a token needs before it makes one", async () => {
 });
 
 it("counts the days until the expiry", async () => {
-  renderPage();
+  const client = new QueryClient();
+  client.setQueryData(tokenRulesQuery.queryKey, { max_days: 90 });
+  renderPage(client);
   await userEvent.click(await screen.findByRole("button", { name: "New token" }));
   await userEvent.type(await screen.findByLabelText("Name"), "Laptop");
   const expiry = screen.getByLabelText("Expiry");
@@ -110,9 +113,9 @@ it("stays open until the token is made", async () => {
   expect(await screen.findByText("abc")).toBeVisible();
 });
 
-function renderPage() {
+function renderPage(client = new QueryClient()) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <Suspense>
         <RouterProvider
           router={createMemoryRouter([{ path: "/", element: <TokensPage /> }])}

@@ -16,12 +16,13 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 use chrono::{TimeDelta, Utc};
+use tokio::sync::mpsc;
 
 use crate::libs::circuits::{CircuitPool, PoolError};
 use crate::libs::config::device_parameters::DeviceCalibration;
 use crate::libs::config::pyrepr::repr_of;
 use crate::libs::db::{Db, DbError, FileLock};
-use crate::libs::executor::{Cancellation, Executor, ExecutorError, SharedExecutor};
+use crate::libs::executor::{Cancellation, Executor, ExecutorError, SharedExecutor, Update};
 use crate::libs::scheduler::Limits;
 use crate::services::devices::{DeviceResources, DevicesError, StartupError, parameters};
 use crate::services::recalibration;
@@ -250,8 +251,8 @@ fn get_executor(device: &DeviceResources) -> Result<SharedExecutor, Recalibratio
         .ok_or_else(|| RecalibrationError::Other("the device has no executor".to_owned()))
 }
 
-/// Runs the recalibration on the executor, stopping it if an admin cancels it; none if it
-/// found no new calibration. Nothing of it is kept yet
+/// Runs the recalibration on the executor, recording how its nodes go and stopping it if an admin
+/// cancels it; none if it found no new calibration. Nothing of what it found is kept yet
 async fn find_calibration(
     device: &DeviceResources,
     pool: &CircuitPool,
@@ -263,17 +264,27 @@ async fn find_calibration(
     let cancellation = Cancellation::default();
     let executor = executor.clone();
     let watched = cancellation.clone();
+    let (updates_sender, updates_receiver) = mpsc::unbounded_channel();
     // on a thread of the pool, as the executor's work does not yield to other tasks
     let run = pool.run(move || {
         run_with_executor(&executor, |executor| {
-            executor.recalibrate(nodes.as_deref(), &watched)
+            executor.recalibrate(nodes.as_deref(), &watched, &mut |update| {
+                // nobody hears it once the recalibration has run out of time
+                let _ = updates_sender.send(update);
+            })
         })
     });
     // `select!` polls both until the run ends; the watch never does, and is dropped with it
-    let found = tokio::select! {
-        found = run => found,
-        () = cancel_when_asked(&device.db, id, &cancellation) => unreachable!("it never ends"),
+    let cancellable_run = async {
+        tokio::select! {
+            found = run => found,
+            () = cancel_when_asked(&device.db, id, &cancellation) => unreachable!("it never ends"),
+        }
     };
+    let (found, ()) = tokio::join!(
+        cancellable_run,
+        record_updates(&device.db, id, updates_receiver)
+    );
     // first, as a run that was stopped ends in an error, and one that was not quite stopped
     // in a calibration, neither of which counts
     check_not_cancelled(&device.db, id).await?;
@@ -300,6 +311,24 @@ async fn cancel_when_asked(db: &Db, id: &str, cancellation: &Cancellation) {
             Err(error) => tracing::warn!("cannot read whether to cancel: {error}"),
         }
     }
+}
+
+/// Records how the nodes of the run go and what they find, until the run has dropped the sender
+async fn record_updates(db: &Db, id: &str, mut updates: mpsc::UnboundedReceiver<Update>) {
+    while let Some(update) = updates.recv().await {
+        if let Err(error) = record_update(db, id, &update).await {
+            tracing::warn!("cannot record how the recalibration goes: {error}");
+        }
+    }
+}
+
+/// Records what one update tells
+async fn record_update(db: &Db, id: &str, update: &Update) -> Result<(), DbError> {
+    // first, so that a node that is known to have ended has its results
+    if let Some(found) = &update.found {
+        recalibration::insert_results(db, id, found).await?;
+    }
+    recalibration::update_nodes(db, id, &update.nodes).await
 }
 
 /// Runs `work` with the executor to itself

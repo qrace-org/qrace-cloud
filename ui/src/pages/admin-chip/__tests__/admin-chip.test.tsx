@@ -61,6 +61,50 @@ const RUNS = [
     error: "No signal from q3",
   },
 ];
+const NODE = {
+  element: "qubit",
+  depends_on: [],
+  stores: [],
+  elements: ["q1", "q2"],
+  failed: [],
+  started_at: null,
+  ended_at: null,
+};
+const NODES = [
+  {
+    ...NODE,
+    name: "resonator_spectroscopy",
+    status: "finished",
+    failed: ["q2"],
+    stores: ["clock_freqs:readout"],
+    started_at: "2026-12-01T10:00:00Z",
+    ended_at: "2026-12-01T10:00:43Z",
+  },
+  { ...NODE, name: "rabi_oscillations", status: "started", depends_on: [0] },
+  { ...NODE, name: "t1", status: "scheduled", depends_on: [1], elements: [] },
+];
+const RESULTS = [
+  {
+    element: "q1",
+    error: null,
+    values: [
+      {
+        name: "frequency",
+        value: 6.5e9,
+        error: 1000,
+        unit: "Hz",
+        stored_as: "clock_freqs:readout",
+      },
+    ],
+    sweep: {
+      name: "ro_frequencies",
+      unit: "Hz",
+      points: [6.4e9, 6.5e9, 6.6e9],
+      lines: [{ at: [], measured: [1, 0.5, 1], fitted: [1, 0.4, 1] }],
+    },
+  },
+  { element: "q2", error: "no dip", values: [], sweep: null },
+];
 const RECIPES = [
   {
     name: "readout",
@@ -78,6 +122,9 @@ beforeEach(() => {
     "/devices/aurora": DEVICE,
     "/devices/aurora/recalibrations": { data: RUNS },
     "/devices/aurora/recipes": RECIPES,
+    "/devices/aurora/recalibrations/8/nodes": NODES,
+    "/devices/aurora/recalibrations/8/nodes/0/results": RESULTS,
+    "/devices/aurora/recalibrations/7/nodes": [],
     "/calibrations/aurora": {
       last_calibrated: "2026-12-01T08:30:00Z",
       qubits: [],
@@ -99,7 +146,7 @@ it("shows what is scheduled, and what has begun", async () => {
   ).toBeVisible();
   expect(
     screen.getByRole("row", {
-      name: /^Readout resonator spectroscopy, readout frequency Manual –/,
+      name: /^Readout Resonator spectroscopy, Readout frequency Manual –/,
     }),
   ).toBeVisible();
   expect(
@@ -110,6 +157,82 @@ it("shows what is scheduled, and what has begun", async () => {
       name: /^Full.*30 min.*failed.*No signal from q3/,
     }),
   ).toBeVisible();
+});
+
+it("follows the calibration under way step by step", async () => {
+  renderPage();
+
+  const bar = await screen.findByRole("progressbar");
+  expect(bar).toHaveAttribute("aria-valuenow", "1");
+  expect(bar).toHaveAttribute("aria-valuemax", "3");
+  expect(bar.parentElement).toHaveTextContent(
+    "Step 2 of 3 · Rabi oscillations",
+  );
+  const card = screen.getByRole("region", { name: "Step" });
+  expect(card).toHaveTextContent("Rabi oscillationsexecuting2 qubits");
+  expect(getGraphNode("Resonator spectroscopy")).toHaveTextContent(
+    "partly failed",
+  );
+  expect(getGraphNode("T1")).toHaveTextContent("scheduled");
+});
+
+it("shows what a step found of each qubit", async () => {
+  renderPage();
+  await screen.findByRole("progressbar");
+
+  await userEvent.click(getGraphNode("Resonator spectroscopy"));
+
+  const card = screen.getByRole("region", { name: "Step" });
+  expect(card).toHaveTextContent("partly failed1 of 2 qubits · 43 s");
+  // the one that failed comes first
+  expect(await within(card).findByText("no dip")).toBeVisible();
+  await userEvent.click(within(card).getByRole("button", { name: "q1" }));
+  expect(
+    within(card).getByRole("img", { name: "Resonator spectroscopy of q1" }),
+  ).toBeVisible();
+  expect(card).toHaveTextContent("Frequency6.5000000 GHz ± 1 kHz");
+  expect(card).toHaveTextContent("Setsclock_freqs:readout");
+  await userEvent.click(
+    within(card).getByRole("button", { name: "Rabi oscillations" }),
+  );
+  expect(card).toHaveTextContent("executing2 qubits");
+});
+
+it("does not say of a step that was stopped how many qubits it calibrated", async () => {
+  ANSWERS["/devices/aurora/recalibrations"] = { data: [NEXT, RUNS[2]] };
+  ANSWERS["/devices/aurora/recalibrations/7/nodes"] = [
+    { ...NODE, name: "t1", status: "cancelled" },
+  ];
+  renderPage();
+
+  const card = await screen.findByRole("region", { name: "Step" });
+  expect(card).toHaveTextContent("T1cancelled2 qubits");
+  expect(getGraphNode("T1")).not.toHaveTextContent("2/2");
+});
+
+it("reads the points of a chart with the keyboard", async () => {
+  renderPage();
+  await screen.findByRole("progressbar");
+  await userEvent.click(getGraphNode("Resonator spectroscopy"));
+  const card = screen.getByRole("region", { name: "Step" });
+  await userEvent.click(await within(card).findByRole("button", { name: "q1" }));
+
+  screen.getByRole("img", { name: "Resonator spectroscopy of q1" }).focus();
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+
+  expect(within(card).getByRole("status")).toHaveTextContent("6.5 GHz0.5");
+});
+
+it("keeps the last calibration in sight, and leads to each one", async () => {
+  ANSWERS["/devices/aurora/recalibrations"] = { data: [NEXT, RUNS[2]] };
+  renderPage();
+
+  expect(await screen.findByText("No steps")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Full" })).toHaveAttribute(
+    "href",
+    "/admin/chips/aurora/calibrations/7",
+  );
 });
 
 it("warns of a runner of another minor version", async () => {
@@ -146,7 +269,9 @@ it("runs and cancels calibrations", async () => {
   await confirm("Run");
   await userEvent.click(screen.getByRole("button", { name: "Run Readout" }));
   await confirm("Run");
-  await userEvent.click(screen.getByRole("button", { name: "Cancel Readout" }));
+  // it is beside the graph, and in the history too
+  const [cancel] = screen.getAllByRole("button", { name: "Cancel Readout" });
+  await userEvent.click(cancel);
   await confirm("Cancel calibration");
 
   expect(await findChanges()).toEqual([
@@ -277,6 +402,12 @@ async function findChanges() {
 
 function getPath(url: string): string {
   return new URL(url).pathname.replace("/api/v1", "");
+}
+
+/** The button of a step in the graph. */
+function getGraphNode(name: string): HTMLElement {
+  const list = screen.getAllByRole("list")[0];
+  return within(list).getByRole("button", { name: new RegExp(`^${name}`) });
 }
 
 function renderPage() {

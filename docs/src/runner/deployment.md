@@ -48,8 +48,18 @@ and simulated devices.
 | `/etc/qrace-runner/<name>/` | `runner.env`, the key pair, the device configs; read-only to the service |
 | `/var/lib/qrace-runner/<name>/` | the calibration seed, the database, jobs and results |
 
-An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too, so delete
-the two folders of an instance to be rid of it.
+An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too.
+
+### Delete an instance
+
+This stops the instance `lab1` and deletes all that it keeps: its key, its calibration, and its bookings, jobs and results. It
+touches no other instance and no other program. A PostgreSQL database that `QRACE_RUNNER_BOOKING_DB_URL` names is dropped apart. The
+log stays in the journal for as long as the computer keeps that.
+
+```shell
+sudo systemctl disable --now qrace-runner@lab1
+sudo rm -r /etc/qrace-runner/lab1 /var/lib/qrace-runner/lab1
+```
 
 ## Try it on a Mac
 

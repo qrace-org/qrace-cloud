@@ -219,6 +219,7 @@ async fn a_deletion_that_broke_off_is_finished_later() {
     let mut links = Vec::new();
     for name in ["loke", "thor"] {
         links.push(Socket::open(address, "links", name).await.unwrap());
+        root.wait_for_device(name, true).await;
         let new = json!({"device": name, "project_id": project});
         let job = root.change(POST, "/api/v1/jobs", &new).await.json();
         paths.push(format!("/api/v1/jobs/{}", job["job_id"].as_str().unwrap()));

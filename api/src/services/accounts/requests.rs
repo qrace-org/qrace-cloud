@@ -27,8 +27,9 @@ use crate::services::accounts::users::User;
 
 /// The most that a user asks for in a day, as each request is a mail to someone.
 const MAX_A_DAY: i64 = 20;
-const SELECT: &str = "SELECT requests.*, users.email, projects.name AS project_name FROM requests \
-     JOIN users ON users.id = requests.user_id LEFT JOIN projects ON projects.id = requests.project_id";
+const SELECT: &str = "SELECT requests.*, users.email, deciders.email AS decider_email, projects.name AS project_name \
+     FROM requests JOIN users ON users.id = requests.user_id LEFT JOIN users AS deciders ON deciders.id = decided_by \
+     LEFT JOIN projects ON projects.id = requests.project_id";
 /// Whether the user `$1`, who is an administrator if `$2`, decides on a request.
 const MAY_DECIDE: &str = "($2 = 1 OR (kind = 'membership' AND projects.owner_id = $1))";
 
@@ -80,6 +81,8 @@ pub struct Request {
     pub answer: Option<String>,
     pub created_at: DateTime<Utc>,
     pub decided_at: Option<DateTime<Utc>>,
+    /// The email of the one who decided, unless their account is deleted.
+    pub decided_by: Option<String>,
     /// The time that was given, if it asked for time and was granted.
     pub granted_qpu_seconds: Option<f64>,
 }
@@ -529,6 +532,7 @@ fn read_request(row: &AnyRow) -> Result<Request, sqlx::Error> {
         answer: row.try_get("answer")?,
         created_at: from_millis(row.try_get("created_at")?),
         decided_at: decided_at.map(from_millis),
+        decided_by: row.try_get("decider_email")?,
         granted_qpu_seconds: granted_us.map(to_seconds),
     })
 }

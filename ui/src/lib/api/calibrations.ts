@@ -16,6 +16,9 @@ import { client } from "./client";
 import type { components } from "./schema";
 
 export type Recalibration = components["schemas"]["Recalibration"];
+export type RecalibrationNode = components["schemas"]["RecalibrationNode"];
+export type RecalibrationResult =
+  components["schemas"]["RecalibrationResult"];
 export type Recipe = components["schemas"]["Recipe"];
 export type Schedule = components["schemas"]["Schedule"];
 
@@ -29,6 +32,7 @@ const STATUSES: Record<string, Status> = {
   finished: "successful",
   failed: "failed",
   cancelled: "cancelled",
+  skipped: "skipped",
 };
 
 /**
@@ -49,6 +53,38 @@ export function getRecalibrationsQuery(device: string) {
       if (state.data?.some(isUnderWay)) return MIN_REFETCH_MILLISECONDS;
       return getMillisecondsUntil(state.data?.map(getNextTime));
     },
+  });
+}
+
+/** The steps of a calibration, in order, asked for again until each has ended. */
+export function getNodesQuery(device: string, { id, status }: Recalibration) {
+  return queryOptions({
+    queryKey: ["devices", device, "recalibrations", id, "nodes"],
+    queryFn: async () => {
+      const { data } = await client.GET(
+        "/devices/{name}/recalibrations/{id}/nodes",
+        { params: { path: { name: device, id } } },
+      );
+      return data!;
+    },
+    refetchInterval: ({ state }) =>
+      (status === "started" || state.data?.some(isToEnd)) &&
+      MIN_REFETCH_MILLISECONDS,
+  });
+}
+
+/** What a step of a calibration that has ended found of each qubit or coupler. */
+export function getResultsQuery(device: string, id: string, place: number) {
+  return queryOptions({
+    queryKey: ["devices", device, "recalibrations", id, "results", place],
+    queryFn: async () => {
+      const { data } = await client.GET(
+        "/devices/{name}/recalibrations/{id}/nodes/{place}/results",
+        { params: { path: { name: device, id, place } } },
+      );
+      return data!;
+    },
+    staleTime: Infinity,
   });
 }
 
@@ -109,11 +145,41 @@ export function isWaiting({
 
 export function getRecalibrationStatus(recalibration: Recalibration): Status {
   if (isWaiting(recalibration)) return "pending";
-  return STATUSES[recalibration.status];
+  return getRunStatus(recalibration.status);
+}
+
+/** What the pages call the state of a calibration or of one of its steps. */
+export function getRunStatus(
+  status: Recalibration["status"] | RecalibrationNode["status"],
+): Status {
+  return STATUSES[status];
+}
+
+/** The seconds that a calibration took, if it has ended. */
+export function getRecalibrationDuration({
+  started_at,
+  ended_at,
+}: Recalibration): number | undefined {
+  if (!started_at || !ended_at) return undefined;
+  return (Date.parse(ended_at) - Date.parse(started_at)) / 1000;
+}
+
+/** What people know a calibration by, which is the label of its recipe. */
+export function getRecalibrationName(
+  { recipe }: Recalibration,
+  recipes: Recipe[] = [],
+): string {
+  if (!recipe) return "Full";
+  return recipes.find(({ name }) => name === recipe)?.label ?? recipe;
 }
 
 function isUnderWay({ status }: Recalibration): boolean {
   return status === "started";
+}
+
+/** Whether a step has yet to end. */
+function isToEnd({ status }: RecalibrationNode): boolean {
+  return status === "started" || status === "scheduled";
 }
 
 function getNextTime({ status, due_at }: Recalibration) {

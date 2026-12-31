@@ -170,7 +170,7 @@ Interactive docs are at `/docs`.
 | `/jobs` | job token, cloud or client | `POST` uploads (token or client); `GET` lists, `GET`/`DELETE /{job_id}` (cloud or client); `/{job_id}/cancel` (any) |
 | `POST /jobs/check` | cloud or client | what is [wrong with circuits](./executors.md), without a job |
 | `/logfiles/{job_id}` | job token or client | the job's [results file](./executors.md#the-results-file) |
-| `/recalibration` | cloud admin | `/init`, `/cancel`, `/recipes`, `/recipes/{name}/run`, `/runs`, `/runs/{run_id}/cancel` |
+| `/recalibration` | cloud admin | `/init`, `/cancel`, `/recipes`, `/recipes/{name}/run`, `/runs`, `/runs/{run_id}/nodes`, `/runs/{run_id}/nodes/{place}/results`, `/runs/{run_id}/cancel` |
 | `/switch` | cloud admin | `/off`, `/on` |
 
 "Cloud" is a request that the cloud has signed, and "cloud admin" one with `x-qrace-is-admin` too. A job's or booking's

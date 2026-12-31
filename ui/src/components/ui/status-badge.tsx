@@ -12,6 +12,7 @@
 
 import {
   Circle,
+  CircleAlert,
   CircleCheck,
   CircleDashed,
   CirclePause,
@@ -35,6 +36,8 @@ export type Status =
   | "approved"
   | "rejected"
   | "registered"
+  | "skipped"
+  | "partly failed"
   | Schemas["JobStatus"];
 
 const GOOD = "text-success";
@@ -53,19 +56,30 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   executing: [CirclePlay, GOOD],
   successful: [CircleCheck, GOOD],
   failed: [CircleX, BAD],
+  "partly failed": [CircleAlert, NOTABLE],
   cancelled: [CircleSlash, NEUTRAL],
   approved: [CircleCheck, GOOD],
   rejected: [CircleX, BAD],
   registered: [CircleCheck, GOOD],
+  skipped: [CircleSlash, NEUTRAL],
 };
+
+/** The icon of a state, for where a badge has no room. */
+export function StatusIcon({ status, className }: IconProps) {
+  const [Icon, color] = LOOKS[status];
+  return <Icon className={cn(className, color)} aria-hidden />;
+}
+
+interface IconProps {
+  status: Status;
+  className: string;
+}
 
 /** Shows the state of something, on every page in the same way. */
 export function StatusBadge({ status }: Props) {
-  const [Icon, color] = LOOKS[status];
-
   return (
     <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-      <Icon className={cn("h-3 w-3", color)} aria-hidden />
+      <StatusIcon status={status} className="h-3 w-3" />
       <span className="inline-block first-letter:uppercase">{status}</span>
     </span>
   );

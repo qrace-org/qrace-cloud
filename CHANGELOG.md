@@ -20,6 +20,7 @@ tergite-backend.
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
+- **Cloud**: a request says who decided on it, to those who may decide.
 - **Cloud**: administrators list all announcements, also those for later or over, with whom each is for.
 - **Cloud**: what one exports has one's bookings, past ones too, and names the chips that were offline.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with
@@ -39,7 +40,7 @@ tergite-backend.
 - **Pages**: the version of the cloud that serves them.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.
 - **Pages**: the bars around the pages: the menu, the choice of project and the time it has left, light and dark.
-- **Pages**: they show what changes in the cloud without a reload.
+- **Pages**: they show what changes in the cloud without a reload, also what others do and announcements that start or end.
 - **Pages**: the chips of the cloud, and a page for each with its state, the jobs that wait, its qubits, its parameters and its next
   bookings.
 - **Pages**: administrators add a chip, move it to another computer and delete it. The page shows the command for its runner, and when it
@@ -56,6 +57,9 @@ tergite-backend.
 - **Pages**: a dashboard with the chips, one's next bookings on all of them, and one's last jobs.
 - **Pages**: administration: chips are disabled and calibrated, now or on a schedule, projects are created, changed and deleted, users are
   disabled, deleted or made administrators, and announcements are published and deleted. A runner of another minor version than the cloud is marked.
+- **Cloud**: a page of the documentation about what administrators do.
+- **Pages**: a calibration as a graph of its steps, while it runs and after it. Each step has what it found of every qubit and coupler,
+  with the measured sweep and the curve fitted to it.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
 - **Pages**: settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
 - **Pages**: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in

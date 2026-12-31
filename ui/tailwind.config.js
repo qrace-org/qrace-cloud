@@ -56,6 +56,11 @@ module.exports = {
           foreground: "hsl(var(--card-foreground))",
         },
         signal: "hsl(var(--signal))",
+        chart: {
+          1: "hsl(var(--chart-1))",
+          2: "hsl(var(--chart-2))",
+          3: "hsl(var(--chart-3))",
+        },
         success: {
           DEFAULT: "hsl(var(--success))",
           tint: "hsl(var(--success-tint))",

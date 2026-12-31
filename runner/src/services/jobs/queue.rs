@@ -17,7 +17,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::libs::config;
 use crate::libs::db::sql::{Row, Value};
-use crate::libs::db::{Db, DbError, ImmediateTransaction, SqlError};
+use crate::libs::db::{Db, DbError, ImmediateTransaction};
 use crate::services::bookings;
 use crate::services::bookings::Booking;
 use crate::services::jobs::job::{Job, Stage};
@@ -133,8 +133,7 @@ pub async fn move_waiting(
     };
     let mut job = decode_job(&row.text(1)?)?;
     job.stage = to;
-    let data = config::pyjson::to_model_json(&job)
-        .map_err(|error| DbError::Sql(SqlError::Encode(Box::new(error))))?;
+    let data = config::pyjson::to_model_json(&job)?;
     transaction
         .execute(
             "UPDATE job SET stage = $1, data = $2 WHERE device_name = $3 AND job_id = $4",
@@ -344,5 +343,5 @@ fn get_claimed_stage(queue: Stage) -> Option<Stage> {
 
 /// The job of a row's JSON
 fn decode_job(data: &str) -> Result<Job, DbError> {
-    serde_json::from_str(data).map_err(|error| DbError::Sql(SqlError::Decode(Box::new(error))))
+    Ok(serde_json::from_str(data)?)
 }

@@ -23,7 +23,6 @@ use crate::libs::cloud::{CloudClient, CloudError, kept};
 use crate::libs::config::datetime::format_utc;
 use crate::libs::config::device_parameters::{Device, DeviceCalibration};
 use crate::libs::config::pyjson::to_model_json;
-use crate::libs::db;
 use crate::libs::db::{Db, DbError};
 
 /// What an event carries, which names it
@@ -114,7 +113,7 @@ pub async fn send_event(
         return Ok(());
     };
     let device = client.device();
-    let json = to_model_json(event).map_err(to_db_error)?;
+    let json = to_model_json(event)?;
     // held from the look at what is kept to the sending or keeping, so that no event of
     // this process overtakes another
     let mut connection = client.take_connection().await;
@@ -146,11 +145,6 @@ pub async fn send_kept_events(
 /// Writes a time as the runner writes its times
 fn serialize_time<S: Serializer>(time: &DateTime<Utc>, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(&format_utc(*time))
-}
-
-/// The database's error of an event that cannot be written as JSON
-fn to_db_error(error: serde_json::Error) -> DbError {
-    DbError::Sql(db::SqlError::Encode(Box::new(error)))
 }
 
 /// Sends the event, keeping it if the cloud cannot be reached
