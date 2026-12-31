@@ -25,4 +25,3 @@ pub use connection::{Db, ImmediateTransaction};
 pub use error::DbError;
 pub use lock::FileLock;
 pub use migrations::{HEAD, current_revision, migrate, upgrade_to};
-pub use sqlx::Error as SqlError;

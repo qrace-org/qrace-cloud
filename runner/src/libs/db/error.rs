@@ -17,6 +17,9 @@
 pub enum DbError {
     #[error(transparent)]
     Sql(#[from] sqlx::Error),
+    /// JSON in a column that cannot be written or read
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("the database URL {0} is neither SQLite's nor PostgreSQL's")]
     UnsupportedUrl(String),
     /// worded as Alembic words it
