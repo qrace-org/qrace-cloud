@@ -1,0 +1,42 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" width="760" height="310" role="img" aria-label="How a job is let in with a registered key">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="310" rx="12"/>
+<path class="line dashed" d="M190 46 L190 298"/>
+<rect class="box sdk" x="105.0" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="190" y="34">Your program</text>
+<path class="line dashed" d="M570 46 L570 298"/>
+<rect class="box runner" x="485.0" y="12" width="170" height="34" rx="8"/>
+<text class="name" x="570" y="34">qrace-runner</text>
+<rect class="box group" x="33.36" y="69.8" width="313.3" height="24" rx="6"/>
+<text class="soft" x="190" y="85.8">makes a pair of keys, and keeps the private one</text>
+<rect class="box group" x="429" y="107.8" width="282.1" height="24" rx="6"/>
+<text class="soft" x="570" y="123.8">its administrator registers the public one</text>
+<path class="line" d="M190 164.8 L570 164.8"/>
+<path class="tip" d="M570 164.8 L561 169.3 L561 160.3Z"/>
+<text class="soft halo" x="380" y="157.8">the circuits, each request signed with my private key</text>
+<rect class="box group" x="453.9" y="183.8" width="232.2" height="24" rx="6"/>
+<text class="soft" x="570" y="199.8">checks signature, time and network</text>
+<path class="line" d="M190 240.8 L570 240.8"/>
+<path class="tip" d="M570 240.8 L561 245.3 L561 236.3Z"/>
+<text class="soft halo" x="380" y="233.8">is it done?</text>
+<path class="line dashed" d="M570 278.8 L190 278.8"/>
+<path class="tip" d="M190 278.8 L199 274.3 L199 283.3Z"/>
+<text class="soft halo" x="380" y="271.8">the results</text>
+</svg>

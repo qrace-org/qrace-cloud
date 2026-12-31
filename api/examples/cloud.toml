@@ -1,0 +1,120 @@
+# The configuration of the cloud. Each setting has the value that is recommended, which is its default unless it says otherwise.
+#
+# Three things are yours to fill in: server.url, accounts.admins and a way to sign in, one of [[logins]]. The settings that
+# begin with a # and no space are off: take the # away to use them. After a change: sudo systemctl restart qrace-cloud
+
+[server]
+# The address people type. It has no default.
+url = "https://cloud.example.com"
+# Where it listens. A proxy in front of it has the certificate.
+address = "127.0.0.1:8012"
+# The proxies that are believed when they say whom a request is from.
+trusted_proxies = []
+# The folder of the web pages that it serves beside the API. Without it there are none.
+pages = "/usr/share/qrace-cloud/pages"
+# The folder of what it keeps beside the database: its private key, which it makes, and the files of the jobs. By default it
+# is qrace-cloud, where the cloud is started.
+folder = "/var/lib/qrace-cloud"
+
+[database]
+# A file, or postgresql://<user>:<password>@<host>/<name>. It has no default.
+url = "sqlite:///var/lib/qrace-cloud/cloud.db"
+
+[accounts]
+# Those who may do everything, by the email they sign in with.
+admins = ["you@example.com"]
+# The seconds on the devices that a new user gets, in a project of their own.
+qpu_seconds = 0.0
+# The seconds left of which the owner of a project is told that it has little time.
+low_qpu_seconds = 60.0
+session_hours = 168
+max_token_days = 365
+
+[limits]
+# For each address that asks.
+requests_per_minute = 600
+max_body_bytes = 1048576
+request_seconds = 60
+# For the files of jobs, which may be larger and take longer.
+max_job_bytes = 33554432
+file_seconds = 600
+# For what a job measured. The cloud keeps no file that is larger.
+max_data_bytes = 1073741824
+# Those that wait or run.
+open_jobs_per_project = 100
+# For the files of all its jobs. A project that has more gets no further job until some are deleted.
+max_project_bytes = 10737418240
+# How far ahead a device can be booked.
+max_booking_days = 30
+
+# What the privacy policy says that the cloud cannot know. It is left out where a line is not set, and the log names those
+# lines when the cloud starts. Let whoever answers for data protection where you are read the policy before others sign in.
+[privacy]
+# Who is responsible for what the cloud holds about people.
+#controller = "The Lab, 1 Street, Town"
+# Whom to write to about it.
+#contact = "privacy@example.com"
+# A policy of your own for the cloud. It takes the place of the cloud's, and nothing else here is needed then.
+#policy_url = "https://example.com/privacy"
+# What of the law lets you use the data to run jobs, and to manage accounts, projects, bookings and time.
+#legal_basis.service = "Contract, Article 6(1)(b) GDPR"
+# The same, to keep the cloud secure and to find faults.
+#legal_basis.security = "Legitimate interest, Article 6(1)(f) GDPR"
+# The same, for statistics on the use of the devices.
+#legal_basis.statistics = "Legitimate interest, Article 6(1)(f) GDPR"
+# Who else gets any of the data, in whole sentences: whoever hosts the cloud, sends its mail or signs people in.
+#recipients = "The Hosting Company runs our servers, and The Mail Company sends our email. We do not sell your data."
+# Where data goes outside the EU and the EEA, and what protects it there.
+#transfers = "None."
+# Whom people can complain to.
+#authority = "Integritetsskyddsmyndigheten, imy.se"
+# How many days you keep the cloud's log, which has IP addresses. The cloud does not delete it: set the same in what keeps
+# it, such as MaxRetentionSec of systemd's journal.
+#log_days = 30
+
+# How many days the cloud keeps what is no longer of use. Without a line it keeps an unused account and a job until someone
+# deletes them.
+[retention]
+# It needs [mail].
+#unused_account_days = 730
+# How long before that its user is told.
+warning_days = 30
+#job_days = 365
+request_days = 365
+notice_days = 90
+# Who changed what.
+audit_days = 365
+
+# The server that sends its mail. None is there by default, and then it sends none.
+#[mail]
+#server = "smtp.example.com"
+#port = 587
+# Or "tls", or "none" for a server at 127.0.0.1.
+#encryption = "starttls"
+#username = "cloud"
+#password = "what-the-mail-server-gave-for-it"
+#from = "The Lab <cloud@example.com>"
+
+# The ways to sign in, each with a section of its own. None is there by default.
+#[[logins]]
+#name = "university"
+#title = "The University"
+#kind = "openid"
+#issuer = "https://login.example.com"
+#client_id = "what-the-provider-calls-this-cloud"
+#client_secret = "what-the-provider-gave-for-it"
+# What follows the @ in the emails it lets in. None lets in all.
+#email_domains = ["example.com"]
+# Whether to believe an email that the provider does not say it has checked.
+#is_email_trusted = false
+# Whether someone with the email of a user of another login is that user.
+#is_linked_by_email = false
+
+#[[logins]]
+#name = "github"
+#title = "GitHub"
+#kind = "github"
+#client_id = "what-github-calls-this-cloud"
+#client_secret = "what-github-gave-for-it"
+# Anyone has an account there.
+#email_domains = ["example.com"]

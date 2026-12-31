@@ -1,0 +1,18 @@
+#!/bin/sh
+# Asks for a first instance on a fresh install; postinstall provisions it
+
+set -e
+
+. /usr/share/debconf/confmodule
+
+# an upgrade asks nothing; a fresh install and dpkg-reconfigure do
+[ "$1" = configure ] && [ -n "$2" ] && exit 0
+
+db_input high qrace-runner/name || true
+db_go || true
+db_get qrace-runner/name
+[ -n "$RET" ] || exit 0
+
+db_input high qrace-runner/device || true
+db_input high qrace-runner/port || true
+db_go || true

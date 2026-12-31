@@ -1,0 +1,15 @@
+/target/
+/build/
+/dist/
+*.db
+*.db-shm
+*.db-wal
+/cloud.toml
+*.key
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.so
+*.pyd
+.DS_Store

@@ -1,0 +1,105 @@
+{
+  "name": "sim_1q",
+  "version": "1.0.0",
+  "qubits": [
+    {
+      "t1_decoherence": null,
+      "t2_decoherence": null,
+      "frequency": {
+        "value": 4511600250.540639,
+        "unit": "Hz",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "anharmonicity": null,
+      "readout_assignment_error": null,
+      "pi_pulse_amplitude": {
+        "value": 0.35595428737685286,
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pi_pulse_duration": {
+        "value": 2.8e-08,
+        "unit": "s",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pi_pulse_motzoi": {
+        "value": -0.10512820512820514,
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_type": {
+        "value": "Gaussian",
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_sigma": {
+        "value": 0.0,
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "id": 12,
+      "index": null,
+      "x_position": null,
+      "y_position": null,
+      "xy_drive_line": null,
+      "z_drive_line": null,
+      "name": "q12"
+    }
+  ],
+  "resonators": [
+    {
+      "acq_delay": {
+        "value": 2.2e-07,
+        "unit": "s",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "acq_integration_time": {
+        "value": 2.5e-06,
+        "unit": "s",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "frequency": {
+        "value": 7259855555.555555,
+        "unit": "Hz",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_amplitude": {
+        "value": 0.04936363636363636,
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_delay": {
+        "value": 0.0,
+        "unit": "s",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_duration": {
+        "value": 2.5e-06,
+        "unit": "s",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "pulse_type": {
+        "value": "Square",
+        "unit": "",
+        "date": "NOW-PLACEHOLDER"
+      },
+      "id": 12,
+      "index": null,
+      "x_position": null,
+      "y_position": null,
+      "readout_line": null,
+      "name": "q12"
+    }
+  ],
+  "couplers": [],
+  "discriminators": {
+    "lda": {
+      "q12": {
+        "coef_0": -1735.394415958757,
+        "coef_1": 6254.284998331873,
+        "intercept": -7.047913271055627
+      }
+    }
+  },
+  "last_calibrated": "NOW-PLACEHOLDER"
+}

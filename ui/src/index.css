@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 216 33% 97%;
+    --foreground: 224 45% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 45% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 45% 12%;
+    --primary: 161 69% 26%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 218 30% 94%;
+    --secondary-foreground: 224 38% 18%;
+    --muted: 218 28% 95%;
+    --muted-foreground: 220 13% 44%;
+    --accent: 161 40% 93%;
+    --accent-foreground: 161 69% 22%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 210 20% 98%;
+    --border: 218 25% 88%;
+    --input: 218 25% 88%;
+    --ring: 161 69% 26%;
+    --radius: 0.75rem;
+    --signal: 15 68% 40%;
+    --sidebar: 225 48% 10%;
+    --sidebar-foreground: 216 30% 90%;
+    --success: 162.9 93.5% 24.3%;
+    --success-tint: 160.1 84.1% 39.4%;
+    --sidebar-highlight: 0 0% 100%;
+    --sidebar-strong: 214.3 31.8% 91.4%;
+    --sidebar-muted: 215 20.2% 65.1%;
+    --sidebar-subtle: 215.4 16.3% 56%;
+    --sidebar-primary: 161 55% 50%;
+    --sidebar-signal: 15 75% 62%;
+    --shadow-card: 0 1px 2px hsl(224 45% 12% / 0.03),
+      0 10px 30px hsl(224 45% 12% / 0.035);
+    --shadow-metric-hover: 0 16px 40px hsl(161 69% 26% / 0.08);
+    --shadow-device-hover: 0 18px 45px hsl(161 69% 26% / 0.1);
+    --shadow-sidebar: 12px 0 40px rgba(4, 9, 25, 0.08);
+    --shadow-nav-active: inset 3px 0 0 0 hsl(161 55% 50%);
+    --code-keyword: 262 70% 50%;
+    --code-type: 199 89% 32%;
+    --code-gate: 201 96% 28%;
+    --code-number: 26 90% 37%;
+    --code-string: 142 64% 28%;
+    --code-comment: 215 16% 47%;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 225 36% 7%;
+    --foreground: 216 30% 94%;
+    --card: 224 32% 10%;
+    --card-foreground: 216 30% 94%;
+    --popover: 224 32% 10%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 161 55% 45%;
+    --primary-foreground: 225 45% 9%;
+    --secondary: 224 24% 16%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 224 24% 15%;
+    --muted-foreground: 218 15% 65%;
+    --accent: 161 30% 15%;
+    --accent-foreground: 161 55% 65%;
+    --destructive: 0 80% 68%;
+    --destructive-foreground: 225 45% 9%;
+    --border: 224 22% 19%;
+    --input: 224 22% 19%;
+    --ring: 161 55% 45%;
+    --signal: 15 75% 62%;
+    --sidebar: 225 45% 6%;
+    --sidebar-foreground: 216 30% 90%;
+    --success: 156.2 71.6% 66.9%;
+    --code-keyword: 263 90% 76%;
+    --code-type: 199 89% 70%;
+    --code-gate: 198 93% 66%;
+    --code-number: 32 95% 66%;
+    --code-string: 142 60% 62%;
+    --code-comment: 215 16% 60%;
+  }
+}
+
+@layer components {
+  .quantum-grid {
+    background-image:
+      linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-width: 320px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: "Space Grotesk", "DM Sans", sans-serif;
+  }
+  [data-radix-select-viewport] {
+    scrollbar-width: none;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
+}

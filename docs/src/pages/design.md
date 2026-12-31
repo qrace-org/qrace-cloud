@@ -1,0 +1,107 @@
+# Design of the pages
+
+The pages are a React app of static files, in the folder `ui`. A cloud serves them at `/` of its address, beside its API at `/api/v1`, and
+everything that a page shows comes from that API. There is no server of its own and no address to set.
+
+## Where things are
+
+```
+playwright/         the tests in a browser
+  cloud/            starts the cloud that they use
+src/
+  main.tsx          puts the app in the page
+  app.tsx           the app
+  router.tsx        which page is at which address
+  index.css         the colours, light and dark
+  pages/            one file or folder for each page
+  components/
+    layouts/        the bars around the pages
+    ui/             parts that know no page
+  hooks/            hooks that know no page
+  lib/api/          asks the cloud
+  lib/              the rest that several pages share
+```
+
+**A component lives next to the only place that uses it**, and moves out when a second one needs it:
+
+1. A page is `src/pages/<page>.tsx`, or `src/pages/<page>/index.tsx` if it has parts of its own.
+2. Those parts are in `src/pages/<page>/components/`, and the same holds for theirs.
+3. What two pages use goes to `src/components/ui/`, and then knows neither.
+
+So a page is deleted with its folder, and the path of a component says what a change to it can break. Two pages may have parts
+that are much alike: that is cheaper than one part that serves both and fits neither.
+
+`src/__tests__/styleguide.test.ts` checks this and other rules that eslint cannot, such as that a function's name starts with a
+verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule before the rule was there, and may only get shorter.
+
+## Asking the cloud
+
+- **`lib/api/client.ts`** is the only file that speaks HTTP. An answer that says what is wrong is thrown as a `CloudError`.
+- **`lib/api/<resource>.ts`** has what pages ask of one part of the API, such as `healthQuery`.
+- **A page asks through react-query**: `useSuspenseQuery` to read and `useMutation` to change. It never calls `fetch`. So
+  pages share what was answered, and a page is only shown once it has its answers.
+- **An answer that fails** is shown by `pages/error-alert.tsx` in place of the page, inside the bars if they have theirs. If
+  nobody is signed in, it sends them to the sign-in, which leads back to the same address.
+- **`lib/api/events.ts` hears what changes** in the cloud, and has react-query ask again for what that touches. A page does
+  nothing for it. Only calibrations are asked for again by time, as no event tells that one began. A hidden tab does not listen,
+  and catches up when it is shown. A new kind of query gets its place in the list there.
+
+`lib/api/schema.d.ts` is made from `api/openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
+something that the cloud lacks does not build.
+
+What is neither the cloud's nor part of the address, such as whether the page is dark, is in the store of `lib/app-state.ts`.
+
+## What a cloud lets its pages do
+
+A cloud tells browsers to load nothing from anywhere else (`Content-Security-Policy: default-src 'self'`). Fonts and
+pictures are therefore files of the build, and never `data:` addresses or links to other sites, and a page has no `<script>`
+or `<style>` with content in it. The development server does not say so, so look at a part in a cloud too.
+
+Radix keeps a page still behind a dialog or a menu with the package `react-style-singleton`, which adds a `<style>`. The build
+puts `lib/style-singleton.ts` in its place, which makes a style sheet from the script, as the policy allows. Its select adds
+another `<style>`, which `vite.config.ts` takes out. Zod would make functions from text, so schemas import it from `lib/zod.ts`,
+which has it do without.
+
+`QasmEditor` is in a shadow root, where CodeMirror brings its styles from the script as well. `index.css` does not reach it there, so its
+look is in the file of the component.
+`EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
+
+## How it looks
+
+- **Tailwind**, with the parts of [shadcn/ui](https://ui.shadcn.com) copied to `components/ui/`, to be changed there.
+- **Colours have names** such as `bg-background`, from `tailwind.config.js` and `index.css`, and are never written out. The
+  class `dark` on the document changes them all.
+- **Green is for the main action, for focus and for what is chosen**, orange (`signal`) for the rare thing to notice, and red
+  for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
+  are shades of the logo's two colours.
+- **`cn()`** of `lib/utils.ts` joins class names that depend on something.
+- **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
+  gets its line in the list there.
+- **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they
+  say it](../../../CONTRIBUTING.md#words) is short.
+- **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.
+- **A form** opens in the panel at the side when a button asks for it, and has a `FormRow` for each field.
+- **All that people ask for** is asked with the one form on the page of the requests. `makeRequestAddress` gives the address that
+  opens it, so other pages link to it and people can send each other the link.
+- **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
+  row opens the panel at the side with more of it.
+- **What only administrators see** is below `/admin`, where `AdminOnly` keeps others out, and in the group "Administration" of the menu.
+  Its lists of projects, users and announcements are read whole with `getWholeList`, as they may be longer than the cloud gives at once.
+- **A page** begins with a `PageHeader`, which has the one main button at its right.
+- **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
+  `projectsQuery` and `useNamedRequests` see to it.
+- **A word that not everyone knows**, such as T1, has an `InfoTooltip` beside it. The words that several pages explain are in
+  `lib/explanations.ts`.
+- **An icon that stands alone** is an `IconButton`, whose `aria-label` is also its tooltip.
+- **What cannot be undone** asks first with a `ConfirmDialog`, in one sentence that says what happens.
+
+## Tests
+
+| What | Where | With |
+| --- | --- | --- |
+| A part alone | `__tests__` beside it | vitest, in happy-dom |
+| A page and the cloud | `playwright/*.spec.ts` | Playwright, in Chromium |
+
+The tests in a browser share one cloud, which keeps what they did until the last has run. So a test makes what it needs, and
+signs in with an email of its own. `playwright/cloud/start.ts` starts the cloud with an empty database, the runner, and
+`sign-in.ts`, which speaks OpenID Connect as a university's sign-in does, with a key that is new each time.

@@ -1,0 +1,33 @@
+# Publishes the documentation to GitHub Pages: main as "dev", and a release, whose workflow calls this, under its version.
+# Those before it stay.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "*.md", "tools/book/*"]
+  workflow_call:
+
+permissions:
+  contents: write
+
+# Of main only the newest is worth publishing. A release does not wait among them, where the next push would cancel it.
+concurrency:
+  group: documentation-${{ github.ref_type }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and publish
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version=${TAG#v}
+          version=${version:-dev}
+          export QRACE_DOCS_REVISION="${TAG:-main}"
+          export MDBOOK_OUTPUT__HTML__SITE_URL="/${GITHUB_REPOSITORY#*/}/$version/"
+          docs/build.sh
+          # It fails if main and a release publish at once. The second time it starts from what the other published.
+          docs/publish.sh "$version" || docs/publish.sh "$version"

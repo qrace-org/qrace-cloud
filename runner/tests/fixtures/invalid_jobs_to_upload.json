@@ -1,0 +1,78 @@
+[
+  {
+    "job_id": "aaf5cea8-cd3d-4e9b-b468-d74ae52b2360",
+    "params": {
+      "circuitss": [
+        {
+          "name": "x",
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n",
+          "num_clbits": 1,
+          "metadata": {}
+        }
+      ],
+      "shots": 1024
+    }
+  },
+  {
+    "job_id": "760ade70-6552-4c59-a446-65d83deda102",
+    "params": 9
+  },
+  {
+    "job_idfer": "760ade70-6552-4c59-a446-65d83deda102",
+    "params": {
+      "circuits": [
+        {
+          "name": "x",
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n",
+          "num_clbits": 1,
+          "metadata": {}
+        }
+      ],
+      "shots": 1024,
+      "meas_level": 2,
+      "meas_return": "single"
+    }
+  },
+  {
+    "job_id": "aaf5cea8-cd3d-4e9b-b468-d74ae52b2360",
+    "params": {
+      "circuits": "hey",
+      "shots": 1024,
+      "meas_level": 2,
+      "meas_return": "single"
+    }
+  },
+  {
+    "job_id": "aaf5cea8-cd3d-4e9b-b468-d74ae52b2360",
+    "params": {
+      "circuits": [
+        {
+          "name": "x",
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n",
+          "num_clbits": 1,
+          "metadata": {}
+        }
+      ],
+      "shots": 1024,
+      "meas_level": 2,
+      "meas_return": "single",
+      "some-extra": 1
+    }
+  },
+  {
+    "job_id": "aaf5cea8-cd3d-4e9b-b468-d74ae52b2360",
+    "params": {
+      "circuits": [
+        {
+          "name": "x",
+          "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n",
+          "num_clbits": 1,
+          "metadata": {}
+        }
+      ],
+      "shots": 0,
+      "meas_level": 2,
+      "meas_return": "single"
+    }
+  }
+]

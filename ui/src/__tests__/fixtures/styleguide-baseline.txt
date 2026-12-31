@@ -1,0 +1,8 @@
+# Code that broke the styleguide when src/__tests__/styleguide.test.ts was added.
+# Fix one, then delete its line; the tests fail until you do.
+# Names set by a library or the DOM (React Router's loader, react-query's mutationFn,
+# Radix and shadcn props such as asChild, open, disabled) stay listed.
+boolean: src/components/ui/breadcrumb.tsx::asChild
+boolean: src/components/ui/button.tsx::asChild
+boolean: src/components/ui/dropdown-menu.tsx::inset
+verb: src/lib/utils.ts::cn

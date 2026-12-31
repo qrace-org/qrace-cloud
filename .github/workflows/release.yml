@@ -1,0 +1,112 @@
+# Builds and tries the packages, and publishes them on GitHub when a tag v<version> is pushed and all tests have passed. The
+# tag of a candidate, v<version>-rc.<number>, makes a pre-release.
+#
+# "Run workflow" builds and tries them too, and leaves them as the run's artifacts: it publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version, the changelog and where the toolkit is from
+        run: tools/release-notes.sh "$GITHUB_REF_NAME"
+
+  tests:
+    needs: check
+    uses: ./.github/workflows/tests.yml
+
+  linux:
+    needs: check
+    # By hand there is nothing to check.
+    if: ${{ !cancelled() && needs.check.result != 'failure' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+        working-directory: ui
+      - run: tools/package/build-linux.sh
+      - run: tools/package/pack.sh Linux
+      - run: tools/package/check.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.runner }}
+          path: dist
+          if-no-files-found: error
+
+  # GitHub has few Macs, so all else goes first.
+  macos:
+    needs: [tests, linux]
+    if: ${{ !cancelled() && needs.linux.result == 'success' && (needs.tests.result == 'success' || github.event_name != 'push') }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+        working-directory: ui
+      - name: Install Rust, of the version that the packages for Linux are built with
+        run: |
+          version=$(sed -n 's/^rust_version=//p' tools/package/build-linux.sh)
+          rustup toolchain install "$version" --profile minimal
+          rustup default "$version"
+      - run: tools/package/build.sh
+      - run: tools/package/pack.sh Darwin
+      - run: tools/package/check-archive.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-macos
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    needs: macos
+    if: ${{ !cancelled() && needs.macos.result == 'success' && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tools/release-notes.sh "$TAG" > notes.md
+          case "$TAG" in *-rc.*) prerelease=true ;; *) prerelease=false ;; esac
+          # Given the files, gh uploads them to a draft and then publishes it.
+          gh release create "$TAG" dist/* --verify-tag --title "qrace-cloud ${TAG#v}" --notes-file notes.md \
+            --prerelease="$prerelease"
+
+  documentation:
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-rc.') }}
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/docs.yml

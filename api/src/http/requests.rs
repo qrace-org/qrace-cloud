@@ -1,0 +1,363 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! What users ask for, and what those who decide say.
+
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+
+use super::Shared;
+use super::body::{Body, check_length, check_max_length};
+use super::caller::Caller;
+use super::page::{Page, Part};
+use super::projects::{check_texts, check_time};
+use crate::error::{ApiError, ErrorBody};
+use crate::services::accounts;
+
+const MAX_REASON: usize = 2000;
+
+/// What a user asks for.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Wish {
+    /// A project of which they are the owner. Administrators decide on it.
+    NewProject {
+        name: String,
+        #[serde(default)]
+        description: String,
+        qpu_seconds: f64,
+    },
+    /// More time for a project of theirs. Administrators decide on it.
+    Time {
+        project_id: String,
+        qpu_seconds: f64,
+    },
+    /// Leave for the jobs of a project of theirs to have pulses of their own. Administrators decide on it.
+    Pulses { project_id: String },
+    /// To be a member of a project, whose id someone in it gave them. Its owner decides on it.
+    Membership { project_id: String },
+}
+
+/// Where a request is.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum RequestStatus {
+    Pending,
+    Granted,
+    Declined,
+    /// The one who asked took it back.
+    Withdrawn,
+}
+
+/// What a user asked for, and what became of it.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Request {
+    id: String,
+    user_id: String,
+    /// The email of the user.
+    email: String,
+    wish: Wish,
+    /// The name of the project it is about.
+    project_name: String,
+    reason: String,
+    status: RequestStatus,
+    /// What the one who decided had to say.
+    answer: Option<String>,
+    created_at: DateTime<Utc>,
+    decided_at: Option<DateTime<Utc>>,
+    /// The time that it was granted with, if it asked for time.
+    granted_qpu_seconds: Option<f64>,
+}
+
+/// A request to be.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewRequest {
+    wish: Wish,
+    /// Why, for the one who decides.
+    reason: String,
+}
+
+/// What is decided on a request.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Decision {
+    is_granted: bool,
+    /// The time to give, if it is another than was asked for.
+    qpu_seconds: Option<f64>,
+    /// What to tell the one who asked.
+    #[serde(default)]
+    answer: String,
+}
+
+/// Which requests to list.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct RequestQuery {
+    /// Those that one decides on, and not those that one made.
+    #[serde(default)]
+    to_decide: bool,
+    /// All without it.
+    #[param(inline)]
+    status: Option<RequestStatus>,
+}
+
+/// Lists the requests that one made, or that one decides on, the newest first.
+#[utoipa::path(
+    get,
+    path = "/requests",
+    tag = "requests",
+    params(RequestQuery, Part),
+    responses((status = 200, body = Page<Request>), (status = 401, body = ErrorBody))
+)]
+pub async fn list_requests(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Query(query): Query<RequestQuery>,
+    part: Part,
+) -> Result<Json<Page<Request>>, ApiError> {
+    let filter = accounts::RequestFilter {
+        is_to_decide: query.to_decide,
+        status: query.status.map(Into::into),
+    };
+    let found = shared
+        .requests
+        .list(&caller.user, filter, part.skip, part.limit)
+        .await?;
+    Ok(Json(part.hold(found)))
+}
+
+/// Asks for a project, for time or pulses, or to be in a project. Those who decide are told.
+#[utoipa::path(
+    post,
+    path = "/requests",
+    tag = "requests",
+    request_body = NewRequest,
+    responses(
+        (status = 201, body = Request),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn create_request(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Body(new): Body<NewRequest>,
+) -> Result<(StatusCode, Json<Request>), ApiError> {
+    check_length("reason", &new.reason, MAX_REASON)?;
+    match &new.wish {
+        Wish::NewProject {
+            name,
+            description,
+            qpu_seconds,
+        } => {
+            check_texts(Some(name), Some(description))?;
+            check_time(*qpu_seconds)?;
+        }
+        Wish::Time { qpu_seconds, .. } => {
+            check_time(*qpu_seconds)?;
+            if *qpu_seconds == 0.0 {
+                return Err(ApiError::Invalid("ask for more than 0 seconds".to_owned()));
+            }
+        }
+        Wish::Pulses { .. } | Wish::Membership { .. } => {}
+    }
+    let request = shared
+        .requests
+        .create(&caller.user, &new.wish.into(), new.reason.trim())
+        .await?;
+    Shared::log_untold(shared.tell_of_request(&request).await);
+    Ok((StatusCode::CREATED, Json(request.into())))
+}
+
+/// Gets a request that one made, or that one decides on.
+#[utoipa::path(
+    get,
+    path = "/requests/{id}",
+    tag = "requests",
+    params(("id" = String, Path)),
+    responses((status = 200, body = Request), (status = 404, body = ErrorBody))
+)]
+pub async fn get_request(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(id): Path<String>,
+) -> Result<Json<Request>, ApiError> {
+    Ok(Json(
+        shared.requests.get_for(&caller.user, &id).await?.into(),
+    ))
+}
+
+/// Takes back a request that one made.
+#[utoipa::path(
+    delete,
+    path = "/requests/{id}",
+    tag = "requests",
+    params(("id" = String, Path)),
+    responses(
+        (status = 204, description = "Taken back"),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+    )
+)]
+pub async fn withdraw_request(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(id): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    shared.requests.withdraw(&caller.user, &id).await?;
+    shared.notices.delete_of_request(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told.
+#[utoipa::path(
+    post,
+    path = "/requests/{id}/decision",
+    tag = "requests",
+    params(("id" = String, Path)),
+    request_body = Decision,
+    responses(
+        (status = 200, body = Request),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn decide_request(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(id): Path<String>,
+    Body(decision): Body<Decision>,
+) -> Result<Json<Request>, ApiError> {
+    check_max_length("answer", &decision.answer, MAX_REASON)?;
+    decision.qpu_seconds.map(check_time).transpose()?;
+    let is_granted = decision.is_granted;
+    let decision = accounts::Decision {
+        is_granted,
+        qpu_seconds: decision.qpu_seconds,
+        answer: decision.answer.trim(),
+    };
+    let request = shared.requests.decide(&caller.user, &id, decision).await?;
+    let action = if is_granted {
+        "grant-request"
+    } else {
+        "decline-request"
+    };
+    shared.note(&caller.user, action, &id).await?;
+    if let Some(project_id) = request.project_id.as_deref().filter(|_| is_granted) {
+        Shared::log_untold(shared.tell_members(project_id).await);
+    }
+    Shared::log_untold(shared.tell_of_decision(&request).await);
+    Ok(Json(request.into()))
+}
+
+impl From<Wish> for accounts::Wish {
+    fn from(wish: Wish) -> Self {
+        match wish {
+            Wish::NewProject {
+                name,
+                description,
+                qpu_seconds,
+            } => Self::NewProject {
+                name: name.trim().to_owned(),
+                description,
+                qpu_seconds,
+            },
+            Wish::Time {
+                project_id,
+                qpu_seconds,
+            } => Self::Time {
+                project_id,
+                qpu_seconds,
+            },
+            Wish::Pulses { project_id } => Self::Pulses { project_id },
+            Wish::Membership { project_id } => Self::Membership { project_id },
+        }
+    }
+}
+
+impl From<accounts::Wish> for Wish {
+    fn from(wish: accounts::Wish) -> Self {
+        use crate::services::accounts::Wish as Known;
+        match wish {
+            Known::NewProject {
+                name,
+                description,
+                qpu_seconds,
+            } => Self::NewProject {
+                name,
+                description,
+                qpu_seconds,
+            },
+            Known::Time {
+                project_id,
+                qpu_seconds,
+            } => Self::Time {
+                project_id,
+                qpu_seconds,
+            },
+            Known::Pulses { project_id } => Self::Pulses { project_id },
+            Known::Membership { project_id } => Self::Membership { project_id },
+        }
+    }
+}
+
+impl From<RequestStatus> for accounts::RequestStatus {
+    fn from(status: RequestStatus) -> Self {
+        match status {
+            RequestStatus::Pending => Self::Pending,
+            RequestStatus::Granted => Self::Granted,
+            RequestStatus::Declined => Self::Declined,
+            RequestStatus::Withdrawn => Self::Withdrawn,
+        }
+    }
+}
+
+impl From<accounts::RequestStatus> for RequestStatus {
+    fn from(status: accounts::RequestStatus) -> Self {
+        use crate::services::accounts::RequestStatus as Known;
+        match status {
+            Known::Pending => Self::Pending,
+            Known::Granted => Self::Granted,
+            Known::Declined => Self::Declined,
+            Known::Withdrawn => Self::Withdrawn,
+        }
+    }
+}
+
+impl From<accounts::Request> for Request {
+    fn from(request: accounts::Request) -> Self {
+        Self {
+            id: request.id,
+            user_id: request.user_id,
+            email: request.email,
+            wish: request.wish.into(),
+            project_name: request.project_name,
+            reason: request.reason,
+            status: request.status.into(),
+            answer: request.answer.filter(|answer| !answer.is_empty()),
+            created_at: request.created_at,
+            decided_at: request.decided_at,
+            granted_qpu_seconds: request.granted_qpu_seconds,
+        }
+    }
+}

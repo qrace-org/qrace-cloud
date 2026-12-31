@@ -1,0 +1,233 @@
+# Design of the cloud
+
+`qrace-cloud` puts many chips behind one interface, to which people send jobs over the internet. They sign in to it, and send
+it circuits from their programs. It gives each to the `qrace-runner` of the chip it is for, and keeps the results. A chip
+with its runner is a **device** here.
+
+![Who connects to a cloud, and what it keeps](drawings/cloud.svg)
+
+## Who opens a connection to whom
+
+Everyone connects to the cloud, and the cloud to no one. A laboratory's runner connects out to it, so the laboratory opens
+no port and its network stays closed. Circuits and results pass through the cloud.
+
+| Who | Shows who they are with |
+| --- | --- |
+| A person in a browser | a login with their organization, over OAuth2 or OpenID. The cloud keeps no password |
+| A person's program | a token, which they made in their browser, for one project |
+| A runner | a signature with its device's key, which is taken once, for five minutes. To register that key, a token of an administrator |
+
+## People, projects and tokens
+
+- A **user** is someone who has signed in. An **administrator** may do everything, and makes others administrators.
+- A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Its owner decides on
+  its members, and an administrator on its time. Each user has a project of their own as well.
+- A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
+  project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
+
+## Devices
+
+The runner of a device opens two kinds of WebSockets:
+
+- **Its events**, at `/api/v1/devices/ws/<device>`. They say what the device is, what its last calibration found, whether it is
+  switched off, and how its jobs go. The cloud answers each. A runner sends one again until it is answered, so one that comes
+  twice does nothing the second time.
+- **Its link**, a connection that it opens and keeps open, at `/api/v1/devices/links/<device>`. On it the cloud sends
+  requests, which the runner answers as if they had come over HTTP. The cloud signs each with its own key, so a runner does
+  nothing that its cloud did not ask.
+
+A device is **online** while it has a link and is not switched off. A link on which nothing was heard for a minute is lost, and
+the runner opens another. What was asked meanwhile may or may not have been done, so whoever asked must be able to ask again.
+
+A device is there once a runner has [registered](../runner/cloud.md#register-it) for it, with a token that an administrator made.
+The token works once, for 30 minutes, and the database has only its hash. The runner signs the token, its own key and the
+fingerprint of the cloud's, so a request that somebody else catches is of no use for another key or another cloud. A new
+registration takes the place of the one before: connections with the old key end at once, as they do when a device is deleted.
+
+What goes over them is described [with the runner](../runner/cloud.md). A cloud is one process, since a link
+belongs to the process it was opened to.
+
+## Jobs
+
+A job is some circuits for one device, and what they measured.
+
+1. A program asks for a job, with a token for a project that has time left. It gets the job's id, the address to send the
+   circuits to, and a token that is for this job alone.
+2. It sends the file with the circuits there. The cloud keeps the file, asks the runner for leave to send the job, and
+   sends it. If the device does not run such circuits, the program hears why at once.
+3. The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
+   project's, once. The last job of a project may take more than is left.
+4. The cloud fetches the file with every shot and signal from the runner, and keeps it.
+
+A program can hear sooner what is wrong with its circuits: `POST /api/v1/devices/<device>/check` takes the `params` of a job's
+file and answers with `{"faults": [...]}`, empty if the device would take them. Each fault has a `message` and, as far as
+they are known, the `circuit_index` from 0, the `line` from 1 and the `column` from 0. The runner looks, as it does at an
+upload. There is no job then, and no time is taken. An upload that is refused has the same fields beside its `detail`.
+
+A check costs nothing, so a user has one at a time, with a body of at most 1 MiB. Another one gets the status 429 until
+the device is done with the first, even if nobody waits for that one any more. So does one that comes while the device has
+too many of others to do. A check tells of ten faulty circuits at most, and is refused if its circuits are too long together.
+
+Nobody knows beforehand how long a job runs. So a project has at most one job that has not ended, and one more for every ten
+seconds that it has left. Nor does a device charge for more time than has passed: all that it ran since a job was sent to it
+took no longer than that. What it may do is looked at again when a job is sent to its device: if its time has run out or its
+user is no member any more, the job fails.
+
+A device that is not online takes no jobs: whoever asks for one is told that the device is not available now, and there is no
+job. Any step may break off, and no job is sent twice:
+
+- **The device goes away before the circuits come**: the upload is told the same, and the job has failed.
+- **The answer to a delivery is lost**: the device may have the job, so it goes on as pending. The cloud asks after it as soon as
+  there is a link. If the device does not have it ten minutes after it was sent, the job has failed. If the device is not back
+  within a week, the job has failed too, and what the device tells of it later still takes its time from the project,
+  unless its owner has deleted it by then.
+- **The device goes away while it has a job**: the job goes on, and the runner tells of it when there is a link again.
+- **A runner says nothing of a job for ten minutes**: the cloud asks after it.
+- **A job has ended**: it stays as it ended, whatever its device tells later.
+
+People see their own jobs, and an administrator sees all. The token of a project shows its user's jobs of that project.
+Whoever deletes a job deletes it at its device too. The files are in the folder `jobs` of `server.folder`. A project whose files
+have more than `limits.max_project_bytes` gets no further job until some are deleted.
+
+## Bookings and upkeep
+
+A runner keeps the bookings of its device, and its rules hold; the cloud passes on who asks. One that has not started can be
+moved to another time in one step, and stays where it is if the new time is taken. Only someone with a project
+that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others. Everyone sees when a device is
+booked, and only the one who booked it and administrators see by whom.
+
+Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table `audit`.
+
+All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.
+
+## Requests and notices
+
+Who has no right to something asks for it: a project, more time, leave to send pulses, or a place in a project. An
+administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
+ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
+in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
+asked is told how much. A user asks for at most 20 things a day, as each is a mail to someone.
+
+People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
+no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
+`/api/v1/notices`, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
+With `?all=true`, administrators see all that was announced, also what is for later or over.
+
+A mail waits in the database until the server takes it. One that it does not take is tried five times within half an hour.
+
+A page that is open need not ask again and again: `/api/v1/events` tells what has changed, as server-sent events. An event says
+only what to ask for again, so nothing is shown there that the one who listens may not see. Each has a `kind`:
+
+| `kind` | What has changed | Who hears of it |
+| --- | --- | --- |
+| `job` | The job `id` | The one whose it is |
+| `notice` | There is a new notice, or one was taken back | The one it is for |
+| `device` | The device `name`, or its calibration | Everyone |
+| `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
+| `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |
+| `everything` | So much at once that some of it is not told | |
+
+## Privacy
+
+The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#privacy) needs and only its operator knows, and how
+long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
+all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. Their bookings come
+from the devices, and `missing_devices` names those that did not answer. An administrator can delete a user too.
+
+Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs, and all else that has
+their name. Each device is asked to forget them as well: it cancels their jobs that have not ended and deletes their bookings
+to come. What it has of the others stays without their name until it deletes them by its own settings, after 14 days unless
+its operators chose otherwise. A device that is offline is asked when it is back. Whatever breaks off is done again within the hour.
+
+The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
+changed and by which id stays in the table `audit` for its time, where the id leads to nobody any more.
+
+An operator chooses how long the cloud keeps things: [accounts that nobody uses](configuration.md#privacy), jobs, requests,
+notices and the audit.
+
+## Statistics
+
+`/api/v1/statistics/jobs` tells an administrator, or a program with the token of one, what the jobs did: on which device,
+when, for how long, with how many circuits and shots, and how it ended. It tells neither whose they were nor what they ran. A
+random name stands for each user and project, by which the jobs of one belong together, and goes with them when they are
+deleted. A user can choose to have none, with `PUT /api/v1/me/statistics`.
+
+The jobs come in the order in which they last changed, so a program that asks again from its last row gets what is new or
+has changed since. What a user deletes comes no more, but a program keeps what it has.
+
+## Signing in without a provider
+
+`qrace-cloud sign-in <email>` prints an address that signs a browser in as that user, for trying the pages on one's own
+computer. It is good for once and for five minutes, and the database has only the hash of its secret.
+
+It works only while nothing but its own machine reaches the cloud: `server.address` is `127.0.0.1` or `::1`, `server.url` is
+one of them or `localhost`, and there are no `trusted_proxies`. Else the command refuses, and there is no such path in the
+API. So a cloud behind a proxy, whose `server.url` is the address people type, has nothing of it.
+
+What an attacker could do with it:
+
+- **One who may run the command** has to read `cloud.toml` and write to the database. They could make a token that does
+  everything, or change the database, without it.
+- **One who reads the address before it is used**, in a terminal or in the list of programs that run, signs in as that user, if
+  they are on the same machine and faster. That is why it is good for so short a time and only once.
+- **One on another machine** reaches no such cloud. If its owner leads others to it all the same, as with a tunnel, they still
+  need an address that the command has just printed.
+
+It is not for a cloud that others reach, as whoever held such an address would be let in from anywhere, without the provider that
+says who they are.
+
+## Safe on the open internet
+
+- **Encrypted, or on one machine only.** A cloud whose address is without `https` refuses to listen to other machines. A
+  proxy in front has the certificate.
+- **Limits.** Each address may ask so many times a minute, with bodies of a limited size, and each request has a limited
+  time.
+- **Whom a request is from** is believed of the proxies in `server.trusted_proxies` only.
+- **The log** has each request's address, method and path, but not what follows the `?`, which may be a secret. An address is
+  personal data: keep the log no longer than you need it.
+- **A stolen database opens nothing.** Of tokens and sessions it has only hashes, and the cloud's key is a file beside it.
+- **A laboratory that is taken over speaks for its own devices only.** Each has a key of its own.
+- **Other sites cannot act for a user.** A change that a browser asks for has to come from the cloud's own address, and a login
+  has to end in the browser where it began.
+- **What one may not see is not there.** The answer is that of something that does not exist. A test asks every route
+  without signing in, and another asks for each thing that the cloud has of one user as a second one. Of bookings the
+  device's runner says whose they are.
+- **Who changed what** is in the table `audit`.
+- **Its own faults are not told** to the one who asks. They are in the log.
+
+## The API
+
+It is below `/api/v1`, and describes itself in OpenAPI at `/api/v1/openapi.json`. The description is also in the repository,
+in [`api/openapi/openapi.json`](../../../api/openapi/openapi.json), where a test keeps it right.
+
+`server.pages` may name a folder of web pages, which are served beside the API and use nothing else. [Those of
+this repository](../pages/design.md) are in its package.
+
+Such pages have one at `/login`, on which people choose how to sign in. A login that fails leads there, with a code of the
+reason in the address, as `/login?error=expired`. Nothing that the provider wrote goes into the address. The codes are:
+
+| `error` | Why nobody was signed in |
+| --- | --- |
+| `given-up` | The provider sent them back without signing them in, as when they gave up |
+| `expired` | The login was begun in another browser, or more than ten minutes ago |
+| `other-way` | Their email is that of a user who signs in with another provider |
+| `not-allowed` | The cloud does not let them in: their account is closed, their email is not of the `email_domains`, or their provider has not checked it |
+| `provider-failed` | The provider does not answer, or not as it should. The log of the cloud says more |
+
+Without `server.pages`, the answer is an error like that of every other route.
+
+## Its parts
+
+The cloud is the crate `qrace-cloud`, in the folder `api`:
+
+| Folder | What it does |
+| --- | --- |
+| `src` | The library and the program: configuration, limits, the commands |
+| `src/http` | The API |
+| `src/services/accounts` | Users, logins, projects and tokens |
+| `src/services/devices` | Devices, calibrations and the links to their runners |
+| `src/services/jobs` | Jobs, their files, and their way to a device and back |
+| `src/services/notices` | What people are told, and its mail |
+| `src/libs/db` | The database, in SQLite or PostgreSQL. Its tables are in `migrations` |
+| `tests` | One program. `tests/utils` has a database for each test, and a provider that signs in whom a test says |
+| `pkg` | The package for Debian and Ubuntu, with the service |
