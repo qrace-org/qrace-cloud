@@ -24,6 +24,8 @@ The page of a chip is where it is switched off and calibrated.
   one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
 - **Details** has the version of the runner. It is marked if its minor version is not the cloud's.
 
+![A calibration, and what one of its steps found of a qubit](../pages/pictures/calibration.png)
+
 [Adding, moving and deleting a chip](configuration.md#devices) is on the page **Chips** that everyone has.
 
 ## Projects

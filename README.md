@@ -12,6 +12,20 @@ from their programs.
 
 A runner connects to the cloud, and never the other way round, so a laboratory opens no port. It also works alone.
 
+## What it looks like
+
+A circuit runs on a chip, and shows what it measured:
+
+![The page Run: a circuit is sent, waits, runs and has its result](docs/src/pages/pictures/run.gif)
+
+An administrator calibrates a chip, sees how each step goes, and opens one to see what it measured:
+
+![The page of a calibration: its steps finish one after the other, and two of them show their charts](docs/src/pages/pictures/calibration.gif)
+
+The dashboard has one's time, chips and jobs:
+
+![The dashboard](docs/src/pages/pictures/dashboard.png)
+
 ## Install
 
 [Each release](https://github.com/qrace-org/qrace-cloud/releases) has a package of each for Debian and Ubuntu, which makes it a

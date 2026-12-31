@@ -77,7 +77,13 @@ signs your browser in once:
 qrace-cloud sign-in bob@example.com
 ```
 
-Open the address. The page **Chips** shows `sim_2q`, online, with its parameters. Book it for a while on its calendar if you like.
+Open the address. The page **Chips** lists `sim_2q`, online. A click on it shows its parameters:
+
+![The page of a chip](pages/pictures/chip.png)
+
+Book it for a while on its calendar if you like:
+
+![The bookings of a chip in a week](pages/pictures/bookings.png)
 
 ## 5. Send a circuit
 

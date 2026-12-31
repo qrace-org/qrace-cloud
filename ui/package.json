@@ -13,6 +13,7 @@
     "build": "tsc && vite build",
     "test": "vitest",
     "e2e": "npm run build && playwright test",
+    "pictures": "npm run build && playwright test --config pictures",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "generate:api": "openapi-typescript ../api/openapi/openapi.json -o src/lib/api/schema.d.ts",
     "check:api": "npm run generate:api -- --check"
