@@ -30,7 +30,7 @@ const REQUEST = {
   id: "request",
   kind: "request",
   severity: "info",
-  title: "Someone asks for a place in Chemistry",
+  title: "Project access request for Chemistry",
   body: "We share a chip.",
   is_for_everyone: false,
   is_read: false,
@@ -64,7 +64,7 @@ it("counts what one has not read, and leads to what it is about", async () => {
 
   const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
   await userEvent.click(bell);
-  await userEvent.click(screen.getByRole("link", { name: /^Someone asks/ }));
+  await userEvent.click(screen.getByRole("link", { name: /^Project access request/ }));
 
   expect(screen.getByText("/approvals")).toBeVisible();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

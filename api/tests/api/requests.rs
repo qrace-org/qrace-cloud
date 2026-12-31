@@ -69,7 +69,7 @@ async fn a_project_that_is_granted_is_there() {
     assert_eq!(list_projects(&ada).await.len(), 1);
     assert_eq!(
         list_unread(&root).await,
-        ["Someone asks for a new project, Notes, with 30 seconds on the devices"]
+        ["Project creation request for Notes"]
     );
     let to_decide = root
         .get("/api/v1/requests?to_decide=true&status=pending")
@@ -85,8 +85,8 @@ async fn a_project_that_is_granted_is_there() {
     assert_eq!(projects[1]["qpu_seconds"], 30.0);
     assert_eq!(list_unread(&root).await, [""; 0]);
     let told = ada.get("/api/v1/notices").await.json()["data"][0].clone();
-    assert_eq!(told["title"], "Your request is granted");
-    assert!(read(&told["body"]).ends_with("Good luck."), "{told}");
+    assert_eq!(told["title"], "Project creation request for Notes approved");
+    assert_eq!(told["body"], "Time: 30 s\n\nGood luck.");
     let path = format!("/api/v1/notices/{}/read", read(&told["id"]));
     assert_eq!(
         root.change(POST, &path, &json!({})).await.status,
@@ -148,12 +148,9 @@ async fn an_administrator_grants_another_time_than_was_asked_for() {
     assert_eq!(projects[1]["qpu_seconds"], 0.0);
     let told = ada.get("/api/v1/notices").await.json()["data"].clone();
     let told = told.as_array().unwrap().iter();
-    let told: Vec<_> = told.map(|notice| read(&notice["body"])).collect();
-    assert!(
-        told.iter()
-            .any(|body| body.ends_with("granted, with 15.5 seconds.")),
-        "{told:?}"
-    );
+    let mut told: Vec<_> = told.map(|notice| read(&notice["body"])).collect();
+    told.sort();
+    assert_eq!(told, ["Time: 0 h", "Time: 15.5 s"]);
 }
 
 #[tokio::test]
@@ -196,7 +193,7 @@ async fn the_owner_of_a_project_decides_who_joins() {
     let request = ask_for(&eve, wish.clone()).await;
     assert_eq!(
         list_unread(&ada).await,
-        ["Someone asks for a place in Notes", "Notes is yours"]
+        ["Project access request for Notes", "You own Notes"]
     );
     assert_eq!(decide(&eve, &request, true).await, StatusCode::FORBIDDEN);
     assert_eq!(decide(&ada, &request, true).await, StatusCode::OK);

@@ -32,13 +32,12 @@ impl Shared {
 
     /// Tells those who decide on a request that someone asks.
     pub async fn tell_of_request(&self, request: &Request) -> Result<(), ApiError> {
-        let title = format!("Someone asks for {}", describe(request));
-        let body = format!(
-            "{} asks for {}:\n\n{}",
-            request.email,
-            describe(request),
-            request.reason
-        );
+        let title = get_title(request);
+        let mut body = format!("User: {}\n", request.email);
+        if let Some(seconds) = request.wish.qpu_seconds() {
+            body.push_str(&format!("Time: {}\n", format_seconds(seconds)));
+        }
+        body = format!("{body}\n{}", request.reason);
         let notice = NewNotice {
             request_id: Some(&request.id),
             ..NewNotice::new(NoticeKind::Request, Severity::Info, &title, &body)
@@ -53,20 +52,16 @@ impl Shared {
     pub async fn tell_of_decision(&self, request: &Request) -> Result<(), ApiError> {
         self.notices.delete_of_request(&request.id).await?;
         let (word, severity) = match request.status {
-            RequestStatus::Granted => ("granted", Severity::Info),
-            _ => ("declined", Severity::Warning),
+            RequestStatus::Granted => ("approved", Severity::Info),
+            _ => ("rejected", Severity::Warning),
         };
-        let title = format!("Your request is {word}");
-        let mut body = format!("You asked for {}, and it is {word}", describe(request));
-        match request.granted_qpu_seconds {
-            Some(seconds) if request.wish.qpu_seconds() != Some(seconds) => {
-                body = format!("{body}, with {seconds} seconds.");
-            }
-            _ => body.push('.'),
-        }
-        if let Some(answer) = request.answer.as_ref().filter(|answer| !answer.is_empty()) {
-            body = format!("{body}\n\n{answer}");
-        }
+        let title = format!("{} {word}", get_title(request));
+        let time = request
+            .granted_qpu_seconds
+            .map(|seconds| format!("Time: {}", format_seconds(seconds)));
+        let answer = request.answer.clone().filter(|answer| !answer.is_empty());
+        let body = [time, answer].into_iter().flatten().collect::<Vec<_>>();
+        let body = body.join("\n\n");
         let notice = NewNotice {
             request_id: Some(&request.id),
             ..NewNotice::new(NoticeKind::Decision, severity, &title, &body)
@@ -77,22 +72,22 @@ impl Shared {
 
     /// Tells a user that they are in a project now.
     pub async fn tell_of_joining(&self, user_id: &str, project: &Project) -> Result<(), ApiError> {
-        let title = format!("You are in {}", project.name);
-        let body = "You can make a token for the project now, and run its jobs.";
+        let title = format!("Added to {}", project.name);
+        let body = "You can create tokens for the project and run its jobs.";
         self.tell_of_membership(user_id, &title, body).await
     }
 
     /// Tells a user that they are in a project no longer.
     pub async fn tell_of_leaving(&self, user_id: &str, project: &Project) -> Result<(), ApiError> {
-        let title = format!("You are no longer in {}", project.name);
-        let body = "The tokens that you had for the project no longer work.";
+        let title = format!("Removed from {}", project.name);
+        let body = "Your tokens for the project no longer work.";
         self.tell_of_membership(user_id, &title, body).await
     }
 
     /// Tells a user that a project is theirs now.
     pub async fn tell_of_owning(&self, project: &Project) -> Result<(), ApiError> {
-        let title = format!("{} is yours", project.name);
-        let body = "You own the project now, and decide who is in it.";
+        let title = format!("You own {}", project.name);
+        let body = "You can add and remove its members.";
         self.tell_of_membership(&project.owner_id, &title, body)
             .await
     }
@@ -104,16 +99,13 @@ impl Shared {
             let (title, body, severity) = if project.qpu_seconds > 0.0 {
                 (
                     format!("{} has little time left", project.name),
-                    format!(
-                        "It has {:.1} seconds left on the devices.",
-                        project.qpu_seconds
-                    ),
+                    format!("Time: {}", format_seconds(project.qpu_seconds)),
                     Severity::Warning,
                 )
             } else {
                 (
                     format!("{} has no time left", project.name),
-                    "Its jobs are refused until it gets more.".to_owned(),
+                    "Its jobs are rejected until it gets more.".to_owned(),
                     Severity::Critical,
                 )
             };
@@ -141,17 +133,24 @@ impl Shared {
     }
 }
 
-/// What a request asks for, to go on with after "asks for".
-fn describe(request: &Request) -> String {
-    let name = &request.project_name;
-    match &request.wish {
-        Wish::NewProject { qpu_seconds, .. } => {
-            format!("a new project, {name}, with {qpu_seconds} seconds on the devices")
-        }
-        Wish::Time { qpu_seconds, .. } => {
-            format!("{qpu_seconds} more seconds on the devices for {name}")
-        }
-        Wish::Pulses { .. } => format!("leave to send pulses in the jobs of {name}"),
-        Wish::Membership { .. } => format!("a place in {name}"),
-    }
+/// The name of a request, as the pages give it: "Time request for Notes".
+fn get_title(request: &Request) -> String {
+    let kind = match &request.wish {
+        Wish::NewProject { .. } => "Project creation",
+        Wish::Time { .. } => "Time",
+        Wish::Pulses { .. } => "Pulse access",
+        Wish::Membership { .. } => "Project access",
+    };
+    format!("{kind} request for {}", request.project_name)
+}
+
+/// Writes a time in the largest unit of which there is at least one, as the pages do: "1.5 h".
+fn format_seconds(seconds: f64) -> String {
+    let (count, unit) = match seconds {
+        ..=0.0 => (0.0, "h"),
+        3600.0.. => (seconds / 3600.0, "h"),
+        60.0.. => (seconds / 60.0, "min"),
+        _ => (seconds, "s"),
+    };
+    format!("{} {unit}", (count * 10.0).round() / 10.0)
 }
