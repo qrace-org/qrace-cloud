@@ -1,0 +1,587 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Design - qrace-cloud</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-f8207c32.svg">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/drawings-80b389b6.css">
+        <link rel="stylesheet" href="../theme/versions-c23dcf9e.css">
+        <link rel="stylesheet" href="../theme/logo-de285605.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-f619cef9.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">qrace-cloud</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/qrace-org/qrace-cloud" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="design-of-the-runner"><a class="header" href="#design-of-the-runner">Design of the runner</a></h1>
+<p>A map of the runner for contributors: what its parts are, how a job moves through them, and
+where to find things in the code. Each topic links to a page in <a href=".">this folder</a> with the
+details. How to set up, test and follow the code conventions is in
+<a href="../contributing.html">CONTRIBUTING.md</a>.</p>
+<h2 id="what-it-is"><a class="header" href="#what-it-is">What it is</a></h2>
+<p><code>qrace-runner</code> is the program beside the instruments. It runs the jobs of one or more quantum devices: those on Qblox clusters
+through qrace-control, or simulated ones. It works alone, for clients whose keys an admin has registered, or shares its
+devices through a <a href="cloud.html">cloud</a>. The paths are those of the folder <code>runner</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Part</th><th>Path</th><th>Role</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>API</strong></td><td><code>src/http/</code></td><td>The REST API that the cloud and registered clients call: jobs, bookings, users, device properties, recalibration, switch. It reads each uploaded job’s circuits with qrace-control, to refuse what the device cannot run.</td></tr>
+<tr><td><strong>Workers</strong></td><td><code>src/cli/worker/</code></td><td>Run each job’s stages and the recalibrations, taking them from the SQL database.</td></tr>
+<tr><td><strong>Executor</strong></td><td><code>src/libs/executor/</code></td><td>Compiles OpenQASM 3 circuits to the device’s native programs and runs them, and recalibrates the device with its calibrator.</td></tr>
+</tbody>
+</table>
+</div>
+<p>It is one Rust binary, <code>qrace-runner</code>, with qrace-control and qrace-tuner linked into it.</p>
+<h2 id="how-it-fits-in"><a class="header" href="#how-it-fits-in">How it fits in</a></h2>
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 400" width="760" height="400" role="img" aria-label="The API takes jobs from the cloud and registered clients and keeps them in a database. A heavy worker for each device runs them on its instruments, and light workers make their results ready and tell the cloud.">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="400" rx="12" />
+<rect class="box cloud" x="40" y="20" width="200" height="54" rx="8" />
+<text class="name" x="140" y="43">qrace-cloud</text>
+<text class="soft" x="140" y="61">if one shares the devices</text>
+<rect class="box sdk" x="520" y="20" width="200" height="54" rx="8" />
+<text class="name" x="620" y="43">Registered clients</text>
+<text class="soft" x="620" y="61">send jobs themselves</text>
+<rect class="box group" x="16" y="130" width="728" height="176" rx="12" />
+<text class="name left" x="30" y="152">qrace-runner</text>
+<rect class="box runner" x="40" y="166" width="180" height="54" rx="8" />
+<text class="name" x="130" y="189">Heavy worker</text>
+<text class="soft" x="130" y="207">one for each device</text>
+<rect class="box runner" x="290" y="166" width="180" height="54" rx="8" />
+<text class="name" x="380" y="189">API</text>
+<text class="soft" x="380" y="207">HTTP, port 8010</text>
+<rect class="box runner" x="540" y="166" width="180" height="54" rx="8" />
+<text class="name" x="630" y="189">Light workers</text>
+<text class="soft" x="630" y="207">for every device</text>
+<rect class="box plain" x="110" y="252" width="610" height="40" rx="8" />
+<text class="name" x="415" y="277">The SQL database, and the files of each device</text>
+<rect class="box other" x="40" y="340" width="248" height="48" rx="8" />
+<text class="name" x="164" y="360">Clusters and SPI rack</text>
+<text class="soft" x="164" y="378">or their twin</text>
+<path class="line" d="M620 74 L620 104 L430 104 L430 166" />
+<path class="tip" d="M430 166 L425.5 157 L434.5 157Z" />
+<text class="soft halo" x="525" y="108">signed requests</text>
+<path class="line" d="M190 74 L190 104 L330 104 L330 166" />
+<path class="tip" d="M330 166 L325.5 157 L334.5 157Z" />
+<text class="soft halo" x="262" y="108">signed requests</text>
+<path class="line" d="M80 130 L80 74" />
+<path class="tip" d="M80 74 L84.5 83 L75.5 83Z" />
+<text class="soft halo" x="80" y="106">events</text>
+<path class="line" d="M72 220 L72 340" />
+<path class="tip" d="M72 340 L67.5 331 L76.5 331Z" />
+<path class="line" d="M160 220 L160 252" />
+<path class="tip" d="M160 252 L155.5 243 L164.5 243Z" />
+<path class="tip" d="M160 220 L164.5 229 L155.5 229Z" />
+<path class="line" d="M380 220 L380 252" />
+<path class="tip" d="M380 252 L375.5 243 L384.5 243Z" />
+<path class="tip" d="M380 220 L384.5 229 L375.5 229Z" />
+<path class="line" d="M630 220 L630 252" />
+<path class="tip" d="M630 252 L625.5 243 L634.5 243Z" />
+<path class="tip" d="M630 220 L634.5 229 L625.5 229Z" />
+</svg>
+<p>The runner and its cloud meet in two places, and the runner opens the connection of each:</p>
+<ol>
+<li><strong>The cloud asks the runner</strong> over <a href="cloud.html">the link</a>, with requests signed with the cloud’s key. See
+<a href="auth.html#how-the-runner-knows-the-cloud">Access</a>.</li>
+<li><strong>The runner tells the cloud</strong> what happened (a device started, recalibrated, a job ended) with <a href="events.html">events</a>.</li>
+</ol>
+<p>A program whose key an admin has registered uses the API over HTTP, and the cloud is not told of its jobs. See
+<a href="auth.html#registered-clients">Access</a>.</p>
+<h2 id="a-jobs-journey"><a class="header" href="#a-jobs-journey">A job’s journey</a></h2>
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 900 614" width="900" height="614" role="img" aria-label="How a job goes from a program to its results">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="900" height="614" rx="12" />
+<path class="line dashed" d="M75 46 L75 602" />
+<rect class="box sdk" x="12.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="75" y="34">Program</text>
+<path class="line dashed" d="M225 46 L225 602" />
+<rect class="box cloud" x="162.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="225" y="34">Cloud</text>
+<path class="line dashed" d="M375 46 L375 602" />
+<rect class="box runner" x="312.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="375" y="34">API</text>
+<path class="line dashed" d="M525 46 L525 602" />
+<rect class="box plain" x="462.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="525" y="34">Database</text>
+<path class="line dashed" d="M675 46 L675 602" />
+<rect class="box runner" x="612.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="675" y="34">Heavy worker</text>
+<path class="line dashed" d="M825 46 L825 602" />
+<rect class="box runner" x="762.0" y="12" width="126" height="34" rx="8" />
+<text class="name" x="825" y="34">Light worker</text>
+<path class="line" d="M75 88.8 L225 88.8" />
+<path class="tip" d="M225 88.8 L216 93.3 L216 84.3Z" />
+<text class="soft halo" x="150" y="81.8">the circuits</text>
+<path class="line" d="M225 126.8 L375 126.8" />
+<path class="tip" d="M375 126.8 L366 131.3 L366 122.3Z" />
+<text class="soft halo" x="300" y="119.8">POST /token</text>
+<path class="line dashed" d="M375 164.8 L225 164.8" />
+<path class="tip" d="M225 164.8 L234 160.3 L234 169.3Z" />
+<text class="soft halo" x="300" y="157.8">job token</text>
+<path class="line" d="M225 202.8 L375 202.8" />
+<path class="tip" d="M375 202.8 L366 207.3 L366 198.3Z" />
+<text class="soft halo" x="300" y="195.8">POST /jobs, the file</text>
+<path class="line" d="M375 240.8 L525 240.8" />
+<path class="tip" d="M525 240.8 L516 245.3 L516 236.3Z" />
+<text class="soft halo" x="450" y="233.8">insert the job</text>
+<path class="line" d="M375 278.8 L675 278.8" />
+<path class="tip" d="M675 278.8 L666 283.3 L666 274.3Z" />
+<text class="soft halo" x="525" y="271.8">wake up</text>
+<path class="line" d="M675 316.8 L525 316.8" />
+<path class="tip" d="M525 316.8 L534 312.3 L534 321.3Z" />
+<text class="soft halo" x="600" y="309.8">claim it</text>
+<rect class="box group" x="527.7" y="335.8" width="294.6" height="24" rx="6" />
+<text class="soft" x="675" y="351.8">compiles it, and estimates how long it takes</text>
+<path class="line" d="M675 392.8 L525 392.8" />
+<path class="tip" d="M525 392.8 L534 388.3 L534 397.3Z" />
+<text class="soft halo" x="600" y="385.8">claim it again</text>
+<rect class="box group" x="496.5" y="411.8" width="357" height="24" rx="6" />
+<text class="soft" x="675" y="427.8">runs it when the bookings allow, and saves the results</text>
+<path class="line" d="M675 468.8 L825 468.8" />
+<path class="tip" d="M825 468.8 L816 473.3 L816 464.3Z" />
+<text class="soft halo" x="750" y="461.8">wake up</text>
+<path class="line" d="M825 506.8 L525 506.8" />
+<path class="tip" d="M525 506.8 L534 502.3 L534 511.3Z" />
+<text class="soft halo" x="675" y="499.8">claim it</text>
+<rect class="box group" x="726.2" y="525.8" width="169.8" height="24" rx="6" />
+<text class="soft" x="811.12" y="541.8">turns points into counts</text>
+<path class="line" d="M825 582.8 L225 582.8" />
+<path class="tip" d="M225 582.8 L234 578.3 L234 587.3Z" />
+<text class="soft halo" x="525" y="575.8">job_updated, with the results</text>
+</svg>
+<p>There is no message queue. A job is a row in the SQL <code>job</code> table, and the workers query that
+table to decide what to run next, with the booking rules in the query. Workers that have
+nothing to do sleep until the API or another worker wakes them with a UDP datagram.</p>
+<p>How the stages, the booking rules, wake-ups and timeouts work:
+<a href="dispatcher.html">dispatcher.md</a>. The booking rules as users see them:
+<a href="booking_and_queuing.html">booking_and_queuing.md</a>.</p>
+<h2 id="code-map"><a class="header" href="#code-map">Code map</a></h2>
+<p>The code is in three parts, so that a request can be followed down the tree:</p>
+<ul>
+<li><strong>Interface</strong>, <code>src/http</code> and <code>src/cli</code>: every way a user reaches the runner, its HTTP routes
+and its commands.</li>
+<li><strong>Services</strong>, <code>src/services</code>: what the runner is for, a folder for each topic, each owning its
+tables.</li>
+<li><strong>Libs</strong>, <code>src/libs</code>: what the services use but are not about.</li>
+</ul>
+<pre><code>.
+├── src/
+│   ├── http/                   # the API: server, router, middleware, request, reply
+│   │   └── routes/             # a file a resource, each opening with its table of routes
+│   ├── cli/                    # the commands: start, serve, worker, provision and others
+│   │   └── worker/             # the dispatcher, which hands the services to the scheduler
+│   ├── services/
+│   │   ├── access/             # users, request signatures and nonces, job tokens, registered clients
+│   │   ├── bookings/           # bookings and their rules
+│   │   ├── devices/            # what a device publishes, its switch, what a worker runs it with
+│   │   ├── jobs/               # jobs: upload, store, queue, stages, tasks, updates to the cloud
+│   │   └── recalibration/      # when recalibrations are due, and running one
+│   └── libs/
+│       ├── scheduler/          # a worker's loop, wake-ups and time limits
+│       ├── supervisor/         # what `qrace-runner start` runs the processes under; systemd
+│       ├── circuits/           # reading, refusing and compiling circuits
+│       ├── executor/           # running circuits on the clusters or the twin
+│       ├── calibrator/         # recalibration with qrace-tuner
+│       ├── results/            # result files, memory, discrimination
+│       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
+│       ├── db/                 # the SQL database: connection, statements, migrations, locks
+│       ├── config/             # each device's settings and config files
+│       └── validation/         # checking JSON bodies and values as the Python API did
+├── openapi/                    # the OpenAPI schema and its pages
+├── examples/                   # example configs, which the packages install
+├── tests/                      # a folder for each of the parts above, and what several share
+│   ├── interface/              # the API and the commands
+│   └── fixtures/               # the simulated devices' configs
+├── pkg/                        # the service, provisioning, the package's scripts
+└── dev/                        # start_runner.sh
+</code></pre>
+<h3 id="following-a-request"><a class="header" href="#following-a-request">Following a request</a></h3>
+<p>A job upload enters at <code>POST /jobs</code> in <code>http/routes/jobs.rs</code>. The route reads the form,
+checks the job token with <code>http/middleware/auth.rs</code>, which asks the access service, and calls
+the jobs service’s <code>actions::enqueue</code>, which stores the job and wakes the heavy worker.</p>
+<p>The heavy worker, <code>qrace-runner worker</code>, runs <code>cli/worker/dispatcher.rs</code> under the scheduler lib. For
+each device in turn the dispatcher keeps the jobs and recalibrations right and calls the jobs
+service’s <code>steps</code>, which claim the next job from <code>queue.rs</code>, run its stage’s task from
+<code>tasks.rs</code> on the executor lib, and move it on with <code>stages.rs</code>. A recalibration due runs
+through the recalibration service’s <code>run.rs</code>. The cloud hears of each change through the jobs
+service’s <code>updates.rs</code>.</p>
+<h3 id="layers"><a class="header" href="#layers">Layers</a></h3>
+<p>Dependencies point inward: the interface calls services and libs; services call libs, and
+other services without a cycle; libs call neither. A lib that needs a service’s behaviour takes
+it as an argument: the scheduler runs whatever implements its <code>Work</code> trait, which
+<code>cli/worker</code> gives it. Cargo refuses a cycle.</p>
+<ul>
+<li>A <strong>route</strong> reads its request, checks its caller and calls a service. SQL, the cloud’s protocol and
+the executor live below it, and status codes only in <code>http/reply</code>.</li>
+<li>A function takes the device’s resources as an argument and never reaches for a global. This
+is what lets one process serve several devices, and lets tests swap the executor, through the
+<code>Executor</code> trait.</li>
+</ul>
+<h2 id="runtime"><a class="header" href="#runtime">Runtime</a></h2>
+<h3 id="processes"><a class="header" href="#processes">Processes</a></h3>
+<p><code>qrace-runner start</code> runs these as child processes:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Process</th><th>Does</th></tr>
+</thead>
+<tbody>
+<tr><td>API</td><td>answers HTTP, on a Tokio runtime</td></tr>
+<tr><td>Heavy worker, one per device</td><td>preprocessing, execution and recalibration: the work that needs the instruments</td></tr>
+<tr><td>Light workers</td><td>postprocessing for every device: the work that does not</td></tr>
+</tbody>
+</table>
+</div>
+<p>A worker that stops, or that <code>qrace-runner start</code> kills as stuck, is restarted alone, after a delay
+that doubles from 10 s up to 5 minutes while it keeps stopping, so one device’s failing heavy
+worker leaves the other devices running. The API stopping, or stuck, stops them all, so the
+service manager restarts the runner as a whole: the API serves every device, so none is
+reachable without it, and systemd then shows, and limits, a runner that keeps failing. See
+<a href="dispatcher.html#timeouts-and-stuck-processes">dispatcher.md</a>.</p>
+<h3 id="startup"><a class="header" href="#startup">Startup</a></h3>
+<p>Each process reads each device’s settings once, as it starts, and passes them down with what
+it opens from them: the database, job store, client of the cloud, keys, and in a heavy worker the
+executor.</p>
+<ul>
+<li>The <strong>API</strong> creates each device’s folders, migrates the database and schedules the first
+recalibration.</li>
+<li>A <strong>heavy worker</strong> also migrates (it may start first), loads the executor, saves the
+device’s properties and calibration and sends them to the cloud.</li>
+<li>Migrations run under a file lock at the storage root, so processes don’t race.</li>
+</ul>
+<h3 id="a-requests-path"><a class="header" href="#a-requests-path">A request’s path</a></h3>
+<ol>
+<li>A request under <code>/&lt;device&gt;/...</code> goes to that device; any other path goes to the first
+device.</li>
+<li>CORS, if a device sets <code>QRACE_RUNNER_CORS_ORIGINS</code>.</li>
+<li>The reply is given the <code>X-Request-ID</code> header.</li>
+<li>The route is given its device’s resources, after the cloud’s signature, a registered client’s or the job
+token is checked (<a href="auth.html">auth.md</a>).</li>
+<li>An error becomes its status code and <code>detail</code>.</li>
+</ol>
+<h2 id="devices"><a class="header" href="#devices">Devices</a></h2>
+<p>One process tree can serve several devices, one env file each. A device is named by its
+<code>QRACE_RUNNER_DEFAULT_PREFIX</code>, and everything it owns (jobs, bookings, switch, recalibrations,
+executor, files) is keyed by that name. Databases may be shared between devices. How to run
+several: <a href="deployment.html#serve-several-devices-from-one-process">deployment.md</a>.</p>
+<h2 id="data"><a class="header" href="#data">Data</a></h2>
+<p><strong>SQL</strong> (<code>QRACE_RUNNER_BOOKING_DB_URL</code>, SQLite by default; PostgreSQL works too):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Table</th><th>Holds</th></tr>
+</thead>
+<tbody>
+<tr><td><code>user</code>, <code>booking</code></td><td>users who have booked or submitted, shared by the devices of the database, and each device’s bookings</td></tr>
+<tr><td><code>job</code></td><td>each device’s jobs and their stages</td></tr>
+<tr><td><code>recalibration</code></td><td>recalibrations done, kept for <code>QRACE_RUNNER_RECALIBRATIONS_TTL</code>, running and due</td></tr>
+<tr><td><code>device_parameters</code></td><td>each device’s properties and calibration</td></tr>
+<tr><td><code>switched_off_device</code></td><td>devices that are switched off</td></tr>
+<tr><td><code>nonce</code></td><td>the cloud’s and the registered clients’ request ids, against replays</td></tr>
+<tr><td><code>cloud_event</code></td><td>events kept while the cloud was unreachable</td></tr>
+</tbody>
+</table>
+</div>
+<p>The API and the heavy workers migrate it as they start, recording the revision in
+<code>alembic_version</code>.
+<code>tests/libs/db/migrations.rs</code> checks the resulting schema. On SQLite the database runs in WAL mode, so it wants a local disk.</p>
+<p><strong>Files</strong>, under <code>&lt;QRACE_RUNNER_STORAGE_ROOT&gt;/&lt;device&gt;/</code>: each job’s upload, preprocessed experiments,
+<a href="executors.html#the-results-file">results file</a> and experiment folder in the executor’s data, kept until the job is deleted
+or expires; the rest of the executor’s data and its lock, the workers’ wake-up port files and
+the job supervisor log, rotated as <code>QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES</code> and
+<code>QRACE_RUNNER_JOB_SUPERVISOR_LOG_BACKUP_COUNT</code> say.</p>
+<p><strong>Configuration</strong>: each device’s env file and the files it names. See
+<a href="configuration.html">configuration.md</a>.</p>
+<h2 id="known-rough-edges"><a class="header" href="#known-rough-edges">Known rough edges</a></h2>
+<ul>
+<li><strong>The cloud learns late what happened while it was unreachable.</strong> Kept events reach it once it is
+back. A switch made in the meantime reaches it only when switched again.</li>
+<li><strong>A worker run alone is watched only by systemd.</strong> Outside a unit with <code>WatchdogSec</code>,
+nothing restarts a stuck <code>qrace-runner worker</code> or <code>qrace-runner serve</code>.</li>
+<li><strong>Nothing ages a waiting job.</strong> Outside bookings, a long job waits while shorter ones
+overtake it, until <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code> (a day) fails it.</li>
+</ul>
+<h2 id="what-is-planned"><a class="header" href="#what-is-planned">What is planned</a></h2>
+<p>The executor and its calibrator are the only parts that drive the control stack, so they are
+the only parts that change to run a device on another, behind the <code>Executor</code> trait.
+<a href="../roadmap.html">The roadmap</a> lists what is left.</p>
+<h2 id="further-reading"><a class="header" href="#further-reading">Further reading</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Page</th><th>For</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="dispatcher.html">dispatcher.md</a></td><td>how jobs move through the workers: stages, booking rules, wake-ups, timeouts, recalibration</td></tr>
+<tr><td><a href="events.html">events.md</a></td><td>the events to the cloud, retries, outages, changing their schema</td></tr>
+<tr><td><a href="auth.html">auth.md</a></td><td>signatures, clients, job tokens, and who may call which endpoint</td></tr>
+<tr><td><a href="executors.html">executors.md</a></td><td>compiling and running circuits, pulse-level jobs, the simulated chip, adding an executor</td></tr>
+<tr><td><a href="how_circuits_run.html">how_circuits_run.md</a></td><td>what the runner does to a circuit that can change its results</td></tr>
+<tr><td><a href="booking_and_queuing.html">booking_and_queuing.md</a></td><td>bookings and queueing as users see them</td></tr>
+<tr><td><a href="configuration.html">configuration.md</a></td><td>the config files, simulated devices</td></tr>
+<tr><td><a href="deployment.html">deployment.md</a></td><td>installing and running as a service</td></tr>
+</tbody>
+</table>
+</div>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../runner/how_circuits_run.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../runner/executors.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../runner/how_circuits_run.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../runner/executors.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/versions-82848103.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

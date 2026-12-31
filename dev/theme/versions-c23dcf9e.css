@@ -1,0 +1,36 @@
+/*
+ * This code is part of qrace.
+ *
+ * (C) Copyright Chalmers Next Labs AB 2026
+ *
+ * This code is licensed under the Apache License, Version 2.0. You may
+ * obtain a copy of this license in the LICENSE file in the root directory
+ * of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * Any modifications or derivative works of this code must retain this
+ * copyright notice, and modified files need to carry a notice indicating
+ * that they have been altered from the originals.
+ */
+
+.version-menu {
+  display: block;
+  position: relative;
+  z-index: 1;
+  padding: 0.75em 1em;
+  font-size: 0.875em;
+}
+
+.version-menu select {
+  max-width: 100%;
+  padding: 0.25em;
+  border: 1px solid var(--theme-popup-border);
+  border-radius: 4px;
+  background: var(--theme-popup-bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The list of pages starts below the menu, not under it. */
+.version-menu ~ .sidebar-scrollbox {
+  top: 3em;
+}
