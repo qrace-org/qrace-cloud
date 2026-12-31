@@ -1088,6 +1088,11 @@ export interface components {
             /** @enum {string} */
             kind: "booking";
         } | {
+            /** @description The name of the device. */
+            device: string;
+            /** @enum {string} */
+            kind: "queue";
+        } | {
             /** @enum {string} */
             kind: "everything";
         };
@@ -1662,13 +1667,13 @@ export interface components {
                 created_at: string;
                 /** Format: date-time */
                 decided_at?: string | null;
+                /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
+                decided_by?: string | null;
                 /** @description The email of the user. */
                 email: string;
                 /**
                  * Format: double
                  * @description The time that it was granted with, if it asked for time.
-                /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
-                decided_by?: string | null;
                  */
                 granted_qpu_seconds?: number | null;
                 id: string;
@@ -1971,13 +1976,13 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             decided_at?: string | null;
+            /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
+            decided_by?: string | null;
             /** @description The email of the user. */
             email: string;
             /**
              * Format: double
              * @description The time that it was granted with, if it asked for time.
-            /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
-            decided_by?: string | null;
              */
             granted_qpu_seconds?: number | null;
             id: string;

@@ -74,9 +74,21 @@ it("asks again for the bookings of the chip that a change names", () => {
   expect(queries.map(({ queryKey }) => queryKey)).toEqual([["devices", "loke", "bookings"]]);
 });
 
-it("asks again how many jobs wait for the chips after a change of a job, but not for their bookings", () => {
+it("asks again how many jobs wait for a chip, but not for its bookings", () => {
+  queryClient.setQueryData(["devices", "loke"], {});
   queryClient.setQueryData(["devices", "loke", "bookings"], []);
 
+  FakeEventSource.all[0].onmessage({
+    data: JSON.stringify({ kind: "queue", device: "loke" }),
+  });
+
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: ({ state }) => state.isInvalidated,
+  });
+  expect(queries.map(({ queryKey }) => queryKey)).toEqual([["devices"], ["devices", "loke"]]);
+});
+
+it("asks again how many jobs wait and what time is left when a job changes", () => {
   FakeEventSource.all[0].onmessage({
     data: JSON.stringify({ kind: "job", id: "1" }),
   });

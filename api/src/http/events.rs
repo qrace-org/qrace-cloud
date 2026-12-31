@@ -20,6 +20,7 @@ use std::time::Duration;
 use axum::extract::State;
 use axum::response::Sse;
 use axum::response::sse::{Event, KeepAlive};
+use chrono::{DateTime, Utc};
 use futures_util::Stream;
 use futures_util::stream;
 use serde::Serialize;
@@ -32,6 +33,7 @@ use utoipa::ToSchema;
 use super::Shared;
 use super::caller::Caller;
 use crate::error::{ApiError, ErrorBody};
+use crate::services::devices::DeviceError;
 use crate::services::jobs::JobNews;
 
 /// How long one connection lasts. A browser opens another, which finds out whether the user may still get in.
@@ -49,7 +51,7 @@ pub enum Change {
     Job {
         id: String,
     },
-    /// There is a new notice, or one was taken back.
+    /// There is a new notice, or one was read, taken back or is over.
     Notice,
     Device {
         name: String,
@@ -60,6 +62,11 @@ pub enum Change {
     },
     /// A booking of a device was made, changed or cancelled, or a user was deleted who may have had some.
     Booking {
+        /// The name of the device.
+        device: String,
+    },
+    /// Another number of jobs waits for a device.
+    Queue {
         /// The name of the device.
         device: String,
     },
@@ -80,6 +87,15 @@ pub struct News {
 pub struct Watchers {
     counts: Arc<Mutex<HashMap<String, usize>>>,
     news: broadcast::Sender<News>,
+    last_look: tokio::sync::Mutex<Look>,
+}
+
+/// What there was when the cloud last looked for what nobody tells of.
+#[derive(Debug)]
+struct Look {
+    time: DateTime<Utc>,
+    /// How many jobs waited for each device.
+    queues: HashMap<String, i64>,
 }
 
 /// One of the connections of a user, which is counted until this is dropped.
@@ -140,6 +156,10 @@ impl Default for Watchers {
         Self {
             counts: Arc::default(),
             news: broadcast::Sender::new(MAX_UNSEEN),
+            last_look: tokio::sync::Mutex::new(Look {
+                time: Utc::now(),
+                queues: HashMap::new(),
+            }),
         }
     }
 }
@@ -150,6 +170,32 @@ impl Shared {
         let members = self.projects.list_members(project_id).await?;
         let user_ids = members.into_iter().map(|user| user.id).collect();
         self.watchers.tell_of_project(project_id, user_ids);
+        Ok(())
+    }
+
+    /// Tells those who look of what changes with time, or by the jobs of others: which announcements are shown, and how many
+    /// jobs wait for each device. A fault is logged, and holds up nothing else.
+    pub(super) async fn tell_what_changed(&self) {
+        let mut last = self.watchers.last_look.lock().await;
+        let now = Utc::now();
+        match self.notices.tell_of_announcements(last.time, now).await {
+            Ok(()) => last.time = now,
+            Err(error) => tracing::error!("announcements are not told: {error}"),
+        }
+        if let Err(error) = self.tell_of_queues(&mut last.queues).await {
+            tracing::error!("how many jobs wait is not told: {error}");
+        }
+    }
+
+    /// Tells everyone who looks of the devices for which another number of jobs waits than `queues` says, and notes it there.
+    async fn tell_of_queues(&self, queues: &mut HashMap<String, i64>) -> Result<(), DeviceError> {
+        for device in self.devices.list(|_| false).await? {
+            let name = device.properties.name;
+            let known = queues.insert(name.clone(), device.waiting_jobs);
+            if known.is_some_and(|known| known != device.waiting_jobs) {
+                self.watchers.tell_of_queue(&name);
+            }
+        }
         Ok(())
     }
 }
@@ -164,6 +210,12 @@ impl Watchers {
     pub fn tell_of_booking(&self, device: &str) {
         let device = device.to_owned();
         self.tell(None, Change::Booking { device });
+    }
+
+    /// Tells everyone who looks that another number of jobs waits for a device.
+    fn tell_of_queue(&self, device: &str) {
+        let device = device.to_owned();
+        self.tell(None, Change::Queue { device });
     }
 
     /// Tells those who look of a change that concerns them.

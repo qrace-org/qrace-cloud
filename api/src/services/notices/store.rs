@@ -166,12 +166,15 @@ impl Notices {
             "INSERT INTO notice_reads (notice_id, user_id) SELECT notices.id, users.id FROM notices, users \
              WHERE users.id = $1 AND {IS_SHOWN} AND ($3 = '' OR notices.id = $3) ON CONFLICT DO NOTHING"
         );
-        sqlx::query(sqlx::AssertSqlSafe(statement))
+        let noted = sqlx::query(sqlx::AssertSqlSafe(statement))
             .bind(user_id)
             .bind(to_millis(Utc::now()))
             .bind(id.unwrap_or_default())
             .execute(self.db.pool())
             .await?;
+        if noted.rows_affected() > 0 {
+            self.tell_of(Some(user_id));
+        }
         Ok(())
     }
 
@@ -198,10 +201,39 @@ impl Notices {
     ///
     /// Fails if the database does.
     pub async fn delete_of_request(&self, request_id: &str) -> Result<(), NoticeError> {
-        sqlx::query("DELETE FROM notices WHERE request_id = $1 AND kind = 'request'")
-            .bind(request_id)
-            .execute(self.db.pool())
-            .await?;
+        let told: Vec<Option<String>> = sqlx::query_scalar(
+            "DELETE FROM notices WHERE request_id = $1 AND kind = 'request' RETURNING user_id",
+        )
+        .bind(request_id)
+        .fetch_all(self.db.pool())
+        .await?;
+        for user_id in told {
+            self.tell_of(user_id.as_deref());
+        }
+        Ok(())
+    }
+
+    /// Tells those who watch of the announcements that started or ended after a time, until another.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn tell_of_announcements(
+        &self,
+        after: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<(), NoticeError> {
+        let user_ids: Vec<Option<String>> = sqlx::query_scalar(
+            "SELECT DISTINCT user_id FROM notices WHERE kind = 'announcement' \
+             AND ((starts_at > $1 AND starts_at <= $2) OR (ends_at > $1 AND ends_at <= $2))",
+        )
+        .bind(to_millis(after))
+        .bind(to_millis(until))
+        .fetch_all(self.db.pool())
+        .await?;
+        for user_id in user_ids {
+            self.tell_of(user_id.as_deref());
+        }
         Ok(())
     }
 

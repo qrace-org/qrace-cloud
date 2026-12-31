@@ -4296,7 +4296,7 @@
           },
           {
             "type": "object",
-            "description": "There is a new notice, or one was taken back.",
+            "description": "There is a new notice, or one was read, taken back or is over.",
             "required": [
               "kind"
             ],
@@ -4362,6 +4362,26 @@
                 "type": "string",
                 "enum": [
                   "booking"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Another number of jobs waits for a device.",
+            "required": [
+              "device",
+              "kind"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "description": "The name of the device."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "queue"
                 ]
               }
             }
@@ -5964,6 +5984,13 @@
                   ],
                   "format": "date-time"
                 },
+                "decided_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
+                },
                 "email": {
                   "type": "string",
                   "description": "The email of the user."
@@ -5984,13 +6011,6 @@
                   "description": "The name of the project it is about."
                 },
                 "reason": {
-                "decided_by": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
-                },
                   "type": "string"
                 },
                 "status": {
@@ -6855,6 +6875,13 @@
             ],
             "format": "date-time"
           },
+          "decided_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
+          },
           "email": {
             "type": "string",
             "description": "The email of the user."
@@ -6875,13 +6902,6 @@
             "description": "The name of the project it is about."
           },
           "reason": {
-          "decided_by": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The email of the one who decided. The one who asked is not told it, unless they are an administrator."
-          },
             "type": "string"
           },
           "status": {

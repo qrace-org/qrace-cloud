@@ -13,12 +13,14 @@
 //! Jobs, from the program that sends one to the device that runs it, and back.
 
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
+use futures_util::StreamExt;
 use serde_json::{Value, json};
 
-use crate::utils::browser::{Browser, SharedCloud};
+use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
 use crate::utils::cloud::Answer;
 use crate::utils::runner::{Asked, Socket, describe_device, encrypt};
 
@@ -567,6 +569,26 @@ async fn a_device_says_how_many_jobs_wait_for_it() {
 
     assert_eq!(listed["waiting_jobs"], 2);
     assert_eq!(alone, listed);
+}
+
+#[tokio::test]
+async fn everyone_who_looks_hears_that_another_number_of_jobs_waits() {
+    let lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let eve = lab.shared.sign_in("eve").await;
+    let mut of_eve = watch(lab.address, &eve.cookie).await.bytes_stream();
+    let cloud = &lab.shared.cloud.cloud;
+    cloud.tell_what_changed().await;
+
+    lab.deliver_job(&mut link).await;
+    lab.deliver_job(&mut link).await;
+    cloud.tell_what_changed().await;
+    cloud.tell_what_changed().await;
+
+    let heard = read_change(&of_eve.next().await.unwrap().unwrap());
+    assert_eq!(heard, json!({"kind": "queue", "device": "loke"}));
+    let more = tokio::time::timeout(Duration::from_millis(100), of_eve.next()).await;
+    assert!(more.is_err(), "{more:?}");
 }
 
 #[tokio::test]

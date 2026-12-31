@@ -121,9 +121,10 @@ only what to ask for again, so nothing is shown there that the one who listens m
 | `kind` | What has changed | Who hears of it |
 | --- | --- | --- |
 | `job` | The job `id` | The one whose it is |
-| `notice` | There is a new notice, or one was taken back | The one it is for |
+| `notice` | There is a new notice, or one was read, taken back or is over | The one it is for |
 | `device` | The device `name`, or its calibration | Everyone |
 | `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
+| `queue` | How many jobs wait for the device `device`. The cloud looks every five seconds | Everyone |
 | `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |
 | `everything` | So much at once that some of it is not told | |
 

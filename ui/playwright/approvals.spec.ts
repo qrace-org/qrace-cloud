@@ -89,6 +89,8 @@ test("says that somebody was faster", async ({ page, browser }) => {
   const wish = { kind: "new-project", name: "Cones", qpu_seconds: 60 };
   const id = await ask(asker, wish, "To cut them.");
   await logIn(page, ADMINISTRATOR);
+  // or the page could hear of it in time, and say so itself
+  await page.route("/api/v1/events", (route) => route.abort());
   await page.goto("/approvals");
   await page.getByRole("row", { name: "New project for Cones" }).click();
   await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
@@ -96,6 +98,23 @@ test("says that somebody was faster", async ({ page, browser }) => {
   await approve(page);
 
   const panel = page.getByRole("dialog");
+  await expect(panel.getByText("Already cancelled")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await asker.context().close();
+});
+
+test("says at once that a request was cancelled", async ({ page, browser }) => {
+  const asker = await logInElsewhere(browser, "hypatia@example.com");
+  const wish = { kind: "new-project", name: "Spheres", qpu_seconds: 60 };
+  const id = await ask(asker, wish, "To pack them.");
+  await logIn(page, ADMINISTRATOR);
+  await page.goto("/approvals");
+  await page.getByRole("row", { name: "New project for Spheres" }).click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("button", { name: "Approve" })).toBeVisible();
+
+  await asker.request.delete(`/api/v1/requests/${id}`, { headers: { Origin: CLOUD_URL } });
+
   await expect(panel.getByText("Already cancelled")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await asker.context().close();

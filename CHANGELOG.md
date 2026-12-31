@@ -40,7 +40,7 @@ tergite-backend.
 - **Pages**: the version of the cloud that serves them.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.
 - **Pages**: the bars around the pages: the menu, the choice of project and the time it has left, light and dark.
-- **Pages**: they show what changes in the cloud without a reload.
+- **Pages**: they show what changes in the cloud without a reload, also what others do and announcements that start or end.
 - **Pages**: the chips of the cloud, and a page for each with its state, the jobs that wait, its qubits, its parameters and its next
   bookings.
 - **Pages**: administrators add a chip, move it to another computer and delete it. The page shows the command for its runner, and when it

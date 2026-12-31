@@ -10,8 +10,6 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 - Lists of more than 200 entries in one answer.
 - The number of members in the list of projects.
-- Open pages learn of some changes only when they are shown again: an announcement that starts later or ends, a notice that is
-  read in another tab, a request that another administrator decided, and how many jobs wait for a chip.
 - A cloud is one process. Several would share the links of the runners, over the database or a queue.
 
 ## 3. The runner
