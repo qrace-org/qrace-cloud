@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import { meQuery } from "@/lib/api/auth";
 import { AdminUsersPage } from "..";
 
 // the client takes `fetch` when it is imported
@@ -134,8 +135,11 @@ function getPath(url: string): string {
 }
 
 function renderPage() {
+  const client = new QueryClient();
+  // the menu around the page has asked for it
+  client.setQueryData<object>(meQuery.queryKey, GRACE);
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <Suspense>
           <AdminUsersPage />
