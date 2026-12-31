@@ -123,8 +123,14 @@ impl Browser<'_> {
 
     /// Waits until the device `loke` is, or is not, online, and gives it.
     pub async fn wait_for_loke(&self, is_online: bool) -> Value {
+        self.wait_for_device("loke", is_online).await
+    }
+
+    /// Waits until a device is, or is not, online, and gives it.
+    pub async fn wait_for_device(&self, name: &str, is_online: bool) -> Value {
+        let path = format!("/api/v1/devices/{name}");
         for _ in 0..1000 {
-            let device = self.get("/api/v1/devices/loke").await.json();
+            let device = self.get(&path).await.json();
             if device["is_online"] == is_online {
                 return device;
             }
