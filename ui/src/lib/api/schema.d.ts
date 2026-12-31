@@ -1638,6 +1638,8 @@ export interface components {
                 interval?: number | null;
                 /** @description Whether it was told to stop, and is yet to. */
                 is_cancel_requested: boolean;
+                /** @description What it calibrates, in order. There is nothing until it has started, nor from an older runner. */
+                nodes: components["schemas"]["RecalibrationNode"][];
                 /** @description The part of a whole calibration that it is, by its name. A whole one has none. */
                 recipe?: string | null;
                 /** Format: date-time */
@@ -1904,6 +1906,8 @@ export interface components {
             interval?: number | null;
             /** @description Whether it was told to stop, and is yet to. */
             is_cancel_requested: boolean;
+            /** @description What it calibrates, in order. There is nothing until it has started, nor from an older runner. */
+            nodes: components["schemas"]["RecalibrationNode"][];
             /** @description The part of a whole calibration that it is, by its name. A whole one has none. */
             recipe?: string | null;
             /** Format: date-time */
@@ -1911,6 +1915,20 @@ export interface components {
             /** @description `scheduled`, `started`, `finished`, `failed` or `cancelled`. */
             status: string;
         };
+        /** @description A step of a calibration, which finds some of the values of the qubits or the couplers. */
+        RecalibrationNode: {
+            /** @description The qubits or the couplers it is for, once it has started. */
+            elements: string[];
+            /** @description Those of them that it did not calibrate. */
+            failed: string[];
+            name: string;
+            status: components["schemas"]["RecalibrationNodeStatus"];
+        };
+        /**
+         * @description How a step of a calibration goes.
+         * @enum {string}
+         */
+        RecalibrationNodeStatus: "scheduled" | "started" | "finished" | "failed" | "cancelled" | "skipped";
         /** @description A part of a whole calibration that a device can do on its own. */
         Recipe: {
             /**

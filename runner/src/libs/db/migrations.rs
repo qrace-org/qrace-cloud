@@ -21,12 +21,12 @@ use sqlx::{AssertSqlSafe, PgConnection, SqliteConnection};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
 
 /// the newest revision
-pub const HEAD: &str = "0013";
+pub const HEAD: &str = "0014";
 /// the table Alembic records the revision in, alike in SQLite and PostgreSQL
 const VERSION_TABLE: &str = "CREATE TABLE alembic_version (\n\
     \tversion_num VARCHAR(32) NOT NULL, \n\
     \tCONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n)";
-const REVISIONS: [Revision; 13] = [
+const REVISIONS: [Revision; 14] = [
     Revision {
         id: "0001",
         sqlite: &[Step::Sql(include_str!("sql/sqlite/0001.sql"))],
@@ -122,6 +122,15 @@ const REVISIONS: [Revision; 13] = [
         id: "0013",
         sqlite: &[Step::Sql(include_str!("sql/sqlite/0013.sql"))],
         postgres: &[Step::Sql(include_str!("sql/sqlite/0013.sql"))],
+    },
+    Revision {
+        id: "0014",
+        sqlite: &[Step::Sql(
+            "ALTER TABLE recalibration ADD COLUMN nodes VARCHAR",
+        )],
+        postgres: &[Step::Sql(
+            "ALTER TABLE recalibration ADD COLUMN nodes VARCHAR",
+        )],
     },
 ];
 

@@ -213,6 +213,9 @@ recalibration. Each of them has a schedule of its own.
   one of its recipe an interval later, in one transaction. It runs under the executor lock and
   `QRACE_RUNNER_MAX_RECALIBRATION_QUEUE_TIME`, one at a time for a device. A row of a recipe that the
   worker's config does not have ends `failed`, and schedules no next.
+- **Its nodes** are on the row, in `nodes`: the status of each, the qubits or couplers it runs for, and those that it did not
+  calibrate. The worker writes them as each node starts and ends, and `/recalibration/runs` gives them. A node is `skipped` where
+  nothing is left to run it for, or where the run ended before it.
 - **Cancelling** (`POST /recalibration/runs/{run_id}/cancel`) ends a scheduled row `cancelled`. For
   a started one it sets `is_cancel_requested`, which the worker reads every second while the
   run lasts, and stops the tuner before its next node, or a coupler node before its next

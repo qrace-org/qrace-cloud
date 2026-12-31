@@ -24,7 +24,9 @@ mod jobs;
 mod shared;
 pub mod twin;
 
-pub use crate::libs::calibrator::{CalibratorError, Cancellation, check_recipes};
+pub use crate::libs::calibrator::{
+    CalibratorError, Cancellation, NodeProgress, NodeStatus, check_recipes,
+};
 pub use control::{ExecutorOptions, QraceControlExecutor, Timeouts};
 pub use error::{ExecutorError, UNEXPECTED_ERROR};
 pub use folders::{ExperimentLogger, create_exp_folder, generate_tuid, locate_experiment_folder};

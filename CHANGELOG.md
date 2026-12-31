@@ -56,6 +56,8 @@ tergite-backend.
 - **Pages**: a dashboard with the chips, one's next bookings on all of them, and one's last jobs.
 - **Pages**: administration: chips are disabled and calibrated, now or on a schedule, projects are created, changed and deleted, users are
   disabled, deleted or made administrators, and announcements are published and deleted. A runner of another minor version than the cloud is marked.
+- **Pages**: the steps of a calibration while it runs and after it, with the qubits and couplers that each failed for. The runner records
+  them, and the cloud's API gives them.
 - **Pages**: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.
 - **Pages**: settings, to choose what comes by email, to leave the statistics, to export one's data and to delete the account.
 - **Pages**: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in

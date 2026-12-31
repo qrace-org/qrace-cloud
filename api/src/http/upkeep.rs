@@ -55,6 +55,36 @@ pub struct Recalibration {
     error: Option<String>,
     /// Whether it was told to stop, and is yet to.
     is_cancel_requested: bool,
+    /// What it calibrates, in order. There is nothing until it has started, nor from an older runner.
+    #[serde(default)]
+    #[schema(required)]
+    nodes: Vec<RecalibrationNode>,
+}
+
+/// A step of a calibration, which finds some of the values of the qubits or the couplers.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct RecalibrationNode {
+    name: String,
+    status: RecalibrationNodeStatus,
+    /// The qubits or the couplers it is for, once it has started.
+    elements: Vec<String>,
+    /// Those of them that it did not calibrate.
+    failed: Vec<String>,
+}
+
+/// How a step of a calibration goes.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum RecalibrationNodeStatus {
+    Scheduled,
+    Started,
+    /// It calibrated at least one qubit or coupler.
+    Finished,
+    /// It calibrated none.
+    Failed,
+    Cancelled,
+    /// It did not run, as every qubit or coupler had failed a step before it, or as the calibration ended first.
+    Skipped,
 }
 
 /// When a device is calibrated as a whole.

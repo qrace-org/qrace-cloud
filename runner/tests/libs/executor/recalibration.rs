@@ -21,7 +21,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
 use qrace_runner::libs::config::Calibrator;
-use qrace_runner::libs::executor::{Cancellation, QraceControlExecutor};
+use qrace_runner::libs::executor::{Cancellation, NodeStatus, QraceControlExecutor};
 
 use crate::utils::executor::{BELL_STATE, check_shares, chip_options, fixture, on_large_stack};
 
@@ -39,7 +39,7 @@ fn qrace_tuner_calibrates_the_chip_from_rough_guesses() {
         let mut executor = QraceControlExecutor::new(options).unwrap();
 
         let calibration = executor
-            .recalibrate(None, &Cancellation::default())
+            .recalibrate(None, &Cancellation::default(), &mut |_| {})
             .unwrap()
             .expect("a calibration");
         executor.keep_calibration(&calibration).unwrap();
@@ -95,7 +95,11 @@ fn a_recipe_is_refused_before_a_full_recalibration() {
         let node = "resonator_spectroscopy".to_owned();
 
         let error = executor
-            .recalibrate(Some(std::slice::from_ref(&node)), &Cancellation::default())
+            .recalibrate(
+                Some(std::slice::from_ref(&node)),
+                &Cancellation::default(),
+                &mut |_| {},
+            )
             .unwrap_err();
 
         assert!(
@@ -122,18 +126,31 @@ fn check_a_recipe_and_a_cancellation(
     );
     let node = "resonator_spectroscopy".to_owned();
 
+    let mut statuses = Vec::new();
     let found = executor
-        .recalibrate(Some(std::slice::from_ref(&node)), &Cancellation::default())
+        .recalibrate(
+            Some(std::slice::from_ref(&node)),
+            &Cancellation::default(),
+            &mut |nodes| {
+                statuses.push(nodes[0].status);
+            },
+        )
         .unwrap();
     // the node run 50 times over takes far longer than it is left to
     let many = vec![node; 50];
     let cancellation = Cancellation::default();
     let error = cancel_after_a_second(&cancellation, || {
-        executor.recalibrate(Some(&many), &cancellation)
+        executor.recalibrate(Some(&many), &cancellation, &mut |_| {})
     })
     .unwrap_err();
 
     assert!(found.is_some());
+    let expected = [
+        NodeStatus::Scheduled,
+        NodeStatus::Started,
+        NodeStatus::Finished,
+    ];
+    assert_eq!(statuses, expected);
     assert_eq!(error.to_string(), "the recalibration was cancelled");
     // nothing is kept until the caller says so
     assert_eq!(std::fs::read_to_string(&results).unwrap(), kept);

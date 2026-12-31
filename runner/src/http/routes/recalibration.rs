@@ -26,6 +26,7 @@ use crate::http::request::body::Query;
 use crate::http::router::{Route, routes};
 use crate::libs::config::datetime::format_utc;
 use crate::libs::config::device_parameters::Recipe;
+use crate::libs::executor::NodeProgress;
 use crate::libs::validation::values::{to_datetime, to_float};
 use crate::services::recalibration;
 use crate::services::recalibration::{CancelOutcome, Recalibration};
@@ -67,6 +68,8 @@ struct Run {
     interval: Option<f64>,
     error: Option<String>,
     is_cancel_requested: bool,
+    /// how its nodes go, in order; none until it starts
+    nodes: Vec<NodeProgress>,
 }
 
 impl From<Recalibration> for Run {
@@ -81,6 +84,7 @@ impl From<Recalibration> for Run {
             interval: recalibration.interval,
             error: recalibration.error,
             is_cancel_requested: recalibration.is_cancel_requested,
+            nodes: recalibration.nodes,
         }
     }
 }

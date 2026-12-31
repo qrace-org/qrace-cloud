@@ -2084,6 +2084,14 @@
             "title": "Is Cancel Requested",
             "type": "boolean"
           },
+          "nodes": {
+            "description": "how its nodes go, in order; none until it starts",
+            "items": {
+              "$ref": "#/components/schemas/RecalibrationNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
           "recipe": {
             "anyOf": [
               {
@@ -2120,7 +2128,8 @@
           "ended_at",
           "interval",
           "error",
-          "is_cancel_requested"
+          "is_cancel_requested",
+          "nodes"
         ],
         "title": "RecalibrationRun",
         "type": "object"
@@ -2486,6 +2495,51 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "RecalibrationNode": {
+        "description": "A node of a recalibration, and how it goes",
+        "properties": {
+          "elements": {
+            "description": "the qubits or couplers it runs for, once it has started",
+            "items": {
+              "type": "string"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "failed": {
+            "description": "those of them that it did not calibrate",
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "started",
+              "finished",
+              "failed",
+              "cancelled",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "elements",
+          "failed"
+        ],
+        "title": "RecalibrationNode",
         "type": "object"
       }
     }

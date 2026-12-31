@@ -60,6 +60,21 @@ describe("the panel", () => {
     );
   });
 
+  it("stays closed when another button of the row is clicked", async () => {
+    const remove = { id: "remove", cell: () => <button type="button">Remove</button> };
+    render(
+      <DataTable
+        columns={[...columns, remove]}
+        data={[{ id: "a", name: "Alpha" }]}
+        getDrawerContent={() => <SheetTitle>More</SheetTitle>}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it.each(["{Enter}", "[Space]"])("opens and closes with %s", async (key) => {
     render(table([{ id: "a", name: "Alpha" }]));
 

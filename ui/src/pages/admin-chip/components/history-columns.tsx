@@ -23,7 +23,7 @@ import { formatSeconds } from "@/lib/time";
 import { CancelButton } from "./cancel-button";
 
 /** A calibration, with the name that people know it by, and its chip. */
-type HistoryRow = Recalibration & { name: string; device: string };
+export type HistoryRow = Recalibration & { name: string; device: string };
 
 export const HISTORY_COLUMNS: ColumnDef<HistoryRow>[] = [
   {
@@ -72,7 +72,7 @@ export const HISTORY_COLUMNS: ColumnDef<HistoryRow>[] = [
 ];
 
 /** The seconds that a calibration took, if it has ended. */
-function getDuration({ started_at, ended_at }: HistoryRow): number | undefined {
+export function getDuration({ started_at, ended_at }: HistoryRow): number | undefined {
   if (!started_at || !ended_at) return undefined;
   return (Date.parse(ended_at) - Date.parse(started_at)) / 1000;
 }

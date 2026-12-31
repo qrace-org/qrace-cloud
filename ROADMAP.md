@@ -17,6 +17,8 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## 3. The runner
 
+- The list of calibrations has the steps of each. For a chip of about a hundred qubits that calibrates parts of itself every hour, it
+  grows to megabytes, so the steps should be asked for one calibration at a time.
 - A runner whose laboratory chooses what its cloud may do: administer the device or not, send pulses or not.
 - A delay or a barrier on a frame that is not calibrated leaves no operation, and the control library takes its name for a
   qubit's, so the runner converts such a circuit twice to have the pulse limits refuse it.

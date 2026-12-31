@@ -38,6 +38,9 @@ test("schedules calibrations, runs one and cancels it", async ({ page }) => {
 
   await page.getByRole("button", { name: "Run Full" }).click();
   await confirm(page, "Run");
+  const progress = page.getByRole("progressbar");
+  await expect(progress).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Step \d+ of \d+ · /)).toBeVisible();
   await page
     .getByRole("button", { name: "Cancel Full" })
     .click({ timeout: 30_000 });
@@ -45,6 +48,7 @@ test("schedules calibrations, runs one and cancels it", async ({ page }) => {
   await expect(
     page.getByRole("row", { name: /^Full.*cancelled/ }).first(),
   ).toBeVisible({ timeout: 60_000 });
+  await expect(progress).toBeHidden();
 });
 
 test("makes a project, gives it time and deletes it", async ({ page }) => {

@@ -20,6 +20,7 @@ import {
   isWaiting,
 } from "@/lib/api/calibrations";
 import type { Device } from "@/lib/api/devices";
+import { CalibrationSummary } from "./calibration-summary";
 import { HISTORY_COLUMNS } from "./history-columns";
 
 /** Lists the calibrations of a chip that have begun or wait for its queue, the last first. */
@@ -48,6 +49,9 @@ export function HistoryCard({ device }: Props) {
           columns={HISTORY_COLUMNS}
           data={rows}
           emptyText="No calibrations"
+          getDrawerContent={({ original }) => (
+            <CalibrationSummary recalibration={original} />
+          )}
         />
       </CardContent>
     </Card>

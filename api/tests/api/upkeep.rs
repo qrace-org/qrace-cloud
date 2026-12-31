@@ -253,7 +253,8 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
     let recipes = json!([{"name": "readout", "label": "Readout", "nodes": ["ro"], "trigger": "manual", "interval": null,
         "next_run_at": null}]);
     let run = json!({"id": ID, "recipe": null, "status": "started", "due_at": "2027-01-01T10:00:00Z",
-        "started_at": null, "ended_at": null, "interval": 60.0, "error": null, "is_cancel_requested": false});
+        "started_at": null, "ended_at": null, "interval": 60.0, "error": null, "is_cancel_requested": false,
+        "nodes": [{"name": "ro", "status": "started", "elements": ["q1"], "failed": []}]});
 
     for (method, path, body, expected) in [
         (
@@ -301,6 +302,12 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
     }
     let (runs, _) = get(&root, &mut link, "/recalibrations", json!([run])).await;
     assert_eq!(runs.json()["data"][0]["status"], "started");
+    assert_eq!(runs.json()["data"][0]["nodes"], run["nodes"]);
+    // A runner of an earlier version does not tell the steps.
+    let mut earlier = run.clone();
+    earlier.as_object_mut().unwrap().remove("nodes");
+    let (runs, _) = get(&root, &mut link, "/recalibrations", json!([earlier])).await;
+    assert_eq!(runs.json()["data"][0]["nodes"], json!([]));
     let (listed, _) = get(&root, &mut link, "/recipes", recipes.clone()).await;
     assert_eq!(listed.json()[0]["label"], "Readout");
 

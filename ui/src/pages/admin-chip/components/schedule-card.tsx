@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  formatNode,
   getRecalibrationsQuery,
   getRecipesQuery,
   type Recalibration,
@@ -163,5 +164,5 @@ function findFull(recalibrations: Recalibration[]): Recalibration | undefined {
 }
 
 function writeSteps({ nodes }: Recipe): string {
-  return nodes.map((node) => node.replace(/_/g, " ")).join(", ");
+  return nodes.map(formatNode).join(", ");
 }

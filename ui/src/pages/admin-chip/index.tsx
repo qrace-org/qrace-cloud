@@ -16,6 +16,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getDeviceQuery, getDeviceStatus } from "@/lib/api/devices";
 import { DetailsCard } from "./components/details-card";
 import { HistoryCard } from "./components/history-card";
+import { ProgressCard } from "./components/progress-card";
 import { ScheduleCard } from "./components/schedule-card";
 import { SwitchButton } from "./components/switch-button";
 
@@ -35,6 +36,7 @@ export function AdminChipPage() {
       </header>
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[3fr_1fr]">
         <div className="grid min-w-0 grid-cols-1 gap-6">
+          <ProgressCard device={device} />
           <ScheduleCard device={device} />
           <HistoryCard device={device} />
         </div>

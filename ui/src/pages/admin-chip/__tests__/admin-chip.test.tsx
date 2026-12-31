@@ -42,6 +42,7 @@ const NEXT = {
   ended_at: null,
   interval: 86_400,
   is_cancel_requested: false,
+  nodes: [],
 };
 const RUNS = [
   NEXT,
@@ -51,6 +52,21 @@ const RUNS = [
     recipe: "readout",
     status: "started",
     started_at: "2026-12-01T10:00:00Z",
+    nodes: [
+      {
+        name: "resonator_spectroscopy",
+        status: "finished",
+        elements: ["q1", "q2"],
+        failed: ["q2"],
+      },
+      {
+        name: "readout_frequency",
+        status: "started",
+        elements: ["q1"],
+        failed: [],
+      },
+      { name: "t1", status: "scheduled", elements: [], failed: [] },
+    ],
   },
   {
     ...NEXT,
@@ -59,6 +75,10 @@ const RUNS = [
     started_at: "2026-12-01T08:00:00Z",
     ended_at: "2026-12-01T08:30:00Z",
     error: "No signal from q3",
+    nodes: [
+      { name: "t1", status: "failed", elements: ["q3"], failed: ["q3"] },
+      { name: "t2", status: "skipped", elements: [], failed: [] },
+    ],
   },
 ];
 const RECIPES = [
@@ -110,6 +130,45 @@ it("shows what is scheduled, and what has begun", async () => {
       name: /^Full.*30 min.*failed.*No signal from q3/,
     }),
   ).toBeVisible();
+});
+
+it("shows how each step of the calibration under way goes", async () => {
+  renderPage();
+
+  const bar = await screen.findByRole("progressbar");
+  expect(bar).toHaveAttribute("aria-valuenow", "1");
+  expect(bar).toHaveAttribute("aria-valuemax", "3");
+  expect(screen.getByText("Step 2 of 3 · readout frequency")).toBeVisible();
+  const steps = screen.getAllByRole("listitem").map((step) => step.textContent);
+  expect(steps).toEqual([
+    "resonator spectroscopyFailed for q2successful",
+    "readout frequencyexecuting",
+    "t1scheduled",
+  ]);
+});
+
+it("shows no progress while no calibration is under way", async () => {
+  ANSWERS["/devices/aurora/recalibrations"] = { data: [NEXT, RUNS[2]] };
+  renderPage();
+
+  await screen.findByRole("row", { name: /^Full.*30 min/ });
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+});
+
+it("shows the steps of a calibration that has ended", async () => {
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("row", { name: /^Full.*30 min/ }),
+  );
+
+  const panel = await screen.findByRole("dialog");
+  expect(within(panel).getByText("No signal from q3")).toBeVisible();
+  const steps = within(panel).getAllByRole("listitem");
+  expect(steps.map((step) => step.textContent)).toEqual([
+    "t1Failed for q3failed",
+    "t2skipped",
+  ]);
 });
 
 it("warns of a runner of another minor version", async () => {

@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use qrace_runner::http::Api;
-use qrace_runner::libs::executor::{CalibratorError, ExecutorError};
+use qrace_runner::libs::executor::{CalibratorError, ExecutorError, NodeProgress, NodeStatus};
 use qrace_runner::services::recalibration;
 use serde_json::{Value, json};
 
@@ -149,7 +149,7 @@ async fn running_a_recipe_by_hand_queues_one_run_of_it() {
     let expected = json!({
         "id": run["id"], "recipe": "benchmark_only", "status": "scheduled",
         "due_at": run["due_at"], "started_at": null, "ended_at": null, "interval": null,
-        "error": null, "is_cancel_requested": false
+        "error": null, "is_cancel_requested": false, "nodes": []
     });
     assert_eq!(run, expected);
     assert!(time(&run["due_at"]) <= Utc::now());
@@ -337,7 +337,7 @@ async fn worker_noting_nodes(api: &TestApi) -> (TestWorker, Arc<Mutex<Vec<Vec<St
     let given = Arc::new(Mutex::new(Vec::new()));
     let noted = given.clone();
     worker.hook(|hooks| {
-        hooks.calibrator = Some(Arc::new(move |nodes, _| {
+        hooks.calibrator = Some(Arc::new(move |nodes, _, _| {
             noted
                 .lock()
                 .unwrap()
@@ -445,7 +445,7 @@ async fn a_run_under_way_is_stopped_between_nodes_and_nothing_of_it_saved() {
     let ran = Arc::new(Mutex::new(0));
     let counted = ran.clone();
     worker.hook(|hooks| {
-        hooks.calibrator = Some(Arc::new(move |nodes, cancellation| {
+        hooks.calibrator = Some(Arc::new(move |nodes, cancellation, _| {
             // each node takes long, and the run stops before the next one once asked to
             for _ in nodes.unwrap_or_default() {
                 if cancellation.is_requested() {
@@ -490,6 +490,69 @@ async fn a_run_under_way_is_stopped_between_nodes_and_nothing_of_it_saved() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_run_tells_how_each_of_its_nodes_goes_until_it_is_cancelled() {
+    let api = api_with(&[BENCHMARK]).await;
+    let mut worker = TestWorker::start(&api).await;
+    worker.hook(|hooks| {
+        hooks.calibrator = Some(Arc::new(|_, cancellation, on_progress| {
+            on_progress(&[
+                get_node("t1", NodeStatus::Finished),
+                get_node("rabi_oscillations", NodeStatus::Started),
+                get_node("randomized_benchmarking", NodeStatus::Scheduled),
+            ]);
+            while !cancellation.is_requested() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(ExecutorError::from(CalibratorError::Cancelled))
+        }));
+    });
+    let run = run_recipe(&api, "benchmark_only").await.json();
+
+    let cancel_after_progress = async {
+        loop {
+            let running = runs_of(&api, "benchmark_only").await.remove(0);
+            if running["nodes"] != json!([]) {
+                cancel(&api, &run).await;
+                return running;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    let in_time = tokio::time::timeout(Duration::from_secs(20), cancel_after_progress);
+    let ((), running) = tokio::join!(worker.run_one(), in_time);
+
+    let running = running.expect("its nodes");
+    let node =
+        json!({"name": "t1", "status": "finished", "elements": ["q1", "q2"], "failed": ["q2"]});
+    assert_eq!(running["nodes"][0], node);
+    let cancelled = runs_of(&api, "benchmark_only").await.remove(0);
+    assert_eq!(
+        list_statuses(&running),
+        ["finished", "started", "scheduled"]
+    );
+    assert_eq!(
+        list_statuses(&cancelled),
+        ["finished", "cancelled", "skipped"]
+    );
+}
+
+/// A node that has two qubits, of which one fails
+fn get_node(name: &str, status: NodeStatus) -> NodeProgress {
+    NodeProgress {
+        name: name.to_owned(),
+        status,
+        elements: vec!["q1".to_owned(), "q2".to_owned()],
+        failed: vec!["q2".to_owned()],
+    }
+}
+
+/// The statuses of a run's nodes, in order
+fn list_statuses(run: &Value) -> Vec<&Value> {
+    let nodes = run["nodes"].as_array().expect("nodes").iter();
+    nodes.map(|node| &node["status"]).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_run_cancelled_as_it_finishes_saves_nothing_and_keeps_its_schedule() {
     let often = (
         "often",
@@ -504,7 +567,7 @@ async fn a_run_cancelled_as_it_finishes_saves_nothing_and_keeps_its_schedule() {
     let id = scheduled["id"].as_str().unwrap().to_owned();
     worker.hook(|hooks| {
         // the request arrives too late for the calibrator to notice it
-        hooks.calibrator = Some(Arc::new(move |_, _| {
+        hooks.calibrator = Some(Arc::new(move |_, _, _| {
             runtime
                 .block_on(recalibration::cancel(&db, &device, &id, Utc::now()))
                 .expect("a cancellation");

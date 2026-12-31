@@ -5842,7 +5842,8 @@
               "required": [
                 "id",
                 "status",
-                "is_cancel_requested"
+                "is_cancel_requested",
+                "nodes"
               ],
               "properties": {
                 "due_at": {
@@ -5880,6 +5881,13 @@
                 "is_cancel_requested": {
                   "type": "boolean",
                   "description": "Whether it was told to stop, and is yet to."
+                },
+                "nodes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationNode"
+                  },
+                  "description": "What it calibrates, in order. There is nothing until it has started, nor from an older runner."
                 },
                 "recipe": {
                   "type": [
@@ -6620,7 +6628,8 @@
         "required": [
           "id",
           "status",
-          "is_cancel_requested"
+          "is_cancel_requested",
+          "nodes"
         ],
         "properties": {
           "due_at": {
@@ -6659,6 +6668,13 @@
             "type": "boolean",
             "description": "Whether it was told to stop, and is yet to."
           },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecalibrationNode"
+            },
+            "description": "What it calibrates, in order. There is nothing until it has started, nor from an older runner."
+          },
           "recipe": {
             "type": [
               "string",
@@ -6678,6 +6694,50 @@
             "description": "`scheduled`, `started`, `finished`, `failed` or `cancelled`."
           }
         }
+      },
+      "RecalibrationNode": {
+        "type": "object",
+        "description": "A step of a calibration, which finds some of the values of the qubits or the couplers.",
+        "required": [
+          "name",
+          "status",
+          "elements",
+          "failed"
+        ],
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The qubits or the couplers it is for, once it has started."
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Those of them that it did not calibrate."
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecalibrationNodeStatus"
+          }
+        }
+      },
+      "RecalibrationNodeStatus": {
+        "type": "string",
+        "description": "How a step of a calibration goes.",
+        "enum": [
+          "scheduled",
+          "started",
+          "finished",
+          "failed",
+          "cancelled",
+          "skipped"
+        ]
       },
       "Recipe": {
         "type": "object",

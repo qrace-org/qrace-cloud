@@ -35,6 +35,7 @@ export type Status =
   | "approved"
   | "rejected"
   | "registered"
+  | "skipped"
   | Schemas["JobStatus"];
 
 const GOOD = "text-success";
@@ -57,6 +58,7 @@ const LOOKS: Record<Status, [Icon: LucideIcon, color: string]> = {
   approved: [CircleCheck, GOOD],
   rejected: [CircleX, BAD],
   registered: [CircleCheck, GOOD],
+  skipped: [CircleSlash, NEUTRAL],
 };
 
 /** Shows the state of something, on every page in the same way. */

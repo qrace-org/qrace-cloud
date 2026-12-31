@@ -25,7 +25,8 @@ use qrace_control::{Error, ErrorKind};
 use qrace_twin::{BiasLine, Emulators, Options, Twin};
 
 use crate::libs::calibrator::{
-    CalibrationFiles, CalibrationHardware, Cancellation, QraceTunerCalibrator, TunerResults,
+    CalibrationFiles, CalibrationHardware, Cancellation, NodeProgress, QraceTunerCalibrator,
+    TunerResults,
 };
 use crate::libs::circuits::{CircuitExperiment, CompiledProgram, Compiler, QasmCircuit};
 use crate::libs::config::device_parameters::{
@@ -246,7 +247,7 @@ impl QraceControlExecutor {
 
     /// Recalibrates the device with its calibrator, on its clusters or twin: a recipe's
     /// nodes, or every node without one. None if the device has no calibrator, or the recipe
-    /// has no node that can run on it
+    /// has no node that can run on it. `on_progress` is told how the nodes go as it runs.
     ///
     /// Nothing is kept until [`QraceControlExecutor::keep_calibration`], so that a
     /// recalibration cancelled meanwhile leaves no trace.
@@ -254,6 +255,7 @@ impl QraceControlExecutor {
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
+        on_progress: &mut dyn FnMut(&[NodeProgress]),
     ) -> Result<Option<DeviceCalibration>, ExecutorError> {
         self.unsaved_results = None;
         let Some(calibrator) = &self.calibrator else {
@@ -267,7 +269,7 @@ impl QraceControlExecutor {
             data_dir: &self.data_dir,
             timeout: self.twin.is_some().then_some(self.timeouts.tuner_twin),
         };
-        let found = calibrator.recalibrate(&hardware, recipe_nodes, cancellation)?;
+        let found = calibrator.recalibrate(&hardware, recipe_nodes, cancellation, on_progress)?;
         let Some(recalibrated) = found else {
             return Ok(None);
         };

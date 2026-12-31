@@ -16,6 +16,7 @@ import { client } from "./client";
 import type { components } from "./schema";
 
 export type Recalibration = components["schemas"]["Recalibration"];
+export type RecalibrationNode = components["schemas"]["RecalibrationNode"];
 export type Recipe = components["schemas"]["Recipe"];
 export type Schedule = components["schemas"]["Schedule"];
 
@@ -29,6 +30,7 @@ const STATUSES: Record<string, Status> = {
   finished: "successful",
   failed: "failed",
   cancelled: "cancelled",
+  skipped: "skipped",
 };
 
 /**
@@ -110,6 +112,16 @@ export function isWaiting({
 export function getRecalibrationStatus(recalibration: Recalibration): Status {
   if (isWaiting(recalibration)) return "pending";
   return STATUSES[recalibration.status];
+}
+
+/** How a step of a calibration goes, as the pages show it. */
+export function getNodeStatus({ status }: RecalibrationNode): Status {
+  return STATUSES[status];
+}
+
+/** Writes the name of a step of a calibration for people. */
+export function formatNode(name: string): string {
+  return name.replace(/_/g, " ");
 }
 
 function isUnderWay({ status }: Recalibration): boolean {
