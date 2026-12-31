@@ -35,7 +35,7 @@ const MAX_TITLE: usize = 100;
 pub struct Token {
     id: String,
     title: String,
-    /// The project it runs jobs for. Without one it does what its user may do, and runs no job.
+    /// The project it runs jobs for. Without one it does what its user may do, and its jobs name their project.
     project_id: Option<String>,
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,

@@ -22,8 +22,8 @@ no port and its network stays closed. Circuits and results pass through the clou
 - A **user** is someone who has signed in. An **administrator** may do everything, and makes others administrators.
 - A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Its owner decides on
   its members, and an administrator on its time. Each user has a project of their own as well.
-- A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no project does what its user
-  may do, for scripts; but neither makes other tokens.
+- A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
+  project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
 
 ## Devices
 

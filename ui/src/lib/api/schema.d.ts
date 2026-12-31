@@ -1682,7 +1682,7 @@ export interface components {
                 /** Format: date-time */
                 expires_at: string;
                 id: string;
-                /** @description The project it runs jobs for. Without one it does what its user may do, and runs no job. */
+                /** @description The project it runs jobs for. Without one it does what its user may do, and its jobs name their project. */
                 project_id?: string | null;
                 title: string;
             }[];
@@ -2055,7 +2055,7 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             id: string;
-            /** @description The project it runs jobs for. Without one it does what its user may do, and runs no job. */
+            /** @description The project it runs jobs for. Without one it does what its user may do, and its jobs name their project. */
             project_id?: string | null;
             title: string;
         };

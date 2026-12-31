@@ -6017,7 +6017,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "The project it runs jobs for. Without one it does what its user may do, and runs no job."
+                  "description": "The project it runs jobs for. Without one it does what its user may do, and its jobs name their project."
                 },
                 "title": {
                   "type": "string"
@@ -7051,7 +7051,7 @@
               "string",
               "null"
             ],
-            "description": "The project it runs jobs for. Without one it does what its user may do, and runs no job."
+            "description": "The project it runs jobs for. Without one it does what its user may do, and its jobs name their project."
           },
           "title": {
             "type": "string"

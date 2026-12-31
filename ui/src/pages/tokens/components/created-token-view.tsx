@@ -60,7 +60,7 @@ provider = Provider(
 )`;
 }
 
-/** Writes a request to the API, for a token of no project, which runs no jobs. */
+/** Writes a request to the API, for a token of no project. */
 function writeRequest({ secret }: CreatedToken): string {
   return `curl ${window.location.origin}/api/v1/projects \\
   --header "Authorization: Bearer ${secret}"`;

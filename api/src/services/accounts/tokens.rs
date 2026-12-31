@@ -32,7 +32,7 @@ pub struct Token {
     pub id: String,
     pub title: String,
     pub user_id: String,
-    /// The project it runs jobs for. Without one it does what its user may do, and runs no job.
+    /// The project it runs jobs for. Without one it does what its user may do, and its jobs name their project.
     pub project_id: Option<String>,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
