@@ -44,8 +44,8 @@ alone. It writes the cloud's address and public key into its settings, `QRACE_RU
 `QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH`. The fingerprint is the SHA-256 of the cloud's key: if it is another, nothing is sent.
 
 To move a chip to another computer, make a **New token** on its page and register there. The old computer is refused as soon as
-the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. Stop it when no
-job is waiting, and then erase it. Nobody tells it any more which users to forget.
+the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. When no
+job is waiting, [delete the instance](./deployment.md#delete-an-instance) there: nobody tells it any more which users to forget.
 
 The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the minor version
 differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.

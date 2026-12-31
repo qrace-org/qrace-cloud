@@ -134,8 +134,8 @@ The second needs a cloud that has started once. Both show the command to run on 
 - **When a chip is deleted**, its runner is refused and its jobs that have not ended fail. The other jobs stay, and no new chip can
   have the name until they are deleted.
 
-Erase a computer that no longer runs a chip: the cloud cannot have it forget the users who delete their accounts, and the
-privacy policy says that you erase it.
+After either, [delete the chip's data](../runner/deployment.md#delete-an-instance) from the computer that ran it. The privacy policy
+says that you do: the cloud can no longer have that computer forget the users who delete their accounts.
 
 The cloud keeps its own key in `private-key.pem` in `server.folder`, which it makes for itself alone. Keep a copy: with another
 key, every runner has to register again. The files of the jobs are there too, so it needs space.
