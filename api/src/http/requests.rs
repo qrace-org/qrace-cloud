@@ -184,6 +184,8 @@ pub async fn create_request(
         }
         Wish::Pulses { .. } | Wish::Membership { .. } => {}
     }
+    // Let us therefore draw near with boldness to the throne of grace, that we may receive mercy, and may find grace for
+    // help in time of need. (Hebrews 4:16)
     let request = shared
         .requests
         .create(&caller.user, &new.wish.into(), new.reason.trim())
@@ -264,6 +266,7 @@ pub async fn decide_request(
         qpu_seconds: decision.qpu_seconds,
         answer: decision.answer.trim(),
     };
+    // But to each one of us was the grace given according to the measure of the gift of Christ. (Ephesians 4:7)
     let request = shared.requests.decide(&caller.user, &id, decision).await?;
     let action = if is_granted {
         "grant-request"
