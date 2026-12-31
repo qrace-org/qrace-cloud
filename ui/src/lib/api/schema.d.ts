@@ -1667,6 +1667,8 @@ export interface components {
                 /**
                  * Format: double
                  * @description The time that it was granted with, if it asked for time.
+                /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
+                decided_by?: string | null;
                  */
                 granted_qpu_seconds?: number | null;
                 id: string;
@@ -1974,6 +1976,8 @@ export interface components {
             /**
              * Format: double
              * @description The time that it was granted with, if it asked for time.
+            /** @description The email of the one who decided. The one who asked is not told it, unless they are an administrator. */
+            decided_by?: string | null;
              */
             granted_qpu_seconds?: number | null;
             id: string;

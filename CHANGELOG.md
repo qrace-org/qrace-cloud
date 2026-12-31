@@ -20,6 +20,7 @@ tergite-backend.
   computer.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
+- **Cloud**: a request says who decided on it, to those who may decide.
 - **Cloud**: administrators list all announcements, also those for later or over, with whom each is for.
 - **Cloud**: what one exports has one's bookings, past ones too, and names the chips that were offline.
 - **Cloud**: a package for Debian and Ubuntu with the program, the pages and the service. Its configuration has every setting with

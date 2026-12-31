@@ -91,8 +91,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
       <Section title="Recipients">
         <p>
           Administrators see your email, projects, jobs and bookings. Members of
-          your projects see your email, and so does whoever decides on your
-          requests.
+          your projects see your email, and so does whoever may decide on your
+          requests, or on those that you decide on.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with

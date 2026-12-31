@@ -106,7 +106,7 @@ Who has no right to something asks for it: a project, more time, leave to send p
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
-asked is told how much. A user asks for at most 20 things a day, as each is a mail to someone.
+asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a day, as each is a mail to someone.
 
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
 no longer, that a project of theirs has little time left, and what an administrator announces. They read it at

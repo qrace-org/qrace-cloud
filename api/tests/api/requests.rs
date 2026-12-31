@@ -80,6 +80,12 @@ async fn a_project_that_is_granted_is_there() {
     assert_eq!(decide(&root, &request, true).await, StatusCode::OK);
     assert_eq!(decide(&root, &request, false).await, StatusCode::CONFLICT);
 
+    let path = format!("/api/v1/requests/{}", read(&request["id"]));
+    let to_root = root.get(&path).await.json();
+    assert_eq!(to_root["decided_by"], "root@example.com");
+    // It is not said to someone who asks, as the owner of a project may be a stranger to them.
+    assert_eq!(ada.get(&path).await.json()["decided_by"], Value::Null);
+
     let projects = list_projects(&ada).await;
     assert_eq!(projects[1]["name"], "Notes");
     assert_eq!(projects[1]["qpu_seconds"], 30.0);

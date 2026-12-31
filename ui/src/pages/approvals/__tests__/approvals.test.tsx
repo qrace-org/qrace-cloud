@@ -44,7 +44,12 @@ const PULSES = {
   created_at: "2027-01-01T00:00:00Z",
 };
 const WITHDRAWN = { ...TIME, id: "3", status: "withdrawn" };
-const DECLINED = { ...PULSES, id: "4", status: "declined" };
+const DECLINED = {
+  ...PULSES,
+  id: "4",
+  status: "declined",
+  decided_by: "root@example.com",
+};
 const OWN = { id: "9", owner_id: "me", is_personal: false };
 
 let me: object;
@@ -68,7 +73,12 @@ beforeEach(() => {
         data: isPending ? requests : [...requests, WITHDRAWN, DECLINED],
       },
     };
-    return new Response(JSON.stringify(answers[pathname]));
+    const single = pathname.match(/^\/api\/v1\/requests\/(\d)$/);
+    const all = [...requests, WITHDRAWN, DECLINED] as { id: string }[];
+    const answer = single
+      ? all.find(({ id }) => id === single[1])
+      : answers[pathname];
+    return new Response(JSON.stringify(answer));
   });
 });
 
@@ -101,6 +111,15 @@ it("lists what is pending, the oldest first, and what is resolved", async () => 
   const resolved = screen.getAllByRole("row").slice(1);
   expect(resolved).toHaveLength(1);
   expect(resolved[0]).toHaveTextContent("rejected");
+});
+
+it("says who resolved a request", async () => {
+  renderAlone(<ApprovalsPage />);
+  await userEvent.click(await screen.findByRole("tab", { name: "Resolved" }));
+  await userEvent.click((await screen.findAllByRole("row"))[1]);
+
+  const panel = await screen.findByRole("dialog");
+  expect(panel).toHaveTextContent("Resolved byroot@example.com");
 });
 
 it.each([

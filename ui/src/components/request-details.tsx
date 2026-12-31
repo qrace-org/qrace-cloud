@@ -20,7 +20,8 @@ import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
 
 /** Shows in a panel at the side what is asked for and why, and what was answered, as each of its parties sees it. */
 export function RequestDetails({ request, isUserShown }: Props) {
-  const { wish, email, reason, answer, created_at, decided_at } = request;
+  const { wish, email, reason, answer, created_at, decided_at, decided_by } =
+    request;
   const amount = formatAmount(request);
 
   return (
@@ -47,6 +48,11 @@ export function RequestDetails({ request, isUserShown }: Props) {
         {decided_at && (
           <DetailItem label="Resolved">
             <RelativeTime time={decided_at} />
+          </DetailItem>
+        )}
+        {decided_by && (
+          <DetailItem label="Resolved by">
+            <span className="[overflow-wrap:anywhere]">{decided_by}</span>
           </DetailItem>
         )}
       </dl>
