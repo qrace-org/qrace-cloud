@@ -5,7 +5,6 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "*.md", "tools/book/*"]
   workflow_call:
 
 permissions:
