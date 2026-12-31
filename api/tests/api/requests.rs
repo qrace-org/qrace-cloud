@@ -358,10 +358,13 @@ async fn one_chooses_which_mail_one_gets_but_for_that_of_ones_account() {
     let choice = json!({"refused": ["time", "account"]});
     let chosen = ada.change(PUT, "/api/v1/me/mail", &choice).await;
 
-    assert_eq!(chosen.json(), json!({"refused": ["time"]}));
+    assert_eq!(
+        chosen.json(),
+        json!({"is_sent": false, "refused": ["time"]})
+    );
     assert_eq!(
         ada.get("/api/v1/me/mail").await.json(),
-        json!({"refused": ["time"]})
+        json!({"is_sent": false, "refused": ["time"]})
     );
 }
 

@@ -26,7 +26,7 @@ import { ErrorText } from "@/components/ui/error-text";
 import { Switch } from "@/components/ui/switch";
 import {
   type NoticeKind,
-  refusedMailQuery,
+  mailQuery,
   refuseMail,
 } from "@/lib/api/notices";
 import { NOTICE_KINDS } from "@/lib/notice-kinds";
@@ -36,18 +36,19 @@ const KINDS = (Object.keys(NOTICE_KINDS) as NoticeKind[]).filter(
   (kind) => kind !== "account",
 );
 
-/** Chooses which notifications come by mail too. */
+/** Chooses which notifications come by mail too, if the cloud sends mail. */
 export function NotificationsCard() {
   const queryClient = useQueryClient();
-  const { data: refused } = useSuspenseQuery(refusedMailQuery);
+  const { data: mail } = useSuspenseQuery(mailQuery);
+  const { refused } = mail;
   const { mutate, error } = useMutation({
     mutationFn: refuseMail,
     // one after the other, as each sends the whole choice
     scope: { id: "mail" },
     onMutate: (refused: NoticeKind[]) => {
-      queryClient.setQueryData(refusedMailQuery.queryKey, refused);
+      queryClient.setQueryData(mailQuery.queryKey, { ...mail, refused });
     },
-    onError: () => queryClient.invalidateQueries(refusedMailQuery),
+    onError: () => queryClient.invalidateQueries(mailQuery),
   });
 
   function handleChange(kind: NoticeKind, isMailed: boolean) {
@@ -55,6 +56,7 @@ export function NotificationsCard() {
     mutate(isMailed ? others : [...others, kind]);
   }
 
+  if (!mail.is_sent) return null;
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">

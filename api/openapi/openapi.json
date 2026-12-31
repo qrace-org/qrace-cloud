@@ -2256,13 +2256,13 @@
           "users"
         ],
         "summary": "Says which mail one gets.",
-        "operationId": "get_mail_choice",
+        "operationId": "get_mail",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailChoice"
+                  "$ref": "#/components/schemas/Mail"
                 }
               }
             }
@@ -2299,7 +2299,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MailChoice"
+                  "$ref": "#/components/schemas/Mail"
                 }
               }
             }
@@ -5067,9 +5067,30 @@
           }
         }
       },
-      "MailChoice": {
+      "Mail": {
         "type": "object",
         "description": "Which mail one gets.",
+        "required": [
+          "is_sent",
+          "refused"
+        ],
+        "properties": {
+          "is_sent": {
+            "type": "boolean",
+            "description": "Whether the cloud sends mail at all."
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeKind"
+            },
+            "description": "The kinds of notices that one wants no mail of."
+          }
+        }
+      },
+      "MailChoice": {
+        "type": "object",
+        "description": "Which mail one wants.",
         "required": [
           "refused"
         ],
