@@ -75,8 +75,8 @@ look is in the file of the component.
   for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
   are shades of the logo's two colours.
 - **`cn()`** of `lib/utils.ts` joins class names that depend on something.
-- **A state**, such as online, pending or failed, is always a `StatusBadge`, so it looks the same on every page. A new state
-  gets its line in the list there.
+- **A state**, such as online, pending or failed, is always a `StatusBadge`, or its `StatusIcon` where there is no room, so it
+  looks the same on every page. A new state gets its line in the list there.
 - **What the API calls a device, the pages call a chip**, in all that people read and in their addresses. [How they
   say it](../../../CONTRIBUTING.md#words) is short.
 - **Forms** use react-hook-form with a zod schema, **charts** visx, **times** luxon, and **icons** lucide-react.

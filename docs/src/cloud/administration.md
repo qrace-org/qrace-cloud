@@ -15,10 +15,13 @@ The page of a chip is where it is switched off and calibrated.
   - **Run** starts one once the queue is empty, and new jobs wait until it has finished. If the full one has a schedule, that starts
     again from now. If it has none, it runs once.
   - **Edit** says when the full one starts and how often it comes again. The runner's settings say it of the recipes.
-- **Calibration progress** is there while one runs. It says at which step the calibration is, how each step went, and for which
-  qubits and couplers it failed. One that failed a step is left out of those after it.
-- **Calibration history** has all that have begun or wait, with their steps. **Cancel** takes back one that
-  waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
+- **Calibration** draws the one that runs, or else the last one, as a graph. Each step is below those that it needs, with how it goes
+  and how many of its qubits or couplers it calibrated. A qubit that failed a step is left out of those after it.
+  - **A step** that is chosen shows what it found of each qubit or coupler: the values and their errors, what was measured with the
+    curve fitted to it, and why it failed. **Sets** names the parameters that it changes. Of a sweep with many lines, the chart has
+    the first, the middle and the last. Steps that measure single shots, as those of CZ gates, have no chart.
+- **Calibration history** has all that have begun or wait. The name of one leads to its page, with its graph. **Cancel** takes back
+  one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
 - **Details** has the version of the runner. It is marked if its minor version is not the cloud's.
 
 [Adding, moving and deleting a chip](configuration.md#devices) is on the page **Chips** that everyone has.

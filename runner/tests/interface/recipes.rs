@@ -18,7 +18,10 @@ use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use qrace_runner::http::Api;
-use qrace_runner::libs::executor::{CalibratorError, ExecutorError, NodeProgress, NodeStatus};
+use qrace_runner::libs::executor::{
+    CalibratorError, ElementKind, ElementResult, ExecutorError, NodeProgress, NodeResults,
+    NodeStatus, Update,
+};
 use qrace_runner::services::recalibration;
 use serde_json::{Value, json};
 
@@ -125,6 +128,8 @@ async fn recipe_routes_are_for_cloud_admins_alone() {
         ("GET", "/recalibration/recipes"),
         ("POST", "/recalibration/recipes/benchmark_only/run"),
         ("GET", "/recalibration/runs"),
+        ("GET", "/recalibration/runs/some-id/nodes"),
+        ("GET", "/recalibration/runs/some-id/nodes/0/results"),
         ("POST", "/recalibration/runs/unknown/cancel"),
         ("GET", "/system_test/recalibration/runs"),
     ] {
@@ -149,7 +154,7 @@ async fn running_a_recipe_by_hand_queues_one_run_of_it() {
     let expected = json!({
         "id": run["id"], "recipe": "benchmark_only", "status": "scheduled",
         "due_at": run["due_at"], "started_at": null, "ended_at": null, "interval": null,
-        "error": null, "is_cancel_requested": false, "nodes": []
+        "error": null, "is_cancel_requested": false
     });
     assert_eq!(run, expected);
     assert!(time(&run["due_at"]) <= Utc::now());
@@ -495,11 +500,17 @@ async fn a_run_tells_how_each_of_its_nodes_goes_until_it_is_cancelled() {
     let mut worker = TestWorker::start(&api).await;
     worker.hook(|hooks| {
         hooks.calibrator = Some(Arc::new(|_, cancellation, on_progress| {
-            on_progress(&[
-                get_node("t1", NodeStatus::Finished),
-                get_node("rabi_oscillations", NodeStatus::Started),
-                get_node("randomized_benchmarking", NodeStatus::Scheduled),
-            ]);
+            on_progress(Update {
+                nodes: vec![
+                    get_node("t1", NodeStatus::Finished),
+                    get_node("rabi_oscillations", NodeStatus::Started),
+                    get_node("randomized_benchmarking", NodeStatus::Scheduled),
+                ],
+                found: Some(NodeResults {
+                    place: 0,
+                    results: vec![get_failure("q2")],
+                }),
+            });
             while !cancellation.is_requested() {
                 std::thread::sleep(Duration::from_millis(5));
             }
@@ -507,13 +518,14 @@ async fn a_run_tells_how_each_of_its_nodes_goes_until_it_is_cancelled() {
         }));
     });
     let run = run_recipe(&api, "benchmark_only").await.json();
+    let path = format!("/recalibration/runs/{}/nodes", run["id"].as_str().unwrap());
 
     let cancel_after_progress = async {
         loop {
-            let running = runs_of(&api, "benchmark_only").await.remove(0);
-            if running["nodes"] != json!([]) {
+            let nodes = get(&api, &path).await;
+            if nodes != json!([]) {
                 cancel(&api, &run).await;
-                return running;
+                return nodes;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -522,10 +534,19 @@ async fn a_run_tells_how_each_of_its_nodes_goes_until_it_is_cancelled() {
     let ((), running) = tokio::join!(worker.run_one(), in_time);
 
     let running = running.expect("its nodes");
-    let node =
-        json!({"name": "t1", "status": "finished", "elements": ["q1", "q2"], "failed": ["q2"]});
-    assert_eq!(running["nodes"][0], node);
-    let cancelled = runs_of(&api, "benchmark_only").await.remove(0);
+    let node = json!({
+        "name": "t1", "status": "finished", "element": "qubit", "depends_on": [], "stores": ["t1_time"],
+        "elements": ["q1", "q2"], "failed": ["q2"],
+        "started_at": "2027-01-01T10:00:00Z", "ended_at": null,
+    });
+    assert_eq!(running[0], node);
+    let cancelled = get(&api, &path).await;
+    let found = get(&api, &format!("{path}/0/results")).await;
+    let failure = json!([{"element": "q2", "error": "no decay", "values": [], "sweep": null}]);
+    assert_eq!(found, failure);
+    assert_eq!(get(&api, &format!("{path}/1/results")).await, json!([]));
+    let missing = api.admin("GET", &format!("{path}/3/results")).await;
+    assert_eq!(missing.status, 404);
     assert_eq!(
         list_statuses(&running),
         ["finished", "started", "scheduled"]
@@ -541,14 +562,29 @@ fn get_node(name: &str, status: NodeStatus) -> NodeProgress {
     NodeProgress {
         name: name.to_owned(),
         status,
+        element: ElementKind::Qubit,
+        depends_on: Vec::new(),
+        stores: vec!["t1_time".to_owned()],
         elements: vec!["q1".to_owned(), "q2".to_owned()],
         failed: vec!["q2".to_owned()],
+        started_at: Some("2027-01-01T10:00:00Z".parse().unwrap()),
+        ended_at: None,
     }
 }
 
-/// The statuses of a run's nodes, in order
-fn list_statuses(run: &Value) -> Vec<&Value> {
-    let nodes = run["nodes"].as_array().expect("nodes").iter();
+/// What a node found of a qubit that it did not calibrate
+fn get_failure(qubit: &str) -> ElementResult {
+    ElementResult {
+        element: qubit.to_owned(),
+        error: Some("no decay".to_owned()),
+        values: Vec::new(),
+        sweep: None,
+    }
+}
+
+/// The statuses of nodes, in order
+fn list_statuses(nodes: &Value) -> Vec<&Value> {
+    let nodes = nodes.as_array().expect("nodes").iter();
     nodes.map(|node| &node["status"]).collect()
 }
 

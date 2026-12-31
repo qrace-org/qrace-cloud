@@ -12,18 +12,29 @@
 
 //! How far a recalibration has come, node by node
 
+use chrono::{DateTime, Utc};
+use qrace_tuner::nodes::Graph;
 use qrace_tuner::{NodeRun, Progress};
 use serde::{Deserialize, Serialize};
+
+use super::results::{ElementResult, get_results};
 
 /// A node of a recalibration, and how it goes
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NodeProgress {
     pub name: String,
     pub status: NodeStatus,
+    pub element: ElementKind,
+    /// the nodes it runs after, by their places in the recalibration
+    pub depends_on: Vec<usize>,
+    /// the fields of the tuner's device state that it sets
+    pub stores: Vec<String>,
     /// the qubits or couplers it runs for, once it has started
     pub elements: Vec<String>,
     /// those of them that it did not calibrate
     pub failed: Vec<String>,
+    pub started_at: Option<DateTime<Utc>>,
+    pub ended_at: Option<DateTime<Utc>>,
 }
 
 /// How a node goes
@@ -41,24 +52,87 @@ pub enum NodeStatus {
     Skipped,
 }
 
+/// What a node calibrates
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ElementKind {
+    Qubit,
+    Coupler,
+}
+
+/// How all the nodes go, told as one starts or ends
+#[derive(Debug, Clone)]
+pub struct Update {
+    pub nodes: Vec<NodeProgress>,
+    /// what the node that has just ended found
+    pub found: Option<NodeResults>,
+}
+
+/// What a node found, of each of its qubits or couplers
+#[derive(Debug, Clone)]
+pub struct NodeResults {
+    /// where the node is in the recalibration
+    pub place: usize,
+    pub results: Vec<ElementResult>,
+}
+
 /// The nodes before any has run
 pub(super) fn schedule_nodes(names: &[&str]) -> Vec<NodeProgress> {
+    let graph = Graph::default();
     let mut nodes = Vec::new();
-    for name in names {
+    for (place, name) in names.iter().enumerate() {
+        // an unknown name is left to the tuner, which refuses it
+        let node = graph.get_node(name).ok();
+        let is_coupler = node.is_some_and(|node| node.element.is_coupler());
+        let stored = node.map_or(&[][..], |node| node.stored);
         nodes.push(NodeProgress {
             name: (*name).to_owned(),
             status: NodeStatus::Scheduled,
+            element: if is_coupler {
+                ElementKind::Coupler
+            } else {
+                ElementKind::Qubit
+            },
+            depends_on: find_places_before(&graph, &names[..place], name),
+            stores: stored
+                .iter()
+                .map(|(_, field)| (*field).to_owned())
+                .collect(),
             elements: Vec::new(),
             failed: Vec::new(),
+            started_at: None,
+            ended_at: None,
         });
     }
     nodes
 }
 
-/// Notes on the nodes what the tuner tells as it starts or ends one
-pub(super) fn note_progress(nodes: &mut [NodeProgress], progress: Progress<'_>) {
+/// The places, among the names before a node, of those that it runs after. One that does not run
+/// here stands for those that it runs after itself
+fn find_places_before(graph: &Graph, before: &[&str], name: &str) -> Vec<usize> {
+    let mut places = Vec::new();
+    for dependency in graph.get_depends_on(name).unwrap_or_default() {
+        match before.iter().rposition(|other| other == dependency) {
+            Some(place) => places.push(place),
+            None => places.extend(find_places_before(graph, before, dependency)),
+        }
+    }
+    places.sort_unstable();
+    places.dedup();
+    places
+}
+
+/// Notes on the nodes what the tuner tells as it starts or ends one, and gets what one that ended
+/// found
+pub(super) fn note_progress(
+    nodes: &mut [NodeProgress],
+    progress: Progress<'_>,
+) -> Option<NodeResults> {
     match progress {
-        Progress::Started { node, elements } => start_node(nodes, node, elements),
+        Progress::Started { node, elements } => {
+            start_node(nodes, node, elements);
+            None
+        }
         Progress::Finished { run, .. } => finish_node(nodes, run),
     }
 }
@@ -73,20 +147,19 @@ fn start_node(nodes: &mut [NodeProgress], name: &str, elements: &[String]) {
         if node.name == name {
             node.status = NodeStatus::Started;
             node.elements = elements.to_vec();
+            node.started_at = Some(Utc::now());
             return;
         }
         node.status = NodeStatus::Skipped;
     }
 }
 
-/// Ends the node that has started, as its run went
-fn finish_node(nodes: &mut [NodeProgress], run: &NodeRun) {
-    let started = nodes
-        .iter_mut()
-        .find(|node| node.status == NodeStatus::Started);
-    let Some(node) = started else {
-        return;
-    };
+/// Ends the node that has started, as its run went, and gets what it found
+fn finish_node(nodes: &mut [NodeProgress], run: &NodeRun) -> Option<NodeResults> {
+    let place = nodes
+        .iter()
+        .position(|node| node.status == NodeStatus::Started)?;
+    let node = &mut nodes[place];
     for (element, fits) in &run.fits {
         if fits.is_err() {
             node.failed.push(element.clone());
@@ -95,8 +168,14 @@ fn finish_node(nodes: &mut [NodeProgress], run: &NodeRun) {
     node.status = if node.failed.len() == node.elements.len() {
         NodeStatus::Failed
     } else {
+        // where sin abounded, grace abounded more exceedingly (Romans 5:20)
         NodeStatus::Finished
     };
+    node.ended_at = Some(Utc::now());
+    Some(NodeResults {
+        place,
+        results: get_results(&node.name, run),
+    })
 }
 
 #[cfg(test)]
@@ -168,5 +247,20 @@ mod tests {
             NodeStatus::Finished,
         ];
         assert_eq!(list_statuses(&nodes), expected);
+    }
+
+    #[test]
+    fn a_node_runs_after_the_nearest_of_those_that_run() {
+        // cz_parametrization, which is between the last two, is not in the recalibration
+        let nodes = schedule_nodes(&[
+            "ro_amplitude_three_state_optimization",
+            "three_state_discrimination",
+            "cz_chevron",
+        ]);
+
+        let depends_on: Vec<_> = nodes.iter().map(|node| &node.depends_on[..]).collect();
+        assert_eq!(depends_on, [&[][..], &[0], &[1]]);
+        assert_eq!(nodes[2].element, ElementKind::Coupler);
+        assert_eq!(nodes[0].stores[0], "measure_3state_opt:pulse_amp");
     }
 }

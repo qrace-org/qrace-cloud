@@ -26,8 +26,11 @@ const LINKS = [...NAV_LINKS, ...ADMIN_LINKS];
 const PARTS: Record<string, string> = {
   admin: "Administration",
   bookings: "Bookings",
+  calibrations: "Calibrations",
   settings: "Settings",
 };
+
+const ID = /^([0-9a-f]{8})(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** Shows where one is, with a link to each page above. */
 export function TopbarBreadcrumb() {
@@ -36,7 +39,7 @@ export function TopbarBreadcrumb() {
   const pages = parts.map((part, index) => {
     const address = `/${parts.slice(0, index + 1).join("/")}`;
     const link = LINKS.find(({ to }) => to === address);
-    return { address, text: link?.text ?? PARTS[part] ?? part };
+    return { address, text: link?.text ?? PARTS[part] ?? formatId(part) };
   });
 
   return (
@@ -60,4 +63,9 @@ export function TopbarBreadcrumb() {
       </BreadcrumbList>
     </Breadcrumb>
   );
+}
+
+/** The first part of an id, which is enough to tell it from others. What is no id stays as it is. */
+function formatId(part: string): string {
+  return ID.exec(part)?.[1] ?? part;
 }

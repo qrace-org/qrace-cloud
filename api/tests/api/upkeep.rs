@@ -253,8 +253,7 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
     let recipes = json!([{"name": "readout", "label": "Readout", "nodes": ["ro"], "trigger": "manual", "interval": null,
         "next_run_at": null}]);
     let run = json!({"id": ID, "recipe": null, "status": "started", "due_at": "2027-01-01T10:00:00Z",
-        "started_at": null, "ended_at": null, "interval": 60.0, "error": null, "is_cancel_requested": false,
-        "nodes": [{"name": "ro", "status": "started", "elements": ["q1"], "failed": []}]});
+        "started_at": null, "ended_at": null, "interval": 60.0, "error": null, "is_cancel_requested": false});
 
     for (method, path, body, expected) in [
         (
@@ -302,12 +301,6 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
     }
     let (runs, _) = get(&root, &mut link, "/recalibrations", json!([run])).await;
     assert_eq!(runs.json()["data"][0]["status"], "started");
-    assert_eq!(runs.json()["data"][0]["nodes"], run["nodes"]);
-    // A runner of an earlier version does not tell the steps.
-    let mut earlier = run.clone();
-    earlier.as_object_mut().unwrap().remove("nodes");
-    let (runs, _) = get(&root, &mut link, "/recalibrations", json!([earlier])).await;
-    assert_eq!(runs.json()["data"][0]["nodes"], json!([]));
     let (listed, _) = get(&root, &mut link, "/recipes", recipes.clone()).await;
     assert_eq!(listed.json()[0]["label"], "Readout");
 
@@ -330,6 +323,37 @@ async fn an_administrator_switches_a_device_and_calibrates_it() {
 }
 
 #[tokio::test]
+async fn an_administrator_follows_a_calibration_step_by_step() {
+    let (shared, mut link) = start().await;
+    let root = shared.sign_in("root").await;
+    let nodes = json!([{
+        "name": "t1", "status": "finished", "element": "qubit", "depends_on": [], "stores": ["t1_time"],
+        "elements": ["q1", "q2"], "failed": ["q2"], "started_at": "2027-01-01T10:00:00Z", "ended_at": null,
+    }]);
+    let value =
+        json!({"name": "time", "value": 5e-5, "error": 1e-6, "unit": "s", "stored_as": "t1_time"});
+    let line = json!({"at": [], "measured": [1.0, 0.5], "fitted": null});
+    let results = json!([
+        {
+            "element": "q1", "error": null, "values": [value],
+            "sweep": {"name": "delays", "unit": "s", "points": [0.0, 5e-5], "lines": [line]},
+        },
+        {"element": "q2", "error": "no decay", "values": [], "sweep": null},
+    ]);
+    let path = format!("/recalibrations/{ID}/nodes");
+
+    let (listed, asked) = get(&root, &mut link, &path, nodes.clone()).await;
+    let path = format!("{path}/0/results");
+    let (found, asked_results) = get(&root, &mut link, &path, results.clone()).await;
+
+    assert_eq!(listed.json(), nodes);
+    let expected = format!("GET /loke/recalibration/runs/{ID}/nodes");
+    assert_eq!(asked.what(), expected);
+    assert_eq!(found.json(), results);
+    assert_eq!(asked_results.what(), format!("{expected}/0/results"));
+}
+
+#[tokio::test]
 async fn only_an_administrator_looks_after_a_device() {
     let (shared, _link) = start().await;
     let ada = shared.sign_in("ada").await;
@@ -339,7 +363,9 @@ async fn only_an_administrator_looks_after_a_device() {
         .change(Method::PUT, &path, &json!({"is_on": false}))
         .await;
     let recipes = ada.get(&format!("{LOKE}/recipes")).await;
+    let nodes = ada.get(&format!("{LOKE}/recalibrations/{ID}/nodes")).await;
 
+    assert_eq!(nodes.status, StatusCode::FORBIDDEN);
     assert_eq!(switched.status, StatusCode::FORBIDDEN);
     assert_eq!(recipes.status, StatusCode::FORBIDDEN);
 }

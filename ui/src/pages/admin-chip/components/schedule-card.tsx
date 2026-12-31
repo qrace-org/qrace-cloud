@@ -24,7 +24,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  formatNode,
   getRecalibrationsQuery,
   getRecipesQuery,
   type Recalibration,
@@ -33,6 +32,7 @@ import {
   setSchedule,
 } from "@/lib/api/calibrations";
 import type { Device } from "@/lib/api/devices";
+import { formatCalibrationName } from "@/lib/calibration-names";
 import { formatSeconds } from "@/lib/time";
 import { RunButton } from "./run-button";
 import { SchedulePanel } from "./schedule-panel";
@@ -164,5 +164,5 @@ function findFull(recalibrations: Recalibration[]): Recalibration | undefined {
 }
 
 function writeSteps({ nodes }: Recipe): string {
-  return nodes.map(formatNode).join(", ");
+  return nodes.map(formatCalibrationName).join(", ");
 }

@@ -2084,14 +2084,6 @@
             "title": "Is Cancel Requested",
             "type": "boolean"
           },
-          "nodes": {
-            "description": "how its nodes go, in order; none until it starts",
-            "items": {
-              "$ref": "#/components/schemas/RecalibrationNode"
-            },
-            "title": "Nodes",
-            "type": "array"
-          },
           "recipe": {
             "anyOf": [
               {
@@ -2128,8 +2120,7 @@
           "ended_at",
           "interval",
           "error",
-          "is_cancel_requested",
-          "nodes"
+          "is_cancel_requested"
         ],
         "title": "RecalibrationRun",
         "type": "object"
@@ -2500,6 +2491,23 @@
       "RecalibrationNode": {
         "description": "A node of a recalibration, and how it goes",
         "properties": {
+          "depends_on": {
+            "description": "the nodes it runs after, by their places in the recalibration",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Depends On",
+            "type": "array"
+          },
+          "element": {
+            "description": "what it calibrates",
+            "enum": [
+              "qubit",
+              "coupler"
+            ],
+            "title": "Element",
+            "type": "string"
+          },
           "elements": {
             "description": "the qubits or couplers it runs for, once it has started",
             "items": {
@@ -2507,6 +2515,18 @@
             },
             "title": "Elements",
             "type": "array"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
           },
           "failed": {
             "description": "those of them that it did not calibrate",
@@ -2520,6 +2540,18 @@
             "title": "Name",
             "type": "string"
           },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
           "status": {
             "enum": [
               "scheduled",
@@ -2531,15 +2563,228 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "stores": {
+            "description": "the fields of the tuner's device state that it sets",
+            "items": {
+              "type": "string"
+            },
+            "title": "Stores",
+            "type": "array"
           }
         },
         "required": [
           "name",
           "status",
+          "element",
+          "depends_on",
+          "stores",
           "elements",
-          "failed"
+          "failed",
+          "started_at",
+          "ended_at"
         ],
         "title": "RecalibrationNode",
+        "type": "object"
+      },
+      "RecalibrationResult": {
+        "description": "What a node of a recalibration found of a qubit or a coupler",
+        "properties": {
+          "element": {
+            "title": "Element",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why it is not calibrated",
+            "title": "Error"
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sweep"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what was measured, if it fits a few lines",
+            "title": "Sweep"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FoundValue"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "element",
+          "error",
+          "values",
+          "sweep"
+        ],
+        "title": "RecalibrationResult",
+        "type": "object"
+      },
+      "FoundValue": {
+        "description": "A value that a node of a recalibration found",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "its standard error, if the fit knows it",
+            "title": "Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stored_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the field of the tuner's device state that it is stored in, if any",
+            "title": "Stored As"
+          },
+          "unit": {
+            "description": "Hz, s, A, °, or empty for a number alone",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "error",
+          "unit",
+          "stored_as"
+        ],
+        "title": "FoundValue",
+        "type": "object"
+      },
+      "Sweep": {
+        "description": "What was measured at each point of a sweep",
+        "properties": {
+          "lines": {
+            "description": "one, or one for each value of what else is swept",
+            "items": {
+              "$ref": "#/components/schemas/SweepLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "unit",
+          "points",
+          "lines"
+        ],
+        "title": "Sweep",
+        "type": "object"
+      },
+      "SweepLine": {
+        "description": "What was measured at one value of what else is swept",
+        "properties": {
+          "at": {
+            "items": {
+              "$ref": "#/components/schemas/SweepSetting"
+            },
+            "title": "At",
+            "type": "array"
+          },
+          "fitted": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the curve fitted to it, if the node fits one",
+            "title": "Fitted"
+          },
+          "measured": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Measured",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "measured",
+          "fitted"
+        ],
+        "title": "SweepLine",
+        "type": "object"
+      },
+      "SweepSetting": {
+        "description": "A value of what else is swept",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "title": "SweepSetting",
         "type": "object"
       }
     }
@@ -3386,6 +3631,103 @@
           }
         },
         "summary": "Get Recalibration Runs"
+      }
+    },
+    "/recalibration/runs/{run_id}/nodes": {
+      "get": {
+        "description": "Gets how the nodes of a recalibration go, in order; none until it starts\n\nOnly admins of the cloud can get them. Refused with 404 for an unknown id",
+        "operationId": "get_recalibration_nodes_recalibration_runs__run_id__nodes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationNode"
+                  },
+                  "title": "Response Get Recalibration Nodes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Recalibration Nodes"
+      }
+    },
+    "/recalibration/runs/{run_id}/nodes/{place}/results": {
+      "get": {
+        "description": "Gets what the node at a place of a recalibration, from 0, found; nothing until it has ended\n\nOnly admins of the cloud can get it. Refused with 404 for an unknown id or place",
+        "operationId": "get_recalibration_results_recalibration_runs__run_id__nodes__place__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "place",
+            "required": true,
+            "schema": {
+              "title": "Place",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecalibrationResult"
+                  },
+                  "title": "Response Get Recalibration Results",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Recalibration Results"
       }
     },
     "/recalibration/runs/{run_id}/cancel": {

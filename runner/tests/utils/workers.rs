@@ -25,7 +25,7 @@ use qrace_runner::libs::config;
 use qrace_runner::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner::libs::db::Db;
 use qrace_runner::libs::executor::{
-    Cancellation, Executor, ExecutorError, NodeProgress, SharedExecutor, share,
+    Cancellation, Executor, ExecutorError, SharedExecutor, Update, share,
 };
 use qrace_runner::libs::scheduler::{RunOutcome, Scheduler};
 use qrace_runner::services::bookings::Booking;
@@ -65,7 +65,7 @@ pub type Calibrate = Arc<
     dyn Fn(
             Option<&[String]>,
             &Cancellation,
-            &mut dyn FnMut(&[NodeProgress]),
+            &mut dyn FnMut(Update),
         ) -> Result<Option<DeviceCalibration>, ExecutorError>
         + Send
         + Sync,
@@ -208,7 +208,7 @@ impl Executor for Watched {
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
-        on_progress: &mut dyn FnMut(&[NodeProgress]),
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<DeviceCalibration>, ExecutorError> {
         let Some(calibrate) = self.hooks().calibrator else {
             let mut inner = self.inner.lock().unwrap();

@@ -25,7 +25,8 @@ mod shared;
 pub mod twin;
 
 pub use crate::libs::calibrator::{
-    CalibratorError, Cancellation, NodeProgress, NodeStatus, check_recipes,
+    CalibratorError, Cancellation, ElementKind, ElementResult, NodeProgress, NodeResults,
+    NodeStatus, Update, check_recipes,
 };
 pub use control::{ExecutorOptions, QraceControlExecutor, Timeouts};
 pub use error::{ExecutorError, UNEXPECTED_ERROR};

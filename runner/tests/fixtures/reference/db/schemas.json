@@ -1515,6 +1515,10 @@
    "CREATE TABLE recalibration (\n\tid VARCHAR NOT NULL, \n\tdevice_name VARCHAR NOT NULL, \n\tstatus VARCHAR NOT NULL, \n\tdue_at DATETIME NOT NULL, \n\tinterval FLOAT, \n\tstarted_at DATETIME, \n\tended_at DATETIME, \n\terror VARCHAR, recipe VARCHAR, is_cancel_requested BOOLEAN DEFAULT 0 NOT NULL, nodes VARCHAR, \n\tPRIMARY KEY (id)\n)"
   ],
   [
+   "recalibration_result",
+   "CREATE TABLE recalibration_result (\n\trecalibration_id VARCHAR NOT NULL, \n\tnode INTEGER NOT NULL, \n\tresults VARCHAR NOT NULL, \n\tPRIMARY KEY (recalibration_id, node)\n)"
+  ],
+  [
    "sqlite_autoindex_alembic_version_1",
    null
   ],
@@ -1540,6 +1544,10 @@
   ],
   [
    "sqlite_autoindex_recalibration_1",
+   null
+  ],
+  [
+   "sqlite_autoindex_recalibration_result_1",
    null
   ],
   [

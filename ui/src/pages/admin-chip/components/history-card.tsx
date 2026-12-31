@@ -15,27 +15,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ErrorText } from "@/components/ui/error-text";
 import {
+  getRecalibrationName,
   getRecalibrationsQuery,
   getRecipesQuery,
   isWaiting,
 } from "@/lib/api/calibrations";
 import type { Device } from "@/lib/api/devices";
-import { CalibrationSummary } from "./calibration-summary";
 import { HISTORY_COLUMNS } from "./history-columns";
 
 /** Lists the calibrations of a chip that have begun or wait for its queue, the last first. */
 export function HistoryCard({ device }: Props) {
   const { data = [], error } = useQuery(getRecalibrationsQuery(device.name));
   const { data: recipes } = useQuery(getRecipesQuery(device.name));
-  const labels = new Map(recipes?.map(({ name, label }) => [name, label]));
   const rows = data
     .filter((one) => one.started_at || isWaiting(one))
     .map((recalibration) => ({
       ...recalibration,
       device: device.name,
-      name: recalibration.recipe
-        ? (labels.get(recalibration.recipe) ?? recalibration.recipe)
-        : "Full",
+      name: getRecalibrationName(recalibration, recipes),
     }));
 
   return (
@@ -49,9 +46,6 @@ export function HistoryCard({ device }: Props) {
           columns={HISTORY_COLUMNS}
           data={rows}
           emptyText="No calibrations"
-          getDrawerContent={({ original }) => (
-            <CalibrationSummary recalibration={original} />
-          )}
         />
       </CardContent>
     </Card>

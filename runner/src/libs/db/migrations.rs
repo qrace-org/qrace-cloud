@@ -125,12 +125,14 @@ const REVISIONS: [Revision; 14] = [
     },
     Revision {
         id: "0014",
-        sqlite: &[Step::Sql(
-            "ALTER TABLE recalibration ADD COLUMN nodes VARCHAR",
-        )],
-        postgres: &[Step::Sql(
-            "ALTER TABLE recalibration ADD COLUMN nodes VARCHAR",
-        )],
+        sqlite: &[
+            Step::Sql("ALTER TABLE recalibration ADD COLUMN nodes VARCHAR"),
+            Step::Sql(include_str!("sql/sqlite/0014.sql")),
+        ],
+        postgres: &[
+            Step::Sql("ALTER TABLE recalibration ADD COLUMN nodes VARCHAR"),
+            Step::Sql(include_str!("sql/sqlite/0014.sql")),
+        ],
     },
 ];
 

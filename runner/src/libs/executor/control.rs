@@ -25,8 +25,7 @@ use qrace_control::{Error, ErrorKind};
 use qrace_twin::{BiasLine, Emulators, Options, Twin};
 
 use crate::libs::calibrator::{
-    CalibrationFiles, CalibrationHardware, Cancellation, NodeProgress, QraceTunerCalibrator,
-    TunerResults,
+    CalibrationFiles, CalibrationHardware, Cancellation, QraceTunerCalibrator, TunerResults, Update,
 };
 use crate::libs::circuits::{CircuitExperiment, CompiledProgram, Compiler, QasmCircuit};
 use crate::libs::config::device_parameters::{
@@ -255,7 +254,7 @@ impl QraceControlExecutor {
         &mut self,
         recipe_nodes: Option<&[String]>,
         cancellation: &Cancellation,
-        on_progress: &mut dyn FnMut(&[NodeProgress]),
+        on_progress: &mut dyn FnMut(Update),
     ) -> Result<Option<DeviceCalibration>, ExecutorError> {
         self.unsaved_results = None;
         let Some(calibrator) = &self.calibrator else {

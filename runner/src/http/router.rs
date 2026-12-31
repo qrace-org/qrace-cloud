@@ -24,6 +24,9 @@ use crate::http::request::Request;
 use crate::http::routes::TABLES;
 use crate::http::server::Api;
 
+/// The path's parameters, each by its name in the route
+pub(crate) type Parameters<'p> = Vec<(&'static str, &'p str)>;
+
 /// What a route's handler may take
 // it only borrows, for `'c`, the time one request is being answered
 pub(crate) struct Call<'c> {
@@ -31,9 +34,16 @@ pub(crate) struct Call<'c> {
     pub device: &'c Device,
     /// the path's prefix that names the device, empty for the default device
     pub prefix: &'c str,
-    /// the path's parameter, empty if the route has none
-    pub parameter: &'c str,
+    pub parameters: Parameters<'c>,
     pub request: &'c Request,
+}
+
+impl<'c> Call<'c> {
+    /// The path's parameter of the name, empty if the route has none
+    pub fn get_parameter(&self, name: &str) -> &'c str {
+        let found = self.parameters.iter().find(|(other, _)| *other == name);
+        found.map_or("", |(_, value)| *value)
+    }
 }
 
 // what a handler returns: each `async fn` has its own unnameable future type, so they are
@@ -41,7 +51,7 @@ pub(crate) struct Call<'c> {
 // `Send` lets it move between the server's threads
 pub(crate) type Answer<'c> = Pin<Box<dyn Future<Output = Result<Reply, ApiError>> + Send + 'c>>;
 
-/// A route: its methods, its path, a segment in braces being its parameter, and its handler
+/// A route: its methods, its path, a segment in braces being a parameter, and its handler
 pub(crate) struct Route {
     pub methods: &'static [Method],
     pub path: &'static str,
@@ -52,7 +62,7 @@ pub(crate) struct Route {
 /// The routes of a file of `routes/`, each written `GET "/jobs/{job_id}" => view_one(device,
 /// request, job_id)`: its methods, its path and the handler it calls with what of the
 /// [`Call`] it names, a name other than `api`, `device`, `prefix` and `request` being
-/// the path's parameter
+/// that of a parameter in the path
 macro_rules! routes {
     ($($($method:ident)|+ $path:literal => $handler:ident($($argument:ident),*)),* $(,)?) => {
         &[$($crate::http::router::Route {
@@ -80,7 +90,7 @@ macro_rules! argument {
         $call.request
     };
     ($call:ident, $parameter:ident) => {
-        $call.parameter
+        $call.get_parameter(stringify!($parameter))
     };
 }
 
@@ -88,7 +98,7 @@ pub(crate) use {argument, routes};
 
 /// What the routes make of a request's method and path
 pub(crate) enum Matched<'p> {
-    Route(&'static Route, &'p str),
+    Route(&'static Route, Parameters<'p>),
     /// the methods of the first route of the path
     WrongMethod(String),
     None,
@@ -98,11 +108,11 @@ pub(crate) enum Matched<'p> {
 pub(crate) fn find<'p>(method: &Method, path: &'p str) -> Matched<'p> {
     let mut wrong_method = None;
     for route in iter_routes() {
-        let Some(parameter) = match_path(route, path) else {
+        let Some(parameters) = match_path(route, path) else {
             continue;
         };
         if route.methods.contains(method) {
-            return Matched::Route(route, parameter);
+            return Matched::Route(route, parameters);
         }
         wrong_method.get_or_insert_with(|| list_methods(route));
     }
@@ -122,19 +132,24 @@ fn iter_routes() -> impl Iterator<Item = &'static Route> {
     TABLES.iter().flat_map(|table| table.iter())
 }
 
-/// The route's parameter, empty if it has none, if the path is the route's
-fn match_path<'p>(route: &Route, path: &'p str) -> Option<&'p str> {
+/// The path's parameters, if the path is the route's
+fn match_path<'p>(route: &Route, path: &'p str) -> Option<Parameters<'p>> {
     let mut segments = path.split('/');
-    let mut parameter = "";
+    let mut parameters = Vec::new();
     for expected in route.path.split('/') {
         let segment = segments.next()?;
-        if expected.starts_with('{') && !segment.is_empty() {
-            parameter = segment;
+        let name = expected
+            .strip_prefix('{')
+            .and_then(|name| name.strip_suffix('}'));
+        if let Some(name) = name
+            && !segment.is_empty()
+        {
+            parameters.push((name, segment));
         } else if expected != segment {
             return None;
         }
     }
-    segments.next().is_none().then_some(parameter)
+    segments.next().is_none().then_some(parameters)
 }
 
 /// The methods of the route, as an `allow` header writes them

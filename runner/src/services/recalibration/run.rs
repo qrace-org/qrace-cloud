@@ -16,13 +16,13 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 use chrono::{TimeDelta, Utc};
-use tokio::sync::watch;
+use tokio::sync::mpsc;
 
 use crate::libs::circuits::{CircuitPool, PoolError};
 use crate::libs::config::device_parameters::DeviceCalibration;
 use crate::libs::config::pyrepr::repr_of;
 use crate::libs::db::{Db, DbError, FileLock};
-use crate::libs::executor::{Cancellation, Executor, ExecutorError, NodeProgress, SharedExecutor};
+use crate::libs::executor::{Cancellation, Executor, ExecutorError, SharedExecutor, Update};
 use crate::libs::scheduler::Limits;
 use crate::services::devices::{DeviceResources, DevicesError, StartupError, parameters};
 use crate::services::recalibration;
@@ -264,12 +264,13 @@ async fn find_calibration(
     let cancellation = Cancellation::default();
     let executor = executor.clone();
     let watched = cancellation.clone();
-    let (nodes_sender, nodes_receiver) = watch::channel(Vec::new());
+    let (updates_sender, updates_receiver) = mpsc::unbounded_channel();
     // on a thread of the pool, as the executor's work does not yield to other tasks
     let run = pool.run(move || {
         run_with_executor(&executor, |executor| {
-            executor.recalibrate(nodes.as_deref(), &watched, &mut |nodes| {
-                nodes_sender.send_replace(nodes.to_vec());
+            executor.recalibrate(nodes.as_deref(), &watched, &mut |update| {
+                // nobody hears it once the recalibration has run out of time
+                let _ = updates_sender.send(update);
             })
         })
     });
@@ -282,7 +283,7 @@ async fn find_calibration(
     };
     let (found, ()) = tokio::join!(
         cancellable_run,
-        record_nodes(&device.db, id, nodes_receiver)
+        record_updates(&device.db, id, updates_receiver)
     );
     // first, as a run that was stopped ends in an error, and one that was not quite stopped
     // in a calibration, neither of which counts
@@ -312,15 +313,22 @@ async fn cancel_when_asked(db: &Db, id: &str, cancellation: &Cancellation) {
     }
 }
 
-/// Records how the nodes of the run go, until the run has dropped the sender
-async fn record_nodes(db: &Db, id: &str, mut nodes: watch::Receiver<Vec<NodeProgress>>) {
-    while nodes.changed().await.is_ok() {
-        // a copy, as the run waits to tell of a change while the value is borrowed
-        let latest = nodes.borrow_and_update().clone();
-        if let Err(error) = recalibration::update_nodes(db, id, &latest).await {
+/// Records how the nodes of the run go and what they find, until the run has dropped the sender
+async fn record_updates(db: &Db, id: &str, mut updates: mpsc::UnboundedReceiver<Update>) {
+    while let Some(update) = updates.recv().await {
+        if let Err(error) = record_update(db, id, &update).await {
             tracing::warn!("cannot record how the recalibration goes: {error}");
         }
     }
+}
+
+/// Records what one update tells
+async fn record_update(db: &Db, id: &str, update: &Update) -> Result<(), DbError> {
+    // first, so that a node that is known to have ended has its results
+    if let Some(found) = &update.found {
+        recalibration::insert_results(db, id, found).await?;
+    }
+    recalibration::update_nodes(db, id, &update.nodes).await
 }
 
 /// Runs `work` with the executor to itself

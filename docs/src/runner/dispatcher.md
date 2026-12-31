@@ -213,9 +213,13 @@ recalibration. Each of them has a schedule of its own.
   one of its recipe an interval later, in one transaction. It runs under the executor lock and
   `QRACE_RUNNER_MAX_RECALIBRATION_QUEUE_TIME`, one at a time for a device. A row of a recipe that the
   worker's config does not have ends `failed`, and schedules no next.
-- **Its nodes** are on the row, in `nodes`: the status of each, the qubits or couplers it runs for, and those that it did not
-  calibrate. The worker writes them as each node starts and ends, and `/recalibration/runs` gives them. A node is `skipped` where
-  nothing is left to run it for, or where the run ended before it.
+- **Its nodes** are on the row, in `nodes`: the status and the times of each, the nodes it runs after, the qubits or couplers it runs
+  for, and those that it did not calibrate. The worker writes them as each node starts and ends, and
+  `/recalibration/runs/{run_id}/nodes` gives them. A node is `skipped` where nothing is left to run it for, or where the run ended
+  before it.
+- **What a node found** is a row of the `recalibration_result` table: the fits of each qubit or coupler or why it failed, and what was
+  measured with the fitted curve, at most three lines of it. `/recalibration/runs/{run_id}/nodes/{place}/results` gives it. All that
+  was measured is in the tuner's files in `executor_data`.
 - **Cancelling** (`POST /recalibration/runs/{run_id}/cancel`) ends a scheduled row `cancelled`. For
   a started one it sets `is_cancel_requested`, which the worker reads every second while the
   run lasts, and stops the tuner before its next node, or a coupler node before its next
@@ -227,7 +231,7 @@ recalibration. Each of them has a schedule of its own.
 - **Abandoned rows**: a starting heavy worker fails rows left `started` by a worker that
   stopped, unless another heavy worker holds the executor
   lock.
-- **Expiry**: an ended row is deleted `QRACE_RUNNER_RECALIBRATIONS_TTL` seconds after it ended, by the
+- **Expiry**: an ended row is deleted, with what its nodes found, `QRACE_RUNNER_RECALIBRATIONS_TTL` seconds after it ended, by the
   next worker pass; the last ended row of each recipe, and of the full recalibration, is kept.
 
 ## The executor lock

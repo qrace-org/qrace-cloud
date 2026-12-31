@@ -41,6 +41,9 @@
     --shadow-device-hover: 0 18px 45px hsl(161 69% 26% / 0.1);
     --shadow-sidebar: 12px 0 40px rgba(4, 9, 25, 0.08);
     --shadow-nav-active: inset 3px 0 0 0 hsl(161 55% 50%);
+    --chart-1: 161 80% 34%;
+    --chart-2: 15 80% 52%;
+    --chart-3: 262 70% 52%;
     --code-keyword: 262 70% 50%;
     --code-type: 199 89% 32%;
     --code-gate: 201 96% 28%;
@@ -74,6 +77,9 @@
     --sidebar: 225 45% 6%;
     --sidebar-foreground: 216 30% 90%;
     --success: 156.2 71.6% 66.9%;
+    --chart-1: 161 55% 45%;
+    --chart-2: 15 75% 60%;
+    --chart-3: 262 67% 62%;
     --code-keyword: 263 90% 76%;
     --code-type: 199 89% 70%;
     --code-gate: 198 93% 66%;

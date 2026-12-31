@@ -282,6 +282,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devices/{name}/recalibrations/{id}/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists what a calibration calibrates, in order. There is nothing until it has started. */
+        get: operations["list_recalibration_nodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{name}/recalibrations/{id}/nodes/{place}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists what a step of a calibration found, of each qubit or coupler. There is nothing until it has ended. */
+        get: operations["list_recalibration_results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices/{name}/recipes": {
         parameters: {
             query?: never;
@@ -1183,6 +1217,11 @@ export interface components {
         Done: {
             detail: string;
         };
+        /**
+         * @description What a step of a calibration is for.
+         * @enum {string}
+         */
+        ElementKind: "qubit" | "coupler";
         /** @description The body of every answer that is an error. */
         ErrorBody: {
             /**
@@ -1227,7 +1266,21 @@ export interface components {
         Faults: {
             faults: components["schemas"]["Fault"][];
         };
-        FoundValue: components["schemas"]["CalibratedValue"] | null;
+        /** @description A value that a step of a calibration found. */
+        FoundValue: {
+            /**
+             * Format: double
+             * @description Its standard error, if the fit knows it.
+             */
+            error?: number | null;
+            name: string;
+            /** @description The value of the device that it is now, as `clock_freqs:f01`. There is nothing if it only describes the fit. */
+            stored_as?: string | null;
+            /** @description `Hz`, `s`, `A`, `°`, or nothing for a number alone. */
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
         /** @description That a cloud runs. */
         Health: {
             /** @description `ok`. */
@@ -1351,6 +1404,14 @@ export interface components {
              * @default null
              */
             statistics: string | null;
+        };
+        /** @description A line of what was measured, with a value at each point of its sweep. */
+        Line: {
+            /** @description What else is swept, and its value here. */
+            at: components["schemas"]["Setting"][];
+            /** @description The curve that was fitted, if there is one. */
+            fitted?: number[] | null;
+            measured: number[];
         };
         /** @description How a user signs in. */
         Login: {
@@ -1643,8 +1704,6 @@ export interface components {
                 interval?: number | null;
                 /** @description Whether it was told to stop, and is yet to. */
                 is_cancel_requested: boolean;
-                /** @description What it calibrates, in order. There is nothing until it has started, nor from an older runner. */
-                nodes: components["schemas"]["RecalibrationNode"][];
                 /** @description The part of a whole calibration that it is, by its name. A whole one has none. */
                 recipe?: string | null;
                 /** Format: date-time */
@@ -1913,8 +1972,6 @@ export interface components {
             interval?: number | null;
             /** @description Whether it was told to stop, and is yet to. */
             is_cancel_requested: boolean;
-            /** @description What it calibrates, in order. There is nothing until it has started, nor from an older runner. */
-            nodes: components["schemas"]["RecalibrationNode"][];
             /** @description The part of a whole calibration that it is, by its name. A whole one has none. */
             recipe?: string | null;
             /** Format: date-time */
@@ -1924,18 +1981,37 @@ export interface components {
         };
         /** @description A step of a calibration, which finds some of the values of the qubits or the couplers. */
         RecalibrationNode: {
+            /** @description The nodes that it runs after, by their places in the calibration, from 0. */
+            depends_on: number[];
+            /** @description Whether it calibrates qubits or couplers. */
+            element: components["schemas"]["ElementKind"];
             /** @description The qubits or the couplers it is for, once it has started. */
             elements: string[];
+            /** Format: date-time */
+            ended_at?: string | null;
             /** @description Those of them that it did not calibrate. */
             failed: string[];
             name: string;
+            /** Format: date-time */
+            started_at?: string | null;
             status: components["schemas"]["RecalibrationNodeStatus"];
+            /** @description The values of the device that it sets, as `clock_freqs:f01`. One that only measures has none. */
+            stores: string[];
         };
         /**
          * @description How a step of a calibration goes.
          * @enum {string}
          */
         RecalibrationNodeStatus: "scheduled" | "started" | "finished" | "failed" | "cancelled" | "skipped";
+        /** @description What a step of a calibration found of a qubit or a coupler. */
+        RecalibrationResult: {
+            /** @description The name of the qubit or the coupler. */
+            element: string;
+            /** @description Why it is not calibrated. */
+            error?: string | null;
+            sweep?: components["schemas"]["Sweep"] | null;
+            values: components["schemas"]["FoundValue"][];
+        };
         /** @description A part of a whole calibration that a device can do on its own. */
         Recipe: {
             /**
@@ -2056,6 +2132,13 @@ export interface components {
              */
             starts_at?: string | null;
         };
+        /** @description A value of what else is swept. */
+        Setting: {
+            name: string;
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
         /**
          * @description How much a notice matters.
          * @enum {string}
@@ -2069,6 +2152,15 @@ export interface components {
         /** @description Whether to be told apart in the statistics. */
         StatisticsChoice: {
             is_in_statistics: boolean;
+        };
+        /** @description What was measured at each point of a sweep. */
+        Sweep: {
+            /** @description One, or one for each value of what else is swept. */
+            lines: components["schemas"]["Line"][];
+            /** @description What is swept, as `ro_frequencies`. */
+            name: string;
+            points: number[];
+            unit: string;
         };
         /** @description Whether a device is to take jobs. */
         Switch: {
@@ -3150,6 +3242,116 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_recalibration_nodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecalibrationNode"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_recalibration_results: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                id: string;
+                /** @description The step's place in the calibration, from 0 */
+                place: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecalibrationResult"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

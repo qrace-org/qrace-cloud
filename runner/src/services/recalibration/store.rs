@@ -16,7 +16,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::libs::db::sql::{Row, Value};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
-use crate::libs::executor::{NodeProgress, NodeStatus};
+use crate::libs::executor::{ElementResult, NodeProgress, NodeResults, NodeStatus};
 
 /// A recalibration of a device
 #[derive(Debug, Clone, PartialEq)]
@@ -33,13 +33,11 @@ pub struct Recalibration {
     pub error: Option<String>,
     /// whether an admin asked for the run under way to stop
     pub is_cancel_requested: bool,
-    /// how its nodes go, in order; none until it starts
-    pub nodes: Vec<NodeProgress>,
 }
 
 /// The device's recalibrations' rows
 const SELECT: &str = "SELECT id, recipe, status, due_at, interval, started_at, ended_at, error, \
-                      is_cancel_requested, nodes FROM recalibration WHERE device_name = $1";
+                      is_cancel_requested FROM recalibration WHERE device_name = $1";
 
 // these two are of the full recalibration's schedule, and leave recipes' rows alone
 const UNSCHEDULE: &str = "DELETE FROM recalibration WHERE device_name = $1 \
@@ -65,6 +63,35 @@ pub async fn find(db: &Db, device_name: &str, id: &str) -> Result<Option<Recalib
     let sql = format!("{SELECT} AND id = $2");
     let rows = db.fetch(&sql, &[device_name.into(), id.into()]).await?;
     rows.first().map(read_recalibration).transpose()
+}
+
+/// How the nodes of the device's recalibration of the id go, in order; none until it starts
+pub async fn find_nodes(
+    db: &Db,
+    device_name: &str,
+    id: &str,
+) -> Result<Option<Vec<NodeProgress>>, DbError> {
+    let sql = "SELECT status, nodes FROM recalibration WHERE device_name = $1 AND id = $2";
+    let rows = db.fetch(sql, &[device_name.into(), id.into()]).await?;
+    let Some(row) = rows.first() else {
+        return Ok(None);
+    };
+    let mut nodes = match row.opt_text(1)? {
+        Some(nodes) => serde_json::from_str(&nodes)?,
+        None => Vec::new(),
+    };
+    end_nodes(&mut nodes, &row.text(0)?);
+    Ok(Some(nodes))
+}
+
+/// What the recalibration's node at the place found; nothing until it has ended
+pub async fn list_results(db: &Db, id: &str, place: usize) -> Result<Vec<ElementResult>, DbError> {
+    let sql = "SELECT results FROM recalibration_result WHERE recalibration_id = $1 AND node = $2";
+    let rows = db.fetch(sql, &[id.into(), (place as i64).into()]).await?;
+    match rows.first() {
+        Some(row) => Ok(serde_json::from_str(&row.text(0)?)?),
+        None => Ok(Vec::new()),
+    }
 }
 
 /// Schedules the device's next full recalibration in place of those scheduled
@@ -230,6 +257,16 @@ pub async fn update_nodes(db: &Db, id: &str, nodes: &[NodeProgress]) -> Result<(
     Ok(())
 }
 
+/// Records what a node of the recalibration found
+pub async fn insert_results(db: &Db, id: &str, found: &NodeResults) -> Result<(), DbError> {
+    let results = serde_json::to_string(&found.results)?;
+    let sql = "INSERT INTO recalibration_result (recalibration_id, node, results) \
+               VALUES ($1, $2, $3)";
+    let values = [id.into(), (found.place as i64).into(), (&results).into()];
+    db.execute(sql, &values).await?;
+    Ok(())
+}
+
 /// Records how the recalibration ended
 pub async fn end(
     db: &Db,
@@ -281,6 +318,12 @@ pub async fn delete_ended_before(
         &[device_name.into(), time.into()],
     )
     .await?;
+    db.execute(
+        "DELETE FROM recalibration_result \
+         WHERE recalibration_id NOT IN (SELECT id FROM recalibration)",
+        &[],
+    )
+    .await?;
     Ok(())
 }
 
@@ -311,23 +354,16 @@ pub(crate) async fn insert_scheduled(
 
 /// The recalibration of a row
 fn read_recalibration(row: &Row) -> Result<Recalibration, DbError> {
-    let status = row.text(2)?;
-    let mut nodes = match row.opt_text(9)? {
-        Some(nodes) => serde_json::from_str(&nodes)?,
-        None => Vec::new(),
-    };
-    end_nodes(&mut nodes, &status);
     Ok(Recalibration {
         id: row.text(0)?,
         recipe: row.opt_text(1)?,
-        status,
+        status: row.text(2)?,
         due_at: row.time(3)?,
         interval: row.opt_float(4)?,
         started_at: row.opt_time(5)?,
         ended_at: row.opt_time(6)?,
         error: row.opt_text(7)?,
         is_cancel_requested: row.bool(8)?,
-        nodes,
     })
 }
 

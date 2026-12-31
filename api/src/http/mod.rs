@@ -429,6 +429,8 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(bookings::get_booking_rules))
         .routes(routes!(upkeep::switch_device))
         .routes(routes!(upkeep::list_recalibrations))
+        .routes(routes!(upkeep::list_recalibration_nodes))
+        .routes(routes!(upkeep::list_recalibration_results))
         .routes(routes!(
             upkeep::schedule_recalibration,
             upkeep::stop_recalibration

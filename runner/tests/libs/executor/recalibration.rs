@@ -131,8 +131,8 @@ fn check_a_recipe_and_a_cancellation(
         .recalibrate(
             Some(std::slice::from_ref(&node)),
             &Cancellation::default(),
-            &mut |nodes| {
-                statuses.push(nodes[0].status);
+            &mut |update| {
+                statuses.push(update.nodes[0].status);
             },
         )
         .unwrap();

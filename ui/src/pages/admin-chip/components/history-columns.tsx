@@ -11,10 +11,12 @@
 // that they have been altered from the originals.
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { Link } from "react-router-dom";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
+  getRecalibrationDuration,
   getRecalibrationStatus,
   isWaiting,
   type Recalibration,
@@ -29,7 +31,17 @@ export const HISTORY_COLUMNS: ColumnDef<HistoryRow>[] = [
   {
     accessorKey: "name",
     header: ({ column }) => <SortHeader label="Name" column={column} />,
-    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+    cell: ({ row: { original } }) =>
+      original.started_at ? (
+        <Link
+          to={`/admin/chips/${encodeURIComponent(original.device)}/calibrations/${original.id}`}
+          className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {original.name}
+        </Link>
+      ) : (
+        <span className="font-medium">{original.name}</span>
+      ),
   },
   {
     accessorKey: "started_at",
@@ -39,10 +51,10 @@ export const HISTORY_COLUMNS: ColumnDef<HistoryRow>[] = [
   },
   {
     id: "duration",
-    accessorFn: getDuration,
+    accessorFn: getRecalibrationDuration,
     header: ({ column }) => <SortHeader label="Duration" column={column} />,
     cell: ({ row }) => {
-      const duration = getDuration(row.original);
+      const duration = getRecalibrationDuration(row.original);
       return duration === undefined ? "–" : formatSeconds(duration);
     },
   },
@@ -70,9 +82,3 @@ export const HISTORY_COLUMNS: ColumnDef<HistoryRow>[] = [
       ),
   },
 ];
-
-/** The seconds that a calibration took, if it has ended. */
-export function getDuration({ started_at, ended_at }: HistoryRow): number | undefined {
-  if (!started_at || !ended_at) return undefined;
-  return (Date.parse(ended_at) - Date.parse(started_at)) / 1000;
-}
