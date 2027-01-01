@@ -35,9 +35,9 @@ ipnet = { version = "2", features = ["serde"] }
 md-5 = "0.10"
 num-complex = "0.4"
 pkcs8 = { version = "0.10", features = ["3des", "encryption", "pem", "sha1-insecure"] }
-qrace-control = "2027.1.0"
-qrace-tuner = "2027.1.0"
-qrace-twin = "2027.1.0"
+qrace-control = "2027.1.2"
+qrace-tuner = "2027.1.2"
+qrace-twin = "2027.1.2"
 rand = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
 rsa = { version = "0.9", features = ["pem", "sha2"] }

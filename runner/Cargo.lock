@@ -1861,9 +1861,9 @@ dependencies = [
 
 [[package]]
 name = "qrace-control"
-version = "2027.1.0"
+version = "2027.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b1b657d2a7595e3dd3424cb48fad87f035693c12ffb446821922ff426f32420"
+checksum = "88631cfe74258b59bc31872331feaf413de1d4a152e0000e3644dab8f10ac43b"
 dependencies = [
  "npyz",
  "num-complex",
@@ -1924,9 +1924,9 @@ dependencies = [
 
 [[package]]
 name = "qrace-tuner"
-version = "2027.1.0"
+version = "2027.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f30b8316fffe239942f95efe255658a8353e310a7d827313cbe6e1d28c10c8"
+checksum = "6ba2344f8fd741906c133d7e3b386f5f769981b7a88257fd7a85bca61b374bda"
 dependencies = [
  "levenberg-marquardt",
  "nalgebra",
@@ -1939,9 +1939,9 @@ dependencies = [
 
 [[package]]
 name = "qrace-twin"
-version = "2027.1.0"
+version = "2027.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9266288b8d8ad41bdea37cf9306811c4a6c10f692a69cc41f7a5cd6c152218da"
+checksum = "71b5839df367fe1ebea941178f970379beaffa0fec5fdbe4669885b139b352b2"
 dependencies = [
  "clap",
  "nalgebra",
