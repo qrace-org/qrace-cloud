@@ -181,8 +181,8 @@ first.
 - A commit message has a subject in the imperative, 72 characters at most, and, when the reason is not obvious, a body that says
   why. No attribution footers.
 - Every change that a user or an operator notices gets an entry in [CHANGELOG.md](./CHANGELOG.md) under `[Unreleased]`, in
-  `Added`, `Changed` or `Fixed`. It says in one or two sentences what changed and what one would have hit before. The reasoning
-  goes in the commit's body.
+  `Added`, `Changed` or `Fixed`, with the others of its part: cloud, runner, pages. It says in one or two sentences what changed
+  and what one would have hit before. The reasoning goes in the commit's body.
 - [ROADMAP.md](./ROADMAP.md) lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
   or leaves a gap adds it.
 - Branches are merged, and never squashed. [CREDITS.md](./CREDITS.md) keeps every name in it, also when what they wrote is
@@ -236,5 +236,5 @@ The pages, the cloud and the runner have one version, `{year}.{minor}.{patch}` w
    documentation is published. If the code is at fault and nothing is published yet, mend it and replace the tag, which stops
    what still runs of it.
 
-The tag `v<version>-rc.<number>` makes a candidate in the same way. It is a pre-release, its section in the changelog needs no
-date, and the documentation leaves it out.
+The tag `v<version>-rc.<number>` makes a candidate in the same way. It is a pre-release with a section of its own in the
+changelog, and the documentation leaves it out. The release's own section then gathers the entries of its candidates.

@@ -12,8 +12,8 @@
 # that they have been altered from the originals.
 
 # Prints what the page of a release says on GitHub, from the changelog. Fails if the tag is not to be released: if it is
-# another version than the files have, if a Cargo.toml takes the toolkit from a commit, or if the changelog lacks it. A
-# candidate has the section of the version that it is a candidate for, or the unreleased one.
+# another version than the files have, if a Cargo.toml takes the toolkit from a commit, or if the changelog has no section of
+# the version with a date.
 #
 #   tools/release-notes.sh v<version>
 
@@ -39,15 +39,8 @@ if grep -nE '^[^#]*\bgit *=' api/Cargo.toml runner/Cargo.toml >&2; then
     fail "a release takes the toolkit from crates.io, not from a commit"
 fi
 
-release=$(echo "${version%-rc.*}" | sed 's/[.]/[.]/g')
-case "$version" in
-*-rc.*)
-    notes=$(find_section "^## \\\\[$release\\\\]")
-    [ -n "$notes" ] || notes=$(find_section '^## \\[Unreleased\\]')
-    ;;
-*) notes=$(find_section "^## \\\\[$release\\\\] - [0-9]") ;;
-esac
-[ -n "$notes" ] || fail "CHANGELOG.md has no section [${version%-rc.*}] with a date"
+notes=$(find_section "^## \\\\[$(echo "$version" | sed 's/[.]/[.]/g')\\\\] - [0-9]")
+[ -n "$notes" ] || fail "CHANGELOG.md has no section [$version] with a date"
 
 toolkit=$(sed -n -E 's/^qrace-control = .*"([0-9][^"]*)".*/\1/p' runner/Cargo.toml)
 echo "Made with [qrace](https://github.com/qrace-org/qrace) $toolkit."
