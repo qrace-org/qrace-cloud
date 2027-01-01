@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { CalibrationView } from "@/components/calibration/calibration-view";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -26,7 +26,7 @@ import { CancelButton } from "./cancel-button";
 
 /** Shows the calibration of a chip that is under way, or else the last one, if there was one. */
 export function CalibrationCard({ device }: Props) {
-  const { data = [] } = useQuery(getRecalibrationsQuery(device.name));
+  const { data = [] } = useInfiniteQuery(getRecalibrationsQuery(device.name));
   const { data: recipes } = useQuery(getRecipesQuery(device.name));
   const recalibration =
     data.find(({ status }) => status === "started") ??

@@ -15,9 +15,6 @@ import { client } from "./client";
 import type { components } from "./schema";
 import { getWholeList } from "./whole-list";
 
-// the most that the cloud gives at once
-const LIMIT = 200;
-
 export type Notice = components["schemas"]["Notice"];
 export type NoticeKind = components["schemas"]["NoticeKind"];
 export type NewAnnouncement = components["schemas"]["NewAnnouncement"];
@@ -26,12 +23,13 @@ export type Severity = components["schemas"]["Severity"];
 /** What one was told, the newest first. The pages call it notifications, and announcements if everyone was told. */
 export const noticesQuery = queryOptions({
   queryKey: ["notices"],
-  queryFn: async () => {
-    const { data } = await client.GET("/notices", {
-      params: { query: { limit: LIMIT } },
-    });
-    return data!.data;
-  },
+  queryFn: () =>
+    getWholeList(async (part) => {
+      const { data } = await client.GET("/notices", {
+        params: { query: part },
+      });
+      return data!.data;
+    }),
 });
 
 /** All that was announced to anyone, also what is for later or over, the latest first. Only administrators may ask. */

@@ -13,13 +13,12 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
-import type { components } from "./schema";
-
-// the most that the cloud gives at once
-const LIMIT = 200;
+import type { components, operations } from "./schema";
+import { getWholeList } from "./whole-list";
 
 export type Request = components["schemas"]["Request"];
 export type NewRequest = components["schemas"]["NewRequest"];
+type RequestQuery = operations["list_requests"]["parameters"]["query"];
 export type WishKind = NewRequest["wish"]["kind"];
 
 const STATUSES = {
@@ -32,12 +31,7 @@ const STATUSES = {
 /** The requests that one made, the newest first. */
 export const requestsQuery = queryOptions({
   queryKey: ["requests"],
-  queryFn: async () => {
-    const { data } = await client.GET("/requests", {
-      params: { query: { limit: LIMIT } },
-    });
-    return data!.data;
-  },
+  queryFn: () => getRequests({}),
 });
 
 /** A request that one made or may decide on, as it is now. */
@@ -57,10 +51,8 @@ export function getRequestQuery(id: string) {
 export const pendingRequestsQuery = queryOptions({
   queryKey: ["requests", "pending"],
   queryFn: async () => {
-    const { data } = await client.GET("/requests", {
-      params: { query: { to_decide: true, status: "pending", limit: LIMIT } },
-    });
-    return data!.data.reverse();
+    const pending = await getRequests({ to_decide: true, status: "pending" });
+    return pending.reverse();
   },
 });
 
@@ -68,10 +60,8 @@ export const pendingRequestsQuery = queryOptions({
 export const resolvedRequestsQuery = queryOptions({
   queryKey: ["requests", "resolved"],
   queryFn: async () => {
-    const { data } = await client.GET("/requests", {
-      params: { query: { to_decide: true, limit: LIMIT } },
-    });
-    return data!.data.filter(
+    const requests = await getRequests({ to_decide: true });
+    return requests.filter(
       ({ status }) => status === "granted" || status === "declined",
     );
   },
@@ -102,4 +92,13 @@ export async function decideRequest(
 /** Finds the status of a request, in the words that the pages have for it. */
 export function getRequestStatus({ status }: Request) {
   return STATUSES[status];
+}
+
+function getRequests(which: RequestQuery): Promise<Request[]> {
+  return getWholeList(async (part) => {
+    const { data } = await client.GET("/requests", {
+      params: { query: { ...which, ...part } },
+    });
+    return data!.data;
+  });
 }

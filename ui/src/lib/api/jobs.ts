@@ -10,11 +10,10 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 import type { components } from "./schema";
-
-const LIMIT = 200;
+import { findNextSkip, LIMIT } from "./whole-list";
 
 type Schemas = components["schemas"];
 export type Job = Schemas["Job"];
@@ -38,16 +37,19 @@ export class FaultyCircuitError extends Error {
   }
 }
 
-/** One's jobs for a project, the newest first. The cloud tells of a change to any key here that begins with "jobs". */
+/** One's jobs for a project, the newest first, as far as a page has asked for them. The cloud tells of a change to any key here that begins with "jobs". */
 export function getJobsQuery(projectId: string) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: ["jobs", { projectId }],
-    queryFn: async () => {
+    queryFn: async ({ pageParam: skip }) => {
       const { data } = await client.GET("/jobs", {
-        params: { query: { project_id: projectId, limit: LIMIT } },
+        params: { query: { project_id: projectId, skip, limit: LIMIT } },
       });
       return data!.data as Job[];
     },
+    initialPageParam: 0,
+    getNextPageParam: findNextSkip,
+    select: ({ pages }) => pages.flat(),
   });
 }
 

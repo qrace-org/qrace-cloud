@@ -125,3 +125,38 @@ it("stays on its page when the data changes, for as long as there is one", async
   rerender(<DataTable columns={columns} data={makeRows(12)} />);
   expect(screen.getByText("row 12")).toBeVisible();
 });
+
+describe("a list that is longer than what is loaded", () => {
+  const data = Array.from({ length: 25 }, (_, index) => ({
+    id: String(index),
+    name: `Row ${index}`,
+  }));
+
+  it("loads more once one comes to the last page", async () => {
+    const loadMore = vi.fn();
+    render(<DataTable columns={columns} data={data} loadMore={loadMore} />);
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(loadMore).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+
+    expect(loadMore).toHaveBeenCalled();
+  });
+
+  it("loads more to search the whole list", async () => {
+    const loadMore = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        loadMore={loadMore}
+        searchLabel="Search names"
+      />,
+    );
+    expect(loadMore).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByRole("searchbox"), "Row");
+
+    expect(loadMore).toHaveBeenCalled();
+  });
+});

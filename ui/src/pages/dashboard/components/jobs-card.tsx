@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { JOB_COLUMNS } from "@/components/job-columns";
 import { DataTable } from "@/components/ui/data-table";
 import { getJobsQuery } from "@/lib/api/jobs";
@@ -20,7 +20,7 @@ const MAX_SHOWN = 5;
 
 /** Lists one's last jobs for a project. */
 export function JobsCard({ projectId }: Props) {
-  const { data: jobs } = useSuspenseQuery(getJobsQuery(projectId));
+  const { data: jobs } = useSuspenseInfiniteQuery(getJobsQuery(projectId));
 
   return (
     <DashboardCard title="Jobs" to="/run">

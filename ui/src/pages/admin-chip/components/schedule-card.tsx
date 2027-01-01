@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorText } from "@/components/ui/error-text";
@@ -40,7 +40,7 @@ import { SchedulePanel } from "./schedule-panel";
 /** Lists the calibrations that a chip can do, and when each comes next. */
 export function ScheduleCard({ device }: Props) {
   const { name } = device;
-  const recalibrations = useQuery(getRecalibrationsQuery(name));
+  const recalibrations = useInfiniteQuery(getRecalibrationsQuery(name));
   const recipes = useQuery(getRecipesQuery(name));
   const full = findFull(recalibrations.data ?? []);
   const next = full?.status === "scheduled" ? full.due_at : null;

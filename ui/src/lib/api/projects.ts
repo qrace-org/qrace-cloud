@@ -15,9 +15,6 @@ import { client } from "./client";
 import type { components } from "./schema";
 import { getWholeList } from "./whole-list";
 
-// the most that the cloud gives at once
-const LIMIT = 200;
-
 export type Project = components["schemas"]["Project"];
 export type Member = components["schemas"]["Member"];
 export type NewProject = components["schemas"]["NewProject"];
@@ -27,11 +24,14 @@ export type ProjectPatch = components["schemas"]["ProjectPatch"];
 export const projectsQuery = queryOptions({
   queryKey: ["projects"],
   queryFn: async () => {
-    const { data } = await client.GET("/projects", {
-      params: { query: { limit: LIMIT } },
+    const projects = await getWholeList(async (part) => {
+      const { data } = await client.GET("/projects", {
+        params: { query: part },
+      });
+      return data!.data;
     });
-    const shared = data!.data.filter((project) => !project.is_personal);
-    const personal = data!.data.filter((project) => project.is_personal);
+    const shared = projects.filter((project) => !project.is_personal);
+    const personal = projects.filter((project) => project.is_personal);
     return [
       ...personal.map((project) => ({ ...project, name: "Personal" })),
       ...shared,

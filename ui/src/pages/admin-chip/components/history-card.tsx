@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { ErrorText } from "@/components/ui/error-text";
@@ -21,13 +21,14 @@ import {
   isWaiting,
 } from "@/lib/api/calibrations";
 import type { Device } from "@/lib/api/devices";
+import { getLoadMore } from "@/lib/api/whole-list";
 import { HISTORY_COLUMNS } from "./history-columns";
 
 /** Lists the calibrations of a chip that have begun or wait for its queue, the last first. */
 export function HistoryCard({ device }: Props) {
-  const { data = [], error } = useQuery(getRecalibrationsQuery(device.name));
+  const recalibrations = useInfiniteQuery(getRecalibrationsQuery(device.name));
   const { data: recipes } = useQuery(getRecipesQuery(device.name));
-  const rows = data
+  const rows = (recalibrations.data ?? [])
     .filter((one) => one.started_at || isWaiting(one))
     .map((recalibration) => ({
       ...recalibration,
@@ -41,11 +42,12 @@ export function HistoryCard({ device }: Props) {
         <CardTitle>Calibration history</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4">
-        <ErrorText error={error} />
+        <ErrorText error={recalibrations.error} />
         <DataTable
           columns={HISTORY_COLUMNS}
           data={rows}
           emptyText="No calibrations"
+          loadMore={getLoadMore(recalibrations)}
         />
       </CardContent>
     </Card>

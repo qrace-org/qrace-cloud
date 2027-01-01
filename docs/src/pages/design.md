@@ -87,8 +87,9 @@ look is in the file of the component.
   opens it, so other pages link to it and people can send each other the link.
 - **A list of records** is a `DataTable` across the page, with its columns in `columns.tsx`. It has a search, and a click on a
   row opens the panel at the side with more of it.
+- **A list may be longer than the cloud gives at once**, which is 200 entries. `getWholeList` reads it whole. Jobs and calibrations
+  only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.
 - **What only administrators see** is below `/admin`, where `AdminOnly` keeps others out, and in the group "Administration" of the menu.
-  Its lists of projects, users and announcements are read whole with `getWholeList`, as they may be longer than the cloud gives at once.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
 - **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
   `projectsQuery` and `useNamedRequests` see to it.

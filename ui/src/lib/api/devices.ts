@@ -13,9 +13,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { client, isMissing } from "./client";
 import type { components } from "./schema";
-
-// the most that the cloud gives at once
-const LIMIT = 200;
+import { getWholeList } from "./whole-list";
 
 export type Device = components["schemas"]["Device"];
 /** What makes a computer the runner of a chip, once. */
@@ -37,13 +35,14 @@ export interface Calibration {
 /** All chips, by name. The cloud tells of a change to any key here that begins with "devices". */
 export const devicesQuery = queryOptions({
   queryKey: ["devices"],
-  queryFn: async () => {
-    const { data } = await client.GET("/devices", {
-      params: { query: { limit: LIMIT } },
-    });
-    // openapi-fetch loses the pairs of numbers in a chip to number[]
-    return data!.data as Device[];
-  },
+  queryFn: () =>
+    getWholeList(async (part) => {
+      const { data } = await client.GET("/devices", {
+        params: { query: part },
+      });
+      // openapi-fetch loses the pairs of numbers in a chip to number[]
+      return data!.data as Device[];
+    }),
 });
 
 export function getDeviceQuery(name: string) {

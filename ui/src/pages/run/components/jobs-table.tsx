@@ -10,23 +10,25 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { JOB_COLUMNS } from "@/components/job-columns";
 import { DataTable } from "@/components/ui/data-table";
 import { getJobsQuery } from "@/lib/api/jobs";
+import { getLoadMore } from "@/lib/api/whole-list";
 
 /** Lists one's jobs for a project, the newest first. */
 export function JobsTable({ projectId }: Props) {
-  const { data: jobs } = useSuspenseQuery(getJobsQuery(projectId));
+  const jobs = useSuspenseInfiniteQuery(getJobsQuery(projectId));
 
   return (
     <section className="grid grid-cols-1 gap-3">
       <h2 className="text-xl font-semibold tracking-tight">Jobs</h2>
       <DataTable
         columns={JOB_COLUMNS}
-        data={jobs}
+        data={jobs.data}
         searchLabel="Search jobs"
         emptyText="No jobs"
+        loadMore={getLoadMore(jobs)}
         options={{ getRowId: ({ job_id }) => job_id }}
       />
     </section>

@@ -10,10 +10,11 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { Status } from "@/components/ui/status-badge";
 import { client } from "./client";
 import type { components } from "./schema";
+import { findNextSkip, LIMIT } from "./whole-list";
 
 export type Recalibration = components["schemas"]["Recalibration"];
 export type RecalibrationNode = components["schemas"]["RecalibrationNode"];
@@ -22,8 +23,6 @@ export type RecalibrationResult =
 export type Recipe = components["schemas"]["Recipe"];
 export type Schedule = components["schemas"]["Schedule"];
 
-// the most that a cloud gives at once
-const LIMIT = 200;
 const MIN_REFETCH_MILLISECONDS = 5_000;
 const MAX_REFETCH_MILLISECONDS = 3_600_000;
 const STATUSES: Record<string, Status> = {
@@ -36,22 +35,26 @@ const STATUSES: Record<string, Status> = {
 };
 
 /**
- * The calibrations of a chip, that are to come, under way or over, the last first. No event tells that one begins or ends,
- * so it is asked for again when that is due.
+ * The calibrations of a chip, that are to come, under way or over, the last first, as far as a page has asked for them. No event
+ * tells that one begins or ends, so they are asked for again when that is due.
  */
 export function getRecalibrationsQuery(device: string) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: ["devices", device, "recalibrations"],
-    queryFn: async () => {
+    queryFn: async ({ pageParam: skip }) => {
       const { data } = await client.GET("/devices/{name}/recalibrations", {
-        params: { path: { name: device }, query: { limit: LIMIT } },
+        params: { path: { name: device }, query: { skip, limit: LIMIT } },
       });
       return data!.data;
     },
+    initialPageParam: 0,
+    getNextPageParam: findNextSkip,
+    select: ({ pages }) => pages.flat(),
     refetchInterval: ({ state }) => {
       if (state.error) return false;
-      if (state.data?.some(isUnderWay)) return MIN_REFETCH_MILLISECONDS;
-      return getMillisecondsUntil(state.data?.map(getNextTime));
+      const recalibrations = state.data?.pages.flat();
+      if (recalibrations?.some(isUnderWay)) return MIN_REFETCH_MILLISECONDS;
+      return getMillisecondsUntil(recalibrations?.map(getNextTime));
     },
   });
 }

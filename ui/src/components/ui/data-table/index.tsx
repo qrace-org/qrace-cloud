@@ -35,6 +35,7 @@ export function DataTable<TData, TValue>({
   getDrawerContent,
   searchLabel,
   emptyText = "No results",
+  loadMore,
   options = {},
 }: Props<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -72,6 +73,12 @@ export function DataTable<TData, TValue>({
   React.useEffect(() => {
     if (pageIndex > lastPage) table.setPageIndex(lastPage);
   }, [table, pageIndex, lastPage]);
+
+  const isAtEnd = pageIndex >= lastPage;
+  const isOfWholeList = search !== "" || sorting.length > 0;
+  React.useEffect(() => {
+    if (isAtEnd || isOfWholeList) loadMore?.();
+  }, [loadMore, isAtEnd, isOfWholeList]);
 
   function openDrawer({ id }: Row<TData>) {
     setDrawerRowId(id);
@@ -202,6 +209,11 @@ interface Props<TData, TValue> {
   searchLabel?: string;
   /** What to say if there is no data at all. */
   emptyText?: string;
+  /**
+   * Loads more rows. There is none if all are there, or while some are loading. It is called on the last page, and for
+   * as long as one searches or sorts, which is of the whole list.
+   */
+  loadMore?: () => void;
   options?: Partial<TableOptions<TData>>;
 }
 

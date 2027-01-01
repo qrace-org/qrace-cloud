@@ -14,9 +14,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 import type { components } from "./schema";
-
-// the most that the cloud gives at once
-const LIMIT = 200;
+import { getWholeList } from "./whole-list";
 
 export type Token = components["schemas"]["Token"];
 export type NewToken = components["schemas"]["NewToken"];
@@ -25,12 +23,13 @@ export type CreatedToken = components["schemas"]["CreatedToken"];
 /** One's own tokens, the newest first. */
 export const tokensQuery = queryOptions({
   queryKey: ["tokens"],
-  queryFn: async () => {
-    const { data } = await client.GET("/tokens", {
-      params: { query: { limit: LIMIT } },
-    });
-    return data!.data;
-  },
+  queryFn: () =>
+    getWholeList(async (part) => {
+      const { data } = await client.GET("/tokens", {
+        params: { query: part },
+      });
+      return data!.data;
+    }),
 });
 
 /** What the cloud allows in a token. */

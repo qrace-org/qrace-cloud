@@ -10,7 +10,8 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { CalibrationView } from "@/components/calibration/calibration-view";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,16 +24,29 @@ import {
   getRecalibrationStatus,
   getRecipesQuery,
 } from "@/lib/api/calibrations";
+import { getLoadMore } from "@/lib/api/whole-list";
 import { formatSeconds } from "@/lib/time";
 import { NotFoundPage } from "./not-found";
 
 /** Shows a calibration of a chip that is under way or over, with all its steps. */
 export function AdminCalibrationPage() {
   const { name: device = "", id } = useParams();
-  const { data } = useSuspenseQuery(getRecalibrationsQuery(device));
+  const recalibrations = useSuspenseInfiniteQuery(
+    getRecalibrationsQuery(device),
+  );
   const { data: recipes } = useQuery(getRecipesQuery(device));
-  const recalibration = data.find((one) => one.id === id);
-  if (!recalibration) return <NotFoundPage />;
+  const recalibration = recalibrations.data.find((one) => one.id === id);
+
+  // an old one is further down the list
+  const loadMore = recalibration ? undefined : getLoadMore(recalibrations);
+  useEffect(() => {
+    loadMore?.();
+  }, [loadMore]);
+
+  if (!recalibration) {
+    const isLast = !recalibrations.hasNextPage || recalibrations.isError;
+    return isLast ? <NotFoundPage /> : null;
+  }
 
   const { started_at, error } = recalibration;
   const duration = getRecalibrationDuration(recalibration);
