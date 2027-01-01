@@ -186,6 +186,10 @@ It is a rewrite of [tergite-backend](https://github.com/tergite/tergite-backend)
 - Implemented the Qiskit pulse simulator
 - Hardware configuration cleanup with TOML
 
+### Andreas Bengtsson
+
+- Contributions to tergite-backend
+
 ### qpi-driver
 
 - In tergite-backend, the translation of gate-level circuits into native gates, their quantify schedules and the coupler's CZ
