@@ -1,7 +1,7 @@
 # <img src="docs/src/logo.svg" width="40" align="absmiddle" alt=""> qrace-cloud
 
 Quantum computers for many people, at one address. They sign in, choose a chip, book it and send it circuits, from the web pages or
-from their programs.
+from their programs. The "qrace" in the name is read */kreɪs/*, and rhymes with "grace".
 
 ![Who connects to a cloud, and what it keeps](docs/src/cloud/drawings/cloud.svg)
 
