@@ -1,5 +1,9 @@
 # <img src="docs/src/logo.svg" width="40" align="absmiddle" alt=""> qrace-cloud
 
+[![Tests](https://github.com/qrace-org/qrace-cloud/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/qrace-org/qrace-cloud/actions/workflows/tests.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/qrace-org/qrace-cloud?include_prereleases)](https://github.com/qrace-org/qrace-cloud/releases)
+[![License](https://img.shields.io/github/license/qrace-org/qrace-cloud)](./LICENSE)
+
 Quantum computers for many people, at one address. They sign in, choose a chip, book it and send it circuits, from the web pages or
 from their programs. The "qrace" in the name is read */kreɪs/*, and rhymes with "grace".
 
