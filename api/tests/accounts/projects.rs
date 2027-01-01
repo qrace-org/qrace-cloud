@@ -10,7 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-use qrace_cloud::services::accounts::{AccountError, ProjectChange};
+use qrace_cloud::services::accounts::{AccountError, Project, ProjectChange};
 
 use crate::utils::accounts::Accounts;
 
@@ -70,7 +70,10 @@ async fn a_member_sees_a_project_and_only_its_owner_changes_it() {
     );
     assert_eq!(
         accounts.projects.get_for(&ben, &project.id).await.unwrap(),
-        project
+        Project {
+            member_count: 2,
+            ..project.clone()
+        }
     );
     let refused = accounts.projects.get_to_change(&ben, &project.id).await;
     assert!(matches!(refused, Err(AccountError::Refused(_))));

@@ -12,7 +12,7 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -35,6 +35,7 @@ const PERSONAL = {
   is_active: true,
   is_pulse_allowed: true,
   qpu_seconds: 90,
+  member_count: 1,
 };
 const SHARED = {
   ...PERSONAL,
@@ -43,6 +44,7 @@ const SHARED = {
   owner_id: "hedy",
   is_personal: false,
   is_pulse_allowed: false,
+  member_count: 2,
 };
 const DISABLED = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
@@ -62,12 +64,12 @@ beforeEach(() => {
   });
 });
 
-it("lists the projects with their time, and what one is in them", async () => {
+it("lists the projects with their time and members, and what one is in them", async () => {
   renderPage();
 
   const rows = (await screen.findAllByRole("row")).slice(1);
-  expect(rows[0]).toHaveTextContent(/Personal.*1.5 min.*Owner.*active/);
-  expect(rows[1]).toHaveTextContent(/Chemistry.*1.5 min.*Member.*active/);
+  expect(rows[0]).toHaveTextContent(/Personal.*1.5 min.*1.*Owner.*active/);
+  expect(rows[1]).toHaveTextContent(/Chemistry.*1.5 min.*2.*Member.*active/);
   expect(rows[2]).toHaveTextContent(/Course.*Member.*disabled/);
 });
 
@@ -93,7 +95,7 @@ it("has no members in one's personal project, which cannot be left", async () =>
   await userEvent.click(await screen.findByText("Personal"));
 
   expect(screen.getByRole("link", { name: "Request time" })).toBeVisible();
-  expect(screen.queryByText("Members")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("dialog")).queryByText("Members")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /project$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Request pulses" })).not.toBeInTheDocument();
 });

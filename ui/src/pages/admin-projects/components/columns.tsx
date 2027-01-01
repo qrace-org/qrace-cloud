@@ -30,6 +30,11 @@ export const COLUMNS: ColumnDef<ProjectRow>[] = [
     header: ({ column }) => <SortHeader label="Owner" column={column} />,
   },
   {
+    accessorKey: "member_count",
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader label="Members" column={column} />,
+  },
+  {
     accessorKey: "qpu_seconds",
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader label="Time" column={column} />,

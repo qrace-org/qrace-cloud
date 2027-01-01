@@ -6027,6 +6027,7 @@
                 "is_active",
                 "is_pulse_allowed",
                 "qpu_seconds",
+                "member_count",
                 "created_at"
               ],
               "properties": {
@@ -6051,6 +6052,11 @@
                 "is_pulse_allowed": {
                   "type": "boolean",
                   "description": "Whether its jobs may have pulses of their own."
+                },
+                "member_count": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "How many users are in it, its owner too."
                 },
                 "name": {
                   "type": "string"
@@ -6562,6 +6568,7 @@
           "is_active",
           "is_pulse_allowed",
           "qpu_seconds",
+          "member_count",
           "created_at"
         ],
         "properties": {
@@ -6586,6 +6593,11 @@
           "is_pulse_allowed": {
             "type": "boolean",
             "description": "Whether its jobs may have pulses of their own."
+          },
+          "member_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many users are in it, its owner too."
           },
           "name": {
             "type": "string"

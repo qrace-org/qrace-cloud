@@ -1672,6 +1672,11 @@ export interface components {
                 is_personal: boolean;
                 /** @description Whether its jobs may have pulses of their own. */
                 is_pulse_allowed: boolean;
+                /**
+                 * Format: int64
+                 * @description How many users are in it, its owner too.
+                 */
+                member_count: number;
                 name: string;
                 /** @description The user who may change it, and its members. */
                 owner_id: string;
@@ -1848,6 +1853,11 @@ export interface components {
             is_personal: boolean;
             /** @description Whether its jobs may have pulses of their own. */
             is_pulse_allowed: boolean;
+            /**
+             * Format: int64
+             * @description How many users are in it, its owner too.
+             */
+            member_count: number;
             name: string;
             /** @description The user who may change it, and its members. */
             owner_id: string;

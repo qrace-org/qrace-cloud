@@ -4,7 +4,6 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## 1. The cloud
 
-- The number of members in the list of projects.
 - A cloud is one process. Several would share the links of the runners, over the database or a queue.
 
 ## 2. The runner

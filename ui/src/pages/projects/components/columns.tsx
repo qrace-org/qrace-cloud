@@ -33,6 +33,11 @@ export const COLUMNS: ColumnDef<ProjectRow>[] = [
     cell: ({ row }) => formatSeconds(row.original.qpu_seconds),
   },
   {
+    accessorKey: "member_count",
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader label="Members" column={column} />,
+  },
+  {
     accessorKey: "role",
     header: ({ column }) => <SortHeader label="Role" column={column} />,
   },

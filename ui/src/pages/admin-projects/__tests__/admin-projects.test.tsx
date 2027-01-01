@@ -34,6 +34,7 @@ const PROJECT = {
   is_active: true,
   is_pulse_allowed: false,
   qpu_seconds: 5400,
+  member_count: 4,
   created_at: "2026-01-01T00:00:00Z",
 };
 const PERSONAL = {
@@ -69,7 +70,7 @@ it("lists the projects of everyone with their owners", async () => {
 
   expect(
     await screen.findByRole("row", {
-      name: /Chemistry hedy@example.com 1.5 h Disabled active/,
+      name: /Chemistry hedy@example.com 4 1.5 h Disabled active/,
     }),
   ).toBeVisible();
   expect(fetch.mock.calls.map(([{ url }]) => url)).toContainEqual(
@@ -150,7 +151,7 @@ it("neither renames nor deletes a personal project", async () => {
   await userEvent.click(name);
 
   expect(await screen.findByRole("button", { name: "Enable" })).toBeVisible();
-  expect(screen.queryByText("Members")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("dialog")).queryByText("Members")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Edit" }),
   ).not.toBeInTheDocument();

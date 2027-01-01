@@ -38,6 +38,7 @@ tergite-backend.
   setting. It tells the cloud how long it keeps jobs and bookings, for the privacy policy.
 - An archive with the programs for macOS on Apple silicon, to try them.
 - **Pages**: the version of the cloud that serves them.
+- **Cloud**: a project has the number of its members, which the lists of projects show.
 - **Pages**: lists show all their entries, also beyond the 200 that the cloud gives at once.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.
 - **Pages**: the bars around the pages: the menu, the choice of project and the time it has left, light and dark.

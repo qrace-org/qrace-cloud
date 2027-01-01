@@ -24,6 +24,10 @@ use crate::services::accounts::users::{User, read_user};
 
 const MICROSECONDS: f64 = 1e6;
 
+/// Begins what reads projects with [`read_project`].
+const SELECT: &str = "SELECT projects.*, (SELECT COUNT(*) FROM project_members WHERE project_id = projects.id) \
+    AS member_count FROM projects";
+
 /// A group of users with time on the devices.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project {
@@ -40,6 +44,7 @@ pub struct Project {
     pub is_pulse_allowed: bool,
     /// The time left on the devices, which its last job may have made negative.
     pub qpu_seconds: f64,
+    pub member_count: i64,
     pub created_at: DateTime<Utc>,
 }
 
@@ -116,7 +121,8 @@ impl Projects {
     ///
     /// Fails if they have none yet.
     pub async fn get_personal(&self, user: &User) -> Result<Project, AccountError> {
-        let row = sqlx::query("SELECT * FROM projects WHERE owner_id = $1 AND is_personal = 1")
+        let personal = format!("{SELECT} WHERE owner_id = $1 AND is_personal = 1");
+        let row = sqlx::query(sqlx::AssertSqlSafe(personal))
             .bind(&user.id)
             .fetch_optional(self.db.pool())
             .await?;
@@ -131,7 +137,7 @@ impl Projects {
     ///
     /// Fails if there is none.
     pub async fn get(&self, id: &str) -> Result<Project, AccountError> {
-        let row = sqlx::query("SELECT * FROM projects WHERE id = $1")
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} WHERE id = $1")))
             .bind(id)
             .fetch_optional(self.db.pool())
             .await?;
@@ -188,14 +194,15 @@ impl Projects {
     ///
     /// Fails if they are no member of such a project or are shut out, and refuses one without time.
     pub async fn get_to_run(&self, user_id: &str, id: &str) -> Result<Project, AccountError> {
-        let row = sqlx::query(
-            "SELECT projects.* FROM projects JOIN project_members ON project_id = projects.id \
-             JOIN users ON users.id = user_id WHERE projects.id = $1 AND user_id = $2 AND users.is_active = 1",
-        )
-        .bind(id)
-        .bind(user_id)
-        .fetch_optional(self.db.pool())
-        .await?;
+        let of_member = format!(
+            "{SELECT} JOIN project_members ON project_id = projects.id JOIN users ON users.id = user_id \
+             WHERE projects.id = $1 AND user_id = $2 AND users.is_active = 1"
+        );
+        let row = sqlx::query(sqlx::AssertSqlSafe(of_member))
+            .bind(id)
+            .bind(user_id)
+            .fetch_optional(self.db.pool())
+            .await?;
         let project = read_project(&row.ok_or(AccountError::NotFound("project"))?)?;
         if !project.is_active {
             return Err(AccountError::Refused(
@@ -234,7 +241,7 @@ impl Projects {
     pub async fn find_running_out(&self, low_seconds: f64) -> Result<Vec<Project>, AccountError> {
         const LEVEL: &str = "CASE WHEN qpu_us <= 0 THEN 2 WHEN qpu_us <= $1 THEN 1 ELSE 0 END";
         let low = to_microseconds(low_seconds);
-        let changed = format!("SELECT * FROM projects WHERE time_level <> {LEVEL}");
+        let changed = format!("{SELECT} WHERE time_level <> {LEVEL}");
         let rows = sqlx::query(sqlx::AssertSqlSafe(changed))
             .bind(low)
             .fetch_all(self.db.pool())
@@ -285,16 +292,16 @@ impl Projects {
         skip: i64,
         limit: i64,
     ) -> Result<Vec<Project>, AccountError> {
-        let rows = sqlx::query(
-            "SELECT * FROM projects WHERE $1 = '' \
-             OR id IN (SELECT project_id FROM project_members WHERE user_id = $1) \
-             ORDER BY LOWER(name), id LIMIT $2 OFFSET $3",
-        )
-        .bind(member_id.unwrap_or_default())
-        .bind(limit)
-        .bind(skip)
-        .fetch_all(self.db.pool())
-        .await?;
+        let of_member = format!(
+            "{SELECT} WHERE $1 = '' OR id IN (SELECT project_id FROM project_members WHERE user_id = $1) \
+             ORDER BY LOWER(name), id LIMIT $2 OFFSET $3"
+        );
+        let rows = sqlx::query(sqlx::AssertSqlSafe(of_member))
+            .bind(member_id.unwrap_or_default())
+            .bind(limit)
+            .bind(skip)
+            .fetch_all(self.db.pool())
+            .await?;
         Ok(rows.iter().map(read_project).collect::<Result<_, _>>()?)
     }
 
@@ -548,6 +555,7 @@ fn read_project(row: &AnyRow) -> Result<Project, sqlx::Error> {
         is_active: row.try_get::<i64, _>("is_active")? != 0,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
         qpu_seconds: to_seconds(row.try_get("qpu_us")?),
+        member_count: row.try_get("member_count")?,
         created_at: from_millis(row.try_get("created_at")?),
     })
 }

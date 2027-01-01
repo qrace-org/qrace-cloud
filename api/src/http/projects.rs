@@ -50,6 +50,8 @@ pub struct Project {
     is_pulse_allowed: bool,
     /// The time left on the devices, which its last job may have made negative.
     qpu_seconds: f64,
+    /// How many users are in it, its owner too.
+    member_count: i64,
     created_at: DateTime<Utc>,
 }
 
@@ -64,6 +66,7 @@ impl From<accounts::Project> for Project {
             is_active: project.is_active,
             is_pulse_allowed: project.is_pulse_allowed,
             qpu_seconds: project.qpu_seconds,
+            member_count: project.member_count,
             created_at: project.created_at,
         }
     }
