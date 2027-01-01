@@ -73,9 +73,6 @@ debug = "line-tables-only"
 opt-level = 3
 
 # the twin computes every sample of a run: unoptimised, the tests on it take minutes
-[profile.dev.package.qrace-control-emulator]
-opt-level = 3
-
 [profile.dev.package.qrace-twin]
 opt-level = 3
 
