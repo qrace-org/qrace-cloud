@@ -186,14 +186,21 @@ impl Executor for Watched {
         Ok(duration)
     }
 
-    fn run(&self, job_id: &str, inputs_folder: &Path) -> Result<PathBuf, ExecutorError> {
+    fn run(
+        &self,
+        job_id: &str,
+        inputs_folder: &Path,
+        cancellation: &Cancellation,
+    ) -> Result<PathBuf, ExecutorError> {
         call(&self.hooks().before_run, job_id)?;
         let started = Instant::now();
         let now = self.clock.now();
         let mut starts = self.clock.starts.lock().unwrap();
         starts.insert(job_id.to_owned(), now);
         drop(starts);
-        let results = self.inner.lock().unwrap().run(job_id, inputs_folder)?;
+        let inner = self.inner.lock().unwrap();
+        let results = inner.run(job_id, inputs_folder, cancellation)?;
+        drop(inner);
         let wanted = self.durations.lock().unwrap().get(job_id).copied();
         if let Some(wanted) = wanted {
             let left = Duration::from_secs_f64(wanted).saturating_sub(started.elapsed());

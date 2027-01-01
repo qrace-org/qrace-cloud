@@ -173,9 +173,9 @@ notifies the watchdog itself, from a thread, while its deadline holds.
 
 ## Cancelling and deleting a job
 
-- **Cancelling** sets the job's status to `cancelled`, which every claim's query excludes. A
-  stage already running finishes; an execution's results are then dropped, so the job never
-  reaches postprocessing.
+- **Cancelling** sets the job's status to `cancelled`, which every claim's query excludes. The
+  worker reads it every second while the job executes, and stops the sequencers of its clusters.
+  Any other stage finishes. The job never reaches postprocessing, and keeps no results.
 - **Ending is final.** `JobsStore::mark_ended` writes `successful`, `failed` or `cancelled`
   only to a job that has not ended, checking in the transaction that writes, and
   `JobsStore::update` keeps an ended job's status. So a cancel, a stage's end and a sweep of

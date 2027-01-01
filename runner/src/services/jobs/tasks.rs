@@ -14,7 +14,9 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
+use std::time::Duration;
 
+use crate::libs::calibrator::Cancellation;
 use crate::libs::circuits::{CircuitPool, PoolError};
 use crate::libs::config;
 use crate::libs::config::device_parameters::DeviceCalibration;
@@ -29,6 +31,9 @@ use crate::services::jobs::{
     Job, JobError, JobFile, JobResult, JobResultCircuit, JobStatus, Memory, Stage, store_of,
     updates,
 };
+
+/// How often a running job asks whether it is cancelled
+const CANCEL_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Why a stage did not finish
 #[derive(Debug, thiserror::Error)]
@@ -245,19 +250,51 @@ async fn execute_job(
         // so that nothing else runs on the device meanwhile
         let executor = get_executor(device)?;
         let _lock = lock_executor(device).await?;
-        let inputs = device.settings.preprocessed_job_pool();
-        let id = job_id.clone();
-        pool.run(move || run_with_executor(&executor, |executor| executor.run(&id, &inputs)))
-            .await??
+        run_until_cancelled(device, pool, executor, &job_id).await
     };
+    // first, as a run that was stopped ends in an error
     if store_of(device).get_one(&job_id).await?.status == JobStatus::Cancelled {
-        // the device ran it all the same, and its project pays for the time
+        // its project pays for the time that it ran
         let job = update_job_stage(&store_of(device), &job_id, Stage::PstProcQ).await?;
         updates::send(&device.db, device.cloud.as_deref(), &job).await?;
         return Err(TaskError::Cancelled);
     }
+    let results_file = results_file??;
     tracing::info!("Job executed successfully");
     Ok(results_file)
+}
+
+/// Runs the preprocessed job on the device, and stops it if it is cancelled meanwhile
+async fn run_until_cancelled(
+    device: &DeviceResources,
+    pool: &CircuitPool,
+    executor: SharedExecutor,
+    job_id: &str,
+) -> Result<Result<PathBuf, ExecutorError>, PoolError> {
+    let inputs = device.settings.preprocessed_job_pool();
+    let id = job_id.to_owned();
+    let cancellation = Cancellation::default();
+    let watched = cancellation.clone();
+    let run = pool
+        .run(move || run_with_executor(&executor, |executor| executor.run(&id, &inputs, &watched)));
+    // `select!` polls both until the run ends; the watch never does, and is dropped with it
+    tokio::select! {
+        results = run => results,
+        () = cancel_when_asked(device, job_id, &cancellation) => unreachable!("it never ends"),
+    }
+}
+
+/// Stops the run of a job that is cancelled, for as long as this is polled
+// the API, another process, records the cancellation in the database
+async fn cancel_when_asked(device: &DeviceResources, job_id: &str, cancellation: &Cancellation) {
+    loop {
+        match store_of(device).get_one(job_id).await {
+            Ok(job) if job.status == JobStatus::Cancelled => cancellation.request(),
+            Ok(_) => {}
+            Err(error) => tracing::warn!("cannot read whether to cancel: {error}"),
+        }
+        tokio::time::sleep(CANCEL_POLL_INTERVAL).await;
+    }
 }
 
 /// Moves the results file among the log files that users can download

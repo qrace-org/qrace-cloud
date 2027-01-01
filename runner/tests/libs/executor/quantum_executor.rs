@@ -95,7 +95,12 @@ fn attempts_to_connect_to_real_hardware() {
             .to_circuit_experiments(&[circuit], &native_config)
             .unwrap();
         let error = executor
-            .run_native(&experiments[0], &native_config, &logger(&executor))
+            .run_native(
+                &experiments[0],
+                &native_config,
+                &logger(&executor),
+                &Cancellation::default(),
+            )
             .unwrap_err();
 
         assert!(matches!(error, ExecutorError::QraceControl(_)), "{error}");
@@ -231,7 +236,7 @@ fn a_preprocessed_job_runs_to_its_results_file() {
             "{duration}"
         );
 
-        let file = run_job(&executor, "job", &jobs).unwrap();
+        let file = run_job(&executor, "job", &jobs, &Cancellation::default()).unwrap();
 
         assert!(!metadata.exists(), "the metadata is deleted");
         let job = read_job(&file).unwrap();
@@ -252,6 +257,34 @@ fn a_preprocessed_job_runs_to_its_results_file() {
         ] {
             assert!(log.contains(line), "{line:?} is not in {log}");
         }
+    });
+}
+
+#[test]
+fn a_cancelled_job_stops_the_clusters_and_keeps_no_results() {
+    on_large_stack(|| {
+        let folder = tempfile::tempdir().unwrap();
+        let executor = chip_executor(folder.path());
+        let jobs = folder.path().join("preprocessed");
+        std::fs::create_dir(&jobs).unwrap();
+        let params = params("x $0;\nc[0] = measure $0;\nc[1] = measure $1;");
+        preprocess_circuits(&executor, &params, "job", &jobs, None).unwrap();
+        let cancellation = Cancellation::default();
+        cancellation.request();
+
+        let native_config =
+            results::NativeConfig::from_measurement_settings(1, "single", 100).unwrap();
+        let experiments = executor
+            .to_circuit_experiments(&params.circuits, &native_config)
+            .unwrap();
+        let logger = logger(&executor);
+        let stopped = executor.run_native(&experiments[0], &native_config, &logger, &cancellation);
+        let cancelled = run_job(&executor, "job", &jobs, &cancellation);
+
+        let stopped = stopped.unwrap_err().to_string();
+        assert!(stopped.contains("the run was stopped"), "{stopped}");
+        let cancelled = cancelled.unwrap_err().to_string();
+        assert_eq!(cancelled, "the job was cancelled");
     });
 }
 

@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
+use crate::libs::calibrator::Cancellation;
 use crate::libs::circuits::CircuitJobParams;
 use crate::libs::executor::{
     ExecutorError, ExperimentLogger, QraceControlExecutor, create_exp_folder, generate_tuid,
@@ -105,11 +106,13 @@ fn write_metadata(
     Ok(file)
 }
 
-/// Runs the preprocessed job's experiments, and gets the path of their results file
+/// Runs the preprocessed job's experiments, and gets the path of their results file. It fails if the
+/// job is cancelled meanwhile
 pub fn run_job(
     executor: &QraceControlExecutor,
     job_id: &str,
     inputs_folder: &Path,
+    cancellation: &Cancellation,
 ) -> Result<PathBuf, ExecutorError> {
     let preprocessed = get_expt_metadata_file(job_id, inputs_folder);
     let metadata = read_metadata(&preprocessed)?;
@@ -118,11 +121,12 @@ pub fn run_job(
     logger.info(&format!("Starting job: {}", metadata.tuid));
     logger.info(&format!("Running experiments for job id: {job_id}"));
 
-    let saved = run_experiments(executor, job_id, &metadata, &logger).and_then(|job| {
-        let file = write_results(&job, job_id, &folder)?;
-        remove_preprocessed(&preprocessed)?;
-        Ok(file)
-    });
+    let saved =
+        run_experiments(executor, job_id, &metadata, &logger, cancellation).and_then(|job| {
+            let file = write_results(&job, job_id, &folder)?;
+            remove_preprocessed(&preprocessed)?;
+            Ok(file)
+        });
     match saved {
         Ok(file) => {
             log_completion(&logger, job_id, &metadata.tuid, &file);
@@ -148,13 +152,21 @@ fn run_experiments(
     job_id: &str,
     metadata: &ExperimentMetadata,
     logger: &ExperimentLogger,
+    cancellation: &Cancellation,
 ) -> Result<QuantumJob, ExecutorError> {
     let native_config = &metadata.native_config;
     let experiments = executor.to_circuit_experiments(&metadata.params.circuits, native_config)?;
     let mut results = IndexMap::new();
     for experiment in &experiments {
-        let dataset = executor.run_native(experiment, native_config, logger)?;
-        results.insert(experiment.name.clone(), dataset);
+        if cancellation.is_requested() {
+            return Err(ExecutorError::Cancelled);
+        }
+        let dataset = executor.run_native(experiment, native_config, logger, cancellation);
+        // a run that was stopped ends in an error of the control library
+        if cancellation.is_requested() {
+            return Err(ExecutorError::Cancelled);
+        }
+        results.insert(experiment.name.clone(), dataset?);
     }
     Ok(QuantumJob {
         job_id: job_id.to_owned(),

@@ -42,8 +42,14 @@ pub trait Executor: Send {
         tuid: String,
     ) -> Result<f64, ExecutorError>;
 
-    /// Runs the preprocessed job, and gets the path of its results file
-    fn run(&self, job_id: &str, inputs_folder: &Path) -> Result<PathBuf, ExecutorError>;
+    /// Runs the preprocessed job, and gets the path of its results file. One that is cancelled meanwhile
+    /// fails
+    fn run(
+        &self,
+        job_id: &str,
+        inputs_folder: &Path,
+        cancellation: &Cancellation,
+    ) -> Result<PathBuf, ExecutorError>;
 
     /// Recalibrates with a recipe's nodes, or every node without one, and gets the device's
     /// new calibration, or none if nothing recalibrates it. It keeps nothing:
@@ -88,8 +94,13 @@ impl Executor for QraceControlExecutor {
         Ok(duration)
     }
 
-    fn run(&self, job_id: &str, inputs_folder: &Path) -> Result<PathBuf, ExecutorError> {
-        run_job(self, job_id, inputs_folder)
+    fn run(
+        &self,
+        job_id: &str,
+        inputs_folder: &Path,
+        cancellation: &Cancellation,
+    ) -> Result<PathBuf, ExecutorError> {
+        run_job(self, job_id, inputs_folder, cancellation)
     }
 
     fn recalibrate(

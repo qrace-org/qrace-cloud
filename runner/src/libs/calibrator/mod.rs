@@ -298,7 +298,8 @@ impl QraceTunerCalibrator {
             found: None,
         });
         let mut session = self.open_session(hardware, couplers, start)?;
-        cancellation.watch(session.get_stopper());
+        let stopper = session.get_stopper();
+        cancellation.watch(move || stopper.stop());
         // the session does not remember a stop asked for before it runs
         if cancellation.is_requested() {
             return Err(CalibratorError::Cancelled);

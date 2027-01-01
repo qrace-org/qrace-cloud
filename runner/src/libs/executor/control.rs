@@ -19,7 +19,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use num_complex::Complex64;
-use qrace_control::qblox::{AcquisitionResult, AcquisitionValues, Cluster, ClusterInstructions};
+use qrace_control::qblox::{
+    AcquisitionResult, AcquisitionValues, Cluster, ClusterInstructions, RunControl,
+};
 use qrace_control::spirack::{ModuleType as SpiModuleType, SpiRack};
 use qrace_control::{Error, ErrorKind};
 use qrace_twin::{BiasLine, Emulators, Options, Twin};
@@ -207,12 +209,13 @@ impl QraceControlExecutor {
     }
 
     /// Runs a circuit's program on the clusters, and gets the IQ point of each shot of each
-    /// acquisition channel, or their mean, or the trace of each
+    /// acquisition channel, or their mean, or the trace of each. A cancellation stops the clusters
     pub fn run_native(
         &self,
         experiment: &CircuitExperiment<CompiledProgram>,
         native_config: &NativeConfig,
         logger: &ExperimentLogger,
+        cancellation: &Cancellation,
     ) -> Result<Dataset, ExecutorError> {
         if !self.experiment_delay.is_zero() {
             std::thread::sleep(self.experiment_delay);
@@ -230,7 +233,12 @@ impl QraceControlExecutor {
         let timeout = get_run_timeout(experiment.duration, answer_timeout)?;
         let mut results = BTreeMap::new();
         for instructions in &compiled.runs {
-            results.extend(self.run_on_clusters(instructions, answer_timeout, timeout)?);
+            results.extend(self.run_on_clusters(
+                instructions,
+                answer_timeout,
+                timeout,
+                cancellation,
+            )?);
         }
         get_dataset(results, compiled, native_config)
     }
@@ -369,6 +377,7 @@ impl QraceControlExecutor {
         cluster_instructions: &BTreeMap<String, ClusterInstructions>,
         answer_timeout: Duration,
         timeout: Duration,
+        cancellation: &Cancellation,
     ) -> Result<BTreeMap<String, AcquisitionResult>, ExecutorError> {
         let mut clusters = Vec::with_capacity(cluster_instructions.len());
         for (name, instructions) in cluster_instructions {
@@ -381,16 +390,39 @@ impl QraceControlExecutor {
         for (cluster, instructions) in &mut clusters {
             cluster.prepare(instructions)?;
         }
-        for (cluster, instructions) in &mut clusters {
-            cluster.start(instructions)?;
+        let results = play(&mut clusters, timeout, cancellation);
+        if results.is_err() {
+            // one that failed, or was stopped, leaves the others playing
+            for (cluster, _) in &mut clusters {
+                if let Err(error) = cluster.stop_all_sequencers() {
+                    tracing::warn!("a cluster may still play: {error}");
+                }
+            }
         }
-        let mut results = BTreeMap::new();
-        for (cluster, instructions) in &mut clusters {
-            cluster.wait_done(instructions, timeout)?;
-            results.extend(cluster.get_results(instructions)?);
-        }
-        Ok(results)
+        results
     }
+}
+
+/// Starts the clusters, waits until they have played their instructions, and gets what each acquisition
+/// measured. A cancellation stops them
+fn play(
+    clusters: &mut [(Cluster, &ClusterInstructions)],
+    timeout: Duration,
+    cancellation: &Cancellation,
+) -> Result<BTreeMap<String, AcquisitionResult>, ExecutorError> {
+    let mut controls = Vec::with_capacity(clusters.len());
+    for (cluster, instructions) in clusters.iter_mut() {
+        cluster.start(instructions)?;
+        controls.push(cluster.get_run_control());
+    }
+    cancellation.watch(move || controls.iter().for_each(RunControl::stop));
+
+    let mut results = BTreeMap::new();
+    for (cluster, instructions) in clusters {
+        cluster.wait_done(instructions, timeout)?;
+        results.extend(cluster.get_results(instructions)?);
+    }
+    Ok(results)
 }
 
 /// The calibrator the device is recalibrated with, if any

@@ -41,6 +41,9 @@ pub enum ExecutorError {
     Calibrator(#[from] CalibratorError),
     #[error(transparent)]
     QraceControl(#[from] qrace_control::Error),
+    /// A job that was cancelled before all of it had run
+    #[error("the job was cancelled")]
+    Cancelled,
     /// Instruments and a runner config that do not go together
     #[error("{0}")]
     Refused(String),

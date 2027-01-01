@@ -12,6 +12,7 @@
 
 //! The job routes, but for what needs the workers to run the jobs
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -1205,6 +1206,32 @@ async fn job_cancelled_while_it_executes_stays_cancelled_if_the_execution_fails(
         worker.run().await;
         assert_eq!(job(&api, &job_id).await.status, JobStatus::Cancelled);
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn job_cancelled_while_it_executes_is_stopped() {
+    let (api, mut worker, users) = with_worker(1).await;
+    let job_id = submit_timed(&api, &users[0], 0.2).await;
+    let cancel = cancels(&api);
+    let has_run_to_its_end = Arc::new(AtomicBool::new(false));
+    let has_ended = has_run_to_its_end.clone();
+    worker.hook(|hooks| {
+        hooks.before_run = Some(Arc::new(move |job_id| {
+            cancel(job_id);
+            // time enough for the worker to see it
+            std::thread::sleep(std::time::Duration::from_millis(2500));
+            Ok(())
+        }));
+        hooks.after_run = Some(Arc::new(move |_| {
+            has_ended.store(true, Ordering::SeqCst);
+            Ok(())
+        }));
+    });
+
+    worker.run().await;
+
+    assert_eq!(job(&api, &job_id).await.status, JobStatus::Cancelled);
+    assert!(!has_run_to_its_end.load(Ordering::SeqCst));
 }
 
 #[tokio::test(flavor = "multi_thread")]

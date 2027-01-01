@@ -20,7 +20,7 @@ use qrace_runner::libs::circuits::{QasmCircuit, STACK_SIZE};
 use qrace_runner::libs::config::Calibrator;
 use qrace_runner::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 use qrace_runner::libs::executor::{
-    ExecutorError, ExecutorOptions, ExperimentLogger, QraceControlExecutor, Timeouts,
+    Cancellation, ExecutorError, ExecutorOptions, ExperimentLogger, QraceControlExecutor, Timeouts,
     create_experiment_folder,
 };
 use qrace_runner::libs::results::{Dataset, NativeConfig, apply_linear_discriminator};
@@ -111,7 +111,12 @@ pub fn run_as(
 ) -> Result<(f64, Dataset), ExecutorError> {
     let circuit = QasmCircuit::new("test", get_qasm(body, num_clbits), Some(num_clbits));
     let experiments = executor.to_circuit_experiments(&[circuit], native_config)?;
-    let dataset = executor.run_native(&experiments[0], native_config, &logger(executor))?;
+    let dataset = executor.run_native(
+        &experiments[0],
+        native_config,
+        &logger(executor),
+        &Cancellation::default(),
+    )?;
     Ok((experiments[0].duration, dataset))
 }
 
