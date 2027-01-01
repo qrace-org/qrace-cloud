@@ -1,15 +1,15 @@
 # Deployment
 
 How to install and run the runner on a machine that serves a device. To run it in a folder of your
-own instead, follow the [quick start](quick-start.md).
+own instead, see [A runner alone](quick-start.md).
 
 ## Install as a service
 
 Each release has a package for Ubuntu 22.04, Debian 12 and later, on x86_64 and arm64. It runs devices on Qblox clusters
 and simulated devices.
 
-1. Install the package. It asks for a first instance: its name (which becomes its `DEFAULT_PREFIX`), its device and
-   its port.
+1. Install the package. It asks for a first instance: its name (which becomes its `QRACE_RUNNER_DEFAULT_PREFIX`), its device
+   and its port.
 
    ```shell
    sudo apt install ./qrace-runner_<version>_amd64.deb
@@ -25,7 +25,7 @@ and simulated devices.
    ```
 
    `--folder` makes an instance of your own in a folder in place of a service, with no need of root:
-   see the [quick start](quick-start.md).
+   see [A runner alone](quick-start.md).
 
 3. Configure the instance:
    - look through `/etc/qrace-runner/<name>/runner.env`, which has every setting with what it does and its recommended value;
@@ -130,7 +130,7 @@ or name them in `QRACE_RUNNER_ENV_FILE`:
 QRACE_RUNNER_ENV_FILE="$PWD/loke.env:$PWD/thor.env" qrace-runner start
 ```
 
-- Each device's API is under its `DEFAULT_PREFIX`: `http://localhost:8010/loke/bookings`. A
+- Each device's API is under its `QRACE_RUNNER_DEFAULT_PREFIX`: `http://localhost:8010/loke/bookings`. A
   path naming no device reaches the first one.
 - Each device gets its own heavy worker; the light workers serve every device.
 - In the environment, `QRACE_RUNNER_<NAME>` (say `QRACE_RUNNER_MAX_IDLE_TIME`) overrides every device's env

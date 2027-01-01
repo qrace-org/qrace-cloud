@@ -33,9 +33,9 @@ moving it from the queued step to the working step.
   `executed_at`, `is_booking_excluded` and `results_file`.
 - A job that fails at any stage is marked `failed` with its reason, logged to the job
   supervisor log and sent to the cloud.
-- The cloud hears about a job only when it fails, when it gets its results and at `FINAL_W`. The
-  stages in between are not reported.
-- `REG_Q` and `REG_W` are no longer used.
+- The cloud hears about a job when it fails or is cancelled, when it gets its results and at `FINAL_W`. It is not told of the
+  stages in between.
+- The stages `REG_Q` and `REG_W` are not used.
 
 ## A worker's loop
 

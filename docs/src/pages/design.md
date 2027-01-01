@@ -8,15 +8,16 @@ everything that a page shows comes from that API. There is no server of its own 
 ```
 playwright/         the tests in a browser
   cloud/            starts the cloud that they use
+pictures/           takes the pictures of this documentation
 src/
   main.tsx          puts the app in the page
   app.tsx           the app
   router.tsx        which page is at which address
   index.css         the colours, light and dark
   pages/            one file or folder for each page
-  components/
+  components/       parts that several pages share, such as a calibration
     layouts/        the bars around the pages
-    ui/             parts that know no page
+    ui/             the small ones, such as buttons and tables
   hooks/            hooks that know no page
   lib/api/          asks the cloud
   lib/              the rest that several pages share
@@ -26,7 +27,7 @@ src/
 
 1. A page is `src/pages/<page>.tsx`, or `src/pages/<page>/index.tsx` if it has parts of its own.
 2. Those parts are in `src/pages/<page>/components/`, and the same holds for theirs.
-3. What two pages use goes to `src/components/ui/`, and then knows neither.
+3. What two pages use goes to `src/components/`, or to `ui/` there if it is as small as a button, and then knows neither.
 
 So a page is deleted with its folder, and the path of a component says what a change to it can break. Two pages may have parts
 that are much alike: that is cheaper than one part that serves both and fits neither.
@@ -64,6 +65,7 @@ which has it do without.
 
 `QasmEditor` is in a shadow root, where CodeMirror brings its styles from the script as well. `index.css` does not reach it there, so its
 look is in the file of the component.
+
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 
 ## How it looks

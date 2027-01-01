@@ -44,8 +44,8 @@ Whoever runs the cloud makes a token for someone without a login, to try the clo
 sudo -u qrace-cloud qrace-cloud token ada@example.com --days 7 --config /etc/qrace-cloud/cloud.toml
 ```
 
-It runs jobs in the project that is only theirs. With `--everything` it does all that they may: an administrator rules over
-the cloud with it from a program.
+It runs jobs in the project that is only theirs. With `--everything` it does all that they may, so an administrator can
+manage the cloud with it from a program.
 
 To try the cloud's pages on your own computer without a provider, print an address that signs your browser in, once and within
 five minutes:

@@ -8,8 +8,7 @@ The runner has one executor, `QraceControlExecutor` (`src/libs/executor`, with t
 and compilation side in `src/libs/circuits`). It
 compiles each circuit as an OpenQASM 3 program with qrace-control and runs it with qrace-control's own
 driver on Qblox clusters, or on qrace-control's twin of a simulated chip (see
-[below](#simulated-devices)). It recalibrates with qrace-tuner; what is left of it is in
-[the roadmap](../../../ROADMAP.md).
+[below](#simulated-devices)). It recalibrates with qrace-tuner.
 
 ## What an executor does
 
@@ -128,8 +127,7 @@ circuit measures. The `CircuitReadout` saved with the results maps each channel 
 and classical bit. Postprocessing puts each measurement in its bit (bit 0 least
 significant); a later measurement of a bit replaces an earlier one.
 
-**Old SDKs.** A job file holding a `qobj` (the Pulse Qobj that SDKs before gate-level jobs
-sent) is refused at upload with 400, asking the user to upgrade the SDK.
+A job file with a `qobj`, the format of older programs, is refused at upload with 400.
 
 ## Pulse-level jobs
 
@@ -169,8 +167,7 @@ shifts, so a job that copies one plays exactly what the gate plays. `measure` is
 not define it.
 
 **Phase directions.** A phase shift moves a drive's carrier ahead or behind, as the device
-config's [`phase_directions`](configuration.md#phase-directions) says. Where it is ahead
-, the executor negates the shifts of `Rz` and of a `cal` block, and the
+config's [`phase_directions`](configuration.md#phase-directions) says. Where it is ahead, the executor negates the shifts of `Rz` and of a `cal` block, and the
 published `defcal`s carry the negated shifts. A CZ's phase corrections are not negated: the
 calibration keeps them as the shifts to play, which the calibrator, told the directions, finds.
 

@@ -53,8 +53,8 @@ A job is some circuits for one device, and what they measured.
 
 1. A program asks for a job, with a token for a project that has time left. It gets the job's id, the address to send the
    circuits to, and a token that is for this job alone.
-2. It sends the file with the circuits there. The cloud keeps the file, asks the runner for leave to send the job, and
-   sends it. If the device does not run such circuits, the program hears why at once.
+2. It sends the file with the circuits there. The cloud keeps the file, asks the runner for a token for
+   this job, and sends it. If the device does not run such circuits, the program is told why at once.
 3. The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
    project's, once. The last job of a project may take more than is left.
 4. The cloud fetches the file with every shot and signal from the runner, and keeps it.
@@ -93,8 +93,8 @@ have more than `limits.max_project_bytes` gets no further job until some are del
 
 A runner keeps the bookings of its device, and its rules hold; the cloud passes on who asks. One that has not started can be
 moved to another time in one step, and stays where it is if the new time is taken. Only someone with a project
-that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others. Everyone sees when a device is
-booked, and only the one who booked it and administrators see by whom.
+that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others.
+Everyone sees when a device is booked, and only the one who booked it and administrators see by whom.
 
 Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table `audit`.
 
@@ -106,7 +106,8 @@ Who has no right to something asks for it: a project, more time, pulses of their
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
-asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a day, as each is a mail to someone.
+asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
+day, as each is a mail to someone.
 
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
 no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
