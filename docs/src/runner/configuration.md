@@ -1,108 +1,76 @@
 # Configuration
 
-How to configure a runner. The commands are run in the folder `runner` of a checkout; for an installed runner,
-`qrace-runner provision` writes the same files.
+An instance of the runner is a folder with its settings and its files. `qrace-runner provision` makes both, with values to start
+from, as [Deployment](deployment.md#install-as-a-service) says. Change them for your chip, and restart the runner. A service keeps what
+a recalibration writes apart, in `/var/lib/qrace-runner/<name>`.
 
-## General Configuration
+## The files
 
-To configure the entire application, we use `.env` files.   
+`runner.env` has every setting, with what it does and its recommended value. It is also in the repository, as
+[`env.example`](../../../runner/examples/env.example). These settings name the other files:
 
-Just copy the [`examples/env.example`](../../../runner/examples/env.example) to `.env` and update the variables there in.
+| File | Setting | What is in it |
+| --- | --- | --- |
+| `runner_config.toml` | `QRACE_RUNNER_CONFIG` | The chip: its name, its qubits and couplers, its limits and its recipes |
+| `instruments.yml` | `QRACE_RUNNER_INSTRUMENTS_FILE` | The addresses of the instruments, and the modules in them |
+| `hardware-config.json` | `QRACE_RUNNER_HARDWARE_CONFIG_FILE` | How the instruments are wired to the chip |
+| `calibration.seed.toml` | `QRACE_RUNNER_CALIBRATION_SEED` | The calibration to start from. Each recalibration writes it again |
+| `device_config.calib.toml` | `QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE` | The rough values from which a first recalibration starts |
+| `node_config.calib.toml` | `QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE` | What each step of a recalibration sweeps, where it is not the default |
+| `spi_config.calib.toml` | `QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE` | Which output of an SPI rack biases which coupler |
 
-```shell
-cp examples/env.example .env
-```
+The [examples](../../../runner/examples) have a comment on what is not obvious. A setting can also be given in the
+environment, which [overrides the file](deployment.md#serve-several-devices-from-one-process).
 
-Without `QRACE_RUNNER_ENV_FILE`, `qrace-runner` reads the `.env` of the folder it is started in. A file a setting
-does not name is looked for by its default name in the folder holding the `qrace-runner` binary, or, for a
-binary that cargo built, in the checkout.
+### The instruments
 
-## QBLOX Instruments Configuration
+The runner plays on [Qblox](https://docs.qblox.com) clusters, and sets the currents of couplers with a Qblox SPI rack.
 
-We use two templates for how to configure this application to control the
-[QBLOX instruments](https://qblox-qblox-instruments.readthedocs-hosted.com/en/main/index.html) that control the quantum computer:
-[`hardware-config.example.json`](../../../runner/examples/hardware-config.example.json), a Qblox hardware compilation config, which qrace-control reads,
-and [`instruments.example.yml`](../../../runner/examples/instruments.example.yml), the clusters' addresses and modules.
+- **`instruments.yml`** lists the clusters with their addresses and modules, and the rack with its port. `is_dummy: true` marks one that
+  is not there: a dummy cluster needs a [simulated chip](#simulated-devices), and the runner does not start without it.
+- **`hardware-config.json`** is a hardware compilation config of Qblox: which output drives which qubit, and at which frequencies its
+  local oscillators are. The toolkit
+  [describes what it reads of it](https://qrace-org.github.io/qrace/latest/control/reference/qblox-compiler.html).
 
-Its `config_type` is `"QbloxHardwareCompilationConfig"`; quantify-scheduler's
-`"quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig"` still loads, with a
-deprecation warning.
+`qrace-runner check-gate-level runner.env` checks the hardware config with the config and the calibration of the chip, without
+touching an instrument.
 
-Just copy them to `hardware-config.json` and `instruments.yml`, in the root folder of the project, and update their variables and you are good to go.
+### The chip
 
-```shell
-cp examples/hardware-config.example.json hardware-config.json
-cp examples/instruments.example.yml instruments.yml
-```
+`runner_config.toml` describes the chip:
 
-### Dummy QBLOX Instrumments
+- **`[general_config]`** has its name and its size. Keep the `name` that `provision` has set, as a cloud knows the chip by it.
+  `max_clbits` is the most classical bits that a circuit may have, 1024 if it is left out. A circuit with more is refused.
+- **`[device_config]`** has its qubits, its couplers and which values of each are published.
+- **`[recalibration.recipes]`**, **`[pulse_limits]`** and **`[simulator.chip]`** are optional, and described below.
 
-You may wish to run some dummy QBLOX instruments if you don't have access to the physical QBLOX instruments
+## Calibrators
 
-We already have a preconfigured [`dummy-hardware-config.json`](../../../runner/tests/fixtures/dummy-hardware-config.json) and
-[`dummy-instruments.yml`](../../../runner/tests/fixtures/dummy-instruments.yml) for this in the `tests/fixtures` folder.
+`QRACE_RUNNER_CALIBRATOR` says what recalibrates the chip:
 
-Copy them to the root folder of the project.
-
-```shell
-cp tests/fixtures/dummy-hardware-config.json hardware-config.json
-cp tests/fixtures/dummy-instruments.yml instruments.yml
-```
-
-_NOTE: You can find out more about the configuration properties in the hardware config by 
-visiting the [Qblox docs](https://docs.qblox.com)._  
-
-_NOTE: You could choose to use different names for these files e.g. `foobar.json`.
-You however need to explicitly set these names in the `.env` file, e.g. `QRACE_RUNNER_HARDWARE_CONFIG_FILE=foobar.json`
-and `QRACE_RUNNER_INSTRUMENTS_FILE=foobar.yml`_  
-
-### General Runner Configuration
-
-We configure all runners using the `runner_config.toml`.   
-We use the [`runner_config.example.toml`](../../../runner/examples/runner_config.example.toml) as a template.  
-
-A `[simulator]` section in it makes the device a simulated one, a chip behind dummy clusters; see
-[Simulated Devices](#simulated-devices).
-
-`max_clbits` in `[general_config]` is the most classical bits a circuit may have, what the
-device's readout instruments can acquire per shot; it is 1024 if left out. A circuit that
-declares more is refused at upload with 422.
-
-_NOTE: You don't need to pass the `.env` file, the `runner_config.toml` file or the instrument files to the 
-start script as these are automatically loaded for you._  
-
-### Calibrators
-
-A device recalibrates with the calibrator `QRACE_RUNNER_CALIBRATOR` names:
-
-| `QRACE_RUNNER_CALIBRATOR` | Recalibrates with |
+| Value | Recalibrates with |
 | --- | --- |
-| `qrace-tuner` (default) | qrace-tuner, from `QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE`, `QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE` and `QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE` |
-| `none` | nothing: the device keeps its seed's calibration |
+| `qrace-tuner`, the default | [The toolkit's tuner](https://qrace-org.github.io/qrace/latest/tuner/design.html), which is built into the runner |
+| `none` | Nothing: the chip keeps the calibration of its seed |
 
-The runner installs qrace-tuner. A device whose calibration configs are missing refuses to
-start, naming the file; set `QRACE_RUNNER_CALIBRATOR=none` for one that is never recalibrated.
+The tuner needs the device config and the node config above: if one is missing, the runner does not start, and names it. The SPI
+config is for couplers only.
 
-qrace-tuner reads the device and SPI configs. Its node config names
-only qrace-tuner's nodes, as it refuses any other, and gives each sweep's range:
-`tests/fixtures/chip_node_config.toml` is the simulated chip's. It runs the nodes of a
-recalibration from the device config's guesses the first time and from the last
-recalibration's results after, which it keeps beside the seed as
-`<seed>.qrace-tuner.json`. A coupler whose CZ plays through a mixer has its frequency in
-the device config, `cz_mixer_frequency = 4.4e9`. The benchmarking runs last, so that a qubit
-whose fit fails it still has its couplers calibrated. It recalibrates the couplers where an SPI
-rack sets their currents: a simulated chip's twin emulates the rack the instruments file lists,
-its DACs those of the SPI config. Without one, the couplers keep their calibration. A
-calibrator is `QraceTunerCalibrator`, in `src/libs/calibrator`.
+The chip is recalibrated every `QRACE_RUNNER_DEFAULT_RECALIBRATION_INTERVAL` seconds, a day by default, and also when the runner
+starts if `QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START` is `true`.
 
-qrace-control and qrace-tuner are built into the `qrace-runner` binary. Building it builds them
-too, from the folders beside this one ([deployment.md](deployment.md#build-from-source)).
+- **The first recalibration** starts from the rough values of the device config. Those after it start from the results of the last, which
+  are kept beside the seed in `<seed>.qrace-tuner.json`.
+- **The node config** names only [nodes of the tuner](https://qrace-org.github.io/qrace/latest/tuner/reference/session.html), and any other
+  is refused. It does not set their order. The benchmarking runs last, so that a qubit that fails it still has its couplers
+  calibrated.
+- **Couplers** are recalibrated if there is an SPI rack, and the SPI config for it. Without them they keep their calibration. If
+  the pulse of a coupler goes through a mixer, the device config has the frequency of that, as `cz_mixer_frequency = 4.4e9`.
 
-#### Recalibration Recipes
+### Recalibration recipes
 
-A recipe is a named, ordered list of calibrator nodes in the device's `runner_config.toml`,
-which the cloud's administrators run from its pages, in place of the full recalibration's every node. A
-scheduled recipe also runs on its own.
+A recipe is a part of a recalibration: a list of the tuner's nodes, with a name. An administrator of the cloud runs it from the page of the
+chip, and a scheduled one also runs by itself. Recipes are in `runner_config.toml`:
 
 ```toml
 [recalibration.recipes.benchmark_only]
@@ -125,25 +93,20 @@ interval = 3600
 | `trigger` | `manual`, run by hand only, or `scheduled`, also run every `interval` seconds |
 | `interval` | whole seconds above 0: required when scheduled, refused when manual |
 
-Qubit nodes run on all the device's qubits, and coupler nodes on the couplers a full
-recalibration would tune; on a device with none to tune they are skipped with a warning. A
-recipe starts from the results of the last recalibration, as a full one does, and its
-calibration is saved, applied and sent to the cloud as a full one's. The couplers' calibration is
-kept where the recipe runs none of their nodes.
+- **It needs a full recalibration first**, and fails without one. It starts from the results of the last recalibration, and what it finds is
+  saved and used as that of a full one is.
+- **Nodes of qubits** run on all qubits, and **nodes of couplers** on the couplers that a full recalibration would calibrate. If there are
+  none, those nodes are skipped.
+- **A mistake in a recipe**, such as a node that the tuner does not have, stops the runner from starting, and it names the recipe and the
+  key. So does any recipe with `QRACE_RUNNER_CALIBRATOR=none`.
 
-A recipe needs a full recalibration first: until one has saved its results, there is nothing
-to start from but the guesses of the calibrator's device config, which the recipe would save
-for all it does not measure. A recipe's run before then fails, saying so.
+The schedules follow the file at every start, as [the dispatcher](./dispatcher.md#recalibration) describes.
 
-A wrong recipe, one naming a node the calibrator does not have, or any recipe with
-`QRACE_RUNNER_CALIBRATOR=none` stops the start, naming the recipe and the field. The schedules follow
-the config at every start: see [the dispatcher](./dispatcher.md#recalibration).
+## Phase directions
 
-#### Phase Directions
-
-A virtual Z and a CZ's phase corrections shift the phase of a qubit's drive. Whether a positive
-shift moves the carrier ahead or behind differs between qubits and setups, and may change with
-the wiring or the LOs. Say which for each qubit in `runner_config.toml`:
+An `rz` plays nothing: it shifts the phase of the pulses after it, and so do the phase corrections of a CZ. Whether a positive shift moves
+the carrier of a qubit's drive ahead or behind depends on its wiring and its local oscillator (LO). Say which for each qubit in
+`runner_config.toml`:
 
 ```toml
 [device_config.phase_directions]
@@ -152,17 +115,13 @@ q14 = "ahead"
 ```
 
 A qubit left out is `"ahead"` if its drive's LO, in the hardware config, sits below its
-frequency, and `"behind"` if not, as was found on hardware. Jobs, the published `defcal`s and
-either calibrator follow the setting, so recalibrate the couplers after changing it.
+frequency, and `"behind"` if not. Jobs, the published `defcal`s and the calibrator follow the setting, so recalibrate the
+couplers after a change.
 
-If a qubit's is wrong, its CZs do not entangle after a recalibration, and `sx; rz(pi/2);
-ry(pi/2);` leaves it in |0> instead of |1>. That circuit is a quick way to find it on a qubit
-whose `x` is calibrated.
+To find it for a qubit whose `x` is calibrated, run `sx; rz(pi/2); ry(pi/2);`. That gives 1 if the direction is right, and 0 if it is
+wrong. With a wrong one, the CZs of the qubit do not entangle after a recalibration either.
 
-`reverse_phase_qubits`, which it replaces, still loads with a deprecation warning: its qubits
-are `"ahead"`.
-
-#### Pulse-level Limits
+## Pulse-level limits
 
 A device runs pulse-level jobs, OpenQASM 3 with OpenPulse `cal` blocks and `defcal`s, only
 from the projects the cloud lets send them, and only within the limits its operators set in the
@@ -192,52 +151,21 @@ For a sense of the energies: a constant pulse of 0.3 for 100 ns is 0.3² × 100e
 The device publishes the limits to the cloud as its `pulse_limits`, so that users can read them
 before they write a job.
 
-The commented section in [`runner_config.example.toml`](../../../runner/examples/runner_config.example.toml)
-shows the shape; its values are placeholders, to be replaced with limits chosen for the chip,
-its fridge and its amplifiers. `qrace-runner check-gate-level <device>.env` warns of a
-device that sets none.
+[`runner_config.example.toml`](../../../runner/examples/runner_config.example.toml) has such a section, commented out. Its values are
+placeholders: choose yours for the chip, its fridge and its amplifiers. `qrace-runner check-gate-level` warns of a device without limits.
 
-#### Simulated Devices
+## Simulated devices
 
-A `[simulator.chip]` section in its `runner_config.toml` puts a simulated chip behind the
-device's dummy cluster: its jobs compile for the cluster, as on hardware, and qrace-control's
-twin of the cluster plays the compiled programs on the chip's true parameters, which its
-calibration does not see, so the calibration may be off as a real chip's is. Its instruments
-file lists dummy instruments only, and one cluster; the hardware config's connectivity
-wires each qubit's `:mw`, `:res` and each coupler's `:fl` port to the chip, and the qubits'
-frequencies must lie within reach of their LOs. A device with a dummy cluster must have the section: without it, it refuses to start.
+`qrace-runner provision` makes an instance with a simulated chip, of one qubit or of two and their coupler:
 
-- Each drive line's output plays on a transmon of three levels with the chip's frequency,
-  anharmonicity, Rabi frequency, T1 and T2, and its `phase_direction`, if given. A transmon
-  keeps its state from shot to shot, so a reset is a wait it relaxes in.
-- A measurement integrates the readout tone after its feedline: a hanger resonator per
-  transmon on it, each a dip at `frequency` with its transmon in |0>, moved by
-  `dispersive_shift` in |1> and twice that in |2>, and towards `bare_frequency` as the readout
-  amplitude nears `critical_amplitude`. Each shot reads a level drawn from the transmon's
-  populations, with `readout_noise` about it.
-- A coupler is a flux-tunable transmon of `max_frequency` and `anharmonicity`, coupled to
-  each of its qubits, sitting at `flux_offset` flux quanta; `asymmetry`, of its SQUID's
-  junctions, and `t1` and `t2`, together, are optional. Its flux pulse, on its `:fl` port,
-  reaches it through a mixer at 4.4 GHz, which halves it: `flux_per_amplitude` flux quanta at
-  amplitude 1 before the mixer. It drives the parametric CZ: a modulation at the difference of
-  |11> and |02> (or |20>) swaps them, and a full swap adds a phase of about pi to |11>. Park it
-  off its sweet spot, where the flux moves its frequency at the modulation's own frequency.
-- Two driven transmons pick up their parked coupler's static ZZ, unless
-  `should_simulate_static_zz = false`.
-- If the instruments file lists an SPI rack, a dummy, the DC currents the calibrator sets on
-  it move each coupler `flux_per_current` flux quanta an ampere, and its transmons'
-  frequencies with it; without one, each coupler sits at its `flux_offset`, as at a current
-  set and watched by hand.
-- A measurement dephases the transmon without collapsing it.
-- Its shots' levels and noise are fresh each time the device starts, unless the chip sets a
-  `noise_seed`, with which its runs repeat.
-- A CZ's flux pulse plays at its carrier's phase rounded to one of `flux_phase_bins` a turn,
-  64 if left out, so that the shots whose phases run on share what they play: a population
-  is then off by about 1e-3, well under a thousand shots' noise. `flux_phase_bins = 0` plays
-  each exactly, at some 100 ms a shot of 20 CZs.
-- It recalibrates with qrace-tuner as a chip on clusters does, from its calibration configs:
-  the device config's VNA frequencies are the rough guesses the tuner sweeps around, so the
-  chip's true frequencies must lie within its sweeps of them.
+```shell
+qrace-runner provision sim_2q --device sim_2q --folder .
+```
+
+A section `[simulator.chip]` in `runner_config.toml` makes a device a simulated one. It has the true values of the chip, which the
+calibration does not see, so the calibration can be a little off, as that of a real chip is. The runner compiles jobs for the dummy
+cluster as it does for a real one, and [the toolkit's twin](https://qrace-org.github.io/qrace/latest/control/reference/twin.html)
+plays the result on the chip.
 
 ```toml
 [simulator.chip]
@@ -279,23 +207,27 @@ q12 = 0.1e9                 # Hz
 q13 = 0.1e9
 ```
 
-The test fixtures hold two simulated devices, `sim_1q`, a transmon, and
-`sim_2q`, two and their coupler, with the dummy cluster they play behind and
-the calibrator's configs to recalibrate them. Their seeds are calibrations found from the
-rough guesses of `chip_calib_device_config.toml`; each recalibrates, in a minute or three, as a
-device on clusters does: an interval after it starts, or as it starts where
-`QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=true` (`tests/libs/executor/recalibration.rs`
-calibrates the two-qubit one from `sim_2q.rough.seed.toml`). To run `sim_2q`, from the root
-of the project, with the `.env` and keys of the
-[quick start](quick-start.md):
+`instruments.yml` then lists one cluster, and dummies only. The hardware config wires the port `:mw` and `:res` of each qubit and `:fl` of
+each coupler to the chip, and the frequencies of the qubits must be within reach of their local oscillators.
 
-```shell
-cp tests/fixtures/runner_config.simq2.toml runner_config.toml
-cp tests/fixtures/sim_2q.seed.toml calibration.seed.toml
-cp tests/fixtures/dummy-hardware-config.json hardware-config.json
-cp tests/fixtures/dummy-instruments.yml instruments.yml
-cp tests/fixtures/chip_calib_device_config.toml device_config.calib.toml
-cp tests/fixtures/chip_node_config.toml node_config.calib.toml
-cp tests/fixtures/dummy_spi_config.calib.toml spi_config.calib.toml
-./dev/start_runner.sh
-```
+### What is simulated
+
+- **Qubits** are transmons of three levels, with a frequency, an anharmonicity, a Rabi frequency, a T1 and a T2, and a `phase_direction` if
+  it is given. They keep their state from shot to shot, so a reset is a wait in which they relax.
+- **Readout.** Each qubit has a resonator, a dip at `frequency` while the qubit is in |0>. It moves by `dispersive_shift` in |1> and by twice
+  that in |2>, and towards `bare_frequency` as the readout gets stronger: half way at `critical_amplitude`. Each shot draws a level from
+  the state of the qubit and adds `readout_noise`. A measurement dephases the qubit, and does not collapse it.
+- **Couplers** are flux-tunable transmons with a `max_frequency` and an `anharmonicity`, coupled to both their qubits. Without a current they
+  sit at `flux_offset` flux quanta. The `asymmetry` of their junctions is optional, and so are `t1` and `t2`, which go together.
+- **A CZ** is a flux pulse at the difference of the frequencies of |11> and |02>, or |20>. It reaches the coupler through a mixer at 4.4 GHz,
+  which halves it, and moves it by `flux_per_amplitude` flux quanta at amplitude 1. A full swap gives |11> a phase of about π. Park the
+  coupler off its sweet spot, or the pulse does not move it at its own frequency.
+- **Static ZZ.** Coupled qubits also shift each other while idle, unless `should_simulate_static_zz = false`.
+- **Currents.** If `instruments.yml` lists an SPI rack, its currents move a coupler by `flux_per_current` flux quanta an ampere. Without one,
+  each coupler stays at its `flux_offset`.
+- **Chance.** Levels and noise are different each time the runner starts. With a `noise_seed` they repeat.
+- **Speed.** The phase of a CZ's pulse is rounded to one of `flux_phase_bins` in a turn, 64 by default, so that shots share their work. That
+  puts a population off by about 0.001. `flux_phase_bins = 0` is exact, and takes some 100 ms for a shot of 20 CZs.
+
+A simulated device recalibrates as a real one does, in one to three minutes. The rough values in its device config must be close enough
+for the sweeps of the node config to find the true ones.
