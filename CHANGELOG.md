@@ -6,6 +6,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cloud**: the NOTICE of the packages names tergite-frontend, tergite-backend and shadcn/ui, whose code qrace-cloud has in it,
+  with their authors and licences. It left them out.
+
 ## [2027.1.0-rc.2] - 2027-01-01
 
 ### Added
