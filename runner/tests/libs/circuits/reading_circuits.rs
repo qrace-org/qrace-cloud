@@ -1022,15 +1022,20 @@ fn what_has_no_pulse_operations_is_refused() {
 fn a_frame_that_is_not_calibrated_is_used_though_it_plays_nothing() {
     let mut config = gate_level_config();
     config.calibration_config = None;
-    for statement in [
-        "delay[100ns] q14_drive;",
-        "barrier q14_drive;",
-        "barrier q14_drive, q12_drive;",
+    for (statement, frames) in [
+        ("delay[100ns] q14_drive;", vec!["q14_drive"]),
+        ("barrier q14_drive;", vec!["q14_drive"]),
+        (
+            "barrier q14_drive, q12_drive;",
+            vec!["q14_drive", "q12_drive"],
+        ),
     ] {
         let got = read_pulses(&config, &format!("cal {{ {statement} }}"), 1).unwrap();
 
-        assert!(operations(&got).contains(&frame_use("q14_drive")));
-        assert!(got.frames.contains(&"q14_drive".to_owned()));
+        assert_eq!(got.frames, frames);
+        for frame in frames {
+            assert!(operations(&got).contains(&frame_use(frame)), "{frame}");
+        }
     }
 }
 

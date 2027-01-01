@@ -125,9 +125,9 @@ pub struct ReadingContext {
     dt: f64,
 }
 
-/// What qrace-control converted a circuit to, the device configuration it converted it for, and the
-/// device's frame that is not calibrated, if it uses one
-type Converted = (Schedule, Arc<QuantumDevice>, Option<String>);
+/// What qrace-control converted a circuit to, and the device configuration it converted it for
+// `Arc`: the configuration is shared with the cache it comes from
+type Converted = (Schedule, Arc<QuantumDevice>);
 
 /// What a circuit's operations acquire, need of the calibration and do on the frames
 // `'s`: the labels are borrowed from the schedule the operations are of
@@ -244,43 +244,35 @@ impl ReadingContext {
         Ok(num_clbits as u64)
     }
 
-    /// Converts the circuit for the device's calibrated frames; if it uses a frame of the
-    /// device's that is not calibrated, converts it again with a stand-in for each, for the
-    /// device's limits to refuse. The inner error is qrace-control's.
+    /// Converts the circuit for the device's frames, with a stand-in for each that is not calibrated, for
+    /// the device's limits to refuse. The inner error is qrace-control's.
     // two layers of `Result`: the outer is an error of this runner's, the inner qrace-control's
     fn convert(
         &self,
         circuit: &QasmCircuit,
         summary: &ProgramSummary,
     ) -> Result<Result<Converted, qrace_control::Error>, CircuitError> {
-        let calibrated = self
-            .calibrated
-            .as_ref()
-            .map_err(|message| CircuitError::Internal(message.clone()))?;
+        let calibrated = self.get_calibrated()?;
         let mut frames = list_calibrated_frames(calibrated);
-        let error = match self.convert_with_frames(circuit, &frames) {
-            Ok((schedule, device)) => return Ok(Ok((schedule, device, None))),
-            Err(error) => error,
-        };
-        let missing = find_unknown_frame(&error, summary).filter(|name| Frame::is_canonical(name));
-        let Some(missing) = missing else {
-            return Ok(Err(error));
-        };
         frames.extend(list_placeholder_frames(summary, calibrated));
-        let converted = self.convert_with_frames(circuit, &frames);
-        Ok(converted.map(|(schedule, device)| (schedule, device, Some(missing))))
+        Ok(self.convert_with_frames(circuit, &frames))
     }
 
     /// Converts the circuit for a device that has these frames
-    // `Arc`: the configuration is shared with the cache it comes from
     fn convert_with_frames(
         &self,
         circuit: &QasmCircuit,
         frames: &[(String, String, f64)],
-    ) -> Result<(Schedule, Arc<QuantumDevice>), qrace_control::Error> {
+    ) -> Result<Converted, qrace_control::Error> {
         let device = get_reading_config(&self.qubit_ids, &self.couplings, frames)?;
         let schedule = self.convert_program(circuit, &device)?;
         Ok((schedule, device))
+    }
+
+    /// The frequency of each calibrated frame
+    fn get_calibrated(&self) -> Result<&IndexMap<String, f64>, CircuitError> {
+        let calibrated = self.calibrated.as_ref();
+        calibrated.map_err(|message| CircuitError::Internal(message.clone()))
     }
 
     /// qrace-control's schedule of the circuit, its loops written out
@@ -305,7 +297,7 @@ impl ReadingContext {
         circuit: &QasmCircuit,
         num_clbits: u64,
         summary: &ProgramSummary,
-        (schedule, device_config, missing_frame): Converted,
+        (schedule, device_config): Converted,
     ) -> Result<ReadCircuit, CircuitError> {
         let bits = index_bits(summary);
         let acquired = find_acquired_bits(&schedule, &bits)?;
@@ -320,8 +312,15 @@ impl ReadingContext {
             num_operations += 1;
             uses.add(&timed_operation.operation, self.dt)?;
         }
-        if let Some(missing) = missing_frame {
-            uses.add_missing_frame(missing);
+        let calibrated = self.get_calibrated()?;
+        for frame in schedule
+            .calibration_blocks
+            .iter()
+            .flat_map(|block| &block.frames)
+        {
+            if !calibrated.contains_key(frame) {
+                uses.add_missing_frame(frame);
+            }
         }
 
         let measurements = list_measurements(&acquired, &uses.acquisitions, &bits)?;
@@ -376,13 +375,12 @@ impl<'s> Uses<'s> {
     }
 
     /// Records a frame that is only delayed or barred, which leaves no operation to show it
-    fn add_missing_frame(&mut self, missing: String) {
-        if self.frames.contains(&missing) {
-            return;
+    fn add_missing_frame(&mut self, missing: &str) {
+        if self.frames.insert(missing.to_owned()) {
+            self.operations.push(PulseOperation::FrameUse {
+                frame: missing.to_owned(),
+            });
         }
-        self.frames.insert(missing.clone());
-        self.operations
-            .push(PulseOperation::FrameUse { frame: missing });
     }
 
     /// A shift of the phase of a frame, or that a gate makes on a qubit's drive
@@ -570,7 +568,7 @@ fn find_unknown_frame(error: &qrace_control::Error, summary: &ProgramSummary) ->
     }
 }
 
-/// A stand-in for each frame the circuit uses that the device has and has not calibrated
+/// A stand-in for each frame the circuit names that the device has and has not calibrated
 fn list_placeholder_frames(
     summary: &ProgramSummary,
     calibrated: &IndexMap<String, f64>,
