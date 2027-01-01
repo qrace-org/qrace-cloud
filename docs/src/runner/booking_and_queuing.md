@@ -3,9 +3,40 @@
 A chip runs one job at a time. Jobs run in the order in which they come, until somebody books the chip: during a booking, the jobs
 of the one who booked it go first.
 
-People book on the [pages of a cloud](../tutorial.md#4-sign-in) or
-[from a program](https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#bookings). The runner keeps the bookings, so its
-rules hold whoever asks. A program with [a key of the runner](auth.md#registered-clients) cannot book.
+People book on the [pages of a cloud](../tutorial.md#4-sign-in) or [from a program](#book-from-a-program). The runner keeps the
+bookings, so its rules hold whoever asks. A program with [a key of the runner](auth.md#registered-clients) cannot book.
+
+## Book from a program
+
+The toolkit [qrace](https://qrace-org.github.io/qrace/latest/) books a chip of a cloud for half an hour, an hour from now. It needs
+a token that is for no project: on the page **Tokens** of the cloud, choose **None** as its project.
+
+```python
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from qrace import Provider, QuantumCircuit
+
+token = Path("bob.token").read_text().strip()
+provider = Provider("https://cloud.example.com/api/v1", token)
+backend = provider.get_backend("sim_2q")
+
+starts_at = datetime.now() + timedelta(hours=1)
+backend.create_booking(starts_at, starts_at + timedelta(minutes=30))
+```
+
+Once the booking has started, the jobs that you send go first:
+
+```python
+project = provider.projects()[0]
+circuit = QuantumCircuit(1).h(0).measure_all()
+job = backend.run(circuit, shots=1000, project_id=project.id)
+print(job.result().get_counts())
+```
+
+As the token is for no project, each job names the project whose time it takes. The toolkit
+[describes the rest](https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#bookings): the rules of a chip, and how to
+list, move and cancel bookings.
 
 ## Basic flow
 
