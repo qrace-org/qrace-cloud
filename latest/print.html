@@ -38,10 +38,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-f619cef9.js"></script>
+        <script src="toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -182,7 +182,7 @@
                     <main>
                         <h1 id="qrace-cloud"><a class="header" href="#qrace-cloud"><img src="logo.svg" width="40" align="absmiddle" alt=""> qrace-cloud</a></h1>
 <p>Quantum computers for many people, at one address. They sign in, choose a chip, book it and send it circuits, from the web pages or
-from their programs.</p>
+from their programs. The “qrace” in the name is read <em>/kreɪs/</em>, and rhymes with “grace”.</p>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 330" width="760" height="330" role="img" aria-label="People in browsers, their programs and the runners of the chips all connect to the cloud. It keeps people, projects and jobs in a database, and circuits and results in files.">
 <style>
 .drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
@@ -271,12 +271,12 @@ service, and an archive with both for macOS, to try them:</p>
 <pre><code class="language-shell">sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
 sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
 </code></pre>
-<p>You need no quantum computer to try it: <a href="#a-quantum-computer-for-others-to-use">the tutorial</a> runs all of it on one computer, with a simulated
+<p>You need no quantum computer to try it: <a href="#tutorial">the tutorial</a> runs all of it on one computer, with a simulated
 chip.</p>
 <h2 id="documentation"><a class="header" href="#documentation">Documentation</a></h2>
 <p>It is at <a href="https://qrace-org.github.io/qrace-cloud/latest/">https://qrace-org.github.io/qrace-cloud/latest/</a>, and in this repository:</p>
 <ul>
-<li><a href="#a-quantum-computer-for-others-to-use">A quantum computer for others to use</a>, a tutorial</li>
+<li><a href="#tutorial">Tutorial</a>: a cloud and a runner with a simulated chip, on your own computer</li>
 <li><a href="#how-it-works-together">How it works together</a></li>
 <li>The cloud: <a href="#deployment">deployment</a>, <a href="#configuration">configuration</a> and
 <a href="#administration">administration</a></li>
@@ -298,7 +298,7 @@ contact@quantum.chalmersnextlabs.se.</p>
 under the <a href="https://cordis.europa.eu/project/id/820363">OpenSuperQ</a> and <a href="https://opensuperqplus.eu/">OpenSuperQPlus</a>
 projects.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="a-quantum-computer-for-others-to-use"><a class="header" href="#a-quantum-computer-for-others-to-use">A quantum computer for others to use</a></h1>
+<h1 id="tutorial"><a class="header" href="#tutorial">Tutorial</a></h1>
 <p>In a quarter of an hour you start a cloud and a runner with a simulated chip on your own computer, connect the two, sign in, and
 send a circuit through the cloud as somebody else. A real cloud is set up in the same steps, on a server of its own.</p>
 <p>You need a Mac with Apple silicon or Linux, <code>curl</code>, and Python 3.10 or later for the circuit.</p>
@@ -486,7 +486,7 @@ pulses and calibrates with them, and people use them in their programs to build 
 <li><strong>In one laboratory</strong>, the runner is a service on the computer beside the instruments. Colleagues send jobs over the network,
 each with <a href="#with-a-key">a key</a>.</li>
 <li><strong>With a cloud</strong>, people have accounts at one address and choose among several chips, which can be in different places. Each
-runner connects to the cloud, so a laboratory opens no port to the internet. <a href="#a-quantum-computer-for-others-to-use">The tutorial</a> sets one up on a
+runner connects to the cloud, so a laboratory opens no port to the internet. <a href="#tutorial">The tutorial</a> sets one up on a
 laptop.</li>
 </ul>
 <h2 id="which-versions-work-together"><a class="header" href="#which-versions-work-together">Which versions work together</a></h2>
@@ -601,7 +601,7 @@ is recent, has not been sent before and comes from an allowed network.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="deployment"><a class="header" href="#deployment">Deployment</a></h1>
 <p>How to run a cloud on the internet: on Debian or Ubuntu, as a service behind a proxy that has the certificate. To try one on
-your own computer, follow <a href="#a-quantum-computer-for-others-to-use">the tutorial</a> first.</p>
+your own computer, follow <a href="#tutorial">the tutorial</a> first.</p>
 <h2 id="1-install-1"><a class="header" href="#1-install-1">1. Install</a></h2>
 <p>Every release has a package:</p>
 <pre><code class="language-shell">sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
@@ -714,8 +714,8 @@ administrator.</p>
 <p>Whoever runs the cloud makes a token for someone without a login, to try the cloud or for a program that nobody signs in for:</p>
 <pre><code class="language-shell">sudo -u qrace-cloud qrace-cloud token ada@example.com --days 7 --config /etc/qrace-cloud/cloud.toml
 </code></pre>
-<p>It runs jobs in the project that is only theirs. With <code>--everything</code> it does all that they may: an administrator rules over
-the cloud with it from a program.</p>
+<p>It runs jobs in the project that is only theirs. With <code>--everything</code> it does all that they may, so an administrator can
+manage the cloud with it from a program.</p>
 <p>To try the cloud’s pages on your own computer without a provider, print an address that signs your browser in, once and within
 five minutes:</p>
 <pre><code class="language-shell">qrace-cloud sign-in ada@example.com
@@ -736,7 +736,7 @@ server at <code>127.0.0.1</code>. Without <code>[mail]</code>, people read it on
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <p><code>[limits]</code> keeps one user from taking the cloud from the others: the requests of an address, the sizes of files, the jobs that a
 project has waiting, <code>max_project_bytes</code> for all that its jobs keep here, and <code>max_booking_days</code> for how far ahead a device
-can be booked. The runner of a device has <a href="#booking-and-queueing">rules of its own</a> for how long a booking is
+can be booked. The runner of a device has <a href="#bookings-and-the-queue">rules of its own</a> for how long a booking is
 and how many a user has a day.</p>
 <h2 id="privacy"><a class="header" href="#privacy">Privacy</a></h2>
 <p>The cloud’s pages have a privacy policy, which everyone can read without signing in. It says what the cloud holds about people
@@ -969,8 +969,8 @@ belongs to the process it was opened to.</p>
 <ol>
 <li>A program asks for a job, with a token for a project that has time left. It gets the job’s id, the address to send the
 circuits to, and a token that is for this job alone.</li>
-<li>It sends the file with the circuits there. The cloud keeps the file, asks the runner for leave to send the job, and
-sends it. If the device does not run such circuits, the program hears why at once.</li>
+<li>It sends the file with the circuits there. The cloud keeps the file, asks the runner for a token for
+this job, and sends it. If the device does not run such circuits, the program is told why at once.</li>
 <li>The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
 project’s, once. The last job of a project may take more than is left.</li>
 <li>The cloud fetches the file with every shot and signal from the runner, and keeps it.</li>
@@ -1004,8 +1004,8 @@ have more than <code>limits.max_project_bytes</code> gets no further job until s
 <h2 id="bookings-and-upkeep"><a class="header" href="#bookings-and-upkeep">Bookings and upkeep</a></h2>
 <p>A runner keeps the bookings of its device, and its rules hold; the cloud passes on who asks. One that has not started can be
 moved to another time in one step, and stays where it is if the new time is taken. Only someone with a project
-that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others. Everyone sees when a device is
-booked, and only the one who booked it and administrators see by whom.</p>
+that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others.
+Everyone sees when a device is booked, and only the one who booked it and administrators see by whom.</p>
 <p>Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table <code>audit</code>.</p>
 <p>All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.</p>
 <h2 id="requests-and-notices"><a class="header" href="#requests-and-notices">Requests and notices</a></h2>
@@ -1013,7 +1013,8 @@ booked, and only the one who booked it and administrators see by whom.</p>
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
-asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a day, as each is a mail to someone.</p>
+asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
+day, as each is a mail to someone.</p>
 <p>People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
 no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
 <code>/api/v1/notices</code>, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
@@ -1136,7 +1137,7 @@ reason in the address, as <code>/login?error=expired</code>. Nothing that the pr
 </table>
 </div>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="a-runner-alone"><a class="header" href="#a-runner-alone">A runner alone</a></h1>
+<h1 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h1>
 <p>A runner works without a cloud. This starts one with a simulated chip of two qubits, for this computer only.</p>
 <p>Install the program as <a href="#1-install">the tutorial</a> says, or <a href="#set-up">build it from a
 checkout</a>. Then make an instance in this folder: its settings, its keys, the configs of the chip,
@@ -1164,14 +1165,14 @@ print(job.result().get_counts())
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="deployment-1"><a class="header" href="#deployment-1">Deployment</a></h1>
 <p>How to install and run the runner on a machine that serves a device. To run it in a folder of your
-own instead, follow the <a href="#a-runner-alone">quick start</a>.</p>
+own instead, follow the <a href="#quick-start">quick start</a>.</p>
 <h2 id="install-as-a-service"><a class="header" href="#install-as-a-service">Install as a service</a></h2>
 <p>Each release has a package for Ubuntu 22.04, Debian 12 and later, on x86_64 and arm64. It runs devices on Qblox clusters
 and simulated devices.</p>
 <ol>
 <li>
-<p>Install the package. It asks for a first instance: its name (which becomes its <code>DEFAULT_PREFIX</code>), its device and
-its port.</p>
+<p>Install the package. It asks for a first instance: its name (which becomes its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device
+and its port.</p>
 <pre><code class="language-shell">sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
 </code></pre>
 </li>
@@ -1183,7 +1184,7 @@ and their coupler). <code>--port</code> overrides the default.</p>
 sudo qrace-runner provision sim1 --device sim_2q --port 8001
 </code></pre>
 <p><code>--folder</code> makes an instance of your own in a folder in place of a service, with no need of root:
-see the <a href="#a-runner-alone">quick start</a>.</p>
+see the <a href="#quick-start">quick start</a>.</p>
 </li>
 <li>
 <p>Configure the instance:</p>
@@ -1277,7 +1278,7 @@ folder it starts in.</p>
 <pre><code class="language-shell">QRACE_RUNNER_ENV_FILE="$PWD/loke.env:$PWD/thor.env" qrace-runner start
 </code></pre>
 <ul>
-<li>Each device’s API is under its <code>DEFAULT_PREFIX</code>: <code>http://localhost:8010/loke/bookings</code>. A
+<li>Each device’s API is under its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>: <code>http://localhost:8010/loke/bookings</code>. A
 path naming no device reaches the first one.</li>
 <li>Each device gets its own heavy worker; the light workers serve every device.</li>
 <li>In the environment, <code>QRACE_RUNNER_&lt;NAME&gt;</code> (say <code>QRACE_RUNNER_MAX_IDLE_TIME</code>) overrides every device’s env
@@ -1285,82 +1286,78 @@ file, and <code>QRACE_RUNNER_&lt;PREFIX&gt;_&lt;NAME&gt;</code> (say <code>QRACE
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="configuration-1"><a class="header" href="#configuration-1">Configuration</a></h1>
-<p>How to configure a runner. The commands are run in the folder <code>runner</code> of a checkout; for an installed runner,
-<code>qrace-runner provision</code> writes the same files.</p>
-<h2 id="general-configuration"><a class="header" href="#general-configuration">General Configuration</a></h2>
-<p>To configure the entire application, we use <code>.env</code> files.</p>
-<p>Just copy the <a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/env.example"><code>examples/env.example</code></a> to <code>.env</code> and update the variables there in.</p>
-<pre><code class="language-shell">cp examples/env.example .env
-</code></pre>
-<p>Without <code>QRACE_RUNNER_ENV_FILE</code>, <code>qrace-runner</code> reads the <code>.env</code> of the folder it is started in. A file a setting
-does not name is looked for by its default name in the folder holding the <code>qrace-runner</code> binary, or, for a
-binary that cargo built, in the checkout.</p>
-<h2 id="qblox-instruments-configuration"><a class="header" href="#qblox-instruments-configuration">QBLOX Instruments Configuration</a></h2>
-<p>We use two templates for how to configure this application to control the
-<a href="https://qblox-qblox-instruments.readthedocs-hosted.com/en/main/index.html">QBLOX instruments</a> that control the quantum computer:
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/hardware-config.example.json"><code>hardware-config.example.json</code></a>, a Qblox hardware compilation config, which qrace-control reads,
-and <a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/instruments.example.yml"><code>instruments.example.yml</code></a>, the clusters’ addresses and modules.</p>
-<p>Its <code>config_type</code> is <code>"QbloxHardwareCompilationConfig"</code>; quantify-scheduler’s
-<code>"quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig"</code> still loads, with a
-deprecation warning.</p>
-<p>Just copy them to <code>hardware-config.json</code> and <code>instruments.yml</code>, in the root folder of the project, and update their variables and you are good to go.</p>
-<pre><code class="language-shell">cp examples/hardware-config.example.json hardware-config.json
-cp examples/instruments.example.yml instruments.yml
-</code></pre>
-<h3 id="dummy-qblox-instrumments"><a class="header" href="#dummy-qblox-instrumments">Dummy QBLOX Instrumments</a></h3>
-<p>You may wish to run some dummy QBLOX instruments if you don’t have access to the physical QBLOX instruments</p>
-<p>We already have a preconfigured <a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/tests/fixtures/dummy-hardware-config.json"><code>dummy-hardware-config.json</code></a> and
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/tests/fixtures/dummy-instruments.yml"><code>dummy-instruments.yml</code></a> for this in the <code>tests/fixtures</code> folder.</p>
-<p>Copy them to the root folder of the project.</p>
-<pre><code class="language-shell">cp tests/fixtures/dummy-hardware-config.json hardware-config.json
-cp tests/fixtures/dummy-instruments.yml instruments.yml
-</code></pre>
-<p><em>NOTE: You can find out more about the configuration properties in the hardware config by
-visiting the <a href="https://docs.qblox.com">Qblox docs</a>.</em></p>
-<p><em>NOTE: You could choose to use different names for these files e.g. <code>foobar.json</code>.
-You however need to explicitly set these names in the <code>.env</code> file, e.g. <code>QRACE_RUNNER_HARDWARE_CONFIG_FILE=foobar.json</code>
-and <code>QRACE_RUNNER_INSTRUMENTS_FILE=foobar.yml</code></em></p>
-<h3 id="general-runner-configuration"><a class="header" href="#general-runner-configuration">General Runner Configuration</a></h3>
-<p>We configure all runners using the <code>runner_config.toml</code>.<br>We use the <a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> as a template.</p>
-<p>A <code>[simulator]</code> section in it makes the device a simulated one, a chip behind dummy clusters; see
-<a href="#simulated-devices">Simulated Devices</a>.</p>
-<p><code>max_clbits</code> in <code>[general_config]</code> is the most classical bits a circuit may have, what the
-device’s readout instruments can acquire per shot; it is 1024 if left out. A circuit that
-declares more is refused at upload with 422.</p>
-<p><em>NOTE: You don’t need to pass the <code>.env</code> file, the <code>runner_config.toml</code> file or the instrument files to the
-start script as these are automatically loaded for you.</em></p>
-<h3 id="calibrators"><a class="header" href="#calibrators">Calibrators</a></h3>
-<p>A device recalibrates with the calibrator <code>QRACE_RUNNER_CALIBRATOR</code> names:</p>
+<p>An instance of the runner is a folder with its settings and its files. <code>qrace-runner provision</code> makes both, with values to start
+from, as <a href="#install-as-a-service">Deployment</a> says. Change them for your chip, and restart the runner. A service keeps what
+a recalibration writes apart, in <code>/var/lib/qrace-runner/&lt;name&gt;</code>.</p>
+<h2 id="the-files"><a class="header" href="#the-files">The files</a></h2>
+<p><code>runner.env</code> has every setting, with what it does and its recommended value. It is also in the repository, as
+<a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/env.example"><code>env.example</code></a>. These settings name the other files:</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th><code>QRACE_RUNNER_CALIBRATOR</code></th><th>Recalibrates with</th></tr>
+<tr><th>File</th><th>Setting</th><th>What is in it</th></tr>
 </thead>
 <tbody>
-<tr><td><code>qrace-tuner</code> (default)</td><td>qrace-tuner, from <code>QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE</code>, <code>QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE</code> and <code>QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE</code></td></tr>
-<tr><td><code>none</code></td><td>nothing: the device keeps its seed’s calibration</td></tr>
+<tr><td><code>runner_config.toml</code></td><td><code>QRACE_RUNNER_CONFIG</code></td><td>The chip: its name, its qubits and couplers, its limits and its recipes</td></tr>
+<tr><td><code>instruments.yml</code></td><td><code>QRACE_RUNNER_INSTRUMENTS_FILE</code></td><td>The addresses of the instruments, and the modules in them</td></tr>
+<tr><td><code>hardware-config.json</code></td><td><code>QRACE_RUNNER_HARDWARE_CONFIG_FILE</code></td><td>How the instruments are wired to the chip</td></tr>
+<tr><td><code>calibration.seed.toml</code></td><td><code>QRACE_RUNNER_CALIBRATION_SEED</code></td><td>The calibration to start from. Each recalibration writes it again</td></tr>
+<tr><td><code>device_config.calib.toml</code></td><td><code>QRACE_RUNNER_CALIBRATION_DEVICE_CONFIG_FILE</code></td><td>The rough values from which a first recalibration starts</td></tr>
+<tr><td><code>node_config.calib.toml</code></td><td><code>QRACE_RUNNER_CALIBRATION_NODE_CONFIG_FILE</code></td><td>What each step of a recalibration sweeps, where it is not the default</td></tr>
+<tr><td><code>spi_config.calib.toml</code></td><td><code>QRACE_RUNNER_CALIBRATION_SPI_CONFIG_FILE</code></td><td>Which output of an SPI rack biases which coupler</td></tr>
 </tbody>
 </table>
 </div>
-<p>The runner installs qrace-tuner. A device whose calibration configs are missing refuses to
-start, naming the file; set <code>QRACE_RUNNER_CALIBRATOR=none</code> for one that is never recalibrated.</p>
-<p>qrace-tuner reads the device and SPI configs. Its node config names
-only qrace-tuner’s nodes, as it refuses any other, and gives each sweep’s range:
-<code>tests/fixtures/chip_node_config.toml</code> is the simulated chip’s. It runs the nodes of a
-recalibration from the device config’s guesses the first time and from the last
-recalibration’s results after, which it keeps beside the seed as
-<code>&lt;seed&gt;.qrace-tuner.json</code>. A coupler whose CZ plays through a mixer has its frequency in
-the device config, <code>cz_mixer_frequency = 4.4e9</code>. The benchmarking runs last, so that a qubit
-whose fit fails it still has its couplers calibrated. It recalibrates the couplers where an SPI
-rack sets their currents: a simulated chip’s twin emulates the rack the instruments file lists,
-its DACs those of the SPI config. Without one, the couplers keep their calibration. A
-calibrator is <code>QraceTunerCalibrator</code>, in <code>src/libs/calibrator</code>.</p>
-<p>qrace-control and qrace-tuner are built into the <code>qrace-runner</code> binary. Building it builds them
-too, from the folders beside this one (<a href="#build-from-source">deployment.md</a>).</p>
-<h4 id="recalibration-recipes"><a class="header" href="#recalibration-recipes">Recalibration Recipes</a></h4>
-<p>A recipe is a named, ordered list of calibrator nodes in the device’s <code>runner_config.toml</code>,
-which the cloud’s administrators run from its pages, in place of the full recalibration’s every node. A
-scheduled recipe also runs on its own.</p>
+<p>The <a href="https://github.com/qrace-org/qrace-cloud/tree/main/runner/examples">examples</a> have a comment on what is not obvious. A setting can also be given in the
+environment, which <a href="#serve-several-devices-from-one-process">overrides the file</a>.</p>
+<h3 id="the-instruments"><a class="header" href="#the-instruments">The instruments</a></h3>
+<p>The runner plays on <a href="https://docs.qblox.com">Qblox</a> clusters, and sets the currents of couplers with a Qblox SPI rack.</p>
+<ul>
+<li><strong><code>instruments.yml</code></strong> lists the clusters with their addresses and modules, and the rack with its port. <code>is_dummy: true</code> marks one that
+is not there: a dummy cluster needs a <a href="#simulated-devices">simulated chip</a>, and the runner does not start without it.</li>
+<li><strong><code>hardware-config.json</code></strong> is a hardware compilation config of Qblox: which output drives which qubit, and at which frequencies its
+local oscillators are. The toolkit
+<a href="https://qrace-org.github.io/qrace/latest/control/reference/qblox-compiler.html">describes what it reads of it</a>.</li>
+</ul>
+<p><code>qrace-runner check-gate-level runner.env</code> checks the hardware config with the config and the calibration of the chip, without
+touching an instrument.</p>
+<h3 id="the-chip"><a class="header" href="#the-chip">The chip</a></h3>
+<p><code>runner_config.toml</code> describes the chip:</p>
+<ul>
+<li><strong><code>[general_config]</code></strong> has its name and its size. Keep the <code>name</code> that <code>provision</code> has set, as a cloud knows the chip by it.
+<code>max_clbits</code> is the most classical bits that a circuit may have, 1024 if it is left out. A circuit with more is refused.</li>
+<li><strong><code>[device_config]</code></strong> has its qubits, its couplers and which values of each are published.</li>
+<li><strong><code>[recalibration.recipes]</code></strong>, <strong><code>[pulse_limits]</code></strong> and <strong><code>[simulator.chip]</code></strong> are optional, and described below.</li>
+</ul>
+<h2 id="calibrators"><a class="header" href="#calibrators">Calibrators</a></h2>
+<p><code>QRACE_RUNNER_CALIBRATOR</code> says what recalibrates the chip:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Value</th><th>Recalibrates with</th></tr>
+</thead>
+<tbody>
+<tr><td><code>qrace-tuner</code>, the default</td><td><a href="https://qrace-org.github.io/qrace/latest/tuner/design.html">The toolkit’s tuner</a>, which is built into the runner</td></tr>
+<tr><td><code>none</code></td><td>Nothing: the chip keeps the calibration of its seed</td></tr>
+</tbody>
+</table>
+</div>
+<p>The tuner needs the device config and the node config above: if one is missing, the runner does not start, and names it. The SPI
+config is for couplers only.</p>
+<p>The chip is recalibrated every <code>QRACE_RUNNER_DEFAULT_RECALIBRATION_INTERVAL</code> seconds, a day by default, and also when the runner
+starts if <code>QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START</code> is <code>true</code>.</p>
+<ul>
+<li><strong>The first recalibration</strong> starts from the rough values of the device config. Those after it start from the results of the last, which
+are kept beside the seed in <code>&lt;seed&gt;.qrace-tuner.json</code>.</li>
+<li><strong>The node config</strong> names only <a href="https://qrace-org.github.io/qrace/latest/tuner/reference/session.html">nodes of the tuner</a>, and any other
+is refused. It does not set their order. The benchmarking runs last, so that a qubit that fails it still has its couplers
+calibrated.</li>
+<li><strong>Couplers</strong> are recalibrated if there is an SPI rack, and the SPI config for it. Without them they keep their calibration. If
+the pulse of a coupler goes through a mixer, the device config has the frequency of that, as <code>cz_mixer_frequency = 4.4e9</code>.</li>
+</ul>
+<h3 id="recalibration-recipes"><a class="header" href="#recalibration-recipes">Recalibration recipes</a></h3>
+<p>A recipe is a part of a recalibration: a list of the tuner’s nodes, with a name. An administrator of the cloud runs it from the page of the
+chip, and a scheduled one also runs by itself. Recipes are in <code>runner_config.toml</code>:</p>
 <pre><code class="language-toml">[recalibration.recipes.benchmark_only]
 label = "Randomized benchmarking only"
 nodes = ["randomized_benchmarking"]
@@ -1386,33 +1383,29 @@ interval = 3600
 </tbody>
 </table>
 </div>
-<p>Qubit nodes run on all the device’s qubits, and coupler nodes on the couplers a full
-recalibration would tune; on a device with none to tune they are skipped with a warning. A
-recipe starts from the results of the last recalibration, as a full one does, and its
-calibration is saved, applied and sent to the cloud as a full one’s. The couplers’ calibration is
-kept where the recipe runs none of their nodes.</p>
-<p>A recipe needs a full recalibration first: until one has saved its results, there is nothing
-to start from but the guesses of the calibrator’s device config, which the recipe would save
-for all it does not measure. A recipe’s run before then fails, saying so.</p>
-<p>A wrong recipe, one naming a node the calibrator does not have, or any recipe with
-<code>QRACE_RUNNER_CALIBRATOR=none</code> stops the start, naming the recipe and the field. The schedules follow
-the config at every start: see <a href="#recalibration-2">the dispatcher</a>.</p>
-<h4 id="phase-directions"><a class="header" href="#phase-directions">Phase Directions</a></h4>
-<p>A virtual Z and a CZ’s phase corrections shift the phase of a qubit’s drive. Whether a positive
-shift moves the carrier ahead or behind differs between qubits and setups, and may change with
-the wiring or the LOs. Say which for each qubit in <code>runner_config.toml</code>:</p>
+<ul>
+<li><strong>It needs a full recalibration first</strong>, and fails without one. It starts from the results of the last recalibration, and what it finds is
+saved and used as that of a full one is.</li>
+<li><strong>Nodes of qubits</strong> run on all qubits, and <strong>nodes of couplers</strong> on the couplers that a full recalibration would calibrate. If there are
+none, those nodes are skipped.</li>
+<li><strong>A mistake in a recipe</strong>, such as a node that the tuner does not have, stops the runner from starting, and it names the recipe and the
+key. So does any recipe with <code>QRACE_RUNNER_CALIBRATOR=none</code>.</li>
+</ul>
+<p>The schedules follow the file at every start, as <a href="#recalibration-1">the dispatcher</a> describes.</p>
+<h2 id="phase-directions"><a class="header" href="#phase-directions">Phase directions</a></h2>
+<p>An <code>rz</code> plays nothing: it shifts the phase of the pulses after it, and so do the phase corrections of a CZ. Whether a positive shift moves
+the carrier of a qubit’s drive ahead or behind depends on its wiring and its local oscillator (LO). Say which for each qubit in
+<code>runner_config.toml</code>:</p>
 <pre><code class="language-toml">[device_config.phase_directions]
 q12 = "behind"
 q14 = "ahead"
 </code></pre>
 <p>A qubit left out is <code>"ahead"</code> if its drive’s LO, in the hardware config, sits below its
-frequency, and <code>"behind"</code> if not, as was found on hardware. Jobs, the published <code>defcal</code>s and
-either calibrator follow the setting, so recalibrate the couplers after changing it.</p>
-<p>If a qubit’s is wrong, its CZs do not entangle after a recalibration, and <code>sx; rz(pi/2); ry(pi/2);</code> leaves it in |0&gt; instead of |1&gt;. That circuit is a quick way to find it on a qubit
-whose <code>x</code> is calibrated.</p>
-<p><code>reverse_phase_qubits</code>, which it replaces, still loads with a deprecation warning: its qubits
-are <code>"ahead"</code>.</p>
-<h4 id="pulse-level-limits"><a class="header" href="#pulse-level-limits">Pulse-level Limits</a></h4>
+frequency, and <code>"behind"</code> if not. Jobs, the published <code>defcal</code>s and the calibrator follow the setting, so recalibrate the
+couplers after a change.</p>
+<p>To find it for a qubit whose <code>x</code> is calibrated, run <code>sx; rz(pi/2); ry(pi/2);</code>. That gives 1 if the direction is right, and 0 if it is
+wrong. With a wrong one, the CZs of the qubit do not entangle after a recalibration either.</p>
+<h2 id="pulse-level-limits"><a class="header" href="#pulse-level-limits">Pulse-level limits</a></h2>
 <p>A device runs pulse-level jobs, OpenQASM 3 with OpenPulse <code>cal</code> blocks and <code>defcal</code>s, only
 from the projects the cloud lets send them, and only within the limits its operators set in the
 <code>[pulse_limits]</code> section of its <code>runner_config.toml</code>. A device without the section refuses
@@ -1442,51 +1435,16 @@ couplers, as on a chip whose couplers are parked by hand.</p>
 1000 shots in each of two circuits, the job puts 1.8e-5 on that frame.</p>
 <p>The device publishes the limits to the cloud as its <code>pulse_limits</code>, so that users can read them
 before they write a job.</p>
-<p>The commented section in <a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a>
-shows the shape; its values are placeholders, to be replaced with limits chosen for the chip,
-its fridge and its amplifiers. <code>qrace-runner check-gate-level &lt;device&gt;.env</code> warns of a
-device that sets none.</p>
-<h4 id="simulated-devices"><a class="header" href="#simulated-devices">Simulated Devices</a></h4>
-<p>A <code>[simulator.chip]</code> section in its <code>runner_config.toml</code> puts a simulated chip behind the
-device’s dummy cluster: its jobs compile for the cluster, as on hardware, and qrace-control’s
-twin of the cluster plays the compiled programs on the chip’s true parameters, which its
-calibration does not see, so the calibration may be off as a real chip’s is. Its instruments
-file lists dummy instruments only, and one cluster; the hardware config’s connectivity
-wires each qubit’s <code>:mw</code>, <code>:res</code> and each coupler’s <code>:fl</code> port to the chip, and the qubits’
-frequencies must lie within reach of their LOs. A device with a dummy cluster must have the section: without it, it refuses to start.</p>
-<ul>
-<li>Each drive line’s output plays on a transmon of three levels with the chip’s frequency,
-anharmonicity, Rabi frequency, T1 and T2, and its <code>phase_direction</code>, if given. A transmon
-keeps its state from shot to shot, so a reset is a wait it relaxes in.</li>
-<li>A measurement integrates the readout tone after its feedline: a hanger resonator per
-transmon on it, each a dip at <code>frequency</code> with its transmon in |0&gt;, moved by
-<code>dispersive_shift</code> in |1&gt; and twice that in |2&gt;, and towards <code>bare_frequency</code> as the readout
-amplitude nears <code>critical_amplitude</code>. Each shot reads a level drawn from the transmon’s
-populations, with <code>readout_noise</code> about it.</li>
-<li>A coupler is a flux-tunable transmon of <code>max_frequency</code> and <code>anharmonicity</code>, coupled to
-each of its qubits, sitting at <code>flux_offset</code> flux quanta; <code>asymmetry</code>, of its SQUID’s
-junctions, and <code>t1</code> and <code>t2</code>, together, are optional. Its flux pulse, on its <code>:fl</code> port,
-reaches it through a mixer at 4.4 GHz, which halves it: <code>flux_per_amplitude</code> flux quanta at
-amplitude 1 before the mixer. It drives the parametric CZ: a modulation at the difference of
-|11&gt; and |02&gt; (or |20&gt;) swaps them, and a full swap adds a phase of about pi to |11&gt;. Park it
-off its sweet spot, where the flux moves its frequency at the modulation’s own frequency.</li>
-<li>Two driven transmons pick up their parked coupler’s static ZZ, unless
-<code>should_simulate_static_zz = false</code>.</li>
-<li>If the instruments file lists an SPI rack, a dummy, the DC currents the calibrator sets on
-it move each coupler <code>flux_per_current</code> flux quanta an ampere, and its transmons’
-frequencies with it; without one, each coupler sits at its <code>flux_offset</code>, as at a current
-set and watched by hand.</li>
-<li>A measurement dephases the transmon without collapsing it.</li>
-<li>Its shots’ levels and noise are fresh each time the device starts, unless the chip sets a
-<code>noise_seed</code>, with which its runs repeat.</li>
-<li>A CZ’s flux pulse plays at its carrier’s phase rounded to one of <code>flux_phase_bins</code> a turn,
-64 if left out, so that the shots whose phases run on share what they play: a population
-is then off by about 1e-3, well under a thousand shots’ noise. <code>flux_phase_bins = 0</code> plays
-each exactly, at some 100 ms a shot of 20 CZs.</li>
-<li>It recalibrates with qrace-tuner as a chip on clusters does, from its calibration configs:
-the device config’s VNA frequencies are the rough guesses the tuner sweeps around, so the
-chip’s true frequencies must lie within its sweeps of them.</li>
-</ul>
+<p><a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> has such a section, commented out. Its values are
+placeholders: choose yours for the chip, its fridge and its amplifiers. <code>qrace-runner check-gate-level</code> warns of a device without limits.</p>
+<h2 id="simulated-devices"><a class="header" href="#simulated-devices">Simulated devices</a></h2>
+<p><code>qrace-runner provision</code> makes an instance with a simulated chip, of one qubit or of two and their coupler:</p>
+<pre><code class="language-shell">qrace-runner provision sim_2q --device sim_2q --folder .
+</code></pre>
+<p>A section <code>[simulator.chip]</code> in <code>runner_config.toml</code> makes a device a simulated one. It has the true values of the chip, which the
+calibration does not see, so the calibration can be a little off, as that of a real chip is. The runner compiles jobs for the dummy
+cluster as it does for a real one, and <a href="https://qrace-org.github.io/qrace/latest/control/reference/twin.html">the toolkit’s twin</a>
+plays the result on the chip.</p>
 <pre><code class="language-toml">[simulator.chip]
 # the standard deviation of a shot's I, and of its Q, averaged over a microsecond, in
 # full-scale units of the readout module's input
@@ -1525,24 +1483,29 @@ asymmetry = 0.0             # optional; of its junctions, its Josephson energy l
 q12 = 0.1e9                 # Hz
 q13 = 0.1e9
 </code></pre>
-<p>The test fixtures hold two simulated devices, <code>sim_1q</code>, a transmon, and
-<code>sim_2q</code>, two and their coupler, with the dummy cluster they play behind and
-the calibrator’s configs to recalibrate them. Their seeds are calibrations found from the
-rough guesses of <code>chip_calib_device_config.toml</code>; each recalibrates, in a minute or three, as a
-device on clusters does: an interval after it starts, or as it starts where
-<code>QRACE_RUNNER_SHOULD_RECALIBRATE_AT_START=true</code> (<code>tests/libs/executor/recalibration.rs</code>
-calibrates the two-qubit one from <code>sim_2q.rough.seed.toml</code>). To run <code>sim_2q</code>, from the root
-of the project, with the <code>.env</code> and keys of the
-<a href="#a-runner-alone">quick start</a>:</p>
-<pre><code class="language-shell">cp tests/fixtures/runner_config.simq2.toml runner_config.toml
-cp tests/fixtures/sim_2q.seed.toml calibration.seed.toml
-cp tests/fixtures/dummy-hardware-config.json hardware-config.json
-cp tests/fixtures/dummy-instruments.yml instruments.yml
-cp tests/fixtures/chip_calib_device_config.toml device_config.calib.toml
-cp tests/fixtures/chip_node_config.toml node_config.calib.toml
-cp tests/fixtures/dummy_spi_config.calib.toml spi_config.calib.toml
-./dev/start_runner.sh
-</code></pre>
+<p><code>instruments.yml</code> then lists one cluster, and dummies only. The hardware config wires the port <code>:mw</code> and <code>:res</code> of each qubit and <code>:fl</code> of
+each coupler to the chip, and the frequencies of the qubits must be within reach of their local oscillators.</p>
+<h3 id="what-is-simulated"><a class="header" href="#what-is-simulated">What is simulated</a></h3>
+<ul>
+<li><strong>Qubits</strong> are transmons of three levels, with a frequency, an anharmonicity, a Rabi frequency, a T1 and a T2, and a <code>phase_direction</code> if
+it is given. They keep their state from shot to shot, so a reset is a wait in which they relax.</li>
+<li><strong>Readout.</strong> Each qubit has a resonator, a dip at <code>frequency</code> while the qubit is in |0&gt;. It moves by <code>dispersive_shift</code> in |1&gt; and by twice
+that in |2&gt;, and towards <code>bare_frequency</code> as the readout gets stronger: half way at <code>critical_amplitude</code>. Each shot draws a level from
+the state of the qubit and adds <code>readout_noise</code>. A measurement dephases the qubit, and does not collapse it.</li>
+<li><strong>Couplers</strong> are flux-tunable transmons with a <code>max_frequency</code> and an <code>anharmonicity</code>, coupled to both their qubits. Without a current they
+sit at <code>flux_offset</code> flux quanta. The <code>asymmetry</code> of their junctions is optional, and so are <code>t1</code> and <code>t2</code>, which go together.</li>
+<li><strong>A CZ</strong> is a flux pulse at the difference of the frequencies of |11&gt; and |02&gt;, or |20&gt;. It reaches the coupler through a mixer at 4.4 GHz,
+which halves it, and moves it by <code>flux_per_amplitude</code> flux quanta at amplitude 1. A full swap gives |11&gt; a phase of about π. Park the
+coupler off its sweet spot, or the pulse does not move it at its own frequency.</li>
+<li><strong>Static ZZ.</strong> Coupled qubits also shift each other while idle, unless <code>should_simulate_static_zz = false</code>.</li>
+<li><strong>Currents.</strong> If <code>instruments.yml</code> lists an SPI rack, its currents move a coupler by <code>flux_per_current</code> flux quanta an ampere. Without one,
+each coupler stays at its <code>flux_offset</code>.</li>
+<li><strong>Chance.</strong> Levels and noise are different each time the runner starts. With a <code>noise_seed</code> they repeat.</li>
+<li><strong>Speed.</strong> The phase of a CZ’s pulse is rounded to one of <code>flux_phase_bins</code> in a turn, 64 by default, so that shots share their work. That
+puts a population off by about 0.001. <code>flux_phase_bins = 0</code> is exact, and takes some 100 ms for a shot of 20 CZs.</li>
+</ul>
+<p>A simulated device recalibrates as a real one does, in one to three minutes. The rough values in its device config must be close enough
+for the sweeps of the node config to find the true ones.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="sharing-a-device-through-a-cloud"><a class="header" href="#sharing-a-device-through-a-cloud">Sharing a device through a cloud</a></h1>
 <p>A <a href="#design-of-the-cloud">cloud</a> shares devices over the internet. The runner
@@ -1727,7 +1690,7 @@ mended, with the reason in the log. The file, the keys and the folders they are 
 runner trusts the client to name the right one, as it does the cloud. It keeps them as <code>client:&lt;client&gt;:&lt;user&gt;</code>, or
 <code>client:&lt;client&gt;</code> where none is named, so they never meet the cloud’s users. The cloud is not told of their jobs, but its
 administrators can see and cancel a job whose id they know.</p>
-<p>There is no limit yet on how many jobs a client may submit, and none of the cloud’s applies.</p>
+<p>There is no limit on how many jobs a client may submit.</p>
 <h3 id="how-a-client-signs-a-request"><a class="header" href="#how-a-client-signs-a-request">How a client signs a request</a></h3>
 <div class="table-wrapper">
 <table>
@@ -1801,254 +1764,167 @@ Interactive docs are at <code>/docs</code>.
 <p>“Cloud” is a request that the cloud has signed, and “cloud admin” one with <code>x-qrace-is-admin</code> too. A job’s or booking’s
 routes also check that the user owns it, or is an admin.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="booking-and-queueing"><a class="header" href="#booking-and-queueing">Booking and queueing</a></h1>
-<p>By default, jobs run on a first-come-first-serve basis, but it is also possible to
-book a time slot to accept only one user’s jobs and waitlist other users’ jobs.</p>
-<h2 id="possible-operations"><a class="header" href="#possible-operations">Possible operations</a></h2>
-<ul>
-<li><input disabled="" type="checkbox" checked=""> Booking creation</li>
-<li><input disabled="" type="checkbox" checked=""> A token for each job, encrypted with the cloud’s public key</li>
-<li><input disabled="" type="checkbox" checked=""> Submit jobs with active booking; waitlisting all jobs of non-bookers, and queueing those of booker</li>
-<li><input disabled="" type="checkbox" checked=""> Run waitlisted jobs when booking becomes idle</li>
-<li><input disabled="" type="checkbox" checked=""> Creation of bookings overlapping with other bookings is not permitted</li>
-<li><input disabled="" type="checkbox" checked=""> Creation of bookings beyond the maximum per day is not permitted.</li>
-<li><input disabled="" type="checkbox" checked=""> User can delete their own booking, or move it to another time, as long as it has not yet started.</li>
-<li><input disabled="" type="checkbox" checked=""> User can view all other user’s bookings (paginated)</li>
-<li><input disabled="" type="checkbox" checked=""> Admin user can cancel or move any user’s booking</li>
-<li><input disabled="" type="checkbox" checked=""> User can cancel a job that is yet to complete as long as it belongs to them.</li>
-<li><input disabled="" type="checkbox" checked=""> Admin user can erase any user, even while the device is offline (cancelling their jobs, deleting their bookings that have not ended, and keeping their ended bookings and jobs without them)</li>
-<li><input disabled="" type="checkbox" checked=""> User can view their own jobs, both many and single</li>
-</ul>
-<h2 id="dependencies"><a class="header" href="#dependencies">Dependencies</a></h2>
-<ul>
-<li><a href="https://www.sqlite.org/">SQLite</a>, or PostgreSQL, which holds the bookings,
-the jobs, the device parameters and switch, and the ids of requests</li>
-</ul>
-<h2 id="operations-rest-api"><a class="header" href="#operations-rest-api">Operations (REST API)</a></h2>
-<ul>
-<li>
-<p>Start the runner as the <a href="#a-runner-alone">quick start</a> says; it serves on <code>QRACE_RUNNER_PORT</code>, 8010 by default.
-The <code>x-qrace-*</code> headers below stand for those that the cloud signs, as <a href="#access">Access</a> describes. A registered client signs
-its requests for jobs with its own.</p>
-</li>
-<li>
-<p>Create a booking for a user, e.g.</p>
-</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/bookings' \
--H 'Content-Type: application/json' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
--d '{
-    "start_utc": "2025-07-18T17:48:58.619Z",
-    "end_utc": "2025-07-18T17:52:58.619Z"
-}'
+<h1 id="bookings-and-the-queue"><a class="header" href="#bookings-and-the-queue">Bookings and the queue</a></h1>
+<p>A chip runs one job at a time. Jobs run in the order in which they come, until somebody books the chip: during a booking, the jobs
+of the one who booked it go first.</p>
+<p>People book on the <a href="#4-sign-in">pages of a cloud</a> or <a href="#book-from-a-program">from a program</a>. The runner keeps the
+bookings, so its rules hold whoever asks. A program with <a href="#registered-clients">a key of the runner</a> cannot book.</p>
+<h2 id="book-from-a-program"><a class="header" href="#book-from-a-program">Book from a program</a></h2>
+<p>The toolkit <a href="https://qrace-org.github.io/qrace/latest/">qrace</a> books a chip of a cloud for half an hour, an hour from now. It needs
+a token that is for no project: on the page <strong>Tokens</strong> of the cloud, choose <strong>None</strong> as its project.</p>
+<pre><code class="language-python">from datetime import datetime, timedelta
+from pathlib import Path
+
+from qrace import Provider, QuantumCircuit
+
+token = Path("bob.token").read_text().strip()
+provider = Provider("https://cloud.example.com/api/v1", token)
+backend = provider.get_backend("sim_2q")
+
+starts_at = datetime.now() + timedelta(hours=1)
+backend.create_booking(starts_at, starts_at + timedelta(minutes=30))
 </code></pre>
-<p>Responding with something like:</p>
+<p>Once the booking has started, the jobs that you send go first:</p>
+<pre><code class="language-python">project = provider.projects()[0]
+circuit = QuantumCircuit(1).h(0).measure_all()
+job = backend.run(circuit, shots=1000, project_id=project.id)
+print(job.result().get_counts())
+</code></pre>
+<p>As the token is for no project, each job names the project whose time it takes. The toolkit
+<a href="https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#bookings">describes the rest</a>: the rules of a chip, and how to
+list, move and cancel bookings.</p>
+<h2 id="basic-flow"><a class="header" href="#basic-flow">Basic flow</a></h2>
+<h3 id="booking-the-chip"><a class="header" href="#booking-the-chip">Booking the chip</a></h3>
+<ul>
+<li>A booking has a start and an end. It starts now or later, and overlaps no other booking.</li>
+<li>It can be moved or cancelled until it starts, by the one who booked it or by an administrator. If the new time is refused, it stays
+where it is.</li>
+<li>Its length, and how many a user has a day, are limited by the runner’s settings:</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>Default</th><th>What it says</th></tr>
+</thead>
+<tbody>
+<tr><td><code>QRACE_RUNNER_MIN_TIME_SLOT_LENGTH</code></td><td>120</td><td>The shortest booking, in seconds</td></tr>
+<tr><td><code>QRACE_RUNNER_MAX_TIME_SLOT_LENGTH</code></td><td>21600</td><td>The longest booking, in seconds: 6 hours</td></tr>
+<tr><td><code>QRACE_RUNNER_MAX_SLOTS_PER_DAY</code></td><td>1</td><td>How many bookings a user has on a day, in UTC. One that runs past midnight counts on both days</td></tr>
+<tr><td><code>QRACE_RUNNER_MAX_IDLE_TIME</code></td><td>900</td><td>After how many seconds without a job of the booker’s the chip runs those of others</td></tr>
+<tr><td><code>QRACE_RUNNER_PAST_BOOKING_DAYS</code></td><td>not set; 365 in the <code>runner.env</code> of <code>provision</code></td><td>How many days after its end a booking is deleted. Without it, bookings stay</td></tr>
+</tbody>
+</table>
+</div>
+<p>A cloud has <a href="#limits">limits of its own</a> too, such as how far ahead one can book.</p>
+<h3 id="choosing-the-next-job"><a class="header" href="#choosing-the-next-job">Choosing the next job</a></h3>
+<p>Before a job can run, its circuits are compiled, and that says how long it will take. Of the jobs that are ready, the chip runs the
+oldest that the bookings allow.</p>
+<h4 id="when-nobody-has-booked-the-chip"><a class="header" href="#when-nobody-has-booked-the-chip">When nobody has booked the chip</a></h4>
+<p>A job runs if it ends before the next booking starts. One that is too long for that waits, and shorter ones overtake it.</p>
+<h4 id="during-a-booking"><a class="header" href="#during-a-booking">During a booking</a></h4>
+<ol>
+<li>The booker’s jobs run first, if they end before the booking does.</li>
+<li>Everybody else’s wait. Once the booker has had no job running for <code>QRACE_RUNNER_MAX_IDLE_TIME</code>, they run too, one at a time, if they
+end before the next booking starts.</li>
+<li>As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.</li>
+</ol>
+<p>A job that is still running when the booking ends goes on to its end.</p>
+<h3 id="jobs-that-fail"><a class="header" href="#jobs-that-fail">Jobs that fail</a></h3>
+<p>Some jobs fail instead of running:</p>
+<ul>
+<li><strong>Too long for the booking.</strong> A job of the booker that is compiled during their booking fails if it is longer than what is left. They
+can book longer, or send it with <code>force_normal_queue=true</code>, and it waits like everybody else’s.</li>
+<li><strong>Too long in the queue.</strong> A job that has waited longer than <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>, a day by default, fails.</li>
+</ul>
+<h3 id="recalibrations"><a class="header" href="#recalibrations">Recalibrations</a></h3>
+<p><a href="#calibrators">Recalibrations</a> run when there is no job that may run. They do not look at the bookings: one can
+start during a booking, and the next job of the booker then waits for its end.</p>
+<h2 id="in-the-api"><a class="header" href="#in-the-api">In the API</a></h2>
+<p>A runner describes its API at <code>/docs</code>. These are the routes for bookings and jobs; <a href="#who-may-call-what">Access</a> says who may
+call each, and how a request is signed.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Route</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>POST /bookings</code></td><td>Books the chip</td></tr>
+<tr><td><code>GET /bookings</code></td><td>Lists the bookings</td></tr>
+<tr><td><code>GET /bookings/config</code></td><td>Gives the limits of a booking</td></tr>
+<tr><td><code>PUT /bookings/{booking_id}</code></td><td>Moves a booking</td></tr>
+<tr><td><code>POST /bookings/{booking_id}/cancel</code></td><td>Cancels a booking</td></tr>
+<tr><td><code>POST /token</code></td><td>Makes the token with which a cloud sends one job</td></tr>
+<tr><td><code>POST /jobs/check</code></td><td>Checks circuits, and makes no job of them</td></tr>
+<tr><td><code>POST /jobs</code></td><td>Sends a job</td></tr>
+<tr><td><code>GET /jobs</code>, <code>GET /jobs/{job_id}</code></td><td>Lists the user’s jobs, or gives one</td></tr>
+<tr><td><code>POST /jobs/{job_id}/cancel</code></td><td>Cancels a job that has not ended</td></tr>
+<tr><td><code>DELETE /jobs/{job_id}</code></td><td>Deletes a job. One that is running is refused with 409, as only its end says how long it ran</td></tr>
+<tr><td><code>GET /logfiles/{job_id}</code></td><td>Downloads the results file of a job</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="examples"><a class="header" href="#examples">Examples</a></h3>
+<p>These show what is sent and what is answered. The headers that sign a request are left out, as each request needs
+<a href="#how-the-runner-knows-the-cloud">its own signature</a>.</p>
+<p><strong>Book the chip</strong>, with <code>POST /bookings</code>:</p>
+<pre><code class="language-json">{"start_utc": "2027-01-18T09:00:00Z", "end_utc": "2027-01-18T10:00:00Z"}
+</code></pre>
+<p>The answer has the booking’s length in seconds too:</p>
 <pre><code class="language-json">{
   "id": "68530559-b54d-4ffe-9f3b-d17bbf141c43",
+  "device_name": "sim_2q",
   "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-  "start_utc": "2025-07-18T17:48:58.619Z",
-  "end_utc": "2025-07-18T17:52:58.619Z"
+  "start_utc": "2027-01-18T09:00:00Z",
+  "end_utc": "2027-01-18T10:00:00Z",
+  "total_duration": 3600.0
 }
 </code></pre>
-<ul>
-<li>Get a token for a job, e.g.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/token' \
--H 'Content-Type: application/json' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
---data-raw '{
-    "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-    "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"
-}'
+<p><strong>Get the token of a job</strong>, with <code>POST /token</code>. The cloud chooses the job’s id:</p>
+<pre><code class="language-json">{"user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420", "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"}
 </code></pre>
-<p>Responding with something like the following, whose <code>access_token</code> is the job’s JWT encrypted with the cloud’s
-public key:</p>
+<p>The <code>access_token</code> of the answer is encrypted, and <a href="#job-tokens">the cloud decrypts it</a> with its private key:</p>
+<pre><code class="language-json">{"access_token": "kVb3Qx0iGm4...", "token_type": "bearer"}
+</code></pre>
+<p><strong>Send the job</strong>, with its circuits in a file, <code>job.json</code>:</p>
 <pre><code class="language-json">{
-  "access_token": "kVb3Qx0iGm4...base64 of the RSA-OAEP ciphertext...Wf9sYw==",
-  "token_type": "bearer"
+  "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
+  "params": {
+    "shots": 1024,
+    "circuits": [
+      {
+        "name": "flip",
+        "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n"
+      }
+    ]
+  }
 }
 </code></pre>
-<ul>
-<li>Submit the job with the decrypted <code>access_token</code>, e.g.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/jobs' \
--H 'Content-Type: application/json' \
--H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30' \
--F 'upload_file=@"/Users/johndoe/jobs/job_17be2242-ebd1-46c4-b249-8bbe018d321c.json"'
+<p>The file is uploaded as <code>upload_file</code>, with the decrypted token. This needs no signature:</p>
+<pre><code class="language-shell">curl http://localhost:8010/jobs \
+  -H "Authorization: Bearer $JOB_TOKEN" \
+  -F "upload_file=@job.json;type=application/json"
 </code></pre>
-<p>Responding like:</p>
-<pre><code class="language-json">{
-  "id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
-  "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-  "status": "pending"
-  // etc.
-}
+<p>The answer is the job, whose <code>status</code> is <code>pending</code>. With <code>/jobs?force_normal_queue=true</code>, it waits like the jobs of others, also
+during a booking of its user.</p>
+<p><strong>Cancel the job</strong>, with the same token as long as it is valid: <code>QRACE_RUNNER_JWT_TTL</code> seconds, 900 by default. The reason may be left
+out, and the job keeps it as its <code>cancellation_reason</code>:</p>
+<pre><code class="language-shell">curl http://localhost:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c/cancel \
+  -H "Authorization: Bearer $JOB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "The wrong circuit"}'
 </code></pre>
-<ul>
-<li>View a job of the user’s.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-</code></pre>
-<ul>
-<li>Cancel a job of the user’s, or anyone’s as an administrator.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c/cancel' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
---data-raw '{
-    "reason": "I just felt like it!"
-}'
-</code></pre>
-<ul>
-<li>Delete a job of the user’s, or anyone’s as an administrator. One that the device runs at that moment is
-refused with 409, also if it is cancelled: how long it ran is known only afterwards.</li>
-</ul>
-<pre><code class="language-shell">curl -L -X DELETE 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-</code></pre>
-<ul>
-<li>List the user’s jobs.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/jobs?skip=1&amp;limit=10' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-</code></pre>
-<ul>
-<li>List the bookings.</li>
-</ul>
-<pre><code class="language-shell">curl -L 'http://127.0.0.1:8010/bookings?skip=1&amp;limit=10' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-</code></pre>
-<ul>
-<li>Cancel a booking of the user’s, or anyone’s as an administrator.</li>
-</ul>
-<pre><code class="language-shell">curl -L -X POST 'http://127.0.0.1:8010/bookings/68530559-b54d-4ffe-9f3b-d17bbf141c43/cancel' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-</code></pre>
-<h2 id="basic-flow"><a class="header" href="#basic-flow">Basic flow</a></h2>
-<h3 id="creating-a-booking"><a class="header" href="#creating-a-booking">Creating a booking</a></h3>
-<ul>
-<li>User sends <code>Booking</code> data <code>(start_utc, end_utc)</code> timestamp pair.</li>
-<li>If <code>start_utc</code> falls in the span of another booking or <code>end_utc</code> falls in the span of another booking,
-an error is raised</li>
-<li>Otherwise, the booking is saved to the list of bookings with its unique ID.</li>
-</ul>
-<h3 id="changing-a-booking"><a class="header" href="#changing-a-booking">Changing a booking</a></h3>
-<ul>
-<li>User sends the <code>(start_utc, end_utc)</code> that the booking of the given ID is to have.</li>
-<li>It is moved there by the rules of a new booking, unless it has started. One that is refused stays as it was.</li>
-</ul>
-<h3 id="deleting-a-booking"><a class="header" href="#deleting-a-booking">Deleting a booking</a></h3>
-<ul>
-<li>User requests to delete a Booking of the given ID</li>
-<li>It is deleted from the list of bookings, unless it has started.</li>
-<li>A booking that is over is deleted <code>QRACE_RUNNER_PAST_BOOKING_DAYS</code> days after its end. Without that setting it stays.</li>
-</ul>
-<h3 id="running-the-jobs"><a class="header" href="#running-the-jobs">Running the jobs</a></h3>
-<ul>
-<li>A job is a row of the jobs table, with its stage and its estimated duration, which
-preprocessing, the compilation of its schedules, sets.</li>
-<li>Each device’s heavy worker runs, of the jobs the table holds, the execution the bookings let run
-next, else the oldest preprocessing, else a recalibration that is due. A light worker
-postprocesses the oldest executed job of every device.</li>
-<li>A worker claims a job in one transaction, so no two workers run the same stage of a job.</li>
-<li>A worker with nothing to claim waits until the API or the heavy worker wakes it, with a
-datagram to the loopback port it names in <code>&lt;storage root&gt;/&lt;device&gt;/wakeups/</code>. A heavy worker
-with a job waiting to execute also wakes itself at the next moment the rules below could pick
-a different job: the active booking’s end, its booker turning idle, or the next booking’s
-start. No worker waits more than <code>QRACE_RUNNER_MAX_WORKER_WAIT_TIME</code>, 5 seconds by default.</li>
-<li><a href="#the-dispatcher-how-jobs-move-through-the-workers">dispatcher.md</a> describes this in full, with diagrams.</li>
-</ul>
-<h3 id="when-there-is-no-active-booking"><a class="header" href="#when-there-is-no-active-booking">When there is no active booking:</a></h3>
-<ul>
-<li>The oldest preprocessed job that ends before the next booking starts runs next.
-A longer job waits, and shorter ones run before it, until it fits.</li>
-<li>A job that has waited longer than <code>MAX_EXECUTION_QUEUE_TIME</code>, a day by default, is failed, and its
-user told, rather than left to wait.</li>
-</ul>
-<h3 id="when-a-booking-is-active"><a class="header" href="#when-a-booking-is-active">When a booking is active:</a></h3>
-<ul>
-<li>The booker’s oldest preprocessed job that ends before the booking does runs next.</li>
-<li>A booker’s job that finishes preprocessing during their booking, and is longer than what is
-left of it, fails, and alerts the user that the job is too long for the slot.<br><em>(The reason here is to allow the user to decide if they want to elongate
-their time slot or just put the job on the normal queue.)</em></li>
-<li>A booker’s job with <code>force_normal_queue=True</code>, and any other user’s job, waits.</li>
-<li>Once the booker has had no job executing for <code>MAX_IDLE_TIME</code>, the oldest job of anyone’s
-that ends before the next booking starts runs, one at a time, until the booker has a job
-ready to execute that fits what is left of their booking.</li>
-<li>A job under way when the booking ends runs to completion; then the rules for no active
-booking apply.</li>
-</ul>
-<h3 id="recalibration"><a class="header" href="#recalibration">Recalibration</a></h3>
-<ul>
-<li>A recalibration is a row with a due time, of the full recalibration or of a
-<a href="#recalibration-recipes">recipe</a>. A heavy worker runs it when its device has
-no job to run, having first scheduled the next one interval later.</li>
-</ul>
-<h2 id="constraints"><a class="header" href="#constraints">Constraints</a></h2>
-<ul>
-<li>A user can book only <code>MAX_SLOTS_PER_DAY</code> time slots per day.</li>
-<li>A time slot can not be shorter than <code>MIN_TIME_SLOT_LENGTH</code> seconds, nor longer than <code>MAX_TIME_SLOT_LENGTH</code>.</li>
-<li>Each booking is associated with one runner and one user.</li>
-<li>Each booking has a unique ID for easy querying and deletion.</li>
-</ul>
-<h2 id="opportunities"><a class="header" href="#opportunities">Opportunities</a></h2>
-<ul>
-<li>Since it is possible to precalculate the length of a job basing on the compiled schedules.
-<ul>
-<li>We can estimate the time when a submitted job will be run basing on
-its position in the queue it is in, and the jobs or time slots that<br>must complete before it runs.<br>This can be vital information for users.</li>
-</ul>
-</li>
-<li>It might be possible to cancel a running job by stopping its clusters’ sequencers.
-But that probably means we always need to call <code>InstrumentController.start()</code> always.
-<ul>
-<li>This can be used in our software circuit breakers that stop a job in case something is seriously going wrong.</li>
-</ul>
-</li>
-</ul>
-<h2 id="inspiration"><a class="header" href="#inspiration">Inspiration</a></h2>
-<p>Inspiration was obtained from:</p>
-<ul>
-<li><a href="https://docs.quantum.ibm.com/guides/execution-modes#session-mode">IBM’s Session mode</a></li>
-</ul>
+<p><a href="#the-dispatcher-how-jobs-move-through-the-workers">The dispatcher</a> describes how the workers follow these rules.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="how-circuits-run"><a class="header" href="#how-circuits-run">How circuits run</a></h1>
 <p>What the runner does to a circuit, beyond the gates it names, that can change the counts or IQ points a job
 returns. A change to any of these changes users’ results, so it is recorded here and in the changelog.
-<code>tests/libs/circuits/schedule_snapshots.rs</code> checks the schedules of random circuits against those the runner compiled
-before its refactor of v2026.11, qubit by qubit.</p>
+<code>tests/libs/circuits/schedule_snapshots.rs</code> compares the schedules of random circuits with recorded ones, qubit by qubit.</p>
 <h2 id="each-shot-starts-after-500-µs"><a class="header" href="#each-shot-starts-after-500-µs">Each shot starts after 500 µs</a></h2>
 <p>Every shot begins with 500 µs in which nothing plays, so that the qubits relax from the last shot. The runner does
 not reset them actively.</p>
 <h2 id="gates-run-as-late-as-they-can"><a class="header" href="#gates-run-as-late-as-they-can">Gates run as late as they can</a></h2>
 <p>Each gate runs as late as the gates after it on its own qubits let it: it ends as the next gate on any of its qubits
-starts, and each qubit’s last gate ends with the circuit. This is qiskit’s ALAP scheduling, which the SDK used when it
-sent pulse schedules. A qubit therefore idles least between its first gate and its measurement, whatever the other
+starts, and each qubit’s last gate ends with the circuit. Qiskit calls this ALAP scheduling. A qubit therefore idles least between its first gate and its measurement, whatever the other
 qubits do meanwhile.</p>
 <p>For example, in</p>
 <pre><code>rx(pi) $2;
@@ -2269,7 +2145,7 @@ table to decide what to run next, with the booking rules in the query. Workers t
 nothing to do sleep until the API or another worker wakes them with a UDP datagram.</p>
 <p>How the stages, the booking rules, wake-ups and timeouts work:
 <a href="#the-dispatcher-how-jobs-move-through-the-workers">dispatcher.md</a>. The booking rules as users see them:
-<a href="#booking-and-queueing">booking_and_queuing.md</a>.</p>
+<a href="#bookings-and-the-queue">booking_and_queuing.md</a>.</p>
 <h2 id="code-map"><a class="header" href="#code-map">Code map</a></h2>
 <p>The code is in three parts, so that a request can be followed down the tree:</p>
 <ul>
@@ -2301,14 +2177,14 @@ tables.</li>
 │       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files
-│       └── validation/         # checking JSON bodies and values as the Python API did
+│       └── validation/         # checking JSON bodies and values
 ├── openapi/                    # the OpenAPI schema and its pages
 ├── examples/                   # example configs, which the packages install
 ├── tests/                      # a folder for each of the parts above, and what several share
 │   ├── interface/              # the API and the commands
 │   └── fixtures/               # the simulated devices' configs
 ├── pkg/                        # the service, provisioning, the package's scripts
-└── dev/                        # start_runner.sh
+└── dev/                        # starting the runner of a checkout, and comparing its speed
 </code></pre>
 <h3 id="following-a-request"><a class="header" href="#following-a-request">Following a request</a></h3>
 <p>A job upload enters at <code>POST /jobs</code> in <code>http/routes/jobs.rs</code>. The route reads the form,
@@ -2324,7 +2200,7 @@ service’s <code>updates.rs</code>.</p>
 <p>Dependencies point inward: the interface calls services and libs; services call libs, and
 other services without a cycle; libs call neither. A lib that needs a service’s behaviour takes
 it as an argument: the scheduler runs whatever implements its <code>Work</code> trait, which
-<code>cli/worker</code> gives it. Cargo refuses a cycle.</p>
+<code>cli/worker</code> gives it.</p>
 <ul>
 <li>A <strong>route</strong> reads its request, checks its caller and calls a service. SQL, the cloud’s protocol and
 the executor live below it, and status codes only in <code>http/reply</code>.</li>
@@ -2390,6 +2266,7 @@ several: <a href="#serve-several-devices-from-one-process">deployment.md</a>.</p
 <tr><td><code>user</code>, <code>booking</code></td><td>users who have booked or submitted, shared by the devices of the database, and each device’s bookings</td></tr>
 <tr><td><code>job</code></td><td>each device’s jobs and their stages</td></tr>
 <tr><td><code>recalibration</code></td><td>recalibrations done, kept for <code>QRACE_RUNNER_RECALIBRATIONS_TTL</code>, running and due</td></tr>
+<tr><td><code>recalibration_result</code></td><td>what each step of a recalibration found and measured</td></tr>
 <tr><td><code>device_parameters</code></td><td>each device’s properties and calibration</td></tr>
 <tr><td><code>switched_off_device</code></td><td>devices that are switched off</td></tr>
 <tr><td><code>nonce</code></td><td>the cloud’s and the registered clients’ request ids, against replays</td></tr>
@@ -2407,7 +2284,7 @@ the job supervisor log, rotated as <code>QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYT
 <code>QRACE_RUNNER_JOB_SUPERVISOR_LOG_BACKUP_COUNT</code> say.</p>
 <p><strong>Configuration</strong>: each device’s env file and the files it names. See
 <a href="#configuration-1">configuration.md</a>.</p>
-<h2 id="known-rough-edges"><a class="header" href="#known-rough-edges">Known rough edges</a></h2>
+<h2 id="limitations"><a class="header" href="#limitations">Limitations</a></h2>
 <ul>
 <li><strong>The cloud learns late what happened while it was unreachable.</strong> Kept events reach it once it is
 back. A switch made in the meantime reaches it only when switched again.</li>
@@ -2416,10 +2293,9 @@ nothing restarts a stuck <code>qrace-runner worker</code> or <code>qrace-runner 
 <li><strong>Nothing ages a waiting job.</strong> Outside bookings, a long job waits while shorter ones
 overtake it, until <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code> (a day) fails it.</li>
 </ul>
-<h2 id="what-is-planned"><a class="header" href="#what-is-planned">What is planned</a></h2>
-<p>The executor and its calibrator are the only parts that drive the control stack, so they are
-the only parts that change to run a device on another, behind the <code>Executor</code> trait.
-<a href="#roadmap">The roadmap</a> lists what is left.</p>
+<h2 id="other-instruments"><a class="header" href="#other-instruments">Other instruments</a></h2>
+<p>The executor and its calibrator are the only parts that drive the instruments. To run a chip on others,
+<a href="#adding-an-executor">add an executor</a>. <a href="#roadmap">The roadmap</a> lists what is left to do.</p>
 <h2 id="further-reading"><a class="header" href="#further-reading">Further reading</a></h2>
 <div class="table-wrapper">
 <table>
@@ -2432,7 +2308,7 @@ the only parts that change to run a device on another, behind the <code>Executor
 <tr><td><a href="#access">auth.md</a></td><td>signatures, clients, job tokens, and who may call which endpoint</td></tr>
 <tr><td><a href="#executors">executors.md</a></td><td>compiling and running circuits, pulse-level jobs, the simulated chip, adding an executor</td></tr>
 <tr><td><a href="#how-circuits-run">how_circuits_run.md</a></td><td>what the runner does to a circuit that can change its results</td></tr>
-<tr><td><a href="#booking-and-queueing">booking_and_queuing.md</a></td><td>bookings and queueing as users see them</td></tr>
+<tr><td><a href="#bookings-and-the-queue">booking_and_queuing.md</a></td><td>bookings and queueing as users see them</td></tr>
 <tr><td><a href="#configuration-1">configuration.md</a></td><td>the config files, simulated devices</td></tr>
 <tr><td><a href="#deployment-1">deployment.md</a></td><td>installing and running as a service</td></tr>
 </tbody>
@@ -2447,8 +2323,7 @@ circuit that can change a job’s <em>results</em> is in <a href="#how-circuits-
 and compilation side in <code>src/libs/circuits</code>). It
 compiles each circuit as an OpenQASM 3 program with qrace-control and runs it with qrace-control’s own
 driver on Qblox clusters, or on qrace-control’s twin of a simulated chip (see
-<a href="#simulated-devices-1">below</a>). It recalibrates with qrace-tuner; what is left of it is in
-<a href="#roadmap">the roadmap</a>.</p>
+<a href="#simulated-devices-1">below</a>). It recalibrates with qrace-tuner.</p>
 <h2 id="what-an-executor-does"><a class="header" href="#what-an-executor-does">What an executor does</a></h2>
 <p>The executor holds the state a device’s jobs run with: its instruments, real clusters or the
 twin of a simulated chip. A heavy worker drives it through the <code>Executor</code> trait
@@ -2559,8 +2434,7 @@ measures no qubit, fails the job with the reason as its <code>failure_reason</co
 circuit measures. The <code>CircuitReadout</code> saved with the results maps each channel to its qubit
 and classical bit. Postprocessing puts each measurement in its bit (bit 0 least
 significant); a later measurement of a bit replaces an earlier one.</p>
-<p><strong>Old SDKs.</strong> A job file holding a <code>qobj</code> (the Pulse Qobj that SDKs before gate-level jobs
-sent) is refused at upload with 400, asking the user to upgrade the SDK.</p>
+<p>A job file with a <code>qobj</code>, the format of older programs, is refused at upload with 400.</p>
 <h2 id="pulse-level-jobs"><a class="header" href="#pulse-level-jobs">Pulse-level jobs</a></h2>
 <p>A circuit may hold OpenPulse, which qrace-control converts:</p>
 <ul>
@@ -2594,8 +2468,7 @@ used in a loop counts each time.</p>
 shifts, so a job that copies one plays exactly what the gate plays. <code>measure</code> is not published, as jobs may
 not define it.</p>
 <p><strong>Phase directions.</strong> A phase shift moves a drive’s carrier ahead or behind, as the device
-config’s <a href="#phase-directions"><code>phase_directions</code></a> says. Where it is ahead
-, the executor negates the shifts of <code>Rz</code> and of a <code>cal</code> block, and the
+config’s <a href="#phase-directions"><code>phase_directions</code></a> says. Where it is ahead, the executor negates the shifts of <code>Rz</code> and of a <code>cal</code> block, and the
 published <code>defcal</code>s carry the negated shifts. A CZ’s phase corrections are not negated: the
 calibration keeps them as the shifts to play, which the calibrator, told the directions, finds.</p>
 <h2 id="checking-a-devices-configs"><a class="header" href="#checking-a-devices-configs">Checking a device’s configs</a></h2>
@@ -2662,7 +2535,7 @@ transmon keeps its state from shot to shot: a reset is a wait, so too short a on
 excited.</p>
 <p><strong>Phase directions.</strong> Each qubit of the chip has its own true <code>phase_direction</code>, by default
 that of its LO, as for a device’s.</p>
-<h2 id="recalibration-1"><a class="header" href="#recalibration-1">Recalibration</a></h2>
+<h2 id="recalibration"><a class="header" href="#recalibration">Recalibration</a></h2>
 <p>With <code>QRACE_RUNNER_CALIBRATOR=qrace-tuner</code>, the executor recalibrates with qrace-tuner on its
 clusters’ addresses, or its twin’s, from the calibration configs (see
 <a href="#calibrators">Calibrators</a>), and keeps the calibration in the seed file and
@@ -2692,7 +2565,7 @@ Document it here.</li>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-dispatcher-how-jobs-move-through-the-workers"><a class="header" href="#the-dispatcher-how-jobs-move-through-the-workers">The dispatcher: how jobs move through the workers</a></h1>
 <p>This page is for contributors who change how jobs are scheduled. The booking rules as users
-see them are in <a href="#booking-and-queueing">booking_and_queuing.md</a>. A worker’s loop is the
+see them are in <a href="#bookings-and-the-queue">booking_and_queuing.md</a>. A worker’s loop is the
 scheduler lib, <code>src/libs/scheduler</code>; what it runs for each device, and in what order, is
 <code>src/cli/worker/dispatcher.rs</code>; the steps themselves and the queries that claim
 jobs are in the jobs service, <code>src/services/jobs/steps.rs</code> and <code>queue.rs</code>.</p>
@@ -2792,9 +2665,9 @@ moving it from the queued step to the working step.</p>
 <code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>.</li>
 <li>A job that fails at any stage is marked <code>failed</code> with its reason, logged to the job
 supervisor log and sent to the cloud.</li>
-<li>The cloud hears about a job only when it fails, when it gets its results and at <code>FINAL_W</code>. The
-stages in between are not reported.</li>
-<li><code>REG_Q</code> and <code>REG_W</code> are no longer used.</li>
+<li>The cloud hears about a job when it fails or is cancelled, when it gets its results and at <code>FINAL_W</code>. It is not told of the
+stages in between.</li>
+<li>The stages <code>REG_Q</code> and <code>REG_W</code> are not used.</li>
 </ul>
 <h2 id="a-workers-loop"><a class="header" href="#a-workers-loop">A worker’s loop</a></h2>
 <p><code>Dispatcher::run</code> loops over the worker’s devices. On each pass it looks for work on each
@@ -3135,7 +3008,7 @@ preprocessing records on the row (<code>experiment_folder</code>) before it comp
 written, by the next worker pass. A job that has not ended is kept,
 as it may wait unwritten at a stage whose time limit is 0.</li>
 </ul>
-<h2 id="recalibration-2"><a class="header" href="#recalibration-2">Recalibration</a></h2>
+<h2 id="recalibration-1"><a class="header" href="#recalibration-1">Recalibration</a></h2>
 <p>A recalibration is a row of the <code>recalibration</code> table: <code>scheduled</code> with a <code>due_at</code>, then
 <code>started</code>, then <code>finished</code>, <code>failed</code> or <code>cancelled</code>. Its <code>recipe</code> is the name of the
 <a href="#recalibration-recipes">recalibration recipe</a> it runs, NULL being the full
@@ -3206,7 +3079,7 @@ The socket stays open.</p>
 <tbody>
 <tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
 <tr><td><code>recalibrated</code></td><td><code>DeviceCalibration</code>, with the frames and <code>defcal</code>s of a device that takes pulse-level jobs</td><td>heavy worker</td><td>at start, right after <code>initialized</code>; after each recalibration</td></tr>
-<tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job</td><td>when it fails; when it gets its results; at <code>FINAL_W</code></td></tr>
+<tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job; the API, if it is cancelled</td><td>when it fails or is cancelled; when it gets its results; at <code>FINAL_W</code></td></tr>
 <tr><td><code>switched_off</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/off</code></td></tr>
 <tr><td><code>switched_on</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/on</code></td></tr>
 </tbody>
@@ -3460,15 +3333,16 @@ everything that a page shows comes from that API. There is no server of its own 
 <h2 id="where-things-are"><a class="header" href="#where-things-are">Where things are</a></h2>
 <pre><code>playwright/         the tests in a browser
   cloud/            starts the cloud that they use
+pictures/           takes the pictures of this documentation
 src/
   main.tsx          puts the app in the page
   app.tsx           the app
   router.tsx        which page is at which address
   index.css         the colours, light and dark
   pages/            one file or folder for each page
-  components/
+  components/       parts that several pages share, such as a calibration
     layouts/        the bars around the pages
-    ui/             parts that know no page
+    ui/             the small ones, such as buttons and tables
   hooks/            hooks that know no page
   lib/api/          asks the cloud
   lib/              the rest that several pages share
@@ -3477,7 +3351,7 @@ src/
 <ol>
 <li>A page is <code>src/pages/&lt;page&gt;.tsx</code>, or <code>src/pages/&lt;page&gt;/index.tsx</code> if it has parts of its own.</li>
 <li>Those parts are in <code>src/pages/&lt;page&gt;/components/</code>, and the same holds for theirs.</li>
-<li>What two pages use goes to <code>src/components/ui/</code>, and then knows neither.</li>
+<li>What two pages use goes to <code>src/components/</code>, or to <code>ui/</code> there if it is as small as a button, and then knows neither.</li>
 </ol>
 <p>So a page is deleted with its folder, and the path of a component says what a change to it can break. Two pages may have parts
 that are much alike: that is cheaper than one part that serves both and fits neither.</p>
@@ -3507,8 +3381,8 @@ puts <code>lib/style-singleton.ts</code> in its place, which makes a style sheet
 another <code>&lt;style&gt;</code>, which <code>vite.config.ts</code> takes out. Zod would make functions from text, so schemas import it from <code>lib/zod.ts</code>,
 which has it do without.</p>
 <p><code>QasmEditor</code> is in a shadow root, where CodeMirror brings its styles from the script as well. <code>index.css</code> does not reach it there, so its
-look is in the file of the component.
-<code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
+look is in the file of the component.</p>
+<p><code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
 <h2 id="how-it-looks"><a class="header" href="#how-it-looks">How it looks</a></h2>
 <ul>
 <li><strong>Tailwind</strong>, with the parts of <a href="https://ui.shadcn.com">shadcn/ui</a> copied to <code>components/ui/</code>, to be changed there.</li>
@@ -3556,18 +3430,18 @@ signs in with an email of its own. <code>playwright/cloud/start.ts</code> starts
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="roadmap"><a class="header" href="#roadmap">Roadmap</a></h1>
 <p>What is left to do. The commit that finishes an item deletes it here, and one that finds or leaves a gap adds it.</p>
-<h2 id="1-before-the-first-release"><a class="header" href="#1-before-the-first-release">1. Before the first release</a></h2>
-<ul>
-<li>The toolkit from crates.io. Until then <code>runner/Cargo.toml</code> takes it from a commit.</li>
-</ul>
-<h2 id="2-the-cloud"><a class="header" href="#2-the-cloud">2. The cloud</a></h2>
+<h2 id="1-the-cloud"><a class="header" href="#1-the-cloud">1. The cloud</a></h2>
 <ul>
 <li>Lists of more than 200 entries in one answer.</li>
 <li>The number of members in the list of projects.</li>
 <li>A cloud is one process. Several would share the links of the runners, over the database or a queue.</li>
 </ul>
-<h2 id="3-the-runner"><a class="header" href="#3-the-runner">3. The runner</a></h2>
+<h2 id="2-the-runner"><a class="header" href="#2-the-runner">2. The runner</a></h2>
 <ul>
+<li>When a waiting job is likely to run. The jobs and the bookings before it say so, as each job’s duration is known once it is
+compiled.</li>
+<li>A job that is cancelled while it runs goes on to its end. Stopping the sequencers of the clusters would end it at once, and
+could also stop a job that endangers the chip.</li>
 <li>The steps of a calibration that measure single shots, as readout amplitude, randomized benchmarking and those of CZ gates, have
 their values on the pages, but no chart.</li>
 <li>A runner whose laboratory chooses what its cloud may do: administer the device or not, send pulses or not.</li>
@@ -3643,9 +3517,6 @@ with the measured sweep and the curve fitted to it.</li>
 <p><strong>This project does not accept pull requests from the general public yet. Its core developers develop it.</strong></p>
 <p><a href="https://chalmersnextlabs.se">Chalmers Next Labs AB</a> manages and maintains it on behalf of all contributors. Write to
 contact@quantum.chalmersnextlabs.se.</p>
-<p>Whoever contributes code signs a licence agreement, <a href="https://tergite.github.io/contributing/icla.pdf">as a person</a> or
-<a href="https://tergite.github.io/contributing/ccla.pdf">as a company</a>. What they contribute is under the
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/LICENSE">Apache License 2.0</a>.</p>
 <h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
 <div class="table-wrapper">
 <table>
@@ -3983,7 +3854,8 @@ Implemented version v2 of the API</p>
 <li>Hardware configuration clean up with YAML and TOML</li>
 <li>integration test suite plus CI/CD</li>
 <li>Simplification of data storage in redis</li>
-<li>Advanced queue supporting both booked time slots and FIFO (first in, first out)</li>
+<li>Advanced queue supporting both booked time slots and FIFO (first in, first out), inspired by
+<a href="https://quantum.cloud.ibm.com/docs/en/ibm-quantum-compute/execution-modes">IBM’s Session mode</a></li>
 </ul>
 <h3 id="nicklas-botö"><a class="header" href="#nicklas-botö">Nicklas Botö</a></h3>
 <ul>

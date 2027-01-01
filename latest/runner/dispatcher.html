@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-f619cef9.js"></script>
+        <script src="../toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -281,9 +281,9 @@ moving it from the queued step to the working step.</p>
 <code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>.</li>
 <li>A job that fails at any stage is marked <code>failed</code> with its reason, logged to the job
 supervisor log and sent to the cloud.</li>
-<li>The cloud hears about a job only when it fails, when it gets its results and at <code>FINAL_W</code>. The
-stages in between are not reported.</li>
-<li><code>REG_Q</code> and <code>REG_W</code> are no longer used.</li>
+<li>The cloud hears about a job when it fails or is cancelled, when it gets its results and at <code>FINAL_W</code>. It is not told of the
+stages in between.</li>
+<li>The stages <code>REG_Q</code> and <code>REG_W</code> are not used.</li>
 </ul>
 <h2 id="a-workers-loop"><a class="header" href="#a-workers-loop">A worker’s loop</a></h2>
 <p><code>Dispatcher::run</code> loops over the worker’s devices. On each pass it looks for work on each

@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-f619cef9.js"></script>
+        <script src="../toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -187,8 +187,8 @@ own instead, follow the <a href="quick-start.html">quick start</a>.</p>
 and simulated devices.</p>
 <ol>
 <li>
-<p>Install the package. It asks for a first instance: its name (which becomes its <code>DEFAULT_PREFIX</code>), its device and
-its port.</p>
+<p>Install the package. It asks for a first instance: its name (which becomes its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device
+and its port.</p>
 <pre><code class="language-shell">sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
 </code></pre>
 </li>
@@ -294,7 +294,7 @@ folder it starts in.</p>
 <pre><code class="language-shell">QRACE_RUNNER_ENV_FILE="$PWD/loke.env:$PWD/thor.env" qrace-runner start
 </code></pre>
 <ul>
-<li>Each device’s API is under its <code>DEFAULT_PREFIX</code>: <code>http://localhost:8010/loke/bookings</code>. A
+<li>Each device’s API is under its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>: <code>http://localhost:8010/loke/bookings</code>. A
 path naming no device reaches the first one.</li>
 <li>Each device gets its own heavy worker; the light workers serve every device.</li>
 <li>In the environment, <code>QRACE_RUNNER_&lt;NAME&gt;</code> (say <code>QRACE_RUNNER_MAX_IDLE_TIME</code>) overrides every device’s env

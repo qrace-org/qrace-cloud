@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-f619cef9.js"></script>
+        <script src="../toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -182,15 +182,13 @@
                         <h1 id="how-circuits-run"><a class="header" href="#how-circuits-run">How circuits run</a></h1>
 <p>What the runner does to a circuit, beyond the gates it names, that can change the counts or IQ points a job
 returns. A change to any of these changes users’ results, so it is recorded here and in the changelog.
-<code>tests/libs/circuits/schedule_snapshots.rs</code> checks the schedules of random circuits against those the runner compiled
-before its refactor of v2026.11, qubit by qubit.</p>
+<code>tests/libs/circuits/schedule_snapshots.rs</code> compares the schedules of random circuits with recorded ones, qubit by qubit.</p>
 <h2 id="each-shot-starts-after-500-µs"><a class="header" href="#each-shot-starts-after-500-µs">Each shot starts after 500 µs</a></h2>
 <p>Every shot begins with 500 µs in which nothing plays, so that the qubits relax from the last shot. The runner does
 not reset them actively.</p>
 <h2 id="gates-run-as-late-as-they-can"><a class="header" href="#gates-run-as-late-as-they-can">Gates run as late as they can</a></h2>
 <p>Each gate runs as late as the gates after it on its own qubits let it: it ends as the next gate on any of its qubits
-starts, and each qubit’s last gate ends with the circuit. This is qiskit’s ALAP scheduling, which the SDK used when it
-sent pulse schedules. A qubit therefore idles least between its first gate and its measurement, whatever the other
+starts, and each qubit’s last gate ends with the circuit. Qiskit calls this ALAP scheduling. A qubit therefore idles least between its first gate and its measurement, whatever the other
 qubits do meanwhile.</p>
 <p>For example, in</p>
 <pre><code>rx(pi) $2;

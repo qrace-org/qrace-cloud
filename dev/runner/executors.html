@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-f619cef9.js"></script>
+        <script src="../toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -187,8 +187,7 @@ circuit that can change a job’s <em>results</em> is in <a href="how_circuits_r
 and compilation side in <code>src/libs/circuits</code>). It
 compiles each circuit as an OpenQASM 3 program with qrace-control and runs it with qrace-control’s own
 driver on Qblox clusters, or on qrace-control’s twin of a simulated chip (see
-<a href="#simulated-devices">below</a>). It recalibrates with qrace-tuner; what is left of it is in
-<a href="../roadmap.html">the roadmap</a>.</p>
+<a href="#simulated-devices">below</a>). It recalibrates with qrace-tuner.</p>
 <h2 id="what-an-executor-does"><a class="header" href="#what-an-executor-does">What an executor does</a></h2>
 <p>The executor holds the state a device’s jobs run with: its instruments, real clusters or the
 twin of a simulated chip. A heavy worker drives it through the <code>Executor</code> trait
@@ -299,8 +298,7 @@ measures no qubit, fails the job with the reason as its <code>failure_reason</co
 circuit measures. The <code>CircuitReadout</code> saved with the results maps each channel to its qubit
 and classical bit. Postprocessing puts each measurement in its bit (bit 0 least
 significant); a later measurement of a bit replaces an earlier one.</p>
-<p><strong>Old SDKs.</strong> A job file holding a <code>qobj</code> (the Pulse Qobj that SDKs before gate-level jobs
-sent) is refused at upload with 400, asking the user to upgrade the SDK.</p>
+<p>A job file with a <code>qobj</code>, the format of older programs, is refused at upload with 400.</p>
 <h2 id="pulse-level-jobs"><a class="header" href="#pulse-level-jobs">Pulse-level jobs</a></h2>
 <p>A circuit may hold OpenPulse, which qrace-control converts:</p>
 <ul>
@@ -334,8 +332,7 @@ used in a loop counts each time.</p>
 shifts, so a job that copies one plays exactly what the gate plays. <code>measure</code> is not published, as jobs may
 not define it.</p>
 <p><strong>Phase directions.</strong> A phase shift moves a drive’s carrier ahead or behind, as the device
-config’s <a href="configuration.html#phase-directions"><code>phase_directions</code></a> says. Where it is ahead
-, the executor negates the shifts of <code>Rz</code> and of a <code>cal</code> block, and the
+config’s <a href="configuration.html#phase-directions"><code>phase_directions</code></a> says. Where it is ahead, the executor negates the shifts of <code>Rz</code> and of a <code>cal</code> block, and the
 published <code>defcal</code>s carry the negated shifts. A CZ’s phase corrections are not negated: the
 calibration keeps them as the shifts to play, which the calibrator, told the directions, finds.</p>
 <h2 id="checking-a-devices-configs"><a class="header" href="#checking-a-devices-configs">Checking a device’s configs</a></h2>

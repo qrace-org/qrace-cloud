@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-f619cef9.js"></script>
+        <script src="toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,18 +181,18 @@
                     <main>
                         <h1 id="roadmap"><a class="header" href="#roadmap">Roadmap</a></h1>
 <p>What is left to do. The commit that finishes an item deletes it here, and one that finds or leaves a gap adds it.</p>
-<h2 id="1-before-the-first-release"><a class="header" href="#1-before-the-first-release">1. Before the first release</a></h2>
-<ul>
-<li>The toolkit from crates.io. Until then <code>runner/Cargo.toml</code> takes it from a commit.</li>
-</ul>
-<h2 id="2-the-cloud"><a class="header" href="#2-the-cloud">2. The cloud</a></h2>
+<h2 id="1-the-cloud"><a class="header" href="#1-the-cloud">1. The cloud</a></h2>
 <ul>
 <li>Lists of more than 200 entries in one answer.</li>
 <li>The number of members in the list of projects.</li>
 <li>A cloud is one process. Several would share the links of the runners, over the database or a queue.</li>
 </ul>
-<h2 id="3-the-runner"><a class="header" href="#3-the-runner">3. The runner</a></h2>
+<h2 id="2-the-runner"><a class="header" href="#2-the-runner">2. The runner</a></h2>
 <ul>
+<li>When a waiting job is likely to run. The jobs and the bookings before it say so, as each job’s duration is known once it is
+compiled.</li>
+<li>A job that is cancelled while it runs goes on to its end. Stopping the sequencers of the clusters would end it at once, and
+could also stop a job that endangers the chip.</li>
 <li>The steps of a calibration that measure single shots, as readout amplitude, randomized benchmarking and those of CZ gates, have
 their values on the pages, but no chart.</li>
 <li>A runner whose laboratory chooses what its cloud may do: administer the device or not, send pulses or not.</li>

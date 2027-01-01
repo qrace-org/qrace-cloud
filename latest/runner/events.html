@@ -37,10 +37,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf7df8db.js";
+            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-f619cef9.js"></script>
+        <script src="../toc-02cf59c3.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -201,7 +201,7 @@ The socket stays open.</p>
 <tbody>
 <tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
 <tr><td><code>recalibrated</code></td><td><code>DeviceCalibration</code>, with the frames and <code>defcal</code>s of a device that takes pulse-level jobs</td><td>heavy worker</td><td>at start, right after <code>initialized</code>; after each recalibration</td></tr>
-<tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job</td><td>when it fails; when it gets its results; at <code>FINAL_W</code></td></tr>
+<tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job; the API, if it is cancelled</td><td>when it fails or is cancelled; when it gets its results; at <code>FINAL_W</code></td></tr>
 <tr><td><code>switched_off</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/off</code></td></tr>
 <tr><td><code>switched_on</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/on</code></td></tr>
 </tbody>
