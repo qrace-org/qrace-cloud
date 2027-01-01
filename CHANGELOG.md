@@ -6,6 +6,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+## [2027.1.0-rc.3] - 2027-01-01
+
 ### Changed
 
 - **Runner**: with qrace 2027.1.4, a recipe's `cz_parametrization` takes half to a third of the time on a broad sweep of currents,

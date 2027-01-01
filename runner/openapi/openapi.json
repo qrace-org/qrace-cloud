@@ -2904,7 +2904,7 @@
   "info": {
     "description": "Runs jobs on quantum chips and calibrates them",
     "title": "qrace-runner",
-    "version": "v2027.1.0-rc.2"
+    "version": "v2027.1.0-rc.3"
   },
   "openapi": "3.1.0",
   "paths": {
