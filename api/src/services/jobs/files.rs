@@ -18,7 +18,6 @@ use std::path::{Path, PathBuf};
 use tokio::fs::{self, DirBuilder, File};
 use tokio::io::AsyncWriteExt;
 
-use crate::services::devices::Answer;
 use crate::services::jobs::error::JobError;
 
 /// A folder with two files for each job: the circuits that its program sent, and what they measured.
@@ -27,7 +26,7 @@ pub struct JobFiles {
     circuits: PathBuf,
     data: PathBuf,
     /// The longest file of what a job measured, in bytes.
-    max_data_bytes: usize,
+    pub max_data_bytes: usize,
 }
 
 impl JobFiles {
@@ -72,30 +71,43 @@ impl JobFiles {
         let part = path.with_extension("part");
         let mut file = File::create(&part).await?;
         file.write_all(content).await?;
-        finish(file, &part, &path).await
+        // The name says that it is whole, so that it has to be on the disk before.
+        file.sync_all().await?;
+        fs::rename(part, path).await?;
+        Ok(())
     }
 
-    /// Keeps what a job measured, piece by piece as its device sends it, and gives its length. It gives none, and keeps no
-    /// file, if it is too long.
+    /// Begins the file of what a job measured, which has no name of its own before it is whole.
     ///
     /// # Errors
     ///
-    /// Fails if it cannot be written, or if the answer breaks off, which leaves no file.
-    pub async fn write_data(
-        &self,
-        job_id: &str,
-        answer: Answer,
-    ) -> Result<Option<usize>, JobError> {
+    /// Fails if it cannot be made.
+    pub async fn create_data(&self, job_id: &str) -> Result<File, JobError> {
+        let part = self.data_of(job_id).with_extension("part");
+        let mut options = File::options();
+        // It is read while it is written.
+        options.read(true).write(true).create(true).truncate(true);
+        Ok(options.open(part).await?)
+    }
+
+    /// Keeps the file of what a job measured, now that it is whole.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it is not there.
+    pub async fn keep_data(&self, job_id: &str) -> Result<(), JobError> {
         let path = self.data_of(job_id);
-        let part = path.with_extension("part");
-        let mut file = File::create(&part).await?;
-        let written = write_pieces(&mut file, answer, self.max_data_bytes).await;
-        if !matches!(written, Ok(Some(_))) {
-            fs::remove_file(&part).await?;
-            return written;
-        }
-        finish(file, &part, &path).await?;
-        written
+        fs::rename(path.with_extension("part"), path).await?;
+        Ok(())
+    }
+
+    /// Removes what there is of the file of what a job measured.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it is there and cannot be removed.
+    pub async fn remove_data(&self, job_id: &str) -> Result<(), JobError> {
+        remove_with_part(self.data_of(job_id)).await
     }
 
     /// Removes the files of a job, as far as it has any.
@@ -104,39 +116,18 @@ impl JobFiles {
     ///
     /// Fails if one is there and cannot be removed.
     pub async fn remove(&self, job_id: &str) -> Result<(), JobError> {
-        let whole = [self.circuits_of(job_id), self.data_of(job_id)];
-        // What broke off while it was written.
-        let parts = whole.each_ref().map(|path| path.with_extension("part"));
-        for path in whole.into_iter().chain(parts) {
-            match fs::remove_file(path).await {
-                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
-                _ => {}
-            }
-        }
-        Ok(())
+        remove_with_part(self.circuits_of(job_id)).await?;
+        self.remove_data(job_id).await
     }
 }
 
-/// Writes the body of an answer as it comes, and gives its length, or none if it has more than `max_bytes`.
-async fn write_pieces(
-    file: &mut File,
-    mut answer: Answer,
-    max_bytes: usize,
-) -> Result<Option<usize>, JobError> {
-    let mut length = 0;
-    while let Some(piece) = answer.read_piece().await? {
-        length += piece.len();
-        if length > max_bytes {
-            return Ok(None);
+/// Removes a file, and what broke off while it was written, as far as they are there.
+async fn remove_with_part(path: PathBuf) -> Result<(), JobError> {
+    for path in [path.with_extension("part"), path] {
+        match fs::remove_file(path).await {
+            Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
         }
-        file.write_all(&piece).await?;
     }
-    Ok(Some(length))
-}
-
-/// Gives a file its name once it is whole and on the disk.
-async fn finish(file: File, part: &Path, path: &Path) -> Result<(), JobError> {
-    file.sync_all().await?;
-    fs::rename(part, path).await?;
     Ok(())
 }

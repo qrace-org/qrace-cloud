@@ -18,6 +18,7 @@
 
 mod check;
 mod courier;
+mod download;
 mod error;
 mod files;
 mod job;
@@ -26,6 +27,7 @@ mod store;
 
 pub use check::find_faults;
 pub use courier::{Courier, MAX_UPDATE};
+pub use download::Download;
 pub use error::JobError;
 pub use files::JobFiles;
 pub use job::{

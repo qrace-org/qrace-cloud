@@ -18,7 +18,7 @@ use std::path::Path;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{FutureExt, SinkExt, StreamExt};
 use qrace_cloud::services::devices::CloudKey;
 use rsa::pkcs8::DecodePublicKey;
 use rsa::rand_core::OsRng;
@@ -111,7 +111,8 @@ impl Socket {
     /// Answers a request of a link.
     pub async fn answer(&mut self, asked: &Asked, status: u16, body: &[u8]) {
         let id = asked.head["id"].as_str().unwrap();
-        let head = json!({"id": id, "status": status, "headers": {}});
+        let headers = json!({"content-length": body.len().to_string()});
+        let head = json!({"id": id, "status": status, "headers": headers});
         let id: Uuid = id.parse().unwrap();
         let whole = [id.as_bytes(), body].concat();
         let end = id.as_bytes().to_vec();
@@ -122,6 +123,38 @@ impl Socket {
         ] {
             self.0.send(message).await.unwrap();
         }
+    }
+
+    /// Begins to answer a request of a link with a file of the length.
+    pub async fn begin_file(&mut self, asked: &Asked, length: usize) {
+        let id = asked.head["id"].as_str().unwrap();
+        let headers = json!({"content-length": length.to_string()});
+        let head = json!({"id": id, "status": 200, "headers": headers});
+        self.0.send(Message::text(head.to_string())).await.unwrap();
+    }
+
+    /// Sends a piece of a file that was begun. An empty one ends it.
+    pub async fn send_piece(&mut self, asked: &Asked, piece: &[u8]) {
+        let id: Uuid = asked.head["id"].as_str().unwrap().parse().unwrap();
+        let message = Message::binary([id.as_bytes(), piece].concat());
+        self.0.send(message).await.unwrap();
+    }
+
+    /// The next whole request of a link, if one is there already.
+    pub async fn read_waiting_request(&mut self) -> Option<Asked> {
+        let first = self.0.next().now_or_never()??.ok()?;
+        let Message::Text(text) = first else {
+            return None;
+        };
+        let head = serde_json::from_str(&text).unwrap();
+        let mut body = Vec::new();
+        while let Message::Binary(bytes) = self.0.next().await.unwrap().unwrap() {
+            if bytes.len() == 16 {
+                break;
+            }
+            body.extend(&bytes[16..]);
+        }
+        Some(Asked { head, body })
     }
 
     /// Whether the cloud has ended it.

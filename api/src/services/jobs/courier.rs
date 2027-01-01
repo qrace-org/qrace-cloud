@@ -14,15 +14,17 @@
 
 use std::collections::HashMap;
 use std::convert::Infallible;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use chrono::{TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::json;
+use tokio::sync::{OwnedMutexGuard, Semaphore};
 use uuid::Uuid;
 
 use crate::services::devices::{Asker, DeviceError, Links, Request};
+use crate::services::jobs::download::{self, Download};
 use crate::services::jobs::error::JobError;
 use crate::services::jobs::files::JobFiles;
 use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobStatus, JobUpdate};
@@ -34,6 +36,9 @@ const ROUND: Duration = Duration::from_secs(30);
 /// does not arrive later than that.
 const MAX_SILENCE: TimeDelta = TimeDelta::minutes(10);
 
+/// How many files come from a device at once.
+const MAX_DOWNLOADS: usize = 3;
+
 /// The longest that a device tells of a job, in bytes: it has every shot of every circuit.
 pub const MAX_UPDATE: usize = 256 * 1024 * 1024;
 
@@ -43,18 +48,31 @@ pub struct Courier {
     jobs: Jobs,
     files: JobFiles,
     links: Arc<Links>,
-    /// One errand at a time each way for each device, so that its jobs arrive in order and nothing goes twice at once.
-    turns: Mutex<HashMap<(String, Way), Turn>>,
+    /// By device.
+    turns: Mutex<HashMap<String, Turns>>,
+    /// The files that are on their way, by job, so that none comes twice at once.
+    downloads: Arc<Mutex<Downloads>>,
 }
 
-/// Held by the errand whose turn it is.
-type Turn = Arc<tokio::sync::Mutex<()>>;
+/// A download is empty until its device has begun to answer. Who holds its lock decides whether the device is asked.
+type Downloads = HashMap<String, Arc<tokio::sync::Mutex<Option<Download>>>>;
 
-/// Which way something goes. A large file on its way back holds up no job.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Way {
-    ToDevice,
-    Back,
+/// What is done with a device at once. A large file on its way back holds up no job.
+#[derive(Debug, Clone)]
+struct Turns {
+    /// One errand at a time, so that the jobs arrive in order.
+    to_device: Arc<tokio::sync::Mutex<()>>,
+    /// Of files that come back.
+    back: Arc<Semaphore>,
+}
+
+impl Default for Turns {
+    fn default() -> Self {
+        Self {
+            to_device: Arc::default(),
+            back: Arc::new(Semaphore::new(MAX_DOWNLOADS)),
+        }
+    }
 }
 
 /// The answer to `POST /token`.
@@ -73,6 +91,7 @@ impl Courier {
             files,
             links,
             turns: Mutex::default(),
+            downloads: Arc::default(),
         }
     }
 
@@ -100,7 +119,7 @@ impl Courier {
         circuits: &[u8],
         shape: &JobShape,
     ) -> Result<(), JobError> {
-        let _turn = self.take_turn(&job.device, Way::ToDevice).await;
+        let _turn = self.take_turn(&job.device).await;
         let now = self.jobs.get(&job.id).await?;
         if now.delivery != Delivery::Awaited || now.status.has_ended() {
             let message = "the job has its circuits already, or has ended";
@@ -117,36 +136,26 @@ impl Courier {
         }
     }
 
-    /// Fetches the file of what a job measured, if the device still has it.
+    /// Begins to fetch the file of what a job measured, or joins whoever fetches it. It comes to its end even if nobody
+    /// reads it. None if there is nothing to fetch: it is here already, or the device has none that can be kept.
     ///
     /// # Errors
     ///
     /// Fails if the device cannot be reached.
-    pub async fn fetch_data(&self, device: &str, job_id: &str) -> Result<(), JobError> {
-        let _turn = self.take_turn(device, Way::Back).await;
-        let job = self.jobs.get(job_id).await?;
-        if job.data != Data::Remote {
-            return Ok(());
+    pub async fn fetch_data(
+        &self,
+        device: &str,
+        job_id: &str,
+    ) -> Result<Option<Download>, JobError> {
+        let mut download = self.hold_download(job_id).await;
+        // One that broke off is fetched again.
+        if download.as_ref().is_none_or(Download::is_broken) {
+            *download = self.begin_download(device, job_id).await?;
         }
-        let (asker, token) = self.get_token(&job).await?;
-        let request =
-            Request::new("GET", format!("/logfiles/{job_id}")).with_header("authorization", token);
-        let answer = self.links.ask(device, &asker, request).await?;
-        match answer.status {
-            200 => {
-                if let Some(bytes) = self.files.write_data(job_id, answer).await? {
-                    self.jobs.set_data(job_id, Data::Kept, bytes).await
-                } else {
-                    tracing::warn!("the job {job_id} measured more than is kept");
-                    self.jobs.set_data(job_id, Data::Missing, 0).await
-                }
-            }
-            404 => self.jobs.set_data(job_id, Data::Missing, 0).await,
-            _ => {
-                answer.read_success().await?;
-                Err(DeviceError::Unreadable("it is no file".to_owned()).into())
-            }
+        if download.is_none() {
+            lock(&self.downloads).remove(job_id);
         }
+        Ok(download.clone())
     }
 
     /// Cancels a job for the one who asks.
@@ -155,7 +164,7 @@ impl Courier {
     ///
     /// Fails if it has ended, or if the device has it and cannot be reached.
     pub async fn cancel(&self, job: &Job, asker: &Asker, reason: &str) -> Result<(), JobError> {
-        let _turn = self.take_turn(&job.device, Way::ToDevice).await;
+        let _turn = self.take_turn(&job.device).await;
         let job = self.jobs.get(&job.id).await?;
         if job.status.has_ended() {
             let message = format!("the job has ended: it is {}", job.status.name());
@@ -185,8 +194,8 @@ impl Courier {
     /// Fails if a device has it and it has not ended, as the time that it takes would be nobody's, if it may still arrive
     /// there, or if the device cannot be reached.
     pub async fn delete(&self, job: &Job, asker: &Asker) -> Result<(), JobError> {
-        let _turn = self.take_turn(&job.device, Way::ToDevice).await;
-        let _turn_back = self.take_turn(&job.device, Way::Back).await;
+        let _download = self.stop_download(&job.id).await;
+        let _turn = self.take_turn(&job.device).await;
         let job = self.jobs.get(&job.id).await?;
         if job.delivery.is_begun() {
             if !job.status.has_ended() {
@@ -208,6 +217,7 @@ impl Courier {
             }
         }
         self.jobs.delete(&job.id).await?;
+        lock(&self.downloads).remove(&job.id);
         self.files.remove(&job.id).await
     }
 
@@ -222,10 +232,12 @@ impl Courier {
             job => job?,
         };
         // An errand on its way would write a file of it again, or name its user to the device.
-        let _turn = self.take_turn(&job.device, Way::ToDevice).await;
-        let _turn_back = self.take_turn(&job.device, Way::Back).await;
+        let _download = self.stop_download(job_id).await;
+        let _turn = self.take_turn(&job.device).await;
         self.files.remove(job_id).await?;
-        self.jobs.delete(job_id).await
+        self.jobs.delete(job_id).await?;
+        lock(&self.downloads).remove(job_id);
+        Ok(())
     }
 
     /// Asks a device after what it is silent about, and fetches what it measured.
@@ -236,9 +248,78 @@ impl Courier {
             pass_over_refusal(&job_id, self.ask_after(device, &job_id).await)?;
         }
         for job_id in self.jobs.find_remote(device).await? {
-            pass_over_refusal(&job_id, self.fetch_data(device, &job_id).await)?;
+            // One by one, so that people who wait for a file have the other turns.
+            let fetched = async {
+                match self.fetch_data(device, &job_id).await? {
+                    Some(download) => Ok(download.wait().await?),
+                    None => Ok(()),
+                }
+            };
+            pass_over_refusal(&job_id, fetched.await)?;
         }
         Ok(())
+    }
+
+    /// Asks a device for the file of what a job measured, and has it written from then on. None if there is nothing to fetch.
+    async fn begin_download(
+        &self,
+        device: &str,
+        job_id: &str,
+    ) -> Result<Option<Download>, JobError> {
+        let turn = self.get_turns(device).back.acquire_owned().await;
+        let turn = turn.expect("nobody closes it");
+        let job = self.jobs.get(job_id).await?;
+        if job.data != Data::Remote {
+            return Ok(None);
+        }
+        let (asker, token) = self.get_token(&job).await?;
+        let request =
+            Request::new("GET", format!("/logfiles/{job_id}")).with_header("authorization", token);
+        let answer = self.links.ask(device, &asker, request).await?;
+        match answer.status {
+            200 => {}
+            404 => {
+                self.jobs.set_data(job_id, Data::Missing, 0).await?;
+                return Ok(None);
+            }
+            _ => {
+                answer.read_success().await?;
+                return Err(DeviceError::Unreadable("it is no file".to_owned()).into());
+            }
+        }
+        let length = answer.read_length()?;
+        if length > self.files.max_data_bytes {
+            tracing::warn!("the job {job_id} measured more than is kept");
+            self.jobs.set_data(job_id, Data::Missing, 0).await?;
+            return Ok(None);
+        }
+        let file = self.files.create_data(job_id).await?;
+        let (mut writer, download) = download::start(file, length as u64).await?;
+
+        let (jobs, files) = (self.jobs.clone(), self.files.clone());
+        let (downloads, job_id) = (self.downloads.clone(), job_id.to_owned());
+        // In a task of its own, so that it comes to its end even if the one who asked does not wait.
+        tokio::spawn(async move {
+            let _turn = turn;
+            let kept = async {
+                writer.write(answer).await?;
+                files.keep_data(&job_id).await?;
+                jobs.set_data(&job_id, Data::Kept, length).await
+            };
+            let kept = kept.await;
+            if kept.is_ok() {
+                // Whoever asks from now on gets the file that is kept.
+                lock(&downloads).remove(&job_id);
+            }
+            if let Err(error) = &kept {
+                tracing::warn!("the file of the job {job_id}: {error}");
+                if let Err(error) = files.remove_data(&job_id).await {
+                    tracing::warn!("the file of the job {job_id} is not removed: {error}");
+                }
+            }
+            writer.finish(kept.is_ok());
+        });
+        Ok(Some(download))
     }
 
     /// Delivers the circuits of a job, in the turn of its device. An error of the device, or that the job is rejected,
@@ -298,7 +379,7 @@ impl Courier {
 
     /// Asks a device how a job goes that it has said nothing of, or none at all.
     async fn ask_after(&self, device: &str, job_id: &str) -> Result<(), JobError> {
-        let _turn = self.take_turn(device, Way::ToDevice).await;
+        let _turn = self.take_turn(device).await;
         if let Some(update) = self.read_update(device, job_id).await? {
             return self.jobs.apply(device, &update).await;
         }
@@ -359,13 +440,40 @@ impl Courier {
     }
 
     /// Waits for one's turn with a device, and holds it until what this gives is dropped.
-    async fn take_turn(&self, device: &str, way: Way) -> tokio::sync::OwnedMutexGuard<()> {
-        let turn = {
-            let mut turns = self.turns.lock().expect("no holder of the lock panics");
-            turns.entry((device.to_owned(), way)).or_default().clone()
-        };
-        turn.lock_owned().await
+    async fn take_turn(&self, device: &str) -> OwnedMutexGuard<()> {
+        self.get_turns(device).to_device.lock_owned().await
     }
+
+    /// Waits until nobody else decides about the download of a job, and holds it until what this gives is dropped.
+    async fn hold_download(&self, job_id: &str) -> OwnedMutexGuard<Option<Download>> {
+        let download = {
+            let mut downloads = lock(&self.downloads);
+            downloads.entry(job_id.to_owned()).or_default().clone()
+        };
+        download.lock_owned().await
+    }
+
+    /// Waits until the file of a job comes no more, and lets it not begin again until what this gives is dropped.
+    async fn stop_download(&self, job_id: &str) -> OwnedMutexGuard<Option<Download>> {
+        let download = self.hold_download(job_id).await;
+        if let Some(download) = download.as_ref() {
+            // However it ends.
+            let _ = download.clone().wait().await;
+        }
+        download
+    }
+
+    fn get_turns(&self, device: &str) -> Turns {
+        lock(&self.turns)
+            .entry(device.to_owned())
+            .or_default()
+            .clone()
+    }
+}
+
+/// What a lock guards.
+fn lock<T>(guarded: &Mutex<T>) -> MutexGuard<'_, T> {
+    guarded.lock().expect("no holder of the lock panics")
 }
 
 /// Whether a job that was sent to its device, which does not know of it, may still arrive there.

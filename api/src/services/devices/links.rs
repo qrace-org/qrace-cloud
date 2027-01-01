@@ -161,6 +161,17 @@ impl Answer {
         self
     }
 
+    /// The length of the whole body in bytes, as the device says it before it sends it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it does not say it.
+    pub fn read_length(&self) -> Result<usize, DeviceError> {
+        let length = self.headers.get("content-length");
+        let length = length.and_then(|length| length.parse().ok());
+        length.ok_or_else(|| DeviceError::Unreadable("it does not say its length".to_owned()))
+    }
+
     /// Waits for the next piece of the body. None once it is whole.
     ///
     /// # Errors

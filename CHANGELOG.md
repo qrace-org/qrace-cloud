@@ -18,6 +18,8 @@ tergite-backend.
 - **Cloud**: it takes jobs only for chips that are online, and says of another that it is not available now.
 - **Cloud**: `qrace-cloud sign-in` prints an address that signs a browser in without a provider, for trying the pages on one's own
   computer.
+- **Cloud**: the file of what a job measured goes to whoever asks for it while it still comes from the runner, so that a large one
+  begins at once.
 - **Cloud**: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.
 - **Cloud**: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.
 - **Cloud**: a request says who decided on it, to those who may decide.

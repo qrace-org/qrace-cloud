@@ -13,7 +13,7 @@
 //! Jobs, from the program that sends one to the device that runs it, and back.
 
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
@@ -134,6 +134,13 @@ impl Lab {
     async fn check(&self, token: &str, body: &Value) -> Answer {
         let path = "/api/v1/devices/loke/check";
         self.shared.cloud.send_with(token, POST, path, body).await
+    }
+
+    /// Asks over HTTP for what a job measured, as the answer comes piece by piece there.
+    async fn download(&self, job: &Ticket) -> reqwest::Response {
+        let url = format!("http://{}{JOBS}/{}/data", self.address, job.id);
+        let request = reqwest::Client::new().get(url).bearer_auth(&job.token);
+        request.send().await.unwrap()
     }
 
     async fn get_job(&self, job: &Ticket) -> Value {
@@ -766,6 +773,111 @@ async fn a_file_that_is_too_large_is_not_kept() {
 }
 
 #[tokio::test]
+async fn a_file_is_read_by_many_while_it_comes_once() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.tell(&job, "successful", json!({})).await;
+
+    let (mut first, file) = tokio::join!(lab.download(&job), async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.begin_file(&file, 10).await;
+        link.send_piece(&file, b"all ").await;
+        file
+    });
+    let beginning = first.chunk().await.unwrap().unwrap();
+    let second = lab.download(&job).await;
+    link.send_piece(&file, b"of it.").await;
+    link.send_piece(&file, b"").await;
+
+    assert_eq!(first.headers()["content-length"], "10");
+    assert_eq!(first.headers()["content-type"], "application/octet-stream");
+    assert_eq!(&beginning[..], b"all ");
+    assert_eq!(first.text().await.unwrap(), "of it.");
+    assert_eq!(second.text().await.unwrap(), "all of it.");
+}
+
+#[tokio::test]
+async fn a_file_comes_to_its_end_when_the_one_who_asked_has_left() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.tell(&job, "successful", json!({})).await;
+
+    let (left, file) = tokio::join!(lab.download(&job), async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.begin_file(&file, 10).await;
+        file
+    });
+    drop(left);
+    link.send_piece(&file, b"all of it.").await;
+    link.send_piece(&file, b"").await;
+    let after = lab.download(&job).await;
+
+    assert_eq!(after.text().await.unwrap(), "all of it.");
+}
+
+#[tokio::test]
+async fn a_part_of_a_file_is_not_taken_for_the_whole() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.tell(&job, "successful", json!({})).await;
+
+    let (broken, ()) = tokio::join!(async { lab.download(&job).await.text().await }, async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.begin_file(&file, 10).await;
+        link.send_piece(&file, b"all ").await;
+        link.send_piece(&file, b"").await;
+    });
+    let (again, ()) = tokio::join!(async { lab.download(&job).await.text().await }, async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.answer(&file, 200, b"all of it.").await;
+    });
+
+    assert!(broken.is_err(), "{broken:?}");
+    assert_eq!(again.unwrap(), "all of it.");
+}
+
+#[tokio::test]
+async fn a_job_is_deleted_while_the_file_of_another_comes() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let old = lab.deliver_job(&mut link).await;
+    let job = lab.deliver_job(&mut link).await;
+    for ended in [&old, &job] {
+        lab.tell(ended, "successful", json!({})).await;
+    }
+    let (response, file) = tokio::join!(lab.download(&job), async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.begin_file(&file, 10).await;
+        file
+    });
+
+    let path = format!("{JOBS}/{}", old.id);
+    let nothing = json!({});
+    let (deleted, ()) = tokio::join!(
+        lab.shared
+            .cloud
+            .send_with(&lab.token, DELETE, &path, &nothing),
+        async {
+            let asked = link.read_request().await;
+            link.answer(&asked, 200, b"null").await;
+        }
+    );
+    link.send_piece(&file, b"all of it.").await;
+    link.send_piece(&file, b"").await;
+
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.body);
+    assert_eq!(response.text().await.unwrap(), "all of it.");
+}
+
+#[tokio::test]
 async fn nothing_is_left_of_a_user_who_goes_while_a_file_comes() {
     let mut lab = Lab::start("").await;
     let mut link = lab.open_link().await;
@@ -1066,4 +1178,59 @@ async fn the_statistics_tell_what_was_done_and_not_by_whom() {
         (&Value::Null, &Value::Null)
     );
     assert_eq!(forbidden.status, StatusCode::FORBIDDEN);
+}
+
+/// How fast a large file comes, and whether the others wait for it. Run by hand:
+///
+/// ```sh
+/// cargo test --release a_large_file -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "a measurement, for a release build"]
+async fn a_large_file_comes_at_once_and_holds_up_nobody() {
+    const LENGTH: usize = 1 << 30;
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let waiting = lab.deliver_job(&mut link).await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.tell(&job, "successful", json!({})).await;
+    let started = Instant::now();
+
+    let download = async {
+        let mut response = lab.download(&job).await;
+        let mut length = 0;
+        let mut first = None;
+        while let Some(piece) = response.chunk().await.unwrap() {
+            first.get_or_insert_with(|| started.elapsed());
+            length += piece.len();
+        }
+        (length, first.unwrap(), started.elapsed())
+    };
+    let laboratory = async {
+        give_token(&mut link).await;
+        let file = link.read_request().await;
+        link.begin_file(&file, LENGTH).await;
+        let piece = vec![7; 64 * 1024];
+        for _ in 0..LENGTH / piece.len() {
+            link.send_piece(&file, &piece).await;
+            if let Some(other) = link.read_waiting_request().await {
+                link.answer(&other, 200, br#"{"starts_at": null}"#).await;
+            }
+        }
+        link.send_piece(&file, b"").await;
+    };
+    let others = async {
+        let mut slowest = Duration::ZERO;
+        for _ in 0..10 {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let asked = Instant::now();
+            lab.get(&format!("{JOBS}/{}/estimate", waiting.id)).await;
+            slowest = slowest.max(asked.elapsed());
+        }
+        slowest
+    };
+    let ((length, first, last), (), slowest) = tokio::join!(download, laboratory, others);
+
+    assert_eq!(length, LENGTH);
+    println!("first byte {first:?}, last byte {last:?}, slowest other request {slowest:?}");
 }

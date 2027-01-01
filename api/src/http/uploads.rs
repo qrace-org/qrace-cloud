@@ -32,7 +32,7 @@ use super::caller::{SignedIn, find_token};
 use super::jobs::{Cancellation, cancel};
 use crate::error::{ApiError, ErrorBody};
 use crate::services::devices::Asker;
-use crate::services::jobs::{Data, Delivery, Job, JobShape};
+use crate::services::jobs::{Data, Delivery, Download, Job, JobShape};
 
 /// The job whose token a program shows, without its result.
 #[derive(Debug)]
@@ -180,14 +180,17 @@ pub async fn get_data(
     request: Request,
 ) -> Result<Response, ApiError> {
     let (job, request) = find_job(&shared, &id, request).await?;
-    if job.data == Data::Remote {
-        shared.courier.fetch_data(&job.device, &job.id).await?;
+    let name = format!("{}.npz", job.id);
+    if job.data == Data::Remote
+        && let Some(download) = shared.courier.fetch_data(&job.device, &job.id).await?
+    {
+        return Ok(serve_download(download, &name));
     }
     if shared.jobs.get(&job.id).await?.data != Data::Kept {
         return Err(ApiError::NotFound("data of this job"));
     }
     let path = shared.job_files.data_of(&job.id);
-    serve_file(&path, &format!("{}.npz", job.id), request).await
+    serve_file(&path, &name, request).await
 }
 
 /// Gets the circuits of a job, as its program sent them. With the job's own token, or as someone who may see the job.
@@ -270,11 +273,28 @@ async fn serve_file(
     if response.status() == StatusCode::NOT_FOUND {
         return Err(ApiError::Files(format!("{} is gone", path.display())));
     }
-    let disposition = format!("attachment; filename=\"{name}\"");
-    let disposition = HeaderValue::try_from(disposition).expect("an id has plain letters");
     let headers = response.headers_mut();
-    headers.insert(header::CONTENT_DISPOSITION, disposition);
+    headers.insert(header::CONTENT_DISPOSITION, name_attachment(name));
     Ok(response)
+}
+
+/// Answers with a file that its device still sends. It is always the whole.
+fn serve_download(download: Download, name: &str) -> Response {
+    let headers = [
+        (
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/octet-stream"),
+        ),
+        (header::CONTENT_LENGTH, HeaderValue::from(download.length)),
+        (header::CONTENT_DISPOSITION, name_attachment(name)),
+    ];
+    (headers, axum::body::Body::from_stream(download.read())).into_response()
+}
+
+/// Says that a browser is to save an answer as a file of the name.
+fn name_attachment(name: &str) -> HeaderValue {
+    let disposition = format!("attachment; filename=\"{name}\"");
+    HeaderValue::try_from(disposition).expect("an id has plain letters")
 }
 
 /// Reads the one file of a form.
