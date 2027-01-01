@@ -10,6 +10,10 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## 2. The runner
 
+- When a waiting job is likely to run. The jobs and the bookings before it say so, as each job's duration is known once it is
+  compiled.
+- A job that is cancelled while it runs goes on to its end. Stopping the sequencers of the clusters would end it at once, and
+  could also stop a job that endangers the chip.
 - The steps of a calibration that measure single shots, as readout amplitude, randomized benchmarking and those of CZ gates, have
   their values on the pages, but no chart.
 - A runner whose laboratory chooses what its cloud may do: administer the device or not, send pulses or not.

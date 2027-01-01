@@ -145,7 +145,8 @@ It is a rewrite of [tergite-backend](https://github.com/tergite/tergite-backend)
 - Hardware configuration clean up with YAML and TOML
 - integration test suite plus CI/CD
 - Simplification of data storage in redis
-- Advanced queue supporting both booked time slots and FIFO (first in, first out)
+- Advanced queue supporting both booked time slots and FIFO (first in, first out), inspired by
+  [IBM's Session mode](https://quantum.cloud.ibm.com/docs/en/ibm-quantum-compute/execution-modes)
 
 ### Nicklas Botö
 
