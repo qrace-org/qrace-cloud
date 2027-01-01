@@ -2790,7 +2790,7 @@
     }
   },
   "info": {
-    "description": "Interfaces Quantum processor via REST API",
+    "description": "Runs jobs on quantum chips and calibrates them",
     "title": "qrace-runner",
     "version": "v2027.1.0-rc.1"
   },
@@ -2798,7 +2798,7 @@
   "paths": {
     "/bookings": {
       "get": {
-        "description": "Views the device's bookings\n\nArgs:\n    device: what the device runs on\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is None.\n    sort: fields to sort by; prepending \"-\" returns the records in descending order\n    user_id: the unique identifier of the owner of the given bookings\n    min_start_utc: the minimum start time in UTC\n    max_start_utc: the maximum start time in UTC\n    min_end_utc: the minimum end time in UTC\n\nReturns:\n    the paginated list of the available bookings",
+        "description": "Lists the bookings of the device.\n\n`sort` takes the names of fields, and a `-` before one sorts it in descending order.",
         "operationId": "view_bookings_bookings_get",
         "parameters": [
           {
@@ -2933,7 +2933,7 @@
         "summary": "View Bookings"
       },
       "post": {
-        "description": "Creates a booking for the user of the given token\n\nArgs:\n    device: what the device runs on\n    user_id: the cloud user_id as sent by the cloud\n    booking_info: the information about the new booking\n\nReturns:\n    the newly created booking",
+        "description": "Books the device for the user that the cloud names.",
         "operationId": "create_booking_bookings_post",
         "requestBody": {
           "content": {
@@ -2972,7 +2972,7 @@
     },
     "/bookings/config": {
       "get": {
-        "description": "Views the configurations for the bookings service\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the instance of the bookings configurations",
+        "description": "Gives what the device allows in a booking: its length in seconds, how many a user has a day, and after how many idle seconds others run.",
         "operationId": "view_bookings_config_bookings_config_get",
         "responses": {
           "200": {
@@ -2991,7 +2991,7 @@
     },
     "/bookings/{booking_id}": {
       "put": {
-        "description": "Moves a booking of given id, for the user of the given token, to other times by the rules of a new one\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to change\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n    booking_info: the times that the booking is to have\n\nReturns:\n    the changed booking",
+        "description": "Moves a booking that has not started to other times, by the rules of a new one. One that is refused stays as it is.\n\nFor the user who booked it, or an administrator of the cloud.",
         "operationId": "change_booking_bookings__booking_id__put",
         "parameters": [
           {
@@ -3041,7 +3041,7 @@
     },
     "/bookings/{booking_id}/cancel": {
       "post": {
-        "description": "Cancels a booking of given id for the user of the given token\n\nArgs:\n    device: what the device runs on\n    booking_id: the unique identifier of the booking to cancel\n    user_id: the cloud user_id as sent by the cloud\n    is_cloud_admin: whether the user is an admin in the cloud or not\n\nReturns:\n    the general message object with the status",
+        "description": "Cancels a booking that has not started.\n\nFor the user who booked it, or an administrator of the cloud.",
         "operationId": "cancel_booking_bookings__booking_id__cancel_post",
         "parameters": [
           {
@@ -3081,7 +3081,7 @@
     },
     "/devices": {
       "get": {
-        "description": "Lists the devices that take the registered client that signed the request\n\nReturns:\n    the names of the devices",
+        "description": "Lists the names of the devices that take the registered client that signed the request.",
         "operationId": "get_devices_devices_get",
         "responses": {
           "200": {
@@ -3104,7 +3104,7 @@
     },
     "/dynamic-properties": {
       "get": {
-        "description": "Retrieves the device properties that are changing with time i.e. calibration data\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the device's latest calibration data",
+        "description": "Gives the latest calibration of the device.",
         "operationId": "get_dynamic_properties_dynamic_properties_get",
         "responses": {
           "200": {
@@ -3121,7 +3121,7 @@
     },
     "/health": {
       "get": {
-        "description": "Answers that the API runs, for qrace-runner start and load balancers, without the cloud's signature\n\nReturns:\n    the status \"ok\"",
+        "description": "Says that the API runs. It needs no signature.",
         "operationId": "check_health_health_get",
         "responses": {
           "200": {
@@ -3144,7 +3144,7 @@
     },
     "/jobs": {
       "get": {
-        "description": "Views all jobs that belong to the current user\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the currently logged in user\n    status: the status of the jobs to return; default = None, i.e. all statuses\n    skip: number of records to ignore at the top of the returned results; default is 0\n    limit: maximum number of records to return; default is JOBS_PAGE_SIZE, at most\n        MAX_JOBS_PAGE_SIZE\n\nReturns:\n    the paginated list of the user's jobs",
+        "description": "Lists the user's jobs, those that changed last at the end.",
         "operationId": "view_jobs_jobs_get",
         "parameters": [
           {
@@ -3214,7 +3214,7 @@
         "summary": "View Jobs"
       },
       "post": {
-        "description": "Receives quantum jobs to process. This can be done by any IP address\n\nArgs:\n    device: what the device runs on\n    upload_file: the quantum job file uploaded\n    token_claims: the user_id and job_id associated with this request\n    should_force_normal_queue: whether to force the job to run on the normal queue or not\n\nReturns:\n    the submitted job",
+        "description": "Takes a job with its circuits, and refuses it if the device cannot run them.\n\nIt needs the token of the job, or the signature of a registered client. With `force_normal_queue`, the job waits like those of others, also during a booking of its user.",
         "operationId": "submit_job_jobs_post",
         "parameters": [
           {
@@ -3270,7 +3270,7 @@
     },
     "/jobs/check": {
       "post": {
-        "description": "Checks circuits as an upload does, and makes no job of them\n\nArgs:\n    device: what the device runs on\n    body: the circuits, as in a job file\n\nReturns:\n    what the upload would be refused for",
+        "description": "Checks circuits as an upload does, and makes no job of them. The answer lists what an upload would be refused for.",
         "operationId": "check_job_jobs_check_post",
         "requestBody": {
           "content": {
@@ -3299,7 +3299,7 @@
     },
     "/jobs/{job_id}": {
       "delete": {
-        "description": "Deletes the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the JWT token for the user, transformed into user_id by callback\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found",
+        "description": "Deletes a job with what it measured. One that is running is refused with 409.\n\nFor the user whose job it is, or an administrator of the cloud.",
         "operationId": "remove_job_jobs__job_id__delete",
         "parameters": [
           {
@@ -3337,7 +3337,7 @@
         "summary": "Remove Job"
       },
       "get": {
-        "description": "View the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    user_id: the user_id as provided by the cloud\n    is_cloud_admin: whether the user is an cloud admin or not\n\nReturns:\n    the job of the given job_id",
+        "description": "Gives a job.\n\nFor the user whose job it is, or an administrator of the cloud.",
         "operationId": "view_job_jobs__job_id__get",
         "parameters": [
           {
@@ -3377,7 +3377,7 @@
     },
     "/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Cancels the job of given job_id if job belongs to current user or if user is admin\n\nArgs:\n    device: what the device runs on\n    job_id: the unique identifier of the job\n    details: the extra information passed when canceling the job\n    cloud_auth_details: the auth details from the cloud for this request\n\nReturns:\n    a general message showing status\nRaises:\n    NotAuthenticatedError: user not found\n    ItemNotFoundError: Job {job_id} not found\n    JobAlreadyCompleteError (406): job {job_id} is already {status}",
+        "description": "Cancels a job. One that has ended is refused with 406.\n\nFor the user whose job it is, an administrator of the cloud, or with the token of the job.",
         "operationId": "cancel_job_jobs__job_id__cancel_post",
         "parameters": [
           {
@@ -3427,7 +3427,7 @@
     },
     "/logfiles/{logfile_id}": {
       "get": {
-        "description": "Downloads the job logfile\n\nArgs:\n    device: what the device runs on\n    logfile_id: the id of the logfile usually the job id\n\nRaises:\n    ItemNotFoundError: logfile {logfile_id} not found",
+        "description": "Downloads the results file of a job, whose id is that of the job.",
         "operationId": "download_logfile_logfiles__logfile_id__get",
         "parameters": [
           {
@@ -3466,7 +3466,7 @@
     },
     "/recalibration/cancel": {
       "post": {
-        "description": "Cancels recalibration on this device\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    general information on the status of the request",
+        "description": "Ends the schedule of the full recalibration, and stops one that runs from being repeated.\n\nFor administrators of the cloud.",
         "operationId": "cancel_recalibration_recalibration_cancel_post",
         "responses": {
           "200": {
@@ -3485,7 +3485,7 @@
     },
     "/recalibration/init": {
       "post": {
-        "description": "Initializes recalibration\n\nOnly admins of the cloud can initialize recalibration\n\nArgs:\n    device: what the device runs on\n    start_timestamp: the start time of the recalibration; default = None i.e. straight away\n    interval: the recalibration interval; default = None i.e. no repeat\n\nReturns:\n    the status of the recalibration",
+        "description": "Schedules the full recalibration: at once if no time is given, and with its default interval if none is given.\n\nFor administrators of the cloud.",
         "operationId": "initialize_recalibration_recalibration_init_post",
         "parameters": [
           {
@@ -3549,7 +3549,7 @@
     },
     "/recalibration/recipes": {
       "get": {
-        "description": "Gets the configured recalibration recipes, in the order of their names\n\nOnly admins of the cloud can get them",
+        "description": "Lists the recalibration recipes, by name.\n\nFor administrators of the cloud.",
         "operationId": "get_recalibration_recipes_recalibration_recipes_get",
         "responses": {
           "200": {
@@ -3572,7 +3572,7 @@
     },
     "/recalibration/recipes/{name}/run": {
       "post": {
-        "description": "Queues a run of the recipe, due now\n\nOnly admins of the cloud can run a recipe. Refused with 404 for a recipe that is not configured, 409 for one that already has a run queued or under way, and 503 while the device is offline",
+        "description": "Runs a recipe as soon as the device has no job to run.\n\nFor administrators of the cloud. Refused with 404 for a recipe that is not configured, 409 for one that waits or runs already, and 503 while the device is offline.",
         "operationId": "run_recalibration_recipe_recalibration_recipes__name__run_post",
         "parameters": [
           {
@@ -3612,7 +3612,7 @@
     },
     "/recalibration/runs": {
       "get": {
-        "description": "Gets the device's recalibrations, full ones and recipes', the latest due first\n\nOnly admins of the cloud can get them",
+        "description": "Lists the recalibrations of the device, full ones and those of recipes, the latest due first.\n\nFor administrators of the cloud.",
         "operationId": "get_recalibration_runs_recalibration_runs_get",
         "responses": {
           "200": {
@@ -3635,7 +3635,7 @@
     },
     "/recalibration/runs/{run_id}/nodes": {
       "get": {
-        "description": "Gets how the nodes of a recalibration go, in order; none until it starts\n\nOnly admins of the cloud can get them. Refused with 404 for an unknown id",
+        "description": "Lists the nodes of a recalibration in order, with how each goes. There are none until it starts.\n\nFor administrators of the cloud. Refused with 404 for an unknown id.",
         "operationId": "get_recalibration_nodes_recalibration_runs__run_id__nodes_get",
         "parameters": [
           {
@@ -3679,7 +3679,7 @@
     },
     "/recalibration/runs/{run_id}/nodes/{place}/results": {
       "get": {
-        "description": "Gets what the node at a place of a recalibration, from 0, found; nothing until it has ended\n\nOnly admins of the cloud can get it. Refused with 404 for an unknown id or place",
+        "description": "Gives what a node of a recalibration found. `place` counts from 0. There is nothing until the node has ended.\n\nFor administrators of the cloud. Refused with 404 for an unknown id or place.",
         "operationId": "get_recalibration_results_recalibration_runs__run_id__nodes__place__results_get",
         "parameters": [
           {
@@ -3732,7 +3732,7 @@
     },
     "/recalibration/runs/{run_id}/cancel": {
       "post": {
-        "description": "Cancels a scheduled recalibration, or asks for one under way to be stopped\n\nOnly admins of the cloud can cancel one. Refused with 404 for an unknown id, and 409 for a recalibration that has ended",
+        "description": "Cancels a recalibration that waits, or stops one that runs.\n\nFor administrators of the cloud. Refused with 404 for an unknown id, and 409 for a recalibration that has ended.",
         "operationId": "cancel_recalibration_run_recalibration_runs__id__cancel_post",
         "parameters": [
           {
@@ -3772,7 +3772,7 @@
     },
     "/static-properties": {
       "get": {
-        "description": "Retrieves the device properties that are not changing\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the device's static properties",
+        "description": "Gives what the device is: its name, qubits, couplers and limits.",
         "operationId": "get_static_properties_static_properties_get",
         "responses": {
           "200": {
@@ -3789,7 +3789,7 @@
     },
     "/switch/off": {
       "post": {
-        "description": "Switches off this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "description": "Switches the device off, so that it takes no jobs.\n\nFor administrators of the cloud.",
         "operationId": "switch_off_switch_off_post",
         "responses": {
           "200": {
@@ -3808,7 +3808,7 @@
     },
     "/switch/on": {
       "post": {
-        "description": "Switches on this device\n\nOnly admins of the cloud can switch on and off this device\n\nArgs:\n    device: what the device runs on\n\nReturns:\n    the status of the request",
+        "description": "Switches the device on again.\n\nFor administrators of the cloud.",
         "operationId": "switch_on_switch_on_post",
         "responses": {
           "200": {
@@ -3827,7 +3827,7 @@
     },
     "/token": {
       "post": {
-        "description": "Gets a token for one job, for the cloud to give to the user who sends it\n\nIt is encrypted with the public key of the cloud, so that nobody else can read it. It names the\nuser and the job, and is good for no other. A user that the device does not know yet is created.",
+        "description": "Makes a token for one job of one user, with which the cloud sends its circuits.\n\nIt is encrypted with the public key of the cloud, so that nobody else can read it. A user that the device does not know yet is added.",
         "operationId": "get_cloud_token_token_post",
         "requestBody": {
           "content": {
@@ -3866,7 +3866,7 @@
     },
     "/users/{user_id}": {
       "delete": {
-        "description": "Erases the user from the device's database: deletes them and their bookings that\nhave not ended, keeps their ended bookings and their jobs without them, and cancels\ntheir jobs that have not ended\n\nOnly the cloud admins may erase users. It answers an offline device, as it touches only the\ndatabase, and succeeds for a user already erased or never known, so that the cloud can retry\nit until it succeeds.\n\nArgs:\n    device: what the device runs on\n    user_id: the unique identifier of the user\n\nReturns:\n    A general message object with status",
+        "description": "Erases a user. Their jobs that have not ended are cancelled, and their bookings that have not ended are deleted. Ended jobs and bookings stay without their name.\n\nFor administrators of the cloud. It works while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it.",
         "operationId": "remove_user_users__user_id__delete",
         "parameters": [
           {
