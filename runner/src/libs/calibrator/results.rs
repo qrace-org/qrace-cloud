@@ -18,6 +18,8 @@ use qrace_tuner::nodes::{Graph, Node, get_projection};
 use qrace_tuner::{Fits, NodeRun};
 use serde::{Deserialize, Serialize};
 
+use super::shots::{self, Shots};
+
 /// The most lines a sweep is shown as: of more, the first, the middle and the last
 const MAX_LINES: usize = 3;
 /// The tuner's times are in microseconds, and its sweeps of them in seconds
@@ -44,6 +46,9 @@ pub struct ElementResult {
     pub values: Vec<FoundValue>,
     /// what was measured, if it fits a few lines
     pub sweep: Option<Sweep>,
+    /// the single shots that the qubit's states are told apart by, if the node looks for that
+    #[serde(default)]
+    pub shots: Option<Shots>,
 }
 
 /// A value that a node found
@@ -67,6 +72,9 @@ pub struct Sweep {
     pub points: Vec<f64>,
     /// one, or one for each value of what else is swept
     pub lines: Vec<Line>,
+    /// the qubit whose share of shots in a state is measured, where it is not a signal
+    #[serde(default)]
+    pub qubit: Option<String>,
 }
 
 /// What was measured at one value of what else is swept
@@ -99,6 +107,7 @@ pub(super) fn get_results(name: &str, run: &NodeRun) -> Vec<ElementResult> {
             error: outcome.as_ref().err().map(ToString::to_string),
             values: fits.map_or_else(Vec::new, |fits| get_values(node, fits)),
             sweep: get_sweep(node, &run.dataset, element, fits),
+            shots: shots::get_shots(node, &run.dataset, element, fits),
         });
     }
     results
@@ -152,7 +161,7 @@ fn get_unit(name: &str, stored_as: Option<&str>) -> (&'static str, f64) {
 }
 
 /// The unit of what a node sweeps
-fn get_sweep_unit(name: &str) -> &'static str {
+pub(super) fn get_sweep_unit(name: &str) -> &'static str {
     if name.ends_with("frequencies") {
         "Hz"
     } else if name.ends_with("delays") {
@@ -162,10 +171,13 @@ fn get_sweep_unit(name: &str) -> &'static str {
     }
 }
 
-/// What was measured of a qubit, over the last of what is swept. None of a coupler, or of single
-/// shots, which make no line
+/// What was measured, over the last of what is swept. None of a coupler whose node keeps no single shots,
+/// as its map of currents and frequencies makes no line
 fn get_sweep(node: &Node, dataset: &Dataset, qubit: &str, fits: Option<&Fits>) -> Option<Sweep> {
-    if node.keeps_shots || node.element.is_coupler() {
+    if node.keeps_shots {
+        return shots::get_shares(node, dataset, qubit, fits);
+    }
+    if node.element.is_coupler() {
         return None;
     }
     let variable = dataset.variables.get(&format!("y{qubit}"))?;
@@ -193,6 +205,7 @@ fn get_sweep(node: &Node, dataset: &Dataset, qubit: &str, fits: Option<&Fits>) -
         unit: get_sweep_unit(name).to_owned(),
         points: axis.values.clone(),
         lines,
+        qubit: None,
     })
 }
 
@@ -222,7 +235,7 @@ fn get_signal(sweep: &str, variable: &Variable) -> Option<Vec<f64>> {
 }
 
 /// The rows to show of so many, spread evenly
-fn choose_rows(count: usize) -> Vec<usize> {
+pub(super) fn choose_rows(count: usize) -> Vec<usize> {
     if count <= MAX_LINES {
         return (0..count).collect();
     }
@@ -447,15 +460,5 @@ mod tests {
         let sweep = result.sweep.expect("a sweep");
         assert_eq!(sweep.unit, "Hz");
         assert_eq!(sweep.lines[0].measured, [1.0, 0.9]);
-    }
-
-    #[test]
-    fn single_shots_have_no_sweep() {
-        let axes = [("qubit_states", vec![0.0, 1.0])];
-
-        let dataset = get_dataset(&axes, vec![0.0, 1.0]);
-        let result = get_result("three_state_discrimination", dataset, Ok(Fits::new()));
-
-        assert_eq!(result.sweep, None);
     }
 }

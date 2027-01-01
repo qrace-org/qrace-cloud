@@ -542,7 +542,8 @@ async fn a_run_tells_how_each_of_its_nodes_goes_until_it_is_cancelled() {
     assert_eq!(running[0], node);
     let cancelled = get(&api, &path).await;
     let found = get(&api, &format!("{path}/0/results")).await;
-    let failure = json!([{"element": "q2", "error": "no decay", "values": [], "sweep": null}]);
+    let failure =
+        json!([{"element": "q2", "error": "no decay", "values": [], "sweep": null, "shots": null}]);
     assert_eq!(found, failure);
     assert_eq!(get(&api, &format!("{path}/1/results")).await, json!([]));
     let missing = api.admin("GET", &format!("{path}/3/results")).await;
@@ -579,6 +580,7 @@ fn get_failure(qubit: &str) -> ElementResult {
         error: Some("no decay".to_owned()),
         values: Vec::new(),
         sweep: None,
+        shots: None,
     }
 }
 

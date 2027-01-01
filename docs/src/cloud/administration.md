@@ -19,7 +19,8 @@ The page of a chip is where it is switched off and calibrated.
   and how many of its qubits or couplers it calibrated. A qubit that failed a step is left out of those after it.
   - **A step** that is chosen shows what it found of each qubit or coupler: the values and their errors, what was measured with the
     curve fitted to it, and why it failed. **Sets** names the parameters that it changes. Of a sweep with many lines, the chart has
-    the first, the middle and the last. Steps that measure single shots, as those of CZ gates, have no chart.
+    the first, the middle and the last. Of single shots, it has the share in each state, or where they are in the IQ plane if the
+    step tells the states apart.
 - **Calibration history** has all that have begun or wait. The name of one leads to its page, with its graph. **Cancel** takes back
   one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
 - **Details** has the version of the runner. It is marked if its minor version is not the cloud's.

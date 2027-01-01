@@ -2628,6 +2628,18 @@
             "description": "why it is not calibrated",
             "title": "Error"
           },
+          "shots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shots"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the single shots that the qubit's states are told apart by, if the node looks for that",
+            "title": "Shots"
+          },
           "sweep": {
             "anyOf": [
               {
@@ -2652,7 +2664,8 @@
           "element",
           "error",
           "values",
-          "sweep"
+          "sweep",
+          "shots"
         ],
         "title": "RecalibrationResult",
         "type": "object"
@@ -2730,6 +2743,18 @@
             "title": "Points",
             "type": "array"
           },
+          "qubit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the qubit whose share of shots in a state is measured, where it is not a signal",
+            "title": "Qubit"
+          },
           "unit": {
             "title": "Unit",
             "type": "string"
@@ -2739,7 +2764,8 @@
           "name",
           "unit",
           "points",
-          "lines"
+          "lines",
+          "qubit"
         ],
         "title": "Sweep",
         "type": "object"
@@ -2807,6 +2833,70 @@
           "unit"
         ],
         "title": "SweepSetting",
+        "type": "object"
+      },
+      "Shots": {
+        "description": "Single shots of a qubit that was prepared in each state, in the IQ plane",
+        "properties": {
+          "boundaries": {
+            "description": "the lines that part the states, each from a point to another",
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "title": "Boundaries",
+            "type": "array"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateShots"
+            },
+            "title": "States",
+            "type": "array"
+          }
+        },
+        "required": [
+          "states",
+          "boundaries"
+        ],
+        "title": "Shots",
+        "type": "object"
+      },
+      "StateShots": {
+        "description": "Single shots of a qubit that was prepared in a state",
+        "properties": {
+          "points": {
+            "description": "I and Q of each",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "points"
+        ],
+        "title": "StateShots",
         "type": "object"
       }
     }

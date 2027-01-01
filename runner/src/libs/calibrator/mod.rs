@@ -17,6 +17,7 @@ mod cancellation;
 mod progress;
 mod recipes;
 mod results;
+mod shots;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -39,6 +40,7 @@ pub use progress::{ElementKind, NodeProgress, NodeResults, NodeStatus, Update};
 pub use qrace_tuner;
 pub use recipes::check_recipes;
 pub use results::{ElementResult, FoundValue, Line, Setting, Sweep};
+pub use shots::{Shots, StateShots};
 
 use progress::{note_progress, schedule_nodes};
 

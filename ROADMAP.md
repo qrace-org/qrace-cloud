@@ -10,7 +10,5 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 - A job that is cancelled while it runs goes on to its end. Stopping the sequencers of the clusters would end it at once, and
   could also stop a job that endangers the chip.
-- The steps of a calibration that measure single shots, as readout amplitude, randomized benchmarking and those of CZ gates, have
-  their values on the pages, but no chart.
 - A delay or a barrier on a frame that is not calibrated leaves no operation, and the control library takes its name for a
   qubit's, so the runner converts such a circuit twice to have the pulse limits refuse it.

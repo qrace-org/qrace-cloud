@@ -218,7 +218,8 @@ recalibration. Each of them has a schedule of its own.
   `/recalibration/runs/{run_id}/nodes` gives them. A node is `skipped` where nothing is left to run it for, or where the run ended
   before it.
 - **What a node found** is a row of the `recalibration_result` table: the fits of each qubit or coupler or why it failed, and what was
-  measured with the fitted curve, at most three lines of it. `/recalibration/runs/{run_id}/nodes/{place}/results` gives it. All that
+  measured with the fitted curve, at most three lines of it. Of single shots, it has their share in each state, or 100 of each state
+  where the node tells the states apart. `/recalibration/runs/{run_id}/nodes/{place}/results` gives it. All that
   was measured is in the tuner's files in `executor_data`.
 - **Cancelling** (`POST /recalibration/runs/{run_id}/cancel`) ends a scheduled row `cancelled`. For
   a started one it sets `is_cancel_requested`, which the worker reads every second while the

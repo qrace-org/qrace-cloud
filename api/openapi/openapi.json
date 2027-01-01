@@ -7121,6 +7121,17 @@
             ],
             "description": "Why it is not calibrated."
           },
+          "shots": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Shots",
+                "description": "The single shots that the qubit's states are told apart by, if the step looks for that."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sweep": {
             "oneOf": [
               {
@@ -7435,6 +7446,36 @@
           "critical"
         ]
       },
+      "Shots": {
+        "type": "object",
+        "description": "Single shots of a qubit that was prepared in each state, in the IQ plane.",
+        "required": [
+          "states",
+          "boundaries"
+        ],
+        "properties": {
+          "boundaries": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            },
+            "description": "The lines that part the states, each from a point to another."
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StateShots"
+            }
+          }
+        }
+      },
       "Stage": {
         "type": "object",
         "description": "When a stage of a job began and ended, in ISO 8601.",
@@ -7450,6 +7491,32 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "StateShots": {
+        "type": "object",
+        "description": "Single shots of a qubit that was prepared in a state.",
+        "required": [
+          "state",
+          "points"
+        ],
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "description": "I and Q of each."
+          },
+          "state": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -7493,6 +7560,13 @@
               "type": "number",
               "format": "double"
             }
+          },
+          "qubit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The qubit whose share of shots in a state is measured. There is nothing if what is measured is a signal."
           },
           "unit": {
             "type": "string"

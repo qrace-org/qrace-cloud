@@ -2044,6 +2044,7 @@ export interface components {
             element: string;
             /** @description Why it is not calibrated. */
             error?: string | null;
+            shots?: components["schemas"]["Shots"] | null;
             sweep?: components["schemas"]["Sweep"] | null;
             values: components["schemas"]["FoundValue"][];
         };
@@ -2179,10 +2180,23 @@ export interface components {
          * @enum {string}
          */
         Severity: "info" | "warning" | "critical";
+        /** @description Single shots of a qubit that was prepared in each state, in the IQ plane. */
+        Shots: {
+            /** @description The lines that part the states, each from a point to another. */
+            boundaries: number[][][];
+            states: components["schemas"]["StateShots"][];
+        };
         /** @description When a stage of a job began and ended, in ISO 8601. */
         Stage: {
             finished?: string | null;
             started?: string | null;
+        };
+        /** @description Single shots of a qubit that was prepared in a state. */
+        StateShots: {
+            /** @description I and Q of each. */
+            points: number[][];
+            /** Format: int32 */
+            state: number;
         };
         /** @description Whether to be told apart in the statistics. */
         StatisticsChoice: {
@@ -2195,6 +2209,8 @@ export interface components {
             /** @description What is swept, as `ro_frequencies`. */
             name: string;
             points: number[];
+            /** @description The qubit whose share of shots in a state is measured. There is nothing if what is measured is a signal. */
+            qubit?: string | null;
             unit: string;
         };
         /** @description Whether a device is to take jobs. */

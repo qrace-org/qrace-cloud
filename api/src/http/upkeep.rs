@@ -109,6 +109,8 @@ pub struct RecalibrationResult {
     values: Vec<FoundValue>,
     /// What was measured. There is nothing if it does not fit a few lines, as that of two long sweeps.
     sweep: Option<Sweep>,
+    /// The single shots that the qubit's states are told apart by, if the step looks for that.
+    shots: Option<Shots>,
 }
 
 /// A value that a step of a calibration found.
@@ -133,6 +135,8 @@ pub struct Sweep {
     points: Vec<f64>,
     /// One, or one for each value of what else is swept.
     lines: Vec<Line>,
+    /// The qubit whose share of shots in a state is measured. There is nothing if what is measured is a signal.
+    qubit: Option<String>,
 }
 
 /// A line of what was measured, with a value at each point of its sweep.
@@ -151,6 +155,22 @@ pub struct Setting {
     name: String,
     value: f64,
     unit: String,
+}
+
+/// Single shots of a qubit that was prepared in each state, in the IQ plane.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct Shots {
+    states: Vec<StateShots>,
+    /// The lines that part the states, each from a point to another.
+    boundaries: Vec<[[f64; 2]; 2]>,
+}
+
+/// Single shots of a qubit that was prepared in a state.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct StateShots {
+    state: u8,
+    /// I and Q of each.
+    points: Vec<[f64; 2]>,
 }
 
 /// When a device is calibrated as a whole.

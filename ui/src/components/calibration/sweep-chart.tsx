@@ -19,6 +19,7 @@ import type { RecalibrationResult } from "@/lib/api/calibrations";
 import { formatCalibrationName } from "@/lib/calibration-names";
 import { choosePrefix, formatQuantity } from "@/lib/units";
 import { cn } from "@/lib/utils";
+import { AXIS_TEXT, formatTick } from "./axes";
 import { SweepLegend } from "./sweep-legend";
 import { getLineColor } from "./sweep-lines";
 
@@ -29,12 +30,6 @@ const MARGIN = { top: 8, right: 16, bottom: 42, left: 44 };
 const TICK_COUNT = 4;
 // the keys that go from point to point
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
-// visx gives its texts a font and a colour of its own, which are not the page's
-const TEXT = {
-  className: "fill-muted-foreground text-[11px]",
-  fontFamily: "inherit",
-  fill: undefined,
-};
 
 /** Draws what was measured over a sweep as dots, the curve fitted to it as a line, and where the value is that was found. */
 export function SweepChart({ sweep, found, label }: Props) {
@@ -75,6 +70,11 @@ export function SweepChart({ sweep, found, label }: Props) {
 
   return (
     <figure className="grid grid-cols-1 gap-2">
+      {sweep.qubit && (
+        <p className="text-xs text-muted-foreground">
+          Share of shots · {sweep.qubit}
+        </p>
+      )}
       <div ref={parentRef} className="w-full" style={{ height: HEIGHT }}>
         <svg
           width={width}
@@ -137,9 +137,9 @@ export function SweepChart({ sweep, found, label }: Props) {
             numTicks={TICK_COUNT}
             tickFormat={(value) => formatTick(Number(value) / factor)}
             label={unit ? `${name} (${prefix}${unit})` : name}
-            labelProps={TEXT}
+            labelProps={AXIS_TEXT}
             labelOffset={8}
-            tickLabelProps={TEXT}
+            tickLabelProps={AXIS_TEXT}
             hideTicks
             axisLineClassName="stroke-border"
           />
@@ -148,7 +148,7 @@ export function SweepChart({ sweep, found, label }: Props) {
             left={MARGIN.left}
             numTicks={TICK_COUNT}
             tickFormat={(value) => formatTick(Number(value))}
-            tickLabelProps={TEXT}
+            tickLabelProps={AXIS_TEXT}
             hideTicks
             hideAxisLine
           />
@@ -221,11 +221,6 @@ interface VerticalLineProps {
   x: number;
   strokeDasharray?: string;
   className: string;
-}
-
-/** Writes a number of an axis. */
-function formatTick(value: number): string {
-  return value.toLocaleString("en", { maximumSignificantDigits: 5 });
 }
 
 /** The place of the number that is nearest to another. */

@@ -22,6 +22,7 @@ import {
 import { formatCalibrationName } from "@/lib/calibration-names";
 import { formatMeasured } from "@/lib/units";
 import { cn } from "@/lib/utils";
+import { ShotsChart } from "./shots-chart";
 import { SweepChart } from "./sweep-chart";
 
 type FoundValue = RecalibrationResult["values"][number];
@@ -64,6 +65,12 @@ export function NodeResults({ device, recalibrationId, node, place }: Props) {
           sweep={result.sweep}
           found={findOnSweep(result)}
           label={`${formatCalibrationName(node.name)} of ${result.element}`}
+        />
+      )}
+      {result.shots && (
+        <ShotsChart
+          shots={result.shots}
+          label={`Single shots of ${result.element}`}
         />
       )}
       <ValueList values={result.values} />

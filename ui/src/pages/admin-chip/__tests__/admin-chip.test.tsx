@@ -104,6 +104,34 @@ const RESULTS = [
     },
   },
   { element: "q2", error: "no dip", values: [], sweep: null },
+  {
+    element: "q3",
+    error: null,
+    values: [],
+    sweep: {
+      name: "number_of_cliffords",
+      unit: "",
+      points: [0, 8],
+      lines: [0, 1].map((state) => ({
+        at: [{ name: "state", value: state, unit: "" }],
+        measured: [1 - state, 0.5],
+        fitted: null,
+      })),
+      qubit: "q3",
+    },
+    shots: {
+      states: [
+        { state: 0, points: [[1, 1]] },
+        { state: 1, points: [[-1, 1]] },
+      ],
+      boundaries: [
+        [
+          [0, 3],
+          [0, -3],
+        ],
+      ],
+    },
+  },
 ];
 const RECIPES = [
   {
@@ -196,6 +224,23 @@ it("shows what a step found of each qubit", async () => {
     within(card).getByRole("button", { name: "Rabi oscillations" }),
   );
   expect(card).toHaveTextContent("executing2 qubits");
+});
+
+it("draws the single shots of a step, and the share of them in each state", async () => {
+  renderPage();
+  await screen.findByRole("progressbar");
+  await userEvent.click(getGraphNode("Resonator spectroscopy"));
+  const card = screen.getByRole("region", { name: "Step" });
+
+  await userEvent.click(await within(card).findByRole("button", { name: "q3" }));
+
+  expect(
+    within(card).getByRole("img", { name: "Single shots of q3" }),
+  ).toBeVisible();
+  expect(card).toHaveTextContent("Share of shots · q3");
+  // in the legend of each chart
+  expect(within(card).getAllByText("State 1")).toHaveLength(2);
+  expect(within(card).getByText("Boundary")).toBeVisible();
 });
 
 it("does not say of a step that was stopped how many qubits it calibrated", async () => {

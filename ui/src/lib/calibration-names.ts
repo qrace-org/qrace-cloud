@@ -46,6 +46,13 @@ const NAMES: Record<string, string> = {
   three_state_discrimination: "Three-state discrimination",
   zz_coupling: "ZZ coupling",
 
+  control_ons: "Control",
+  cz_amplitudes: "Pulse amplitude",
+  cz_durations: "Pulse duration",
+  cz_frequencies: "Pulse frequency",
+  gate_modes: "CZ",
+  interleaved_cliffords: "Interleaved gate",
+  local_phases: "Phase",
   ramsey_delays: "Delay",
   ramsey_frequencies: "Drive frequency",
   ramsey_phases: "Phase",

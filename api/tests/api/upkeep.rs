@@ -336,9 +336,13 @@ async fn an_administrator_follows_a_calibration_step_by_step() {
     let results = json!([
         {
             "element": "q1", "error": null, "values": [value],
-            "sweep": {"name": "delays", "unit": "s", "points": [0.0, 5e-5], "lines": [line]},
+            "sweep": {"name": "delays", "unit": "s", "points": [0.0, 5e-5], "lines": [line], "qubit": null},
+            "shots": null,
         },
-        {"element": "q2", "error": "no decay", "values": [], "sweep": null},
+        {
+            "element": "q2", "error": "no decay", "values": [], "sweep": null,
+            "shots": {"states": [{"state": 0, "points": [[0.5, 1.0]]}], "boundaries": [[[0.0, 0.0], [1.0, 1.0]]]},
+        },
     ]);
     let path = format!("/recalibrations/{ID}/nodes");
 

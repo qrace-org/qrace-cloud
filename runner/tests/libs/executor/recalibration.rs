@@ -17,11 +17,12 @@
 //! cargo test --release executor::recalibration -- --ignored
 //! ```
 
+use std::collections::BTreeSet;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
 use qrace_runner::libs::config::Calibrator;
-use qrace_runner::libs::executor::{Cancellation, NodeStatus, QraceControlExecutor};
+use qrace_runner::libs::executor::{Cancellation, ElementResult, NodeStatus, QraceControlExecutor};
 
 use crate::utils::executor::{BELL_STATE, check_shares, chip_options, fixture, on_large_stack};
 
@@ -38,10 +39,19 @@ fn qrace_tuner_calibrates_the_chip_from_rough_guesses() {
         let chip = options.runner_config.simulator.clone().unwrap().chip;
         let mut executor = QraceControlExecutor::new(options).unwrap();
 
+        let mut steps_without_chart = BTreeSet::new();
         let calibration = executor
-            .recalibrate(None, &Cancellation::default(), &mut |_| {})
+            .recalibrate(None, &Cancellation::default(), &mut |update| {
+                let Some(found) = update.found else { return };
+                let has_chart =
+                    |result: &ElementResult| result.sweep.is_some() || result.shots.is_some();
+                if !found.results.iter().all(has_chart) {
+                    steps_without_chart.insert(update.nodes[found.place].name.clone());
+                }
+            })
             .unwrap()
             .expect("a calibration");
+        assert_eq!(steps_without_chart, BTreeSet::new());
         executor.keep_calibration(&calibration).unwrap();
 
         for qubit in &calibration.qubits {
