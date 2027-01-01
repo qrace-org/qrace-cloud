@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "../searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -237,6 +237,19 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can<
 <li>add and delete users,</li>
 <li>switch the device off and on, and recalibrate it.</li>
 </ul>
+<p>Two <a href="configuration.html">settings</a> of the runner say what it may not do:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>If <code>false</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED</code></td><td>Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of <a href="auth.html">clients with keys</a></td></tr>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED</code></td><td>It cannot run jobs with pulses</td></tr>
+</tbody>
+</table>
+</div>
+<p>It still says who each of its own users is, and so can do all that they can.</p>
 <p>It gets nothing else of the laboratory: it reaches this API only, and no other program or file. Connect a device only to a
 cloud whose operators you would let do this.</p>
 <p>To end it, take <code>QRACE_RUNNER_CLOUD_URL</code> out and restart the runner, which then takes nothing that the cloud has signed.</p>

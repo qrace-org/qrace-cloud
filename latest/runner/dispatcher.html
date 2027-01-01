@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "../searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -266,7 +266,7 @@ moving it from the queued step to the working step.</p>
 </thead>
 <tbody>
 <tr><td><code>PRE_PROC_Q</code></td><td><code>pending</code></td><td>The API inserts the job and wakes the device’s heavy worker.</td></tr>
-<tr><td><code>PRE_PROC_W</code></td><td><code>executing</code></td><td>A heavy worker compiles the job and records <code>estimated_duration</code>.</td></tr>
+<tr><td><code>PRE_PROC_W</code></td><td><code>executing</code></td><td>A heavy worker compiles the job and replaces its <code>estimated_duration</code>, until then a rough one from its circuits and shots, with the right one.</td></tr>
 <tr><td><code>EXEC_Q</code></td><td><code>pending</code></td><td>The job waits for the booking rule to pick it.</td></tr>
 <tr><td><code>EXEC_W</code></td><td><code>executing</code></td><td>A heavy worker runs the job on the instruments or the simulated chip.</td></tr>
 <tr><td><code>PST_PROC_Q</code></td><td><code>executing</code></td><td>The results file is written; the heavy worker wakes the light workers.</td></tr>
@@ -379,7 +379,7 @@ check and the claim of an event kept for the cloud.</li>
 </ul>
 <h2 id="which-job-executes-next"><a class="header" href="#which-job-executes-next">Which job executes next</a></h2>
 <p>The claim of an execution chooses among the device’s <code>EXEC_Q</code> jobs that are not cancelled or
-failed, oldest first. Every one of them has an <code>estimated_duration</code> from preprocessing.</p>
+failed, oldest first. Every one of them has its <code>estimated_duration</code> from preprocessing.</p>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 500" width="760" height="500" role="img" aria-label="In an active booking the booker&#39;s oldest job that fits runs. If there is none, others&#39; jobs run only once the booker has been idle long enough. Before the next booking, only jobs that end before it run.">
 <style>
 .drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
@@ -608,9 +608,9 @@ takes the waiting jobs on its first pass.</li>
 </ul>
 <h2 id="cancelling-and-deleting-a-job"><a class="header" href="#cancelling-and-deleting-a-job">Cancelling and deleting a job</a></h2>
 <ul>
-<li><strong>Cancelling</strong> sets the job’s status to <code>cancelled</code>, which every claim’s query excludes. A
-stage already running finishes; an execution’s results are then dropped, so the job never
-reaches postprocessing.</li>
+<li><strong>Cancelling</strong> sets the job’s status to <code>cancelled</code>, which every claim’s query excludes. The
+worker reads it every second while the job executes, and stops the sequencers of its clusters.
+Any other stage finishes. The job never reaches postprocessing, and keeps no results.</li>
 <li><strong>Ending is final.</strong> <code>JobsStore::mark_ended</code> writes <code>successful</code>, <code>failed</code> or <code>cancelled</code>
 only to a job that has not ended, checking in the transaction that writes, and
 <code>JobsStore::update</code> keeps an ended job’s status. So a cancel, a stage’s end and a sweep of
@@ -652,7 +652,8 @@ for, and those that it did not calibrate. The worker writes them as each node st
 <code>/recalibration/runs/{run_id}/nodes</code> gives them. A node is <code>skipped</code> where nothing is left to run it for, or where the run ended
 before it.</li>
 <li><strong>What a node found</strong> is a row of the <code>recalibration_result</code> table: the fits of each qubit or coupler or why it failed, and what was
-measured with the fitted curve, at most three lines of it. <code>/recalibration/runs/{run_id}/nodes/{place}/results</code> gives it. All that
+measured with the fitted curve, at most three lines of it. Of single shots, it has their share in each state, or 100 of each state
+where the node tells the states apart. <code>/recalibration/runs/{run_id}/nodes/{place}/results</code> gives it. All that
 was measured is in the tuner’s files in <code>executor_data</code>.</li>
 <li><strong>Cancelling</strong> (<code>POST /recalibration/runs/{run_id}/cancel</code>) ends a scheduled row <code>cancelled</code>. For
 a started one it sets <code>is_cancel_requested</code>, which the worker reads every second while the

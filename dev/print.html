@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -822,7 +822,8 @@ and how many of its qubits or couplers it calibrated. A qubit that failed a step
 <ul>
 <li><strong>A step</strong> that is chosen shows what it found of each qubit or coupler: the values and their errors, what was measured with the
 curve fitted to it, and why it failed. <strong>Sets</strong> names the parameters that it changes. Of a sweep with many lines, the chart has
-the first, the middle and the last. Steps that measure single shots, as those of CZ gates, have no chart.</li>
+the first, the middle and the last. Of single shots, it has the share in each state, or where they are in the IQ plane if the
+step tells the states apart.</li>
 </ul>
 </li>
 <li><strong>Calibration history</strong> has all that have begun or wait. The name of one leads to its page, with its graph. <strong>Cancel</strong> takes back
@@ -973,7 +974,8 @@ circuits to, and a token that is for this job alone.</li>
 this job, and sends it. If the device does not run such circuits, the program is told why at once.</li>
 <li>The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
 project’s, once. The last job of a project may take more than is left.</li>
-<li>The cloud fetches the file with every shot and signal from the runner, and keeps it.</li>
+<li>The cloud fetches the file with every shot and signal from the runner, and keeps it. Whoever asks for the file meanwhile
+reads it as it comes.</li>
 </ol>
 <p>A program can hear sooner what is wrong with its circuits: <code>POST /api/v1/devices/&lt;device&gt;/check</code> takes the <code>params</code> of a job’s
 file and answers with <code>{"faults": [...]}</code>, empty if the device would take them. Each fault has a <code>message</code> and, as far as
@@ -1565,6 +1567,19 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can<
 <li>add and delete users,</li>
 <li>switch the device off and on, and recalibrate it.</li>
 </ul>
+<p>Two <a href="#configuration-1">settings</a> of the runner say what it may not do:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Setting</th><th>If <code>false</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED</code></td><td>Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of <a href="#access">clients with keys</a></td></tr>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED</code></td><td>It cannot run jobs with pulses</td></tr>
+</tbody>
+</table>
+</div>
+<p>It still says who each of its own users is, and so can do all that they can.</p>
 <p>It gets nothing else of the laboratory: it reaches this API only, and no other program or file. Connect a device only to a
 cloud whose operators you would let do this.</p>
 <p>To end it, take <code>QRACE_RUNNER_CLOUD_URL</code> out and restart the runner, which then takes nothing that the cloud has signed.</p>
@@ -1740,6 +1755,7 @@ off, some routes answer <code>503</code> before they look at who asks.</li>
 <h2 id="who-may-call-what"><a class="header" href="#who-may-call-what">Who may call what</a></h2>
 <p>Every path may be prefixed with a device’s name (<code>/loke/jobs</code>); without one it reaches the first device.
 Interactive docs are at <code>/docs</code>.
+A laboratory can <a href="#what-the-cloud-can-do">keep its cloud</a> from administering the device.
 “Client” is a <a href="#registered-clients">registered client</a>, whose paths always start with the device’s name.</p>
 <div class="table-wrapper">
 <table>
@@ -1829,6 +1845,14 @@ end before the next booking starts.</li>
 <li>As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.</li>
 </ol>
 <p>A job that is still running when the booking ends goes on to its end.</p>
+<h3 id="when-a-job-is-likely-to-start"><a class="header" href="#when-a-job-is-likely-to-start">When a job is likely to start</a></h3>
+<p>The page of a waiting job says when it is likely to start. The runner goes through the jobs and bookings before it, by the rules
+above. It is an estimate:</p>
+<ul>
+<li>The jobs before it may end early, fail or be cancelled, and a booker’s new jobs go before it.</li>
+<li>Before a job is compiled, its length is known only roughly, from its circuits and shots.</li>
+<li>There is none while the chip is calibrated. Calibrations that are due later are not counted.</li>
+</ul>
 <h3 id="jobs-that-fail"><a class="header" href="#jobs-that-fail">Jobs that fail</a></h3>
 <p>Some jobs fail instead of running:</p>
 <ul>
@@ -1857,6 +1881,7 @@ call each, and how a request is signed.</p>
 <tr><td><code>POST /jobs/check</code></td><td>Checks circuits, and makes no job of them</td></tr>
 <tr><td><code>POST /jobs</code></td><td>Sends a job</td></tr>
 <tr><td><code>GET /jobs</code>, <code>GET /jobs/{job_id}</code></td><td>Lists the user’s jobs, or gives one</td></tr>
+<tr><td><code>GET /jobs/{job_id}/estimate</code></td><td>Says when a waiting job is likely to start</td></tr>
 <tr><td><code>POST /jobs/{job_id}/cancel</code></td><td>Cancels a job that has not ended</td></tr>
 <tr><td><code>DELETE /jobs/{job_id}</code></td><td>Deletes a job. One that is running is refused with 409, as only its end says how long it ran</td></tr>
 <tr><td><code>GET /logfiles/{job_id}</code></td><td>Downloads the results file of a job</td></tr>
@@ -2650,7 +2675,7 @@ moving it from the queued step to the working step.</p>
 </thead>
 <tbody>
 <tr><td><code>PRE_PROC_Q</code></td><td><code>pending</code></td><td>The API inserts the job and wakes the device’s heavy worker.</td></tr>
-<tr><td><code>PRE_PROC_W</code></td><td><code>executing</code></td><td>A heavy worker compiles the job and records <code>estimated_duration</code>.</td></tr>
+<tr><td><code>PRE_PROC_W</code></td><td><code>executing</code></td><td>A heavy worker compiles the job and replaces its <code>estimated_duration</code>, until then a rough one from its circuits and shots, with the right one.</td></tr>
 <tr><td><code>EXEC_Q</code></td><td><code>pending</code></td><td>The job waits for the booking rule to pick it.</td></tr>
 <tr><td><code>EXEC_W</code></td><td><code>executing</code></td><td>A heavy worker runs the job on the instruments or the simulated chip.</td></tr>
 <tr><td><code>PST_PROC_Q</code></td><td><code>executing</code></td><td>The results file is written; the heavy worker wakes the light workers.</td></tr>
@@ -2763,7 +2788,7 @@ check and the claim of an event kept for the cloud.</li>
 </ul>
 <h2 id="which-job-executes-next"><a class="header" href="#which-job-executes-next">Which job executes next</a></h2>
 <p>The claim of an execution chooses among the device’s <code>EXEC_Q</code> jobs that are not cancelled or
-failed, oldest first. Every one of them has an <code>estimated_duration</code> from preprocessing.</p>
+failed, oldest first. Every one of them has its <code>estimated_duration</code> from preprocessing.</p>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 500" width="760" height="500" role="img" aria-label="In an active booking the booker&#39;s oldest job that fits runs. If there is none, others&#39; jobs run only once the booker has been idle long enough. Before the next booking, only jobs that end before it run.">
 <style>
 .drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
@@ -2992,9 +3017,9 @@ takes the waiting jobs on its first pass.</li>
 </ul>
 <h2 id="cancelling-and-deleting-a-job"><a class="header" href="#cancelling-and-deleting-a-job">Cancelling and deleting a job</a></h2>
 <ul>
-<li><strong>Cancelling</strong> sets the job’s status to <code>cancelled</code>, which every claim’s query excludes. A
-stage already running finishes; an execution’s results are then dropped, so the job never
-reaches postprocessing.</li>
+<li><strong>Cancelling</strong> sets the job’s status to <code>cancelled</code>, which every claim’s query excludes. The
+worker reads it every second while the job executes, and stops the sequencers of its clusters.
+Any other stage finishes. The job never reaches postprocessing, and keeps no results.</li>
 <li><strong>Ending is final.</strong> <code>JobsStore::mark_ended</code> writes <code>successful</code>, <code>failed</code> or <code>cancelled</code>
 only to a job that has not ended, checking in the transaction that writes, and
 <code>JobsStore::update</code> keeps an ended job’s status. So a cancel, a stage’s end and a sweep of
@@ -3036,7 +3061,8 @@ for, and those that it did not calibrate. The worker writes them as each node st
 <code>/recalibration/runs/{run_id}/nodes</code> gives them. A node is <code>skipped</code> where nothing is left to run it for, or where the run ended
 before it.</li>
 <li><strong>What a node found</strong> is a row of the <code>recalibration_result</code> table: the fits of each qubit or coupler or why it failed, and what was
-measured with the fitted curve, at most three lines of it. <code>/recalibration/runs/{run_id}/nodes/{place}/results</code> gives it. All that
+measured with the fitted curve, at most three lines of it. Of single shots, it has their share in each state, or 100 of each state
+where the node tells the states apart. <code>/recalibration/runs/{run_id}/nodes/{place}/results</code> gives it. All that
 was measured is in the tuner’s files in <code>executor_data</code>.</li>
 <li><strong>Cancelling</strong> (<code>POST /recalibration/runs/{run_id}/cancel</code>) ends a scheduled row <code>cancelled</code>. For
 a started one it sets <code>is_cancel_requested</code>, which the worker reads every second while the
@@ -3402,8 +3428,9 @@ say it</a> is short.</li>
 opens it, so other pages link to it and people can send each other the link.</li>
 <li><strong>A list of records</strong> is a <code>DataTable</code> across the page, with its columns in <code>columns.tsx</code>. It has a search, and a click on a
 row opens the panel at the side with more of it.</li>
-<li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.
-Its lists of projects, users and announcements are read whole with <code>getWholeList</code>, as they may be longer than the cloud gives at once.</li>
+<li><strong>A list may be longer than the cloud gives at once</strong>, which is 200 entries. <code>getWholeList</code> reads it whole. Jobs and calibrations
+only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.</li>
+<li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.</li>
 <li><strong>A page</strong> begins with a <code>PageHeader</code>, which has the one main button at its right.</li>
 <li><strong>One’s own personal project</strong> is called “Personal” everywhere, and that of somebody else by their email, as in the cloud.
 <code>projectsQuery</code> and <code>useNamedRequests</code> see to it.</li>
@@ -3430,23 +3457,9 @@ signs in with an email of its own. <code>playwright/cloud/start.ts</code> starts
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="roadmap"><a class="header" href="#roadmap">Roadmap</a></h1>
 <p>What is left to do. The commit that finishes an item deletes it here, and one that finds or leaves a gap adds it.</p>
-<h2 id="1-the-cloud"><a class="header" href="#1-the-cloud">1. The cloud</a></h2>
+<h2 id="the-cloud"><a class="header" href="#the-cloud">The cloud</a></h2>
 <ul>
-<li>Lists of more than 200 entries in one answer.</li>
-<li>The number of members in the list of projects.</li>
 <li>A cloud is one process. Several would share the links of the runners, over the database or a queue.</li>
-</ul>
-<h2 id="2-the-runner"><a class="header" href="#2-the-runner">2. The runner</a></h2>
-<ul>
-<li>When a waiting job is likely to run. The jobs and the bookings before it say so, as each job’s duration is known once it is
-compiled.</li>
-<li>A job that is cancelled while it runs goes on to its end. Stopping the sequencers of the clusters would end it at once, and
-could also stop a job that endangers the chip.</li>
-<li>The steps of a calibration that measure single shots, as readout amplitude, randomized benchmarking and those of CZ gates, have
-their values on the pages, but no chart.</li>
-<li>A runner whose laboratory chooses what its cloud may do: administer the device or not, send pulses or not.</li>
-<li>A delay or a barrier on a frame that is not calibrated leaves no operation, and the control library takes its name for a
-qubit’s, so the runner converts such a circuit twice to have the pulse limits refuse it.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
@@ -3465,6 +3478,8 @@ the chips, bookings, requests and notices, over a documented HTTP API. The runne
 <li><strong>Cloud</strong>: it takes jobs only for chips that are online, and says of another that it is not available now.</li>
 <li><strong>Cloud</strong>: <code>qrace-cloud sign-in</code> prints an address that signs a browser in without a provider, for trying the pages on one’s own
 computer.</li>
+<li><strong>Cloud</strong>: the file of what a job measured goes to whoever asks for it while it still comes from the runner, so that a large one
+begins at once.</li>
 <li><strong>Cloud</strong>: a booking can be moved to another time in one step, and an administrator can grant another time than was asked for.</li>
 <li><strong>Cloud</strong>: someone whose email changes at the provider has the new one from their next sign-in, unless another user has it.</li>
 <li><strong>Cloud</strong>: a request says who decided on it, to those who may decide.</li>
@@ -3485,6 +3500,11 @@ with each chip.</li>
 setting. It tells the cloud how long it keeps jobs and bookings, for the privacy policy.</li>
 <li>An archive with the programs for macOS on Apple silicon, to try them.</li>
 <li><strong>Pages</strong>: the version of the cloud that serves them.</li>
+<li><strong>Cloud</strong>: a project has the number of its members, which the lists of projects show.</li>
+<li><strong>Runner</strong>: it estimates when a waiting job starts, from the jobs and bookings before it. The page of the job shows it.</li>
+<li><strong>Runner</strong>: a job that is cancelled while it runs stops within a second or two, and the chip is free for the next.</li>
+<li><strong>Runner</strong>: a laboratory can keep its cloud from administering the device, and from sending pulses.</li>
+<li><strong>Pages</strong>: lists show all their entries, also beyond the 200 that the cloud gives at once.</li>
 <li><strong>Pages</strong>: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.</li>
 <li><strong>Pages</strong>: the bars around the pages: the menu, the choice of project and the time it has left, light and dark.</li>
 <li><strong>Pages</strong>: they show what changes in the cloud without a reload, also what others do and announcements that start or end.</li>
@@ -3506,7 +3526,7 @@ before it is asked.</li>
 disabled, deleted or made administrators, and announcements are published and deleted. A runner of another minor version than the cloud is marked.</li>
 <li><strong>Cloud</strong>: a page of the documentation about what administrators do.</li>
 <li><strong>Pages</strong>: a calibration as a graph of its steps, while it runs and after it. Each step has what it found of every qubit and coupler,
-with the measured sweep and the curve fitted to it.</li>
+with the measured sweep and the curve fitted to it. Single shots are shown as the share in each state, or in the IQ plane.</li>
 <li><strong>Pages</strong>: notifications behind a bell in the top bar, with the number of unread ones, and announcements to everyone above the page.</li>
 <li><strong>Pages</strong>: settings, to choose what comes by email, to leave the statistics, to export one’s data and to delete the account.</li>
 <li><strong>Pages</strong>: a privacy policy that needs no sign-in, with what is kept about people, for how long, and what the operator says in
@@ -3604,7 +3624,7 @@ readers.</li>
 <li><strong>The privacy policy</strong> is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
 others or logged changes it too.</li>
 </ul>
-<h2 id="the-cloud"><a class="header" href="#the-cloud">The cloud</a></h2>
+<h2 id="the-cloud-1"><a class="header" href="#the-cloud-1">The cloud</a></h2>
 <ul>
 <li>Everything of the API is below <code>/api/v1</code>. What is there may gain fields and routes, and loses none: what breaks a program goes
 to <code>v2</code>.</li>
@@ -3720,7 +3740,7 @@ and GitLab does not. On a Mac, <code>tools/package/build.sh</code>, <code>tools/
 <li>Take the toolkit from crates.io, by its version, in <code>runner/Cargo.toml</code>: a release that takes it from a commit is refused.</li>
 <li>Give all three the version with <code>tools/version.sh &lt;version&gt;</code>, and its changes a section with a date in the
 changelog. Merge that to <code>main</code>.</li>
-<li>“Run workflow” on GitHub builds and tries the packages, and publishes nothing.</li>
+<li>“Run workflow” on GitHub builds and tries the packages, those for macOS if you choose so, and publishes nothing.</li>
 <li>Push the signed tag, <code>git tag -s v&lt;version&gt;</code>. When all tests have passed, the packages are on the release’s page, and the
 documentation is published.</li>
 </ol>
@@ -3779,7 +3799,7 @@ repository.</p>
 <li><strong>Abdullah-Al Amin</strong></li>
 <li><strong>Martin Ahindura</strong></li>
 </ul>
-<h2 id="the-cloud-1"><a class="header" href="#the-cloud-1">The cloud</a></h2>
+<h2 id="the-cloud-2"><a class="header" href="#the-cloud-2">The cloud</a></h2>
 <p>It is a rewrite of MSS, the server of <a href="https://github.com/tergite/tergite-frontend">tergite-frontend</a>.</p>
 <h3 id="miroslav-dobsicek"><a class="header" href="#miroslav-dobsicek">Miroslav Dobsicek</a></h3>
 <p>The first version of the tergite-mss</p>

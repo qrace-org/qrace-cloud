@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "../searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -244,6 +244,14 @@ end before the next booking starts.</li>
 <li>As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.</li>
 </ol>
 <p>A job that is still running when the booking ends goes on to its end.</p>
+<h3 id="when-a-job-is-likely-to-start"><a class="header" href="#when-a-job-is-likely-to-start">When a job is likely to start</a></h3>
+<p>The page of a waiting job says when it is likely to start. The runner goes through the jobs and bookings before it, by the rules
+above. It is an estimate:</p>
+<ul>
+<li>The jobs before it may end early, fail or be cancelled, and a booker’s new jobs go before it.</li>
+<li>Before a job is compiled, its length is known only roughly, from its circuits and shots.</li>
+<li>There is none while the chip is calibrated. Calibrations that are due later are not counted.</li>
+</ul>
 <h3 id="jobs-that-fail"><a class="header" href="#jobs-that-fail">Jobs that fail</a></h3>
 <p>Some jobs fail instead of running:</p>
 <ul>
@@ -272,6 +280,7 @@ call each, and how a request is signed.</p>
 <tr><td><code>POST /jobs/check</code></td><td>Checks circuits, and makes no job of them</td></tr>
 <tr><td><code>POST /jobs</code></td><td>Sends a job</td></tr>
 <tr><td><code>GET /jobs</code>, <code>GET /jobs/{job_id}</code></td><td>Lists the user’s jobs, or gives one</td></tr>
+<tr><td><code>GET /jobs/{job_id}/estimate</code></td><td>Says when a waiting job is likely to start</td></tr>
 <tr><td><code>POST /jobs/{job_id}/cancel</code></td><td>Cancels a job that has not ended</td></tr>
 <tr><td><code>DELETE /jobs/{job_id}</code></td><td>Deletes a job. One that is running is refused with 409, as only its end says how long it ran</td></tr>
 <tr><td><code>GET /logfiles/{job_id}</code></td><td>Downloads the results file of a job</td></tr>

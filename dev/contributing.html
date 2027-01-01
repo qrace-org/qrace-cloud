@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -386,7 +386,7 @@ and GitLab does not. On a Mac, <code>tools/package/build.sh</code>, <code>tools/
 <li>Take the toolkit from crates.io, by its version, in <code>runner/Cargo.toml</code>: a release that takes it from a commit is refused.</li>
 <li>Give all three the version with <code>tools/version.sh &lt;version&gt;</code>, and its changes a section with a date in the
 changelog. Merge that to <code>main</code>.</li>
-<li>“Run workflow” on GitHub builds and tries the packages, and publishes nothing.</li>
+<li>“Run workflow” on GitHub builds and tries the packages, those for macOS if you choose so, and publishes nothing.</li>
 <li>Push the signed tag, <code>git tag -s v&lt;version&gt;</code>. When all tests have passed, the packages are on the release’s page, and the
 documentation is published.</li>
 </ol>

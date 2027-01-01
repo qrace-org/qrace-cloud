@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "../searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -254,8 +254,9 @@ say it</a> is short.</li>
 opens it, so other pages link to it and people can send each other the link.</li>
 <li><strong>A list of records</strong> is a <code>DataTable</code> across the page, with its columns in <code>columns.tsx</code>. It has a search, and a click on a
 row opens the panel at the side with more of it.</li>
-<li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.
-Its lists of projects, users and announcements are read whole with <code>getWholeList</code>, as they may be longer than the cloud gives at once.</li>
+<li><strong>A list may be longer than the cloud gives at once</strong>, which is 200 entries. <code>getWholeList</code> reads it whole. Jobs and calibrations
+only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.</li>
+<li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.</li>
 <li><strong>A page</strong> begins with a <code>PageHeader</code>, which has the one main button at its right.</li>
 <li><strong>One’s own personal project</strong> is called “Personal” everywhere, and that of somebody else by their email, as in the cloud.
 <code>projectsQuery</code> and <code>useNamedRequests</code> see to it.</li>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d165f1ea.js";
+            window.path_to_searchindex_js = "../searchindex-a8b3476e.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -296,7 +296,8 @@ circuits to, and a token that is for this job alone.</li>
 this job, and sends it. If the device does not run such circuits, the program is told why at once.</li>
 <li>The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
 project’s, once. The last job of a project may take more than is left.</li>
-<li>The cloud fetches the file with every shot and signal from the runner, and keeps it.</li>
+<li>The cloud fetches the file with every shot and signal from the runner, and keeps it. Whoever asks for the file meanwhile
+reads it as it comes.</li>
 </ol>
 <p>A program can hear sooner what is wrong with its circuits: <code>POST /api/v1/devices/&lt;device&gt;/check</code> takes the <code>params</code> of a job’s
 file and answers with <code>{"faults": [...]}</code>, empty if the device would take them. Each fault has a <code>message</code> and, as far as
