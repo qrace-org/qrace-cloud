@@ -1,7 +1,7 @@
 # Deployment
 
 How to install and run the runner on a machine that serves a device. To run it in a folder of your
-own instead, see [A runner alone](quick-start.md).
+own instead, follow the [quick start](quick-start.md).
 
 ## Install as a service
 
@@ -25,7 +25,7 @@ and simulated devices.
    ```
 
    `--folder` makes an instance of your own in a folder in place of a service, with no need of root:
-   see [A runner alone](quick-start.md).
+   see the [quick start](quick-start.md).
 
 3. Configure the instance:
    - look through `/etc/qrace-runner/<name>/runner.env`, which has every setting with what it does and its recommended value;

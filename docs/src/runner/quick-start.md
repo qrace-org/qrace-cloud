@@ -1,4 +1,4 @@
-# A runner alone
+# Quick start
 
 A runner works without a cloud. This starts one with a simulated chip of two qubits, for this computer only.
 
