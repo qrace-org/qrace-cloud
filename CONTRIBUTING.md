@@ -231,7 +231,7 @@ The pages, the cloud and the runner have one version, `{year}.{minor}.{patch}` w
 1. Take the toolkit from crates.io, by its version, in `runner/Cargo.toml`: a release that takes it from a commit is refused.
 2. Give all three the version with `tools/version.sh <version>`, and its changes a section with a date in the
    changelog. Merge that to `main`.
-3. "Run workflow" on GitHub builds and tries the packages, and publishes nothing.
+3. "Run workflow" on GitHub builds and tries the packages, those for macOS if you choose so, and publishes nothing.
 4. Push the signed tag, `git tag -s v<version>`. When all tests have passed, the packages are on the release's page, and the
    documentation is published.
 
