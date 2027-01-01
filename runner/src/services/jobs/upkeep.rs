@@ -17,6 +17,7 @@ use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
 
+use crate::libs::config::DeviceSettings;
 use crate::libs::config::folders::delete_job_files;
 use crate::libs::db::{Db, DbError};
 use crate::libs::executor::get_expt_metadata_file;
@@ -74,8 +75,8 @@ pub async fn delete_expired(device: &DeviceResources) -> Result<(), JobError> {
 }
 
 /// How long a booker may leave their booking unused before others' jobs run in it
-pub(crate) fn get_max_idle_time(device: &DeviceResources) -> TimeDelta {
-    TimeDelta::try_seconds(device.settings.max_idle_time).unwrap_or(TimeDelta::MAX)
+pub(crate) fn get_max_idle_time(settings: &DeviceSettings) -> TimeDelta {
+    TimeDelta::try_seconds(settings.max_idle_time).unwrap_or(TimeDelta::MAX)
 }
 
 /// When the bookings next change which waiting job may execute, if one waits
@@ -90,7 +91,7 @@ pub async fn next_change_at(device: &DeviceResources) -> Result<Option<DateTime<
     if let Some(booking) = bookings::active(db, name, now).await? {
         times.push(booking.end_utc);
         let active_at = bookings::booker_active_at(db, name, &booking, now).await?;
-        times.extend(active_at.checked_add_signed(get_max_idle_time(device)));
+        times.extend(active_at.checked_add_signed(get_max_idle_time(&device.settings)));
     }
     if let Some(booking) = bookings::next(db, name, now).await? {
         times.push(booking.start_utc);

@@ -1377,6 +1377,28 @@
         "title": "Job",
         "type": "object"
       },
+      "JobEstimate": {
+        "description": "When a job is likely to start",
+        "properties": {
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          }
+        },
+        "required": [
+          "starts_at"
+        ],
+        "title": "JobEstimate",
+        "type": "object"
+      },
       "JobFile": {
         "additionalProperties": false,
         "description": "The expected structure of the job file: the OpenQASM 3 circuits of a gate-level job",
@@ -3373,6 +3395,46 @@
           }
         },
         "summary": "View Job"
+      }
+    },
+    "/jobs/{job_id}/estimate": {
+      "get": {
+        "description": "Gives when a job that waits is likely to start, by the jobs and the bookings before it. `starts_at` is null if the job does not wait, or while the device is being recalibrated.\n\nFor the user whose job it is, or an administrator of the cloud.",
+        "operationId": "view_estimate_jobs__job_id__estimate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEstimate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "View Estimate"
       }
     },
     "/jobs/{job_id}/cancel": {

@@ -65,7 +65,7 @@ export function formatRelative(date: DateTime): string {
   const seconds = date.diffNow().as("seconds");
   const distance = Math.abs(seconds);
   const unit = UNITS.find(([, length]) => distance >= length);
-  if (!unit) return "just now";
+  if (!unit) return seconds < 0 ? "just now" : "now";
 
   const [name, length, plural = name] = unit;
   const count = Math.floor(distance / length);

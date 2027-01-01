@@ -14,6 +14,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use chrono::{DateTime, TimeDelta, Utc};
 use qrace_runner::libs::circuits;
 use qrace_runner::libs::db;
 use qrace_runner::libs::results;
@@ -34,6 +35,14 @@ fn bearer(token: &str) -> Vec<(String, String)> {
         ("authorization".to_owned(), format!("Bearer {token}")),
         ("content-type".to_owned(), "application/json".to_owned()),
     ]
+}
+
+/// When the job is likely to start, as the API says
+async fn read_start(api: &TestApi, job_id: &str, user_id: &str) -> Option<DateTime<Utc>> {
+    let answer = api.get(&format!("/jobs/{job_id}/estimate"), user_id).await;
+    assert_eq!(answer.status, 200);
+    let starts_at = answer.json()["starts_at"].clone();
+    serde_json::from_value(starts_at).expect("a time or null")
 }
 
 /// Cancels the job with its token
@@ -320,6 +329,38 @@ async fn admin_view_job() {
 }
 
 #[tokio::test]
+async fn a_waiting_job_says_when_it_is_likely_to_start() {
+    let (api, mut worker, users) = with_worker(2).await;
+    let first = submit_timed(&api, &users[0], 100.0).await;
+    let second = submit_timed(&api, &users[1], 1.0).await;
+    // compiles the first, which says how long it takes
+    worker.run_one().await;
+
+    let now = Utc::now();
+    let starts = [
+        read_start(&api, &first, &users[0]).await.unwrap(),
+        read_start(&api, &second, &users[1]).await.unwrap(),
+    ];
+
+    assert!(starts[0] - now < TimeDelta::seconds(10), "{starts:?}");
+    let wait = (starts[1] - starts[0]).as_seconds_f64();
+    assert!((100.0..110.0).contains(&wait), "{starts:?}");
+
+    worker.run().await;
+    assert_eq!(read_start(&api, &first, &users[0]).await, None);
+}
+
+#[tokio::test]
+async fn only_who_sees_a_job_learns_when_it_starts() {
+    let (api, user) = ready().await;
+    let other = api.new_user().await;
+    let path = format!("/jobs/{}/estimate", submit(&api, &user).await);
+
+    assert_eq!(api.get(&path, &other).await.status, 404);
+    assert_eq!(api.anonymous("GET", &path).await.status, 401);
+}
+
+#[tokio::test]
 async fn jobs_are_listed_only_in_pages_of_at_most_a_thousand() {
     let api = TestApi::start().await;
     for query in ["?limit=0", "?limit=1001", "?skip=-1"] {
@@ -542,6 +583,7 @@ async fn an_upload_that_loses_a_job_id_to_another_leaves_its_file_alone() {
         job_id: job_id.clone(),
         user_id: "another".to_owned(),
         content: b"another's circuits",
+        estimated_duration: 1.0,
         is_booking_excluded: false,
     };
     let refused = actions::enqueue(&api.jobs(), &api.db, settings, &api.device, late).await;

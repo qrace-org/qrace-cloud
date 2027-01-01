@@ -19,6 +19,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getJobName, getJobQuery, type Run } from "@/lib/api/jobs";
 import { formatSeconds } from "@/lib/time";
 import { CountsView } from "./counts-view";
+import { EstimatedStart } from "./estimated-start";
 import { JobActions } from "./job-actions";
 
 /** Shows a job: how far it is, what it measured or why it failed, and what one can do with it. */
@@ -55,6 +56,7 @@ export function ResultsCard({ jobId, onEdit, onDeleted }: Props) {
               <DetailItem label="Created">
                 <RelativeTime time={job.created_at} />
               </DetailItem>
+              <EstimatedStart job={job} />
               {job.cancellation_reason && (
                 <DetailItem label="Reason">
                   {job.cancellation_reason}

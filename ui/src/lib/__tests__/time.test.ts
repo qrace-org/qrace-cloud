@@ -27,6 +27,7 @@ it.each([
 
 it.each([
   [{ seconds: -5 }, "just now"],
+  [{ seconds: 5 }, "now"],
   [{ minutes: -5 }, "5 min ago"],
   [{ hours: -1 }, "1 h ago"],
   [{ days: -1 }, "1 day ago"],

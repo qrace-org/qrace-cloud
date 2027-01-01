@@ -23,7 +23,7 @@ use crate::services::bookings::Booking;
 use crate::services::jobs::job::{Job, Stage};
 
 /// The statuses of a job that has ended
-const ENDED: &str = "('failed', 'successful', 'cancelled')";
+pub(crate) const ENDED: &str = "('failed', 'successful', 'cancelled')";
 
 const CLAIM_COLUMNS: &str = "SELECT job_id, data, results_file FROM job";
 

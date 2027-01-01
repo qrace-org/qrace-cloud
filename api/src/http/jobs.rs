@@ -29,7 +29,7 @@ use super::page::{Page, Part};
 use super::{API_PATH, Shared};
 use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts::Project;
-use crate::services::devices::{Asker, Fault};
+use crate::services::devices::{Asker, Fault, Request};
 use crate::services::jobs;
 use crate::services::jobs::{
     Data, Delivery, JobFilter, JobResult, JobStatus, NewJob, Timestamps, find_faults,
@@ -95,6 +95,13 @@ pub struct NewJobBody {
     calibration_date: Option<String>,
     /// The project whose time it takes. A token that is for a project says it already.
     project_id: Option<String>,
+}
+
+/// When a job is likely to start.
+#[derive(Debug, Default, Serialize, Deserialize, ToSchema)]
+pub struct JobEstimate {
+    /// By the jobs and the bookings before it. None if it does not wait, or while its device is being calibrated.
+    starts_at: Option<DateTime<Utc>>,
 }
 
 /// A job that waits for its circuits.
@@ -350,6 +357,33 @@ pub async fn get_job(
 ) -> Result<Json<Job>, ApiError> {
     let job = shared.find_job(&signed_in, &id).await?;
     Ok(Json(shared.show(job)))
+}
+
+/// Estimates when a job that waits is going to start, by asking its device.
+#[utoipa::path(
+    get,
+    path = "/jobs/{id}/estimate",
+    tag = "jobs",
+    params(("id" = String, Path)),
+    responses(
+        (status = 200, body = JobEstimate),
+        (status = 401, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 503, body = ErrorBody),
+    )
+)]
+pub async fn estimate_job(
+    State(shared): State<Arc<Shared>>,
+    signed_in: SignedIn,
+    Path(id): Path<String>,
+) -> Result<Json<JobEstimate>, ApiError> {
+    let job = shared.find_job(&signed_in, &id).await?;
+    if job.status != JobStatus::Pending || job.delivery != Delivery::Delivered {
+        return Ok(Json(JobEstimate::default()));
+    }
+    let request = Request::new("GET", format!("/jobs/{}/estimate", job.id));
+    let answer = shared.ask_device(&job.device, &signed_in, request).await?;
+    Ok(Json(answer.read_json().await?))
 }
 
 /// Cancels a job that has not ended.

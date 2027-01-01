@@ -440,6 +440,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(upkeep::run_recipe))
         .routes(routes!(jobs::list_jobs, jobs::create_job))
         .routes(routes!(jobs::get_job, jobs::delete_job))
+        .routes(routes!(jobs::estimate_job))
         .routes(routes!(jobs::cancel_job))
         .routes(routes!(uploads::cancel_upload))
         .routes(routes!(requests::list_requests, requests::create_request))

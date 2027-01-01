@@ -51,6 +51,13 @@ pub async fn next(db: &Db, device_name: &str) -> Result<Option<Recalibration>, D
     find_first(db, device_name, "status = 'scheduled' ORDER BY due_at").await
 }
 
+/// Whether the device is being recalibrated, in full or by a recipe
+pub async fn is_under_way(db: &Db, device_name: &str) -> Result<bool, DbError> {
+    let sql = format!("{SELECT} AND status = 'started' LIMIT 1");
+    let rows = db.fetch(&sql, &[device_name.into()]).await?;
+    Ok(!rows.is_empty())
+}
+
 /// Every recalibration of the device, of every recipe, the latest due first
 pub async fn list(db: &Db, device_name: &str) -> Result<Vec<Recalibration>, DbError> {
     let sql = format!("{SELECT} ORDER BY due_at DESC, id");

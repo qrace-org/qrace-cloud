@@ -14,6 +14,7 @@
 //! worker takes them through, its tasks, to their results
 
 pub mod actions;
+pub mod agenda;
 pub mod file;
 mod job;
 mod joblog;
@@ -26,6 +27,7 @@ pub mod updates;
 pub mod upkeep;
 
 use crate::services::devices::DeviceResources;
+pub use agenda::{Agenda, WaitingJob};
 pub use file::{CheckFile, JobFile};
 pub use job::{
     Job, JobResult, JobResultCircuit, JobStatus, Memory, Stage, TimestampPair, Timestamps,

@@ -12,5 +12,6 @@
 
 //! The tests of `services::jobs`
 
+mod agenda;
 mod job_log;
 mod store;

@@ -30,6 +30,8 @@ pub struct Upload<'u> {
     pub job_id: String,
     pub user_id: String,
     pub content: &'u [u8],
+    /// the seconds it is likely to run, as far as that is known before its circuits are compiled
+    pub estimated_duration: f64,
     /// whether a booker's job waits for the time outside bookings
     pub is_booking_excluded: bool,
 }
@@ -169,7 +171,7 @@ fn get_queued_job(
         device: backend_name.to_owned(),
         calibration_date,
         user_id: Some(upload.user_id),
-        estimated_duration: None,
+        estimated_duration: Some(upload.estimated_duration),
         timestamps: None,
         stage: Stage::PreProcQ,
         status: JobStatus::Pending,

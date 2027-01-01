@@ -1,0 +1,107 @@
+// This code is part of qrace
+//
+// (C) Copyright Chalmers Next Labs AB 2027
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE.txt file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! When a waiting job is likely to start, in seconds from now
+
+use std::collections::HashMap;
+
+use chrono::{DateTime, TimeDelta, Utc};
+use qrace_runner::services::bookings::Booking;
+use qrace_runner::services::jobs::{Agenda, WaitingJob};
+
+const MAX_IDLE: i64 = 900;
+
+/// The time so many seconds from now, which is 1970 here
+fn at(seconds: i64) -> DateTime<Utc> {
+    DateTime::UNIX_EPOCH + TimeDelta::seconds(seconds)
+}
+
+/// A job named after its user, which runs for so many seconds
+fn job(user: &str, seconds: f64) -> WaitingJob {
+    WaitingJob {
+        id: user.to_owned(),
+        user_id: Some(user.to_owned()),
+        seconds,
+        is_booking_excluded: false,
+    }
+}
+
+/// The user's booking from the one second to the other
+fn booking(user: &str, start: i64, end: i64) -> Booking {
+    Booking {
+        id: format!("{user} {start}"),
+        device_name: "loke".to_owned(),
+        user_id: Some(user.to_owned()),
+        start_utc: at(start),
+        end_utc: at(end),
+        total_duration: (end - start) as f64,
+    }
+}
+
+/// An agenda of a device that is free now
+fn agenda(jobs: &[WaitingJob], bookings: &[Booking]) -> Agenda {
+    Agenda {
+        free_at: at(0),
+        jobs: jobs.to_vec(),
+        bookings: bookings.to_vec(),
+        max_idle: TimeDelta::seconds(MAX_IDLE),
+        last_runs: HashMap::new(),
+    }
+}
+
+/// In how many seconds the user's job starts
+fn find_start(agenda: &Agenda, user: &str) -> Option<i64> {
+    let start = agenda.clone().find_start(user)?;
+    Some((start - at(0)).num_seconds())
+}
+
+#[test]
+fn a_job_starts_after_those_before_it() {
+    let mut agenda = agenda(&[job("ada", 10.0), job("ben", 20.0), job("eve", 5.0)], &[]);
+    agenda.free_at = at(7);
+
+    assert_eq!(find_start(&agenda, "ada"), Some(7));
+    assert_eq!(find_start(&agenda, "ben"), Some(17));
+    assert_eq!(find_start(&agenda, "eve"), Some(37));
+    assert_eq!(find_start(&agenda, "no job's"), None);
+}
+
+#[test]
+fn a_job_too_long_for_the_time_before_a_booking_is_overtaken() {
+    let jobs = [job("ada", 200.0), job("ben", 50.0)];
+    let agenda = agenda(&jobs, &[booking("eve", 100, 400)]);
+
+    assert_eq!(find_start(&agenda, "ben"), Some(0));
+    assert_eq!(find_start(&agenda, "ada"), Some(400));
+}
+
+#[test]
+fn a_bookers_jobs_go_first_in_their_booking() {
+    let mut excluded = job("eve", 5.0);
+    excluded.id = "excluded".to_owned();
+    excluded.is_booking_excluded = true;
+    let jobs = [job("ada", 10.0), excluded, job("eve", 30.0)];
+    let agenda = agenda(&jobs, &[booking("eve", 0, 600)]);
+
+    assert_eq!(find_start(&agenda, "eve"), Some(0));
+    assert_eq!(find_start(&agenda, "ada"), Some(600));
+    assert_eq!(find_start(&agenda, "excluded"), Some(610));
+}
+
+#[test]
+fn a_job_runs_in_a_booking_whose_booker_is_idle() {
+    let mut agenda = agenda(&[job("ada", 10.0)], &[booking("eve", -100, 3600)]);
+    assert_eq!(find_start(&agenda, "ada"), Some(MAX_IDLE - 100));
+
+    agenda.last_runs.insert("eve".to_owned(), at(-40));
+    assert_eq!(find_start(&agenda, "ada"), Some(MAX_IDLE - 40));
+}

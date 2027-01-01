@@ -123,6 +123,16 @@ it("runs nothing on a chip that is offline", async () => {
   expect(screen.getByText("offline")).toBeVisible();
 });
 
+it("says when a job that waits is likely to start", async () => {
+  const starts_at = new Date(Date.now() + 10.5 * 60_000).toISOString();
+  answers["GET /jobs/7"] = { ...JOB, status: "pending", result: undefined };
+  answers["GET /jobs/7/estimate"] = { starts_at };
+  renderPage("/?job=7");
+
+  expect(await screen.findByText("Estimated start")).toBeVisible();
+  expect(screen.getByText("In 10 min")).toBeVisible();
+});
+
 it("puts the circuit of a job into the editor only when one asks", async () => {
   renderPage("/?job=7");
   const edit = await screen.findByRole("button", { name: "Edit" });

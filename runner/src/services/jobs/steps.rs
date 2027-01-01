@@ -50,7 +50,7 @@ pub async fn execute_next(
 ) -> Result<bool, JobError> {
     let claim = ExecutionClaim {
         now: Utc::now(),
-        max_idle: upkeep::get_max_idle_time(device),
+        max_idle: upkeep::get_max_idle_time(&device.settings),
     };
     let claimed = queue::claim_next_execution(&device.db, device.name(), claim).await?;
     let Some(job) = claimed.map(|claimed| claimed.job) else {

@@ -572,6 +572,23 @@ async fn a_device_says_how_many_jobs_wait_for_it() {
 }
 
 #[tokio::test]
+async fn a_device_says_when_a_waiting_job_is_likely_to_start() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    let path = format!("{JOBS}/{}/estimate", job.id);
+    let estimate = json!({"starts_at": "2027-01-01T00:00:00Z"});
+
+    let (waiting, asked) = tokio::join!(lab.get(&path), answer(&mut link, 200, &estimate));
+    lab.tell(&job, "executing", json!({})).await;
+    let running = lab.get(&path).await;
+
+    assert_eq!(asked.what(), format!("GET /loke/jobs/{}/estimate", job.id));
+    assert_eq!(waiting, estimate);
+    assert_eq!(running, json!({"starts_at": null}));
+}
+
+#[tokio::test]
 async fn everyone_who_looks_hears_that_another_number_of_jobs_waits() {
     let lab = Lab::start("").await;
     let mut link = lab.open_link().await;

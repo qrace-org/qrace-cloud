@@ -16,7 +16,7 @@
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
-use crate::libs::circuits::{CircuitJobParams, QasmCircuit};
+use crate::libs::circuits::{CircuitJobParams, QasmCircuit, RELAXATION_DURATION};
 use crate::libs::config;
 use crate::libs::validation::json::{self, Dialect, Json};
 use crate::libs::validation::values::{Coerced, Refusal, to_bool, to_int, to_str};
@@ -57,6 +57,13 @@ impl JobFile {
     /// Reads a job file, or gives pydantic's message of what is wrong with it
     pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
         read_file(bytes, "JobFile", Errors::read_job_file)
+    }
+
+    /// The seconds the job runs at least, which for most is nearly all: each shot starts with the
+    /// transmons relaxing
+    pub fn get_min_duration(&self) -> f64 {
+        let shots = self.params.shots as f64 * self.params.circuits.len() as f64;
+        shots * RELAXATION_DURATION
     }
 }
 

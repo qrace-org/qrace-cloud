@@ -23,6 +23,6 @@ pub use recipes::{next_runs, sync_recipes};
 pub use run::{RecalibrationError, delete_expired, fail_abandoned, run_due};
 pub use store::{
     CancelOutcome, Claimed, Recalibration, cancel, claim_due, delete_ended_before, end,
-    fail_started, find, find_nodes, insert_results, is_cancel_requested, list, list_results, next,
-    queue_run, schedule, stop, update_nodes,
+    fail_started, find, find_nodes, insert_results, is_cancel_requested, is_under_way, list,
+    list_results, next, queue_run, schedule, stop, update_nodes,
 };

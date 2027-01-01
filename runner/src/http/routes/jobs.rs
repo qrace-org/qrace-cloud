@@ -14,6 +14,7 @@
 
 use std::sync::Arc;
 
+use chrono::Utc;
 use serde::Serialize;
 
 use crate::http::device::Device;
@@ -31,18 +32,22 @@ use crate::http::router::{Route, routes};
 use crate::http::routes::users::get_or_create_user;
 use crate::http::server::Api;
 use crate::libs::circuits::{UploadError, check_upload, find_faults};
+use crate::libs::config::datetime::format_utc;
 use crate::libs::config::pyjson::to_model_json;
 use crate::libs::validation::json::{self, Dialect, Json};
 use crate::libs::validation::values::{Detail, to_bool, to_int, to_str};
 use crate::services::access::Claims;
 use crate::services::access::clients::Client;
 use crate::services::jobs::actions::{self, Upload};
-use crate::services::jobs::{CheckFile, Job, JobFile, JobStatus};
+use crate::services::jobs::upkeep::get_max_idle_time;
+use crate::services::jobs::{Agenda, CheckFile, Job, JobFile, JobStatus};
+use crate::services::recalibration;
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/jobs" => submit_job(api, device, request),
     POST "/jobs/check" => check_job(api, device, request),
     GET "/jobs/{job_id}" => view_job(device, request, job_id),
+    GET "/jobs/{job_id}/estimate" => view_estimate(device, request, job_id),
     POST "/jobs/{job_id}/cancel" => cancel_job(device, request, job_id),
     DELETE "/jobs/{job_id}" => remove_job(device, request, job_id),
     GET "/jobs" => view_jobs(device, request),
@@ -58,6 +63,13 @@ struct Jobs {
     skip: i64,
     limit: i64,
     data: Vec<Json>,
+}
+
+/// When a job is likely to run
+#[derive(Serialize)]
+struct Estimate {
+    /// none if the job does not wait, or the device is being recalibrated, which ends nobody knows when
+    starts_at: Option<String>,
 }
 
 /// What an upload of the circuits would be refused for
@@ -88,8 +100,15 @@ async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Rep
     };
     let is_booking_excluded = read_force_normal_queue(request)?;
     actions::check_new(&device.jobs, &claims.job_id).await?;
+    let upload = Upload {
+        job_id: claims.job_id,
+        user_id: claims.user_id,
+        content: &content,
+        estimated_duration: job_file.get_min_duration(),
+        is_booking_excluded,
+    };
     check_circuits(api, device, job_file, claims.is_pulse_allowed).await?;
-    let job = queue_job(device, &content, claims, is_booking_excluded).await?;
+    let job = queue_job(device, upload).await?;
     model(&job)
 }
 
@@ -123,6 +142,24 @@ async fn view_job(device: &Device, request: &Request, job_id: &str) -> Result<Re
     check_online(device).await?;
     let caller = verify_caller(device, request).await?;
     model(&get_accessible_job(device, job_id, &caller.user_id, caller.is_admin).await?)
+}
+
+/// When a job of the user's, or anyone's for an admin, is likely to start
+async fn view_estimate(
+    device: &Device,
+    request: &Request,
+    job_id: &str,
+) -> Result<Reply, ApiError> {
+    check_online(device).await?;
+    let caller = verify_caller(device, request).await?;
+    get_accessible_job(device, job_id, &caller.user_id, caller.is_admin).await?;
+    if recalibration::is_under_way(&device.db, device.name()).await? {
+        return model(&Estimate { starts_at: None });
+    }
+    let max_idle = get_max_idle_time(&device.settings);
+    let agenda = Agenda::read(&device.db, device.name(), max_idle, Utc::now()).await?;
+    let starts_at = agenda.find_start(job_id).map(format_utc);
+    model(&Estimate { starts_at })
 }
 
 /// Cancels a job for its user or an admin, with the reason the body may give
@@ -302,18 +339,7 @@ async fn check_circuits(
 }
 
 /// Stores the job and wakes the worker that preprocesses it
-async fn queue_job(
-    device: &Device,
-    content: &[u8],
-    claims: Claims,
-    is_booking_excluded: bool,
-) -> Result<Job, ApiError> {
-    let upload = Upload {
-        job_id: claims.job_id,
-        user_id: claims.user_id,
-        content,
-        is_booking_excluded,
-    };
+async fn queue_job(device: &Device, upload: Upload<'_>) -> Result<Job, ApiError> {
     let job = actions::enqueue(
         &device.jobs,
         &device.db,

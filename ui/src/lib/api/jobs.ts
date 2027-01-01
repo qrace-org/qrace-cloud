@@ -20,6 +20,8 @@ export type Job = Schemas["Job"];
 export type JobResult = Schemas["JobResult"];
 export type Fault = Schemas["Fault"];
 
+const ESTIMATE_MILLISECONDS = 30_000;
+
 /** A circuit in OpenQASM 3, and how to run it. */
 export interface Run {
   /** The name of the chip. */
@@ -63,6 +65,21 @@ export function getJobQuery(id: string) {
       });
       return data!;
     },
+  });
+}
+
+/** When a job that waits is likely to start. What comes before it changes without an event, so it is asked for again now and then. */
+export function getEstimateQuery({ job_id: id, status }: Job) {
+  return queryOptions({
+    queryKey: ["jobs", id, "estimate"],
+    queryFn: async () => {
+      const { data } = await client.GET("/jobs/{id}/estimate", {
+        params: { path: { id } },
+      });
+      return data!;
+    },
+    enabled: status === "pending",
+    refetchInterval: ESTIMATE_MILLISECONDS,
   });
 }
 

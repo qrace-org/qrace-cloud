@@ -75,6 +75,15 @@ A job runs if it ends before the next booking starts. One that is too long for t
 
 A job that is still running when the booking ends goes on to its end.
 
+### When a job is likely to start
+
+The page of a waiting job says when it is likely to start. The runner goes through the jobs and bookings before it, by the rules
+above. It is an estimate:
+
+- The jobs before it may end early, fail or be cancelled, and a booker's new jobs go before it.
+- Before a job is compiled, its length is known only roughly, from its circuits and shots.
+- There is none while the chip is calibrated. Calibrations that are due later are not counted.
+
 ### Jobs that fail
 
 Some jobs fail instead of running:
@@ -104,6 +113,7 @@ call each, and how a request is signed.
 | `POST /jobs/check` | Checks circuits, and makes no job of them |
 | `POST /jobs` | Sends a job |
 | `GET /jobs`, `GET /jobs/{job_id}` | Lists the user's jobs, or gives one |
+| `GET /jobs/{job_id}/estimate` | Says when a waiting job is likely to start |
 | `POST /jobs/{job_id}/cancel` | Cancels a job that has not ended |
 | `DELETE /jobs/{job_id}` | Deletes a job. One that is running is refused with 409, as only its end says how long it ran |
 | `GET /logfiles/{job_id}` | Downloads the results file of a job |

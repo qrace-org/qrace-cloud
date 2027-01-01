@@ -21,7 +21,7 @@ moving it from the queued step to the working step.
 | Stage | Status the cloud sees | What happens |
 | --- | --- | --- |
 | `PRE_PROC_Q` | `pending` | The API inserts the job and wakes the device's heavy worker. |
-| `PRE_PROC_W` | `executing` | A heavy worker compiles the job and records `estimated_duration`. |
+| `PRE_PROC_W` | `executing` | A heavy worker compiles the job and replaces its `estimated_duration`, until then a rough one from its circuits and shots, with the right one. |
 | `EXEC_Q` | `pending` | The job waits for the booking rule to pick it. |
 | `EXEC_W` | `executing` | A heavy worker runs the job on the instruments or the simulated chip. |
 | `PST_PROC_Q` | `executing` | The results file is written; the heavy worker wakes the light workers. |
@@ -67,7 +67,7 @@ Two workers never claim the same row:
 ## Which job executes next
 
 The claim of an execution chooses among the device's `EXEC_Q` jobs that are not cancelled or
-failed, oldest first. Every one of them has an `estimated_duration` from preprocessing.
+failed, oldest first. Every one of them has its `estimated_duration` from preprocessing.
 
 ![Which job may run now](drawings/booking-rule.svg)
 

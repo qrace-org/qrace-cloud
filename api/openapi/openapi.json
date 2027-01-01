@@ -2316,6 +2316,63 @@
         }
       }
     },
+    "/jobs/{id}/estimate": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Estimates when a job that waits is going to start, by asking its device.",
+        "operationId": "estimate_job",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEstimate"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -5073,6 +5130,20 @@
               "null"
             ],
             "description": "Left out once the user is gone."
+          }
+        }
+      },
+      "JobEstimate": {
+        "type": "object",
+        "description": "When a job is likely to start.",
+        "properties": {
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "By the jobs and the bookings before it. None if it does not wait, or while its device is being calibrated."
           }
         }
       },
