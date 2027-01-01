@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# A new run on a branch or a tag stops the one before it, but one started by hand does not stop a release.
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 

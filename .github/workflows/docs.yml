@@ -10,9 +10,10 @@ on:
 permissions:
   contents: write
 
-# Of main only the newest is worth publishing. A release does not wait among them, where the next push would cancel it.
+# A new run on a branch or a tag stops the one before it.
 concurrency:
-  group: documentation-${{ github.ref_type }}
+  group: documentation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   publish:

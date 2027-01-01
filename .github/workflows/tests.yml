@@ -12,9 +12,9 @@ on:
 permissions:
   contents: read
 
-# A push to a pull request stops the tests of the one before it.
+# A new run on a branch or a tag stops the one before it. What that had yet to test of main, the next release tests.
 concurrency:
-  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 env:

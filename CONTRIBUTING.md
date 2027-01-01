@@ -233,7 +233,8 @@ The pages, the cloud and the runner have one version, `{year}.{minor}.{patch}` w
    changelog. Merge that to `main`.
 3. "Run workflow" on GitHub builds and tries the packages, those for macOS if you choose so, and publishes nothing.
 4. Push the signed tag, `git tag -s v<version>`. When all tests have passed, the packages are on the release's page, and the
-   documentation is published.
+   documentation is published. If the code is at fault and nothing is published yet, mend it and replace the tag, which stops
+   what still runs of it.
 
 The tag `v<version>-rc.<number>` makes a candidate in the same way. It is a pre-release, its section in the changelog needs no
 date, and the documentation leaves it out.
