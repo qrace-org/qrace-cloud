@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a8b3476e.js";
+            window.path_to_searchindex_js = "searchindex-f61b1501.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -180,12 +180,20 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="credits"><a class="header" href="#credits">Credits</a></h1>
-<p>qrace-cloud is by Chalmers Next Labs AB. Martin Ahindura is its architect and wrote the cloud and the runner in Rust. All three
-parts come from earlier projects, and the people below made those what they are.</p>
+<p>qrace-cloud is by Chalmers Next Labs AB.</p>
+<h2 id="qrace-cloud"><a class="header" href="#qrace-cloud">qrace-cloud</a></h2>
+<h3 id="martin-ahindura"><a class="header" href="#martin-ahindura">Martin Ahindura</a></h3>
+<ul>
+<li>Architect of the whole: the pages, the cloud and the runner, and how they fit together</li>
+<li>The cloud and the runner, in Rust</li>
+<li>The pages as they are now, with bookings, calibrations and the administration of projects and devices</li>
+<li>The documentation, the tests and the releases</li>
+</ul>
+<p>All three parts come from earlier projects, and the people below made those what they are.</p>
 <h2 id="the-pages"><a class="header" href="#the-pages">The pages</a></h2>
 <p>They began as the dashboard of <a href="https://github.com/tergite/tergite-frontend">tergite-frontend</a>, whose history is in this
 repository.</p>
-<h3 id="martin-ahindura"><a class="header" href="#martin-ahindura">Martin Ahindura</a></h3>
+<h3 id="martin-ahindura-1"><a class="header" href="#martin-ahindura-1">Martin Ahindura</a></h3>
 <ul>
 <li>System design and specifications of initial version tergite-dashboard</li>
 <li>Development of initial version of tergite-dashboard</li>
@@ -209,6 +217,8 @@ repository.</p>
 <ul>
 <li>End-to-end test set up</li>
 </ul>
+<h3 id="qpi"><a class="header" href="#qpi">QPI</a></h3>
+<p>The graph of a calibration’s steps follows that of <a href="https://github.com/sopherapps/qpi">QPI</a>, by Martin Ahindura.</p>
 <h3 id="chalmers-university-of-technology-bachelors-project"><a class="header" href="#chalmers-university-of-technology-bachelors-project">Chalmers University of Technology Bachelors Project</a></h3>
 <p>The dashboard got a few inspirations from this project.</p>
 <p>Title: “Design &amp; build a web interface for a quantum computer”</p>
@@ -257,7 +267,7 @@ Supervisors:</p>
 <li><strong>Nicklas Botö</strong></li>
 <li><strong>Fabian Forslund</strong></li>
 </ul>
-<h3 id="martin-ahindura-1"><a class="header" href="#martin-ahindura-1">Martin Ahindura</a></h3>
+<h3 id="martin-ahindura-2"><a class="header" href="#martin-ahindura-2">Martin Ahindura</a></h3>
 <p>Added the Authentication/Authorization/Accounting features</p>
 <ul>
 <li>Authentication via JWT tokens in cookies</li>
@@ -273,8 +283,9 @@ Implemented version v2 of the API</p>
 <h3 id="adilet-tuleuov"><a class="header" href="#adilet-tuleuov">Adilet Tuleuov</a></h3>
 <p>Implemented parts of version v2 of the API</p>
 <h3 id="fastapi-users"><a class="header" href="#fastapi-users">fastapi-users</a></h3>
-<p><code>libs/authlib</code> began as a copy of <a href="https://github.com/fastapi-users/fastapi-users">fastapi-users</a>
-14.0.2 by François Voron, used under the MIT licence kept in <code>libs/authlib/LICENSE</code>.</p>
+<p>The library with which MSS signed people in began as a copy of
+<a href="https://github.com/fastapi-users/fastapi-users">fastapi-users</a> 14.0.2 by François Voron, under the MIT License. The cloud has
+none of its code.</p>
 <h2 id="the-runner"><a class="header" href="#the-runner">The runner</a></h2>
 <p>It is a rewrite of <a href="https://github.com/tergite/tergite-backend">tergite-backend</a>, whose history is in
 <a href="https://github.com/qrace-org/qrace">qrace</a>.</p>
@@ -298,7 +309,7 @@ Implemented version v2 of the API</p>
 <li>Integration of Bachelors students’ project on data visualization</li>
 <li>Data storage in redis</li>
 </ul>
-<h3 id="martin-ahindura-2"><a class="header" href="#martin-ahindura-2">Martin Ahindura</a></h3>
+<h3 id="martin-ahindura-3"><a class="header" href="#martin-ahindura-3">Martin Ahindura</a></h3>
 <ul>
 <li>Authenticated and authorized requests to/from clients including
 <a href="https://github.com/tergite/tergite-mss">MSS</a> and the general internet.</li>
@@ -334,9 +345,9 @@ Implemented version v2 of the API</p>
 </ul>
 <h3 id="qpi-driver"><a class="header" href="#qpi-driver">qpi-driver</a></h3>
 <ul>
-<li>The translation of gate-level circuits into native gates, their quantify schedules and the
-coupler’s CZ follow <a href="https://github.com/sopherapps/qpi">qpi-driver</a>’s, by Martin Ahindura,
-under the MIT License</li>
+<li>In tergite-backend, the translation of gate-level circuits into native gates, their quantify schedules and the coupler’s CZ
+followed those of <a href="https://github.com/sopherapps/qpi">qpi-driver</a>, by Martin Ahindura, under the MIT License. qrace-control
+does this now, with code of its own.</li>
 </ul>
 <h2 id="the-toolkit"><a class="header" href="#the-toolkit">The toolkit</a></h2>
 <p>The runner is built with qrace-control and qrace-tuner, which have

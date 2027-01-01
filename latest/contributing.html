@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a8b3476e.js";
+            window.path_to_searchindex_js = "searchindex-f61b1501.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -348,8 +348,8 @@ line helps where Rust has what Python does not, such as a lifetime.</li>
 <li>A commit message has a subject in the imperative, 72 characters at most, and, when the reason is not obvious, a body that says
 why. No attribution footers.</li>
 <li>Every change that a user or an operator notices gets an entry in <a href="changelog.html">CHANGELOG.md</a> under <code>[Unreleased]</code>, in
-<code>Added</code>, <code>Changed</code> or <code>Fixed</code>. It says in one or two sentences what changed and what one would have hit before. The reasoning
-goes in the commit’s body.</li>
+<code>Added</code>, <code>Changed</code> or <code>Fixed</code>, with the others of its part: cloud, runner, pages. It says in one or two sentences what changed
+and what one would have hit before. The reasoning goes in the commit’s body.</li>
 <li><a href="roadmap.html">ROADMAP.md</a> lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
 or leaves a gap adds it.</li>
 <li>Branches are merged, and never squashed. <a href="credits.html">CREDITS.md</a> keeps every name in it, also when what they wrote is
@@ -388,10 +388,11 @@ and GitLab does not. On a Mac, <code>tools/package/build.sh</code>, <code>tools/
 changelog. Merge that to <code>main</code>.</li>
 <li>“Run workflow” on GitHub builds and tries the packages, those for macOS if you choose so, and publishes nothing.</li>
 <li>Push the signed tag, <code>git tag -s v&lt;version&gt;</code>. When all tests have passed, the packages are on the release’s page, and the
-documentation is published.</li>
+documentation is published. If the code is at fault and nothing is published yet, mend it and replace the tag, which stops
+what still runs of it.</li>
 </ol>
-<p>The tag <code>v&lt;version&gt;-rc.&lt;number&gt;</code> makes a candidate in the same way. It is a pre-release, its section in the changelog needs no
-date, and the documentation leaves it out.</p>
+<p>The tag <code>v&lt;version&gt;-rc.&lt;number&gt;</code> makes a candidate in the same way. It is a pre-release with a section of its own in the
+changelog, and the documentation leaves it out. The release’s own section then gathers the entries of its candidates.</p>
 
                     </main>
 
