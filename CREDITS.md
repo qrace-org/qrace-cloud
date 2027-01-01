@@ -1,7 +1,17 @@
 # Credits
 
-qrace-cloud is by Chalmers Next Labs AB. Martin Ahindura is its architect and wrote the cloud and the runner in Rust. All three
-parts come from earlier projects, and the people below made those what they are.
+qrace-cloud is by Chalmers Next Labs AB.
+
+## qrace-cloud
+
+### Martin Ahindura
+
+- Architect of the whole: the pages, the cloud and the runner, and how they fit together
+- The cloud and the runner, in Rust
+- The pages as they are now, with bookings, calibrations and the administration of projects and devices
+- The documentation, the tests and the releases
+
+All three parts come from earlier projects, and the people below made those what they are.
 
 ## The pages
 
@@ -31,6 +41,10 @@ repository.
 ### Raiyan Yahya
 
 - End-to-end test set up
+
+### QPI
+
+The graph of a calibration's steps follows that of [QPI](https://github.com/sopherapps/qpi), by Martin Ahindura.
 
 ### Chalmers University of Technology Bachelors Project
 
@@ -109,8 +123,9 @@ Implemented parts of version v2 of the API
 
 ### fastapi-users
 
-`libs/authlib` began as a copy of [fastapi-users](https://github.com/fastapi-users/fastapi-users)
-14.0.2 by François Voron, used under the MIT licence kept in `libs/authlib/LICENSE`.
+The library with which MSS signed people in began as a copy of
+[fastapi-users](https://github.com/fastapi-users/fastapi-users) 14.0.2 by François Voron, under the MIT License. The cloud has
+none of its code.
 
 ## The runner
 
@@ -173,9 +188,9 @@ It is a rewrite of [tergite-backend](https://github.com/tergite/tergite-backend)
 
 ### qpi-driver
 
-- The translation of gate-level circuits into native gates, their quantify schedules and the
-  coupler's CZ follow [qpi-driver](https://github.com/sopherapps/qpi)'s, by Martin Ahindura,
-  under the MIT License
+- In tergite-backend, the translation of gate-level circuits into native gates, their quantify schedules and the coupler's CZ
+  followed those of [qpi-driver](https://github.com/sopherapps/qpi), by Martin Ahindura, under the MIT License. qrace-control
+  does this now, with code of its own.
 
 ## The toolkit
 
