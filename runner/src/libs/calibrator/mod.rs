@@ -24,9 +24,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use qrace_control::qblox::HardwareConfig;
+use qrace_control::spirack::SpiConfig;
 use qrace_tuner::nodes::Graph;
 use qrace_tuner::{
-    DeviceConfig, DeviceState, ErrorKind, NodeConfig, Session, SessionConfig, SpiConfig,
+    DeviceConfig, DeviceState, ErrorKind, NodeConfig, Session, SessionConfig, read_spi_config,
 };
 use serde_json::{Map, Value};
 
@@ -172,7 +173,7 @@ impl QraceTunerCalibrator {
         let device_config = DeviceConfig::read(&files.device_config)?;
         let node_config = NodeConfig::read(&files.node_config)?;
         let spi_config = if files.spi_config.is_file() {
-            Some(SpiConfig::read(&files.spi_config)?)
+            Some(read_spi_config(&files.spi_config)?)
         } else {
             None
         };

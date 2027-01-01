@@ -304,9 +304,7 @@ Under the Apache License, Version 2.0:
   time-core 0.1.9
   tinyvec 1.13.3
   tokio-rustls 0.26.6
-  toml 0.9.12+spec-1.1.0
   toml 1.2.3+spec-1.1.0
-  toml_datetime 0.7.5+spec-1.1.0
   toml_datetime 1.1.3+spec-1.1.0
   toml_parser 1.1.7+spec-1.1.0
   toml_writer 1.2.0+spec-1.1.0
@@ -2273,9 +2271,9 @@ DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 
-  qrace-control 2027.1.2
-  qrace-tuner 2027.1.2
-  qrace-twin 2027.1.2
+  qrace-control 2027.1.4
+  qrace-tuner 2027.1.4
+  qrace-twin 2027.1.4
 
 qrace
 Copyright 2026 Chalmers Next Labs AB
@@ -2325,6 +2323,46 @@ qrace-control/crates/twin/twin/tests/fixtures are its output.
 tergite-twin is (C) Copyright Chalmers Next Labs AB 2026, and is licensed
 under the Apache License, Version 2.0.
 
+This product includes software derived from tergite-tuner
+(https://github.com/tergite/tergite-tuner) and from tergite-autocalibration
+(https://github.com/tergite/tergite-autocalibration), which it was before.
+qrace-tuner is a port to Rust of parts of both. They are (C) Copyright
+Eleftherios Moschandreou, Michele Faucci Giannelli, Liangyu Chen, Amr Osman,
+Joel Sandås, Tong Liu, Pontus Vikstål, Stefan Hill, Martin Ahindura,
+Abdullah-Al Amin, Adilet Tuleuov, Axel Andersson, Theresa Fuchs and Chalmers
+Next Labs AB, and are licensed under the Apache License, Version 2.0.
+
+Its models in qrace-tuner/crates/tuner/src/fit/models come, by way of
+tergite-tuner, from quantify-core 0.8.1
+(https://gitlab.com/quantify-os/quantify-core), which is licensed as follows:
+
+(C) Copyright 2020, The Quantify consortium.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 Two of the libraries below, unsafe-libyaml and libyaml-rs, are translations to
 Rust of libyaml (https://github.com/yaml/libyaml), which has their licence and
 is
@@ -2361,7 +2399,9 @@ Under the Apache License, Version 2.0:
   core-foundation-sys 0.8.7
   crc32fast 1.5.6
   ctor 1.0.15
+  ctrlc 3.5.4
   deranged 0.5.9
+  dispatch2 0.3.1
   equivalent 1.0.3
   errno 0.3.15
   flate2 1.2.0
@@ -2457,9 +2497,7 @@ Under the Apache License, Version 2.0:
   syn 2.0.119
   time 0.3.55
   time-core 0.1.9
-  toml 0.9.12+spec-1.1.0
   toml 1.2.3+spec-1.1.0
-  toml_datetime 0.7.5+spec-1.1.0
   toml_datetime 1.1.3+spec-1.1.0
   toml_parser 1.1.7+spec-1.1.0
   toml_writer 1.2.0+spec-1.1.0
@@ -3035,6 +3073,32 @@ SOFTWARE.
 
 ------------------------------------------------------------------------------
 
+  block2 0.6.2
+  objc2 0.6.5
+  objc2-encode 4.1.0
+
+Copyright (c) Mads Marquart
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
   byteorder 1.5.1
   memchr 2.8.4
 
@@ -3577,6 +3641,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------------
+
+  nix 0.32.0
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Carl Lerche + nix-rust Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 
@@ -4229,7 +4319,6 @@ insights.
 
 ------------------------------------------------------------------------------
 
-  winnow 0.7.15
   winnow 1.0.5
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -5332,7 +5421,6 @@ THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 
-  winnow 0.7.15
   winnow 1.0.5
 
 Permission is hereby granted, free of charge, to any person obtaining

@@ -6,6 +6,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+### Changed
+
+- **Runner**: with qrace 2027.1.4, a recipe's `cz_parametrization` takes half to a third of the time on a broad sweep of currents,
+  and its `coupler_dc_spectroscopy` finds the curve of more couplers.
+
 ### Fixed
 
 - **Cloud**: the NOTICE of the packages names tergite-frontend, tergite-backend and shadcn/ui, whose code qrace-cloud has in it,
