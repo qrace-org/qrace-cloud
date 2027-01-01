@@ -1,7 +1,7 @@
 # <img src="docs/src/logo.svg" width="40" align="absmiddle" alt=""> qrace-cloud
 
 Quantum computers for many people, at one address. They sign in, choose a chip, book it and send it circuits, from the web pages or
-from their programs.
+from their programs. The "qrace" in the name is read */kreɪs/*, and rhymes with "grace".
 
 ![Who connects to a cloud, and what it keeps](docs/src/cloud/drawings/cloud.svg)
 
@@ -43,7 +43,7 @@ chip.
 
 It is at <https://qrace-org.github.io/qrace-cloud/latest/>, and in this repository:
 
-- [A quantum computer for others to use](./docs/src/tutorial.md), a tutorial
+- [Tutorial](./docs/src/tutorial.md): a cloud and a runner with a simulated chip, on your own computer
 - [How it works together](./docs/src/how-it-works.md)
 - The cloud: [deployment](./docs/src/cloud/deployment.md), [configuration](./docs/src/cloud/configuration.md) and
   [administration](./docs/src/cloud/administration.md)

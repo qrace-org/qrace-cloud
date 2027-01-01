@@ -108,7 +108,7 @@ runner trusts the client to name the right one, as it does the cloud. It keeps t
 `client:<client>` where none is named, so they never meet the cloud's users. The cloud is not told of their jobs, but its
 administrators can see and cancel a job whose id they know.
 
-There is no limit yet on how many jobs a client may submit, and none of the cloud's applies.
+There is no limit on how many jobs a client may submit.
 
 ### How a client signs a request
 

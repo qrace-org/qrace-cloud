@@ -35,9 +35,9 @@ ipnet = { version = "2", features = ["serde"] }
 md-5 = "0.10"
 num-complex = "0.4"
 pkcs8 = { version = "0.10", features = ["3des", "encryption", "pem", "sha1-insecure"] }
-qrace-control = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
-qrace-tuner = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
-qrace-twin = { git = "https://github.com/qrace-org/qrace", rev = "981dc8aa26483e9d641a8c4eeffa4070887b16ab" }
+qrace-control = "2027.1.0-rc.6"
+qrace-tuner = "2027.1.0-rc.6"
+qrace-twin = "2027.1.0-rc.6"
 rand = "0.8"
 regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
 rsa = { version = "0.9", features = ["pem", "sha2"] }
@@ -73,9 +73,6 @@ debug = "line-tables-only"
 opt-level = 3
 
 # the twin computes every sample of a run: unoptimised, the tests on it take minutes
-[profile.dev.package.qrace-control-emulator]
-opt-level = 3
-
 [profile.dev.package.qrace-twin]
 opt-level = 3
 

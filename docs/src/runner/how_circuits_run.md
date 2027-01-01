@@ -2,8 +2,7 @@
 
 What the runner does to a circuit, beyond the gates it names, that can change the counts or IQ points a job
 returns. A change to any of these changes users' results, so it is recorded here and in the changelog.
-`tests/libs/circuits/schedule_snapshots.rs` checks the schedules of random circuits against those the runner compiled
-before its refactor of v2026.11, qubit by qubit.
+`tests/libs/circuits/schedule_snapshots.rs` compares the schedules of random circuits with recorded ones, qubit by qubit.
 
 ## Each shot starts after 500 µs
 
@@ -13,8 +12,7 @@ not reset them actively.
 ## Gates run as late as they can
 
 Each gate runs as late as the gates after it on its own qubits let it: it ends as the next gate on any of its qubits
-starts, and each qubit's last gate ends with the circuit. This is qiskit's ALAP scheduling, which the SDK used when it
-sent pulse schedules. A qubit therefore idles least between its first gate and its measurement, whatever the other
+starts, and each qubit's last gate ends with the circuit. Qiskit calls this ALAP scheduling. A qubit therefore idles least between its first gate and its measurement, whatever the other
 qubits do meanwhile.
 
 For example, in

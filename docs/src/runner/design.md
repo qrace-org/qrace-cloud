@@ -77,14 +77,14 @@ The code is in three parts, so that a request can be followed down the tree:
 │       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files
-│       └── validation/         # checking JSON bodies and values as the Python API did
+│       └── validation/         # checking JSON bodies and values
 ├── openapi/                    # the OpenAPI schema and its pages
 ├── examples/                   # example configs, which the packages install
 ├── tests/                      # a folder for each of the parts above, and what several share
 │   ├── interface/              # the API and the commands
 │   └── fixtures/               # the simulated devices' configs
 ├── pkg/                        # the service, provisioning, the package's scripts
-└── dev/                        # start_runner.sh
+└── dev/                        # starting the runner of a checkout, and comparing its speed
 ```
 
 ### Following a request
@@ -105,7 +105,7 @@ service's `updates.rs`.
 Dependencies point inward: the interface calls services and libs; services call libs, and
 other services without a cycle; libs call neither. A lib that needs a service's behaviour takes
 it as an argument: the scheduler runs whatever implements its `Work` trait, which
-`cli/worker` gives it. Cargo refuses a cycle.
+`cli/worker` gives it.
 
 - A **route** reads its request, checks its caller and calls a service. SQL, the cloud's protocol and
   the executor live below it, and status codes only in `http/reply`.
@@ -170,6 +170,7 @@ several: [deployment.md](./deployment.md#serve-several-devices-from-one-process)
 | `user`, `booking` | users who have booked or submitted, shared by the devices of the database, and each device's bookings |
 | `job` | each device's jobs and their stages |
 | `recalibration` | recalibrations done, kept for `QRACE_RUNNER_RECALIBRATIONS_TTL`, running and due |
+| `recalibration_result` | what each step of a recalibration found and measured |
 | `device_parameters` | each device's properties and calibration |
 | `switched_off_device` | devices that are switched off |
 | `nonce` | the cloud's and the registered clients' request ids, against replays |
@@ -188,7 +189,7 @@ the job supervisor log, rotated as `QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES` a
 **Configuration**: each device's env file and the files it names. See
 [configuration.md](./configuration.md).
 
-## Known rough edges
+## Limitations
 
 - **The cloud learns late what happened while it was unreachable.** Kept events reach it once it is
   back. A switch made in the meantime reaches it only when switched again.
@@ -197,11 +198,10 @@ the job supervisor log, rotated as `QRACE_RUNNER_JOB_SUPERVISOR_LOG_MAX_BYTES` a
 - **Nothing ages a waiting job.** Outside bookings, a long job waits while shorter ones
   overtake it, until `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME` (a day) fails it.
 
-## What is planned
+## Other instruments
 
-The executor and its calibrator are the only parts that drive the control stack, so they are
-the only parts that change to run a device on another, behind the `Executor` trait.
-[The roadmap](../../../ROADMAP.md) lists what is left.
+The executor and its calibrator are the only parts that drive the instruments. To run a chip on others,
+[add an executor](./executors.md#adding-an-executor). [The roadmap](../../../ROADMAP.md) lists what is left to do.
 
 ## Further reading
 

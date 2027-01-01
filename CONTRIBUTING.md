@@ -5,10 +5,6 @@
 [Chalmers Next Labs AB](https://chalmersnextlabs.se) manages and maintains it on behalf of all contributors. Write to
 contact@quantum.chalmersnextlabs.se.
 
-Whoever contributes code signs a licence agreement, [as a person](https://tergite.github.io/contributing/icla.pdf) or
-[as a company](https://tergite.github.io/contributing/ccla.pdf). What they contribute is under the
-[Apache License 2.0](./LICENSE).
-
 ## Layout
 
 | Folder | What is in it |

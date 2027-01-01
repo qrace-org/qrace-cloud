@@ -2,7 +2,7 @@
 
 [What qrace-cloud is](README.md)
 
-- [A quantum computer for others to use](tutorial.md)
+- [Tutorial](tutorial.md)
 - [How it works together](how-it-works.md)
 
 # The cloud
@@ -14,7 +14,7 @@
 
 # The runner
 
-- [A runner alone](runner/quick-start.md)
+- [Quick start](runner/quick-start.md)
 - [Deployment](runner/deployment.md)
 - [Configuration](runner/configuration.md)
 - [Sharing through a cloud](runner/cloud.md)

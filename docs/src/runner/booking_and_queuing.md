@@ -1,254 +1,185 @@
-# Booking and queueing
+# Bookings and the queue
 
-By default, jobs run on a first-come-first-serve basis, but it is also possible to 
-book a time slot to accept only one user's jobs and waitlist other users' jobs.
+A chip runs one job at a time. Jobs run in the order in which they come, until somebody books the chip: during a booking, the jobs
+of the one who booked it go first.
 
-## Possible operations
+People book on the [pages of a cloud](../tutorial.md#4-sign-in) or [from a program](#book-from-a-program). The runner keeps the
+bookings, so its rules hold whoever asks. A program with [a key of the runner](auth.md#registered-clients) cannot book.
 
-- [x] Booking creation
-- [x] A token for each job, encrypted with the cloud's public key
-- [x] Submit jobs with active booking; waitlisting all jobs of non-bookers, and queueing those of booker
-- [x] Run waitlisted jobs when booking becomes idle
-- [x] Creation of bookings overlapping with other bookings is not permitted
-- [x] Creation of bookings beyond the maximum per day is not permitted.
-- [x] User can delete their own booking, or move it to another time, as long as it has not yet started.
-- [x] User can view all other user's bookings (paginated)
-- [x] Admin user can cancel or move any user's booking
-- [x] User can cancel a job that is yet to complete as long as it belongs to them.
-- [x] Admin user can erase any user, even while the device is offline (cancelling their jobs, deleting their bookings that have not ended, and keeping their ended bookings and jobs without them)
-- [x] User can view their own jobs, both many and single
+## Book from a program
 
-## Dependencies
+The toolkit [qrace](https://qrace-org.github.io/qrace/latest/) books a chip of a cloud for half an hour, an hour from now. It needs
+a token that is for no project: on the page **Tokens** of the cloud, choose **None** as its project.
 
-- [SQLite](https://www.sqlite.org/), or PostgreSQL, which holds the bookings,
-  the jobs, the device parameters and switch, and the ids of requests
+```python
+from datetime import datetime, timedelta
+from pathlib import Path
 
+from qrace import Provider, QuantumCircuit
 
-## Operations (REST API)
+token = Path("bob.token").read_text().strip()
+provider = Provider("https://cloud.example.com/api/v1", token)
+backend = provider.get_backend("sim_2q")
 
-- Start the runner as the [quick start](quick-start.md) says; it serves on `QRACE_RUNNER_PORT`, 8010 by default.
-  The `x-qrace-*` headers below stand for those that the cloud signs, as [Access](./auth.md) describes. A registered client signs
-  its requests for jobs with its own.
-
-- Create a booking for a user, e.g.
-
-```shell
-curl -L 'http://127.0.0.1:8010/bookings' \
--H 'Content-Type: application/json' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
--d '{
-    "start_utc": "2025-07-18T17:48:58.619Z",
-    "end_utc": "2025-07-18T17:52:58.619Z"
-}'
+starts_at = datetime.now() + timedelta(hours=1)
+backend.create_booking(starts_at, starts_at + timedelta(minutes=30))
 ```
 
-Responding with something like:
+Once the booking has started, the jobs that you send go first:
+
+```python
+project = provider.projects()[0]
+circuit = QuantumCircuit(1).h(0).measure_all()
+job = backend.run(circuit, shots=1000, project_id=project.id)
+print(job.result().get_counts())
+```
+
+As the token is for no project, each job names the project whose time it takes. The toolkit
+[describes the rest](https://qrace-org.github.io/qrace/latest/sdk/reference/provider.html#bookings): the rules of a chip, and how to
+list, move and cancel bookings.
+
+## Basic flow
+
+### Booking the chip
+
+- A booking has a start and an end. It starts now or later, and overlaps no other booking.
+- It can be moved or cancelled until it starts, by the one who booked it or by an administrator. If the new time is refused, it stays
+  where it is.
+- Its length, and how many a user has a day, are limited by the runner's settings:
+
+| Setting | Default | What it says |
+| --- | --- | --- |
+| `QRACE_RUNNER_MIN_TIME_SLOT_LENGTH` | 120 | The shortest booking, in seconds |
+| `QRACE_RUNNER_MAX_TIME_SLOT_LENGTH` | 21600 | The longest booking, in seconds: 6 hours |
+| `QRACE_RUNNER_MAX_SLOTS_PER_DAY` | 1 | How many bookings a user has on a day, in UTC. One that runs past midnight counts on both days |
+| `QRACE_RUNNER_MAX_IDLE_TIME` | 900 | After how many seconds without a job of the booker's the chip runs those of others |
+| `QRACE_RUNNER_PAST_BOOKING_DAYS` | not set; 365 in the `runner.env` of `provision` | How many days after its end a booking is deleted. Without it, bookings stay |
+
+A cloud has [limits of its own](../cloud/configuration.md#limits) too, such as how far ahead one can book.
+
+### Choosing the next job
+
+Before a job can run, its circuits are compiled, and that says how long it will take. Of the jobs that are ready, the chip runs the
+oldest that the bookings allow.
+
+#### When nobody has booked the chip
+
+A job runs if it ends before the next booking starts. One that is too long for that waits, and shorter ones overtake it.
+
+#### During a booking
+
+1. The booker's jobs run first, if they end before the booking does.
+2. Everybody else's wait. Once the booker has had no job running for `QRACE_RUNNER_MAX_IDLE_TIME`, they run too, one at a time, if they
+   end before the next booking starts.
+3. As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.
+
+A job that is still running when the booking ends goes on to its end.
+
+### Jobs that fail
+
+Some jobs fail instead of running:
+
+- **Too long for the booking.** A job of the booker that is compiled during their booking fails if it is longer than what is left. They
+  can book longer, or send it with `force_normal_queue=true`, and it waits like everybody else's.
+- **Too long in the queue.** A job that has waited longer than `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME`, a day by default, fails.
+
+### Recalibrations
+
+[Recalibrations](configuration.md#calibrators) run when there is no job that may run. They do not look at the bookings: one can
+start during a booking, and the next job of the booker then waits for its end.
+
+## In the API
+
+A runner describes its API at `/docs`. These are the routes for bookings and jobs; [Access](auth.md#who-may-call-what) says who may
+call each, and how a request is signed.
+
+| Route | What it does |
+| --- | --- |
+| `POST /bookings` | Books the chip |
+| `GET /bookings` | Lists the bookings |
+| `GET /bookings/config` | Gives the limits of a booking |
+| `PUT /bookings/{booking_id}` | Moves a booking |
+| `POST /bookings/{booking_id}/cancel` | Cancels a booking |
+| `POST /token` | Makes the token with which a cloud sends one job |
+| `POST /jobs/check` | Checks circuits, and makes no job of them |
+| `POST /jobs` | Sends a job |
+| `GET /jobs`, `GET /jobs/{job_id}` | Lists the user's jobs, or gives one |
+| `POST /jobs/{job_id}/cancel` | Cancels a job that has not ended |
+| `DELETE /jobs/{job_id}` | Deletes a job. One that is running is refused with 409, as only its end says how long it ran |
+| `GET /logfiles/{job_id}` | Downloads the results file of a job |
+
+### Examples
+
+These show what is sent and what is answered. The headers that sign a request are left out, as each request needs
+[its own signature](auth.md#how-the-runner-knows-the-cloud).
+
+**Book the chip**, with `POST /bookings`:
+
+```json
+{"start_utc": "2027-01-18T09:00:00Z", "end_utc": "2027-01-18T10:00:00Z"}
+```
+
+The answer has the booking's length in seconds too:
 
 ```json
 {
   "id": "68530559-b54d-4ffe-9f3b-d17bbf141c43",
+  "device_name": "sim_2q",
   "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-  "start_utc": "2025-07-18T17:48:58.619Z",
-  "end_utc": "2025-07-18T17:52:58.619Z"
+  "start_utc": "2027-01-18T09:00:00Z",
+  "end_utc": "2027-01-18T10:00:00Z",
+  "total_duration": 3600.0
 }
 ```
 
-- Get a token for a job, e.g.
+**Get the token of a job**, with `POST /token`. The cloud chooses the job's id:
 
-```shell
-curl -L 'http://127.0.0.1:8010/token' \
--H 'Content-Type: application/json' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
---data-raw '{
-    "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-    "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"
-}'
+```json
+{"user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420", "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"}
 ```
 
-Responding with something like the following, whose `access_token` is the job's JWT encrypted with the cloud's
-public key:
+The `access_token` of the answer is encrypted, and [the cloud decrypts it](auth.md#job-tokens) with its private key:
+
+```json
+{"access_token": "kVb3Qx0iGm4...", "token_type": "bearer"}
+```
+
+**Send the job**, with its circuits in a file, `job.json`:
 
 ```json
 {
-  "access_token": "kVb3Qx0iGm4...base64 of the RSA-OAEP ciphertext...Wf9sYw==",
-  "token_type": "bearer"
+  "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
+  "params": {
+    "shots": 1024,
+    "circuits": [
+      {
+        "name": "flip",
+        "qasm": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[1] c;\nx $0;\nc[0] = measure $0;\n"
+      }
+    ]
+  }
 }
 ```
 
-- Submit the job with the decrypted `access_token`, e.g.
+The file is uploaded as `upload_file`, with the decrypted token. This needs no signature:
 
 ```shell
-curl -L 'http://127.0.0.1:8010/jobs' \
--H 'Content-Type: application/json' \
--H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30' \
--F 'upload_file=@"/Users/johndoe/jobs/job_17be2242-ebd1-46c4-b249-8bbe018d321c.json"'
+curl http://localhost:8010/jobs \
+  -H "Authorization: Bearer $JOB_TOKEN" \
+  -F "upload_file=@job.json;type=application/json"
 ```
 
-Responding like:
+The answer is the job, whose `status` is `pending`. With `/jobs?force_normal_queue=true`, it waits like the jobs of others, also
+during a booking of its user.
 
-```json
-{
-  "id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
-  "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
-  "status": "pending"
-  // etc.
-}
-```
-
-- View a job of the user's.
+**Cancel the job**, with the same token as long as it is valid: `QRACE_RUNNER_JWT_TTL` seconds, 900 by default. The reason may be left
+out, and the job keeps it as its `cancellation_reason`:
 
 ```shell
-curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
+curl http://localhost:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c/cancel \
+  -H "Authorization: Bearer $JOB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "The wrong circuit"}'
 ```
 
-- Cancel a job of the user's, or anyone's as an administrator.
-
-```shell
-curl -L 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c/cancel' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420' \
---data-raw '{
-    "reason": "I just felt like it!"
-}'
-```
-
-- Delete a job of the user's, or anyone's as an administrator. One that the device runs at that moment is
-  refused with 409, also if it is cancelled: how long it ran is known only afterwards.
-
-```shell
-curl -L -X DELETE 'http://127.0.0.1:8010/jobs/17be2242-ebd1-46c4-b249-8bbe018d321c' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-```
-
-
-- List the user's jobs.
-
-```shell
-curl -L 'http://127.0.0.1:8010/jobs?skip=1&limit=10' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-```
-
-- List the bookings.
-
-```shell
-curl -L 'http://127.0.0.1:8010/bookings?skip=1&limit=10' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-```
-
-- Cancel a booking of the user's, or anyone's as an administrator.
-
-```shell
-curl -L -X POST 'http://127.0.0.1:8010/bookings/68530559-b54d-4ffe-9f3b-d17bbf141c43/cancel' \
--H 'x-qrace-request-id: 5655b4b8-a589-4b8b-89eb-5204625c141a' \
--H 'x-qrace-timestamp: 1754995916.082073' \
--H 'x-qrace-signature: MTA1ZjIyZTEtNmIyYS00YjBlLWE4YTEtMGMzNTMwOWNiNDIw' \
--H 'x-qrace-user-id: 105f22e1-6b2a-4b0e-a8a1-0c35309cb420'
-```
-
-
-## Basic flow
-
-### Creating a booking
-
-- User sends `Booking` data `(start_utc, end_utc)` timestamp pair.
-- If `start_utc` falls in the span of another booking or `end_utc` falls in the span of another booking,
-  an error is raised
-- Otherwise, the booking is saved to the list of bookings with its unique ID.
-
-### Changing a booking
-
-- User sends the `(start_utc, end_utc)` that the booking of the given ID is to have.
-- It is moved there by the rules of a new booking, unless it has started. One that is refused stays as it was.
-
-### Deleting a booking
-
-- User requests to delete a Booking of the given ID
-- It is deleted from the list of bookings, unless it has started.
-- A booking that is over is deleted `QRACE_RUNNER_PAST_BOOKING_DAYS` days after its end. Without that setting it stays.
-
-### Running the jobs
-
-- A job is a row of the jobs table, with its stage and its estimated duration, which
-  preprocessing, the compilation of its schedules, sets.
-- Each device's heavy worker runs, of the jobs the table holds, the execution the bookings let run
-  next, else the oldest preprocessing, else a recalibration that is due. A light worker
-  postprocesses the oldest executed job of every device.
-- A worker claims a job in one transaction, so no two workers run the same stage of a job.
-- A worker with nothing to claim waits until the API or the heavy worker wakes it, with a
-  datagram to the loopback port it names in `<storage root>/<device>/wakeups/`. A heavy worker
-  with a job waiting to execute also wakes itself at the next moment the rules below could pick
-  a different job: the active booking's end, its booker turning idle, or the next booking's
-  start. No worker waits more than `QRACE_RUNNER_MAX_WORKER_WAIT_TIME`, 5 seconds by default.
-- [dispatcher.md](./dispatcher.md) describes this in full, with diagrams.
-
-### When there is no active booking:
-
-- The oldest preprocessed job that ends before the next booking starts runs next.
-  A longer job waits, and shorter ones run before it, until it fits.
-- A job that has waited longer than `MAX_EXECUTION_QUEUE_TIME`, a day by default, is failed, and its
-  user told, rather than left to wait.
-
-### When a booking is active:
-
-- The booker's oldest preprocessed job that ends before the booking does runs next.
-- A booker's job that finishes preprocessing during their booking, and is longer than what is
-  left of it, fails, and alerts the user that the job is too long for the slot.  
-  _(The reason here is to allow the user to decide if they want to elongate 
-  their time slot or just put the job on the normal queue.)_
-- A booker's job with `force_normal_queue=True`, and any other user's job, waits.
-- Once the booker has had no job executing for `MAX_IDLE_TIME`, the oldest job of anyone's
-  that ends before the next booking starts runs, one at a time, until the booker has a job
-  ready to execute that fits what is left of their booking.
-- A job under way when the booking ends runs to completion; then the rules for no active
-  booking apply.
-
-### Recalibration
-
-- A recalibration is a row with a due time, of the full recalibration or of a
-  [recipe](./configuration.md#recalibration-recipes). A heavy worker runs it when its device has
-  no job to run, having first scheduled the next one interval later.
-
-## Constraints
-
-- A user can book only `MAX_SLOTS_PER_DAY` time slots per day. 
-- A time slot can not be shorter than `MIN_TIME_SLOT_LENGTH` seconds, nor longer than `MAX_TIME_SLOT_LENGTH`.
-- Each booking is associated with one runner and one user.
-- Each booking has a unique ID for easy querying and deletion.
-
-## Opportunities
-
-- Since it is possible to precalculate the length of a job basing on the compiled schedules.
-  - We can estimate the time when a submitted job will be run basing on 
-    its position in the queue it is in, and the jobs or time slots that   
-    must complete before it runs.  
-    This can be vital information for users.
-- It might be possible to cancel a running job by stopping its clusters' sequencers.
-  But that probably means we always need to call `InstrumentController.start()` always.  
-  - This can be used in our software circuit breakers that stop a job in case something is seriously going wrong.
-
-## Inspiration
-
-Inspiration was obtained from:
-
-- [IBM's Session mode](https://docs.quantum.ibm.com/guides/execution-modes#session-mode)
+[The dispatcher](dispatcher.md) describes how the workers follow these rules.
