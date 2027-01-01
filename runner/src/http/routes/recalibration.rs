@@ -19,7 +19,7 @@ use chrono::{DateTime, Utc};
 use serde::{Serialize, Serializer};
 
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, verify_cloud_admin};
+use crate::http::middleware::auth::{check_online, verify_cloud_admin, verify_device_admin};
 use crate::http::reply::{ApiError, Reply, conflict, model, not_found, success};
 use crate::http::request::Request;
 use crate::http::request::body::Query;
@@ -90,7 +90,7 @@ impl From<Recalibration> for Run {
 /// Schedules the full recalibration from now, at the device's default interval, unless the
 /// query says otherwise
 async fn schedule_full(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     check_online(device).await?;
     let mut query = Query::of(request);
     let due_at = query.read("start_timestamp", to_datetime);
@@ -104,7 +104,7 @@ async fn schedule_full(device: &Device, request: &Request) -> Result<Reply, ApiE
 
 /// Takes the full recalibration off its schedule
 async fn stop_schedule(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     check_online(device).await?;
     recalibration::stop(&device.db, device.name()).await?;
     success(None)
@@ -125,7 +125,7 @@ async fn view_recipes(device: &Device, request: &Request) -> Result<Reply, ApiEr
 
 /// Queues a run of the recipe, due now and not repeating
 async fn run_recipe(device: &Device, request: &Request, name: &str) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     check_online(device).await?;
     if !device.runner_config.recipes.contains_key(name) {
         return Err(not_found(format!("recipe '{name}' is not configured")));
@@ -176,7 +176,7 @@ async fn view_results(
 
 /// Cancels a recalibration that is scheduled, or asks the worker to stop one under way
 async fn cancel_run(device: &Device, request: &Request, run_id: &str) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     let outcome = recalibration::cancel(&device.db, device.name(), run_id, Utc::now()).await?;
     match outcome {
         CancelOutcome::Cancelled(recalibration) => model(&Run::from(recalibration)),

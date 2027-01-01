@@ -368,6 +368,21 @@ async fn admin_cancel_future_booking() {
 }
 
 #[tokio::test]
+async fn an_admin_changes_only_their_bookings_where_the_laboratory_administers() {
+    let refusal = [("IS_CLOUD_ADMIN_ALLOWED", "false".to_owned())];
+    let api = TestApi::with(0, |_| refusal.to_vec()).await;
+    let (admin, other) = (api.new_user().await, api.new_user().await);
+    let own = api.book(&admin, 20.0, 3.0).await.json();
+    let of_other = api.book(&other, 30.0, 3.0).await.json();
+
+    let refused = cancel(&api, &admin, of_other["id"].as_str().unwrap(), true).await;
+    let response = cancel(&api, &admin, own["id"].as_str().unwrap(), true).await;
+
+    assert_eq!(refused.status, 404);
+    assert_eq!(response.status, 200);
+}
+
+#[tokio::test]
 async fn booking_may_start_as_another_ends() {
     let api = TestApi::start().await;
     let user = api.new_user().await;

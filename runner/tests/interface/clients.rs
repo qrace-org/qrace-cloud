@@ -284,6 +284,36 @@ async fn a_client_cancels_and_deletes_its_job() {
 }
 
 #[tokio::test]
+async fn a_cloud_that_may_not_administer_the_device_does_not_reach_a_clients_jobs() {
+    let api = TestApi::with(0, |folder| {
+        let clients = entry("lab", &[EXPIRY, NETWORK]);
+        vec![
+            ("CLIENTS_FILE", write_clients(folder, &clients)),
+            ("IS_CLOUD_ADMIN_ALLOWED", "false".to_owned()),
+        ]
+    })
+    .await;
+    api.publish().await;
+    let job_id = submit(&api, "").await;
+    let client = stored_jobs(&api.jobs()).await[0].user_id.clone().unwrap();
+
+    for (method, path, status) in [
+        ("GET", format!("/jobs/{job_id}"), 404),
+        ("GET", format!("/jobs/{job_id}/estimate"), 404),
+        ("DELETE", format!("/jobs/{job_id}"), 404),
+        ("DELETE", format!("/users/{client}"), 403),
+    ] {
+        let response = api.admin(method, &path).await;
+        assert_eq!(response.status, status, "{method} {path}");
+    }
+    let path = format!("/jobs/{job_id}/cancel");
+    let reason = json!({"reason": "mine"});
+    let cancelled = api.json(&path, &cloud_admin(), &reason).await;
+    assert_eq!(cancelled.status, 404);
+    assert_eq!(stored_jobs(&api.jobs()).await[0].status, JobStatus::Pending);
+}
+
+#[tokio::test]
 async fn a_client_reads_the_device() {
     let api = ready().await;
     for path in ["/static-properties", "/dynamic-properties"] {

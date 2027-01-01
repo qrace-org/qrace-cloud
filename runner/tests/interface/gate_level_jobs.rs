@@ -138,10 +138,27 @@ async fn a_check_refuses_what_an_upload_does_of_pulses() {
         messages.push(fault["message"].clone());
     }
 
-    let project = "the job's project may not send pulse-level jobs";
+    let project = "the job's project, or the laboratory of the device, allows no pulses";
     let limit = "the amplitude of a waveform on q12_drive, 0.9, is beyond the device's \
                  limit of 0.8";
     assert_eq!(messages, [json!(project), json!(limit), Value::Null]);
+}
+
+#[tokio::test]
+async fn a_cloud_sends_no_pulses_if_the_laboratory_does_not_let_it() {
+    let refusal = [("IS_CLOUD_PULSE_ALLOWED", "false".to_owned())];
+    let api = TestApi::with(SYSTEM, |_| refusal.to_vec()).await;
+    api.publish().await;
+    let user = api.new_user().await;
+    let circuits = params(&[pulse_circuit(0.1)]);
+
+    let file = json!({"params": circuits, "is_pulse_allowed": true});
+    let check = api.json("/jobs/check", &cloud_user(&user), &file).await;
+    let uploaded = upload(&api, circuits, true).await;
+
+    let message = "the job's project, or the laboratory of the device, allows no pulses";
+    assert_eq!(check.json()["faults"][0]["message"], message);
+    assert_eq!(uploaded.both(), (403, json!({"detail": message})));
 }
 
 #[tokio::test]
@@ -407,7 +424,7 @@ async fn a_pulse_level_job_its_project_may_not_send_is_refused_at_upload() {
 
     let response = upload(&api, params(&[pulse_circuit(0.1)]), false).await;
 
-    let detail = "the job's project may not send pulse-level jobs";
+    let detail = "the job's project, or the laboratory of the device, allows no pulses";
     assert_eq!(response.both(), (403, json!({"detail": detail})));
     assert_nothing_stored(&api).await;
 }

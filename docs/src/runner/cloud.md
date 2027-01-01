@@ -67,6 +67,15 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can
 - add and delete users,
 - switch the device off and on, and recalibrate it.
 
+Two [settings](configuration.md) of the runner say what it may not do:
+
+| Setting | If `false` |
+| --- | --- |
+| `QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED` | Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of [clients with keys](auth.md) |
+| `QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED` | It cannot run jobs with pulses |
+
+It still says who each of its own users is, and so can do all that they can.
+
 It gets nothing else of the laboratory: it reaches this API only, and no other program or file. Connect a device only to a
 cloud whose operators you would let do this.
 

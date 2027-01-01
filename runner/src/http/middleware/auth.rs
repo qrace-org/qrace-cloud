@@ -237,6 +237,24 @@ pub(crate) async fn verify_cloud_admin(
     Ok(user_id)
 }
 
+/// Whether an admin of the cloud sent the request, and the device lets them administer it
+pub(crate) fn is_device_admin(device: &Device, request: &Request) -> bool {
+    device.settings.is_cloud_admin_allowed && is_cloud_admin(request)
+}
+
+/// Refuses a request but of an admin of the cloud, whom the device lets administer it
+pub(crate) async fn verify_device_admin(
+    device: &Device,
+    request: &Request,
+) -> Result<(), ApiError> {
+    verify_cloud_admin(device, request).await?;
+    if !device.settings.is_cloud_admin_allowed {
+        let message = format!("the laboratory of {} administers it itself", device.name());
+        return Err(forbidden(message));
+    }
+    Ok(())
+}
+
 /// Refuses a request to a device that is switched off
 pub(crate) async fn check_online(device: &Device) -> Result<(), ApiError> {
     if switch::is_off(&device.db, device.name()).await? {
@@ -267,7 +285,8 @@ pub(crate) fn decode_token_claims(device: &Device, token: &str) -> Result<Claims
         .map_err(|error| unauthorized(error.to_string()))
 }
 
-/// The job of the id, if the user owns it or is an admin
+/// The job of the id, if the user owns it or is an admin of the cloud, who sees those of registered
+/// clients only if they may administer the device
 pub(crate) async fn get_accessible_job(
     device: &Device,
     job_id: &str,
@@ -279,7 +298,10 @@ pub(crate) async fn get_accessible_job(
         return Err(unauthorized("user not found"));
     }
     let job = device.jobs.get_one(job_id).await?;
-    if is_cloud_admin || job.user_id.as_deref() == Some(user_id) {
+    let owner = job.user_id.as_deref();
+    let is_of_client = owner.is_some_and(is_client_user);
+    let is_visible_to_admins = device.settings.is_cloud_admin_allowed || !is_of_client;
+    if owner == Some(user_id) || (is_cloud_admin && is_visible_to_admins) {
         return Ok(job);
     }
     Err(not_found(format!("Job {job_id} not found")))

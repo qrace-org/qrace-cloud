@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use super::users::get_or_create_user;
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, is_cloud_admin, verify_cloud_user};
+use crate::http::middleware::auth::{check_online, is_device_admin, verify_cloud_user};
 use crate::http::reply::{ApiError, Reply, bad_request, model, not_found, success};
 use crate::http::request::Request;
 use crate::http::request::body::{self, Fields, Query};
@@ -149,7 +149,7 @@ async fn check_is_admin(
     request: &Request,
     user_id: &str,
 ) -> Result<bool, ApiError> {
-    let is_admin = is_cloud_admin(request);
+    let is_admin = is_device_admin(device, request);
     // the cloud knows its admins before they have used this device
     if !is_admin && users::get(&device.db, user_id).await?.is_none() {
         return Err(not_found(format!("the user of id {user_id} was not found")));

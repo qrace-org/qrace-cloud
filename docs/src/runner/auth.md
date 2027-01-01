@@ -157,6 +157,7 @@ qrace-client-v1
 
 Every path may be prefixed with a device's name (`/loke/jobs`); without one it reaches the first device.
 Interactive docs are at `/docs`.
+A laboratory can [keep its cloud](cloud.md#what-the-cloud-can-do) from administering the device.
 "Client" is a [registered client](#registered-clients), whose paths always start with the device's name.
 
 | Path | Auth | Notes |

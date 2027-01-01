@@ -109,3 +109,30 @@ async fn switch_answers_other_requests_while_it_tells_cloud() {
     assert_eq!(response.status, 200);
     assert_eq!(switching.await.unwrap(), 504);
 }
+
+#[tokio::test]
+async fn a_cloud_does_not_administer_a_device_whose_laboratory_does() {
+    let refusal = [("IS_CLOUD_ADMIN_ALLOWED", "false".to_owned())];
+    let api = TestApi::with(0, |_| refusal.to_vec()).await;
+    api.publish().await;
+
+    for path in [
+        "/switch/off",
+        "/switch/on",
+        "/recalibration/init",
+        "/recalibration/cancel",
+        "/recalibration/recipes/qubits/run",
+        "/recalibration/runs/1/cancel",
+    ] {
+        let response = api.admin("POST", path).await;
+
+        let message = "the laboratory of system_test administers it itself";
+        assert_eq!(response.both(), (403, json!({"detail": message})), "{path}");
+    }
+    // it still sees how the device is calibrated, and forgets users
+    let user = api.new_user().await;
+    let runs = api.admin("GET", "/recalibration/runs").await;
+    let forgotten = api.admin("DELETE", &format!("/users/{user}")).await;
+    assert_eq!(runs.status, 200);
+    assert_eq!(forgotten.status, 200);
+}

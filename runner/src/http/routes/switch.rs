@@ -15,7 +15,7 @@
 use chrono::Utc;
 
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, verify_cloud_admin};
+use crate::http::middleware::auth::{check_online, verify_device_admin};
 use crate::http::reply::{ApiError, Reply, success};
 use crate::http::request::Request;
 use crate::http::router::{Route, routes};
@@ -29,7 +29,7 @@ pub(super) const ROUTES: &[Route] = routes![
 
 /// Switches the device off and tells the cloud, for an admin
 async fn off(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     check_online(device).await?;
     switch::turn_off(&device.db, device.name()).await?;
     let data = EventData::SwitchedOff(SwitchData { date: Utc::now() });
@@ -39,7 +39,7 @@ async fn off(device: &Device, request: &Request) -> Result<Reply, ApiError> {
 
 /// Switches the device on and tells the cloud, for an admin
 async fn on(device: &Device, request: &Request) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    verify_device_admin(device, request).await?;
     switch::turn_on(&device.db, device.name()).await?;
     let data = EventData::SwitchedOn(SwitchData { date: Utc::now() });
     tell_cloud(device, data, "error sending switch on data: ").await?;

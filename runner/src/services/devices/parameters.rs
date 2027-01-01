@@ -90,6 +90,11 @@ pub async fn publish(
         calibration_info: to_model_json(calibration)?,
     };
     save(db, &info.name, &parameters).await?;
+    let info = Device {
+        // the laboratory's own clients may send pulses all the same
+        open_pulse: info.open_pulse && settings.is_cloud_pulse_allowed,
+        ..info
+    };
     for data in [
         EventData::Initialized(Box::new(info)),
         EventData::Recalibrated(Box::new(calibration.clone())),

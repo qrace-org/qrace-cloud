@@ -88,6 +88,10 @@ pub struct DeviceSettings {
     pub port: i64,
     pub cloud_public_key_path: PathBuf,
     pub cloud_nonce_ttl: f64,
+    /// whether the cloud may switch the device, recalibrate it and change all bookings
+    pub is_cloud_admin_allowed: bool,
+    /// whether the cloud's jobs may have pulses of their own
+    pub is_cloud_pulse_allowed: bool,
     /// the file of the clients that may use the device without a cloud; none takes no client
     pub clients_file: Option<PathBuf>,
     pub jobs_store_ttl: f64,
@@ -546,6 +550,8 @@ impl<'a> Source<'a> {
             port: self.read_int("port", 8010),
             cloud_public_key_path: self.read_cloud_key_path(context),
             cloud_nonce_ttl: self.read_float("cloud_nonce_ttl", 300.0),
+            is_cloud_admin_allowed: self.read_bool("is_cloud_admin_allowed", true),
+            is_cloud_pulse_allowed: self.read_bool("is_cloud_pulse_allowed", true),
             clients_file: self
                 .get_raw("CLIENTS_FILE")
                 .map(|given| resolve_path(&context.current_dir, Path::new(&given))),

@@ -43,6 +43,19 @@ fn names(events: &[Value]) -> Vec<&str> {
 }
 
 #[tokio::test]
+async fn a_cloud_that_may_send_no_pulses_is_told_so() {
+    let refusal = [("IS_CLOUD_PULSE_ALLOWED", "false".to_owned())];
+    let api = TestApi::with(0, |_| refusal.to_vec()).await;
+
+    let _worker = start_heavy_worker(&api).await;
+    let kept = property(&api, "/static-properties").await.json();
+
+    assert_eq!(api.cloud.sent_events()[0]["data"]["open_pulse"], false);
+    // the laboratory's own clients may
+    assert_eq!(kept["open_pulse"], true);
+}
+
+#[tokio::test]
 async fn only_the_heavy_worker_publishes_the_device_and_its_calibration() {
     for device in 0..DEVICES.len() {
         let api = TestApi::of(device).await;

@@ -96,7 +96,7 @@ async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Rep
     let job_file = read_job_file(&content)?;
     let claims = match client {
         Some(client) => get_client_claims(device, client, &job_file.job_id).await?,
-        None => verify_job_claims(device, request, &job_file.job_id, false).await?,
+        None => get_cloud_claims(device, request, &job_file.job_id).await?,
     };
     let is_booking_excluded = read_force_normal_queue(request)?;
     actions::check_new(&device.jobs, &claims.job_id).await?;
@@ -120,8 +120,10 @@ async fn check_job(api: &Api, device: &Device, request: &Request) -> Result<Repl
     }
     check_online(device).await?;
     let file = CheckFile::from_json(&request.body).map_err(refuse_file)?;
-    let is_pulse_allowed =
-        client.map_or(file.is_pulse_allowed, |(client, _)| client.is_pulse_allowed);
+    let is_pulse_allowed = match client {
+        Some((client, _)) => client.is_pulse_allowed,
+        None => file.is_pulse_allowed && device.settings.is_cloud_pulse_allowed,
+    };
     let config = Arc::clone(&device.runner_config);
     let checked = api
         .checks
@@ -311,6 +313,20 @@ async fn get_client_claims(
         job_id: job_id.to_owned(),
         user_id: user.id,
         is_pulse_allowed: client.is_pulse_allowed,
+    })
+}
+
+/// What a user of the cloud's may do with the job they submit, by its token and by what the device
+/// lets its cloud do
+async fn get_cloud_claims(
+    device: &Device,
+    request: &Request,
+    job_id: &str,
+) -> Result<Claims, ApiError> {
+    let claims = verify_job_claims(device, request, job_id, false).await?;
+    Ok(Claims {
+        is_pulse_allowed: claims.is_pulse_allowed && device.settings.is_cloud_pulse_allowed,
+        ..claims
     })
 }
 

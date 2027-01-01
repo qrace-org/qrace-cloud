@@ -37,7 +37,7 @@ pub enum UploadError {
         column: Option<u32>,
     },
     /// pulse-level content in a job whose project may not send it: 403
-    #[error("the job's project may not send pulse-level jobs")]
+    #[error("the job's project, or the laboratory of the device, allows no pulses")]
     PulseNotAllowed,
     /// a job beyond the device's limits, as for its pulses: 400
     #[error("{0}")]

@@ -17,13 +17,14 @@ use rand::Rng;
 use serde::Serialize;
 
 use crate::http::device::Device;
-use crate::http::middleware::auth::{verify_cloud_admin, verify_cloud_user};
+use crate::http::middleware::auth::{verify_cloud_admin, verify_cloud_user, verify_device_admin};
 use crate::http::reply::{ApiError, Reply, forbidden, model, success};
 use crate::http::request::Request;
 use crate::http::request::body::{self, Fields};
 use crate::http::router::{Route, routes};
 use crate::libs::validation::json::Json;
 use crate::libs::validation::values::to_bool;
+use crate::services::access::clients::is_client_user;
 use crate::services::access::{Claims, User, tokens, users};
 use crate::services::jobs;
 
@@ -58,9 +59,13 @@ async fn create_token(device: &Device, request: &Request) -> Result<Reply, ApiEr
     })
 }
 
-/// Erases a user, as an admin asks
+/// Erases a user, as an admin asks. One of a client with a key is the laboratory's
 async fn remove_user(device: &Device, request: &Request, user_id: &str) -> Result<Reply, ApiError> {
-    verify_cloud_admin(device, request).await?;
+    if is_client_user(user_id) {
+        verify_device_admin(device, request).await?;
+    } else {
+        verify_cloud_admin(device, request).await?;
+    }
     erase(device, user_id).await?;
     success("User deleted".to_owned())
 }

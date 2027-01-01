@@ -40,6 +40,7 @@ tergite-backend.
 - **Pages**: the version of the cloud that serves them.
 - **Cloud**: a project has the number of its members, which the lists of projects show.
 - **Runner**: it estimates when a waiting job starts, from the jobs and bookings before it. The page of the job shows it.
+- **Runner**: a laboratory can keep its cloud from administering the device, and from sending pulses.
 - **Pages**: lists show all their entries, also beyond the 200 that the cloud gives at once.
 - **Pages**: signing in and out, with all the ways that the cloud offers. If it fails, the page says why.
 - **Pages**: the bars around the pages: the menu, the choice of project and the time it has left, light and dark.
