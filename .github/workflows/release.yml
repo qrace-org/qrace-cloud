@@ -8,6 +8,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Build the packages for macOS too, on one of GitHub's few Macs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,10 +58,10 @@ jobs:
           path: dist
           if-no-files-found: error
 
-  # GitHub has few Macs, so all else goes first.
+  # GitHub has few Macs: a run by hand asks for one only if it is told to. It takes the longest, so nothing goes before it.
   macos:
-    needs: [tests, linux]
-    if: ${{ !cancelled() && needs.linux.result == 'success' && (needs.tests.result == 'success' || github.event_name != 'push') }}
+    needs: check
+    if: ${{ !cancelled() && needs.check.result != 'failure' && (github.event_name == 'push' || inputs.macos) }}
     runs-on: macos-15
     timeout-minutes: 120
     steps:
@@ -81,8 +86,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: macos
-    if: ${{ !cancelled() && needs.macos.result == 'success' && github.event_name == 'push' }}
+    needs: [tests, linux, macos]
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
