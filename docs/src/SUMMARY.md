@@ -2,7 +2,7 @@
 
 [What qrace-cloud is](README.md)
 
-- [A quantum computer for others to use](tutorial.md)
+- [Tutorial](tutorial.md)
 - [How it works together](how-it-works.md)
 
 # The cloud

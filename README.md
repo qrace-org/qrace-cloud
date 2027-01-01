@@ -43,7 +43,7 @@ chip.
 
 It is at <https://qrace-org.github.io/qrace-cloud/latest/>, and in this repository:
 
-- [A quantum computer for others to use](./docs/src/tutorial.md), a tutorial
+- [Tutorial](./docs/src/tutorial.md): a cloud and a runner with a simulated chip, on your own computer
 - [How it works together](./docs/src/how-it-works.md)
 - The cloud: [deployment](./docs/src/cloud/deployment.md), [configuration](./docs/src/cloud/configuration.md) and
   [administration](./docs/src/cloud/administration.md)

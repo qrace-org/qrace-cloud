@@ -1,4 +1,4 @@
-# A quantum computer for others to use
+# Tutorial
 
 In a quarter of an hour you start a cloud and a runner with a simulated chip on your own computer, connect the two, sign in, and
 send a circuit through the cloud as somebody else. A real cloud is set up in the same steps, on a server of its own.
