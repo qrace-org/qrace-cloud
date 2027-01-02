@@ -180,9 +180,12 @@ test("draws the circuit of a file beside it, as it is typed", async ({
   // below the editor on a phone
   await page.setViewportSize({ width: 375, height: 800 });
   await expect(circuit).toBeVisible();
-  const editorBox = (await page.locator(".cm-editor").boundingBox())!;
-  const circuitBox = (await circuit.boundingBox())!;
-  expect(circuitBox.y).toBeGreaterThan(editorBox.y + editorBox.height);
+  // the two are side by side until the page has heard of its new width
+  await expect(async () => {
+    const editorBox = (await page.locator(".cm-editor").boundingBox())!;
+    const circuitBox = (await circuit.boundingBox())!;
+    expect(circuitBox.y).toBeGreaterThan(editorBox.y + editorBox.height);
+  }).toPass({ timeout: 5_000 });
 
   await page.getByRole("button", { name: "Close circuit" }).press("Enter");
   await expect(pane).toBeHidden();
