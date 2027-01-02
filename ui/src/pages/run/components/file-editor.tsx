@@ -24,11 +24,9 @@ import { connectCursors } from "@/lib/shared-file/cursors";
 /** The editor of a file, which saves itself and shows what others write. The file is asked for once it is shown. */
 export function FileEditor({ isShown, ...props }: Props) {
   const [wasShown, setWasShown] = useState(isShown);
-  // how often it was opened, as the cloud forgets the changes of a file after a day
-  const [opening, setOpening] = useState(0);
   const { address } = props;
   const { data: file, error } = useQuery({
-    queryKey: ["open-file", address.fileId, opening],
+    queryKey: ["open-file", address.fileId],
     queryFn: () => getFile(address),
     enabled: wasShown || isShown,
     // from here on, the editor knows better
@@ -44,17 +42,7 @@ export function FileEditor({ isShown, ...props }: Props) {
     );
   }
 
-  function handleState(state: SaveState) {
-    props.onState(state);
-    if (state.isOutdated && state.isSaved) {
-      setOpening((opening) => opening + 1);
-      props.onState({ isSaved: true });
-    }
-  }
-
-  return (
-    <LoadedEditor key={opening} {...props} file={file} onState={handleState} />
-  );
+  return <LoadedEditor {...props} file={file} />;
 }
 
 interface Props extends EditorProps {

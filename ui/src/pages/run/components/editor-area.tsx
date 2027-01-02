@@ -12,7 +12,7 @@
 
 import type { EditorView } from "@codemirror/view";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import type { Device } from "@/lib/api/devices";
@@ -38,7 +38,6 @@ export function EditorArea({
 }: Props) {
   const [states, setStates] = useState<Record<string, SaveState>>({});
   const unsaved = files.filter(({ id }) => states[id]?.isSaved === false);
-  useLeaveWarning(unsaved.length > 0);
 
   if (!activeFile) return <NoFile projectId={projectId} />;
   const failed = failure?.fileId === activeFile.id ? failure.error : null;
@@ -126,14 +125,4 @@ function NoFile({ projectId }: { projectId: string }) {
       <ErrorText error={creation.error} />
     </div>
   );
-}
-
-/** Lets the browser ask before the page is closed, while something is not saved. */
-function useLeaveWarning(isUnsaved: boolean) {
-  useEffect(() => {
-    if (!isUnsaved) return;
-    const handleLeave = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", handleLeave);
-    return () => window.removeEventListener("beforeunload", handleLeave);
-  }, [isUnsaved]);
 }

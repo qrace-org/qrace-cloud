@@ -80,6 +80,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
   address says which job is open.
 - **`lib/shared-file/content.ts`** keeps an editor and its file in the cloud the same, a second after the last key, with
   `@codemirror/collab`. [The cloud](../cloud/design.md#files) puts the changes of all who write in one order.
+  What the cloud does not take, it sends again, also after the file is closed. The browser asks before the page is left meanwhile.
 - **`lib/shared-file/cursors.ts`** shows where the others write.
 - **A file that is open keeps its editor** while another is in front, and so what can be undone. It is asked for once it is shown.
 - **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.
@@ -87,7 +88,8 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
   A chip gets them by name, so two files of one name in different folders cannot both be included.
 - **The raw data of a job** comes one measurement at a time, and only once it is asked for, as its file may be large. `components/charts/`
   has the charts that calibrations draw with too.
-- **Run** saves the file, keeps a version of it, and makes a job that names that version. Without room for one, it runs all the same.
+- **Run** saves the file, has the chip's cloud check it, keeps a version of it, and makes a job that names that version. Without room
+  for one, or if another member has changed the file since it was checked, the job names none.
 
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 

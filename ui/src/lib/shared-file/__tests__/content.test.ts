@@ -12,7 +12,7 @@
 
 import { ChangeSet, Text } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CloudError } from "@/lib/api/client";
 import type { FileEvent } from "@/lib/api/events";
 import type { FileChange, OpenFile } from "@/lib/api/files";
@@ -20,6 +20,7 @@ import { saveContent, waitForContent, connectContent } from "../content";
 
 const ADDRESS = { projectId: "1", fileId: "7" };
 const api = vi.hoisted(() => ({
+  getFile: vi.fn(),
   getChanges: vi.fn(),
   sendChanges: vi.fn(),
 }));
@@ -33,12 +34,20 @@ vi.mock("@/lib/api/events", () => ({
 }));
 
 let file: FakeFile;
+let views: EditorView[] = [];
 
 beforeEach(() => {
   file = new FakeFile("h q;");
+  api.getFile.mockImplementation(file.getFile);
   api.getChanges.mockImplementation(file.getChanges);
   api.sendChanges.mockImplementation(file.sendChanges);
   listeners.clear();
+});
+
+afterEach(async () => {
+  api.sendChanges.mockImplementation(file.sendChanges);
+  for (const view of views) await saveContent(view);
+  views = [];
 });
 
 it("saves what is typed", async () => {
@@ -105,6 +114,35 @@ it("says that there is no room, which is a conflict that nobody else made", asyn
   await expect(saveContent(view)).rejects.toThrow("no room is left");
 });
 
+it("keeps what was typed while the cloud forgot what others changed", async () => {
+  const [ada, eve] = [openFile(), openFile()];
+  type(ada, 0, "x q;\n");
+  type(eve, 4, "\nz q;");
+  type(eve, 9, "\ny q;");
+  await saveContent(eve);
+  file.forgetChanges();
+
+  await saveContent(ada);
+  type(ada, 0, "// ");
+  await saveContent(ada);
+
+  expect(file.content.toString()).toBe("// x q;\nh q;\nz q;\ny q;");
+  expect(ada.state.doc.toString()).toBe(file.content.toString());
+});
+
+it("takes no text that is longer than a file may be", () => {
+  const onState = vi.fn();
+  const view = openFile(onState);
+
+  type(view, 0, "x".repeat(1024 * 1024));
+
+  expect(view.state.doc.toString()).toBe("h q;");
+  expect(onState).toHaveBeenLastCalledWith({
+    isSaved: true,
+    error: new Error("A file has at most 1 MiB"),
+  });
+});
+
 it("sends what was typed last when it is closed", async () => {
   const view = openFile();
   type(view, 0, "x q;\n");
@@ -115,16 +153,50 @@ it("sends what was typed last when it is closed", async () => {
   expect(listeners.size).toBe(0);
 });
 
+it("tries until the cloud answers after it is closed, and has the browser ask until then", async () => {
+  vi.useFakeTimers();
+  const view = openFile();
+  api.sendChanges.mockRejectedValueOnce(new Error("offline"));
+  type(view, 0, "x q;\n");
+
+  view.destroy();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(isAsked()).toBe(true);
+  await vi.advanceTimersByTimeAsync(10_000);
+  vi.useRealTimers();
+
+  expect(file.content.toString()).toBe("x q;\nh q;");
+  expect(isAsked()).toBe(false);
+});
+
+it("gives up on a file that is deleted once it is closed", async () => {
+  const view = openFile();
+  api.sendChanges.mockRejectedValue(new CloudError(404, "no such file"));
+  type(view, 0, "x");
+
+  view.destroy();
+
+  await vi.waitFor(() => expect(isAsked()).toBe(false));
+});
+
+/** Whether the browser asks before the page is closed. */
+function isAsked(): boolean {
+  const leave = new Event("beforeunload", { cancelable: true });
+  return !window.dispatchEvent(leave);
+}
+
 function openFile(onState = vi.fn()): EditorView {
   const content = file.content.toString();
   return openEditor({ content, revision: file.revision } as OpenFile, onState);
 }
 
 function openEditor(opened: OpenFile, onState = vi.fn()): EditorView {
-  return new EditorView({
+  const view = new EditorView({
     doc: opened.content,
     extensions: connectContent(ADDRESS, opened, onState),
   });
+  views.push(view);
+  return view;
 }
 
 function type(view: EditorView, from: number, insert: string) {
@@ -139,6 +211,8 @@ function tell(event: FileEvent) {
 class FakeFile {
   readonly changes: FileChange[] = [];
   content: Text;
+  /** The first revision since which the changes are known. */
+  private kept = 0;
 
   constructor(content: string) {
     this.content = Text.of(content.split("\n"));
@@ -148,8 +222,19 @@ class FakeFile {
     return this.changes.length;
   }
 
-  getChanges = async (_address: unknown, since: number) =>
-    this.changes.slice(since);
+  forgetChanges() {
+    this.kept = this.revision;
+  }
+
+  getFile = async () => ({
+    content: this.content.toString(),
+    revision: this.revision,
+  });
+
+  getChanges = async (_address: unknown, since: number) => {
+    if (since < this.kept) throw new CloudError(410, "too old");
+    return this.changes.slice(since);
+  };
 
   sendChanges = async (
     _address: unknown,
