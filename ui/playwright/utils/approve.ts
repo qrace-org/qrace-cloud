@@ -17,7 +17,7 @@ import type { Page } from "@playwright/test";
 export async function approve(page: Page) {
   await page.getByRole("button", { name: "Approve" }).click();
   await page
-    .getByRole("dialog", { name: /^Approve .+\?$/ })
+    .getByRole("dialog", { name: /^Approve .+\?/ })
     .getByRole("button", { name: "Approve" })
     .click();
 }
