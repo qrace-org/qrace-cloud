@@ -27,7 +27,9 @@ use super::code::write_code;
 /// How many bytes a key has.
 pub(super) const KEY_BYTES: usize = 32;
 /// Long enough to be random: no two are the same, however much a key encrypts.
-const NONCE_BYTES: usize = 24;
+pub(super) const NONCE_BYTES: usize = 24;
+/// What tells whether something has changed, at its end.
+pub(super) const TAG_BYTES: usize = 16;
 
 /// A key that both encrypts and opens, with XChaCha20-Poly1305. It is gone from memory once it is dropped.
 #[derive(Clone, PartialEq, Eq)]
@@ -99,6 +101,21 @@ impl Key {
     /// Encrypts something, as text. The label says what it is and whose, and is needed to open it.
     #[must_use]
     pub fn seal(&self, content: &[u8], label: &str) -> String {
+        URL_SAFE_NO_PAD.encode(self.seal_bytes(content, label))
+    }
+
+    /// Opens what was encrypted with this key and this label.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it was not, or if it has changed since.
+    pub fn open(&self, sealed: &str, label: &str) -> Result<Zeroizing<Vec<u8>>, NotOpened> {
+        let sealed = URL_SAFE_NO_PAD.decode(sealed).map_err(|_| NotOpened)?;
+        self.open_bytes(&sealed, label)
+    }
+
+    /// Encrypts something as [`Key::seal`] does, but not as text.
+    pub(super) fn seal_bytes(&self, content: &[u8], label: &str) -> Vec<u8> {
         let mut nonce = [0; NONCE_BYTES];
         getrandom::fill(&mut nonce).expect("the system has random numbers");
         let payload = Payload {
@@ -109,16 +126,15 @@ impl Key {
             .cipher()
             .encrypt(&XNonce::from(nonce), payload)
             .expect("no content is too long for the cipher");
-        URL_SAFE_NO_PAD.encode([&nonce[..], &encrypted].concat())
+        [&nonce[..], &encrypted].concat()
     }
 
-    /// Opens what was encrypted with this key and this label.
-    ///
-    /// # Errors
-    ///
-    /// Fails if it was not, or if it has changed since.
-    pub fn open(&self, sealed: &str, label: &str) -> Result<Zeroizing<Vec<u8>>, NotOpened> {
-        let sealed = URL_SAFE_NO_PAD.decode(sealed).map_err(|_| NotOpened)?;
+    /// Opens what was encrypted with [`Key::seal_bytes`].
+    pub(super) fn open_bytes(
+        &self,
+        sealed: &[u8],
+        label: &str,
+    ) -> Result<Zeroizing<Vec<u8>>, NotOpened> {
         let (nonce, encrypted) = sealed.split_first_chunk().ok_or(NotOpened)?;
         let payload = Payload {
             msg: encrypted,
