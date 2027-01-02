@@ -51,6 +51,30 @@ and simulated devices.
 
 An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too.
 
+### Let an older simulated chip take pulses
+
+A simulated chip that was made with 2027.1.0 refuses pulse-level jobs, also after an upgrade, as its config sets no
+[limits](configuration.md#pulse-level-limits). Add these lines to the end of `/etc/qrace-runner/<name>/runner_config.toml`:
+
+```toml
+[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6
+```
+
+Then restart it:
+
+```shell
+sudo systemctl restart qrace-runner@<name>
+```
+
+These limits are as wide as the instruments play, so they are for simulated chips alone.
+
 ### Encrypt the swap space
 
 The key that opens the jobs of [encrypted projects](cloud.md#jobs-of-encrypted-projects) and what they measure are in memory only, which the
