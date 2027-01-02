@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b11c4b71.js";
+            window.path_to_searchindex_js = "searchindex-dfb015c4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -3952,13 +3952,11 @@ each such booking. Both are offered only for chips whose laboratories allow it, 
 <p><strong>Runner</strong>: a simulated device with <code>twin_of</code> is the digital twin of a real one, and <code>qrace-runner provision --twin-of</code> makes it from that
 one’s configs and calibration. The results files have the attributes <code>device</code> and <code>twin_of</code>.</p>
 </li>
-<li>
-<p><strong>Cloud</strong>, <strong>Pages</strong>: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
-where one chooses what to run on.</p>
-</li>
 </ul>
 <h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
 <ul>
+<li><strong>Cloud</strong>, <strong>Pages</strong>: questions, notices and mails about a digital twin say that it is one, and its requests keep that. Before, only the
+lists and pages did, and requests only while the chip was there.</li>
 <li><strong>Cloud</strong>, <strong>Runner</strong>: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.</li>
 <li><strong>Runner</strong>: it tells the cloud a public key as it opens its link, and has the new route <code>PUT /jobs/{job_id}/key</code>. A job of an encrypted
 project has <code>sealed_result</code> and <code>sealed_reason</code> in its events and its record.</li>
@@ -3972,6 +3970,8 @@ members. Before, administrators renamed any project and gave it to anyone.</li>
 <li><strong>Cloud</strong>, <strong>Runner</strong>: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
 Before, it asked for the same minor version, which their versions do not have.</li>
 <li><strong>Cloud</strong>: who booked a chip is told if an administrator cancels the booking. Before, it was gone without a word.</li>
+<li><strong>Cloud</strong>, <strong>Pages</strong>: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
+where one chooses what to run on.</li>
 <li><strong>Pages</strong>: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.</li>
 </ul>
 <h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
