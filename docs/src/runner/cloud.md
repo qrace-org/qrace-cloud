@@ -47,8 +47,8 @@ To move a chip to another computer, make a **New token** on its page and registe
 the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. When no
 job is waiting, [delete the instance](./deployment.md#delete-an-instance) there: nobody tells it any more which users to forget.
 
-The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the minor version
-differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.
+The two tell each other their versions in the header `x-qrace-version` as the link is opened. If the year or the month
+differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install versions of the same year and month.
 
 A link that is lost is opened again after a second, and then ever later, up to `QRACE_RUNNER_CLOUD_MAX_RECONNECTION_DELAY`.
 A cloud without `https` is refused, but for one on the same machine.

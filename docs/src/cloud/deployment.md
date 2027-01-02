@@ -93,7 +93,7 @@ After that, [add the chips](configuration.md#devices).
   `sudo -u qrace-cloud sqlite3 /var/lib/qrace-cloud/cloud.db ".backup '/var/lib/qrace-cloud/backup.db'"`. Without the private
   key, every runner has to register again.
 - **Update** by installing the package of the next version. It changes the database when it starts, and an older version does
-  not start with that database again, so back up first. If its minor version is another, update the runners too: the log
+  not start with that database again, so back up first. If its year or month is another, update the runners too: the log
   names those that differ.
 - **Its log** has people's addresses. The journal keeps it as long as `MaxRetentionSec` in `/etc/systemd/journald.conf` says.
 - **A change of `cloud.toml`** counts after `sudo systemctl restart qrace-cloud`. Runners connect again by themselves.

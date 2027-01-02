@@ -226,7 +226,10 @@ and GitLab does not. On a Mac, `tools/package/build.sh`, `tools/package/pack.sh 
 
 ## Releases
 
-The pages, the cloud and the runner have one version, `{year}.{minor}.{patch}` without leading zeros. It is not the toolkit's.
+The pages, the cloud and the runner have one version, `{year}.{month}.{patch}` without leading zeros. It is not the toolkit's.
+A cloud and a runner of the same year and month work together, so a change to what they tell each other comes with the first
+release of a month, never with a later patch.
+
 `.github/workflows/release.yml` makes a release for the tag `v<version>`:
 
 1. Take the toolkit from crates.io, by its version, in `runner/Cargo.toml`: a release that takes it from a commit is refused.

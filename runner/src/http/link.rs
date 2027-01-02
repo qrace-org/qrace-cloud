@@ -117,12 +117,12 @@ fn check_version(device: &str, cloud: Option<&str>) {
     {
         tracing::warn!(
             target: LINK_LOG,
-            "the cloud of {device} is {cloud} and this runner is {VERSION}: install the same minor version of both"
+            "the cloud of {device} is {cloud} and this runner is {VERSION}: install versions of the same year and month"
         );
     }
 }
 
-/// Whether a runner and a cloud of these versions work together: those of the same year and minor version do
+/// Whether a runner and a cloud of these versions work together: those of the same year and month do
 fn is_compatible(runner: &str, cloud: &str) -> bool {
     runner.split('.').take(2).eq(cloud.split('.').take(2))
 }
@@ -277,7 +277,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_versions_of_the_same_year_and_minor_version_work_together() {
+    fn only_versions_of_the_same_year_and_month_work_together() {
         for (cloud, is_expected) in [
             ("2027.1.0", true),
             ("2027.1.3-rc.1", true),

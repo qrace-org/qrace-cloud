@@ -20,7 +20,7 @@
 
 ## Which versions work together
 
-The cloud and a runner of the same year and minor version work together, as 2027.1.0 and 2027.1.3 do. A runner and its cloud
+The cloud and a runner of the same year and month work together, as 2027.1.0 and 2027.1.3 do. A runner and its cloud
 tell each other their versions when they connect, and both log it if these differ.
 
 ## Who may send a job

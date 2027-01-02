@@ -1442,7 +1442,7 @@ export interface components {
              * @description When its runner was registered.
              */
             registered_at: string;
-            /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+            /** @description The version of its runner, as that last said. It is to be of the same year and month as the cloud's. */
             runner_version?: string | null;
             /**
              * Format: int64
@@ -1965,7 +1965,7 @@ export interface components {
                  * @description When its runner was registered.
                  */
                 registered_at: string;
-                /** @description The version of its runner, as that last said. It is to have the same minor version as the cloud. */
+                /** @description The version of its runner, as that last said. It is to be of the same year and month as the cloud's. */
                 runner_version?: string | null;
                 /**
                  * Format: int64

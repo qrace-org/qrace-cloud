@@ -48,7 +48,7 @@ pub struct Device {
     pub properties: Properties,
     /// When its runner was registered.
     pub registered_at: DateTime<Utc>,
-    /// The version of its runner, as that last said. It is to have the same minor version as the cloud.
+    /// The version of its runner, as that last said. It is to be of the same year and month as the cloud's.
     pub runner_version: Option<String>,
     /// Whether it takes jobs now.
     pub is_online: bool,

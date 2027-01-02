@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Checks that the pages, the API and the runner have one version, which is {year}.{minor}.{patch}, with -rc.{number} for a
+# Checks that the pages, the API and the runner have one version, which is {year}.{month}.{patch}, with -rc.{number} for a
 # candidate, or gives them all a new one.
 #
 #   tools/version.sh [new version]
@@ -29,7 +29,7 @@ start='^( *"?version"?( =|:) "v?)'
 
 set_version() {
     echo "$2" | grep -qE '^20[0-9]{2}\.[1-9][0-9]*\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$' ||
-        { echo "'$2' is not {year}.{minor}.{patch}, or that with -rc.{number}" >&2; exit 2; }
+        { echo "'$2' is not {year}.{month}.{patch}, or that with -rc.{number}" >&2; exit 2; }
     old=$(echo "$1" | sed 's/\./\\./g')
     for file in $files; do
         sed -E "s/$start$old\"/\1$2\"/" "$file" > "$file.new"

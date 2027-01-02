@@ -23,7 +23,7 @@ The page of a chip is where it is switched off and calibrated.
     step tells the states apart.
 - **Calibration history** has all that have begun or wait. The name of one leads to its page, with its graph. **Cancel** takes back
   one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.
-- **Details** has the version of the runner. It is marked if its minor version is not the cloud's.
+- **Details** has the version of the runner. It is marked if its year or month is not the cloud's.
 
 ![A calibration, and what one of its steps found of a qubit](../pages/pictures/calibration.png)
 

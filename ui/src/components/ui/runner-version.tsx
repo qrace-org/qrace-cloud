@@ -23,7 +23,7 @@ import { healthQuery } from "@/lib/api/health";
 export function RunnerVersion({ version }: Props) {
   const { data: cloud } = useSuspenseQuery(healthQuery);
   if (!version) return "–";
-  if (getMinorVersion(version) === getMinorVersion(cloud.version)) {
+  if (getYearAndMonth(version) === getYearAndMonth(cloud.version)) {
     return version;
   }
   return (
@@ -38,7 +38,7 @@ export function RunnerVersion({ version }: Props) {
           <TriangleAlert className="h-4 w-4" />
         </TooltipTrigger>
         <TooltipContent>
-          Install {getMinorVersion(cloud.version)}, as the cloud has
+          Install {getYearAndMonth(cloud.version)}, as the cloud has
         </TooltipContent>
       </Tooltip>
     </span>
@@ -50,7 +50,7 @@ interface Props {
   version?: string | null;
 }
 
-/** The first two parts of a version, as "2027.1" of "2027.1.0". */
-function getMinorVersion(version: string): string {
+/** The year and month of a version, as "2027.1" of "2027.1.0". */
+function getYearAndMonth(version: string): string {
   return version.split(".").slice(0, 2).join(".");
 }

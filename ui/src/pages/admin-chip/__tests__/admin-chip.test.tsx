@@ -280,7 +280,7 @@ it("keeps the last calibration in sight, and leads to each one", async () => {
   );
 });
 
-it("warns of a runner of another minor version", async () => {
+it("warns of a runner of another month", async () => {
   renderPage();
 
   await userEvent.hover(

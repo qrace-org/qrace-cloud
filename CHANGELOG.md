@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to qrace-cloud are listed here. The format follows [Keep a
-Changelog](https://keepachangelog.com/en/1.1.0/), and versions are `{year}.{minor}.{patch}`, with `-rc.{number}` for a
+Changelog](https://keepachangelog.com/en/1.1.0/), and versions are `{year}.{month}.{patch}`, with `-rc.{number}` for a
 candidate. An entry starts with the part it is about: the cloud, the runner or the pages.
 
 ## [Unreleased]
@@ -21,6 +21,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its
   members. Before, administrators renamed any project and gave it to anyone.
 - **Cloud**: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.
+- **Cloud**, **Runner**: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
+  Before, it asked for the same minor version, which their versions do not have.
 
 ## [2027.1.0] - 2027-01-02
 
