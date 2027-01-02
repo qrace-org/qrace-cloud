@@ -56,7 +56,7 @@ export function FileTabs({
             className={cn(
               "flex shrink-0 items-center gap-1 border-r pr-1 text-sm",
               isActive
-                ? "bg-card text-foreground shadow-[inset_0_2px_0_hsl(var(--primary))]"
+                ? "bg-card text-foreground shadow-[inset_0_2px_0_hsl(var(--ring))]"
                 : "text-muted-foreground",
             )}
           >

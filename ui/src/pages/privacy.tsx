@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/table";
 import { type PrivacyInfo, privacyQuery } from "@/lib/api/privacy";
 
-const LINK = "text-primary underline-offset-4 hover:underline";
+const LINK = "text-link underline-offset-4 hover:underline";
 
 /**
  * Shows the privacy policy, or where the operator has one of their own. Nobody has to sign in for it.

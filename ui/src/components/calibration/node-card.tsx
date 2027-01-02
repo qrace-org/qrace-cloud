@@ -101,7 +101,7 @@ function NodeLinks({ label, nodes, places, onSelect }: NodeLinksProps) {
           key={place}
           type="button"
           onClick={() => onSelect(place)}
-          className="rounded-sm text-left text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-left text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {formatCalibrationName(nodes[place].name)}
         </button>

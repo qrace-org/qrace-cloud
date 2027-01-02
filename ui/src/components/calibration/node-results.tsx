@@ -99,7 +99,7 @@ function ElementButton({ result, isChosen, onClick }: ElementButtonProps) {
       onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isChosen && "border-primary bg-muted",
+        isChosen && "border-ring bg-muted",
       )}
     >
       <StatusIcon

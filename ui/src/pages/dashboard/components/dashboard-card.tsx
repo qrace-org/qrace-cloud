@@ -28,7 +28,7 @@ export function DashboardCard({
           <Link
             to={to}
             aria-label={`View all ${title.toLowerCase()}`}
-            className="rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm text-sm font-medium text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             View all
           </Link>

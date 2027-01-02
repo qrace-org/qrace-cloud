@@ -146,7 +146,7 @@ function RequestLink({ kind, projectId }: RequestLinkProps) {
     <Link
       to={makeRequestAddress(kind, projectId)}
       aria-label={`Request ${kind}`}
-      className="ml-3 text-primary underline-offset-4 hover:underline"
+      className="ml-3 text-link underline-offset-4 hover:underline"
     >
       Request
     </Link>

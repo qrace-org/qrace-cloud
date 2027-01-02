@@ -25,6 +25,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.
 - **Cloud**, **Runner**: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
   Before, it asked for the same minor version, which their versions do not have.
+- **Pages**: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.
 
 ### Fixed
 
