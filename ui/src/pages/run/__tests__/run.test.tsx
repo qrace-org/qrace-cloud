@@ -196,13 +196,28 @@ it("keeps the circuit of a job as a file, and opens it", async () => {
   expect(screen.getByLabelText("Shots")).toHaveValue(4);
 });
 
-it("runs a file that there is no room to keep a version of", async () => {
+it("runs a file that there is no room to keep a version of, and says so", async () => {
   refused["POST /projects/1/files/5/versions"] = 409;
   renderPage();
+  await waitForEditor();
+  expect(screen.queryByText("Storage full")).not.toBeInTheDocument();
+  answers["GET /projects/1/files"] = { ...FILES, max_bytes: 15 };
 
   await runFile();
 
   await vi.waitFor(() => expect(sent).toContain("POST /uploads"));
+  expect(await screen.findByText("Storage full")).toBeVisible();
+});
+
+it("warns that there is no room for another version, and leads to more", async () => {
+  answers["GET /projects/1/files"] = { ...FILES, max_bytes: 15 };
+  renderPage();
+
+  const warning = await screen.findByRole("status");
+
+  expect(warning).toHaveTextContent("Storage full");
+  const link = within(warning).getByRole("link", { name: "Request storage" });
+  expect(link).toHaveAttribute("href", "/requests?new=storage&project=1");
 });
 
 it("makes one job at a time, whatever one types meanwhile", async () => {

@@ -135,6 +135,9 @@ export function Workspace({ projectId, chips }: Props) {
           projectId={projectId}
           files={openFiles}
           activeFile={activeFile}
+          isStorageFull={
+            !!activeFile && data.used_bytes + activeFile.bytes > data.max_bytes
+          }
           chip={chips.find(({ name }) => name === form.watch("chip"))}
           getView={(id) => views.current.get(id)}
           onView={(id, view) =>

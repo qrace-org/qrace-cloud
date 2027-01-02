@@ -93,6 +93,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
   has the charts that calibrations draw with too.
 - **Run** saves the file, has the chip's cloud check it, keeps a version of it, and makes a job that names that version. Without room
   for one, or if another member has changed the file since it was checked, the job names none.
+- **`StorageWarning`** is above the editor for as long as another version of the file in front has no room.
 
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 

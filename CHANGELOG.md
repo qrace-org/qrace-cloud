@@ -6,6 +6,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+### Added
+
+- **Pages**: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
+  and nothing said so.
+
 ## [2027.1.0] - 2027-01-02
 
 The first release. The pages come from tergite-frontend's dashboard, the cloud from its server MSS, and the runner

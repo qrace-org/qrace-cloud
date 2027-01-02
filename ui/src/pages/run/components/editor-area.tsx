@@ -24,12 +24,14 @@ import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
 import { FileEditor } from "./file-editor";
 import { FileTabs } from "./file-tabs";
+import { StorageWarning } from "./storage-warning";
 
 /** The open files as tabs, with the editor of the one in front. The others keep theirs, with what can be undone in it. */
 export function EditorArea({
   projectId,
   files,
   activeFile,
+  isStorageFull,
   chip,
   getView,
   onView,
@@ -55,6 +57,7 @@ export function EditorArea({
           .map(({ id }) => id)}
         onDiscard={(id) => dismissUnsaved(getView(id)!)}
       />
+      {isStorageFull && <StorageWarning projectId={projectId} />}
       {files.map(({ id, path }) => (
         <div
           key={id}
@@ -91,6 +94,8 @@ interface Props {
   files: ProjectFile[];
   /** The one in front. Without it, none is open. */
   activeFile?: ProjectFile;
+  /** Whether there is no room for another version of it. */
+  isStorageFull: boolean;
   /** The chip that is chosen, whose qubits the editor offers. */
   chip?: Device;
   /** Gives the editor of a file that is open. */
