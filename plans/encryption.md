@@ -14,6 +14,7 @@ It is meant for version 2027.2.0, with [calibration by users](calibration.md). W
 | What | All contents, wherever they are stored: in a database, in a file that stays, or in one that is there only while a job runs |
 | Who can open them | The members. An administrator who is none cannot |
 | When they are open | In the memory of the programs, while a member uses them or a chip runs them |
+| After a runner restarts | Its key was in memory only, so the encrypted jobs that wait pause until a member is back. With a key in a file they would go on, but who runs that computer could open them without changing the program |
 | How one sees it | A lock wherever something of an encrypted project is shown |
 | What it is for the project | A main feature, told in the README and the documentation once it is complete |
 
@@ -174,8 +175,6 @@ Before step 6, someone who knows cryptography and has not written it reviews it.
 
 ## Chosen here, and open to change
 
-- The runner's key is in memory only. In a file, jobs would go on by themselves after a restart, but who runs that computer could
-  open them without touching the program.
 - One passphrase for a user, and not for each project.
 - A new member has to be confirmed by comparing a code. A link that the owner sends could prove the key as well, and would suit a project with
   thousands of members better.
