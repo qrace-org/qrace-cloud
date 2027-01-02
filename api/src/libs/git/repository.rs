@@ -19,8 +19,8 @@ use super::commit::Commit;
 use super::object::{Kind, Object, ObjectId};
 use super::tree::{Entry, EntryKind, read_tree, write_tree};
 
-/// How long the path of a folder may be, in bytes, for what is below it to be found.
-const MAX_PATH: usize = 4096;
+/// How long a path may be, in bytes, to be found.
+const MAX_PATH: usize = 1024;
 
 /// The objects of a repository, by their ids.
 #[derive(Debug, Default)]
@@ -31,8 +31,18 @@ pub struct Repository {
 /// Bounds how much of folders is read, as a small repository can name the same folder again and again.
 #[derive(Debug)]
 pub struct Walk {
-    /// How many bytes more there may be.
+    /// How many bytes more there may be, in the folders and in the paths of what is in them.
     pub left: usize,
+    /// How many files a folder may have with those below it.
+    pub max_files: usize,
+}
+
+impl Walk {
+    /// Counts bytes that were read.
+    fn count(&mut self, bytes: usize) -> Result<(), GitError> {
+        self.left = self.left.checked_sub(bytes).ok_or(GitError::TooLarge)?;
+        Ok(())
+    }
 }
 
 impl Repository {
@@ -89,7 +99,8 @@ impl Repository {
         Ok(commits)
     }
 
-    /// Finds the files of a folder, and of those below it, whose names end in `suffix`, by their paths.
+    /// Finds the files of a folder, and of those below it, whose names end in `suffix`, by their paths. One whose path is
+    /// longer than anybody's is left out.
     ///
     /// # Errors
     ///
@@ -104,20 +115,23 @@ impl Repository {
         let mut folders = vec![(String::new(), tree)];
         while let Some((folder, id)) = folders.pop() {
             let content = self.find(id, Kind::Tree)?;
-            walk.left = walk
-                .left
-                .checked_sub(content.len())
-                .ok_or(GitError::TooLarge)?;
+            walk.count(content.len())?;
             for Entry { kind, name, id } in read_tree(content)? {
+                let length = folder.len() + name.len();
+                if length > MAX_PATH {
+                    continue;
+                }
+                walk.count(length)?;
                 match kind {
-                    EntryKind::Tree if folder.len() < MAX_PATH => {
-                        folders.push((format!("{folder}{name}/"), id));
-                    }
+                    EntryKind::Tree => folders.push((format!("{folder}{name}/"), id)),
                     EntryKind::File if name.ends_with(suffix) => {
                         files.insert(format!("{folder}{name}"), id);
                     }
-                    _ => {}
+                    EntryKind::File | EntryKind::Other => {}
                 }
+            }
+            if files.len() > walk.max_files {
+                return Err(GitError::TooLarge);
             }
         }
         Ok(files)
@@ -147,5 +161,53 @@ impl Repository {
             Some(_) => Err(GitError::Damaged),
             None => Err(GitError::Incomplete),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_in_a_folder_with_a_huge_name_are_left_out() {
+        let mut repository = Repository::default();
+        let id = repository.add_file("h q;");
+        let folder = "a".repeat(1 << 20);
+        let paths = (0..500).map(|index| (format!("{folder}/{index}.qasm"), id));
+        let mut files: BTreeMap<_, _> = paths.collect();
+        files.insert("bell.qasm".to_owned(), id);
+        let tree = repository.add_folder(&files);
+
+        let found = find(&repository, tree).unwrap();
+
+        assert_eq!(found, BTreeMap::from([("bell.qasm".to_owned(), id)]));
+    }
+
+    #[test]
+    fn a_folder_that_is_named_again_and_again_ends_the_walk() {
+        let mut repository = Repository::default();
+        let mut id = repository.add_folder(&BTreeMap::new());
+        for _ in 0..40 {
+            let entries = ["a", "b"].map(|name| Entry {
+                kind: EntryKind::Tree,
+                name: name.to_owned(),
+                id,
+            });
+            id = repository.add(Kind::Tree, write_tree(entries.into()));
+        }
+
+        assert!(matches!(find(&repository, id), Err(GitError::TooLarge)));
+    }
+
+    /// Finds circuits, as a cloud does in a small bundle.
+    fn find(
+        repository: &Repository,
+        tree: ObjectId,
+    ) -> Result<BTreeMap<String, ObjectId>, GitError> {
+        let mut walk = Walk {
+            left: 1 << 22,
+            max_files: 1000,
+        };
+        repository.find_files(tree, ".qasm", &mut walk)
     }
 }

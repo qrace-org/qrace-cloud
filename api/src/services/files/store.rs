@@ -29,6 +29,8 @@ use crate::libs::db::time::{from_millis, to_millis};
 const COLUMNS: &str = "id, project_id, path, bytes, revision, created_at, updated_at";
 /// How many files a project may have.
 pub(super) const MAX_FILES: usize = 1000;
+/// How many versions the files of a project may have together, as an empty one takes none of its bytes.
+const MAX_VERSIONS: usize = 10_000;
 /// The longest content of a file, in bytes.
 const MAX_BYTES: i64 = 1 << 20;
 
@@ -194,6 +196,7 @@ impl Files {
         .await
         .map_err(path_conflict)?;
         let created = find_file(&mut transaction, new.project_id, &id).await?.file;
+        check_version_count(&mut transaction, new.project_id, versions.len()).await?;
         for version in versions {
             insert_version(&mut transaction, &created, new.user_id, version).await?;
         }
@@ -209,6 +212,7 @@ impl Files {
     pub async fn rename(&self, project_id: &str, id: &str, path: &str) -> Result<File, FileError> {
         check_file_path(path)?;
         let mut transaction = self.begin_change(project_id).await?;
+        find_file(&mut transaction, project_id, id).await?;
         set_path(&mut transaction, id, path).await?;
         let renamed = find_file(&mut transaction, project_id, id).await?;
         transaction.commit().await?;
@@ -233,7 +237,10 @@ impl Files {
             ));
         }
         let mut transaction = self.begin_change(project_id).await?;
-        for file in list_folder(&mut transaction, project_id, from).await? {
+        let mut files = list_folder(&mut transaction, project_id, from).await?;
+        // A file may get the path that a shorter one had, which has to be gone by then.
+        files.sort_by_key(|file| file.path.len());
+        for file in files {
             let path = format!("{to}{}", &file.path[from.len()..]);
             check_file_path(&path)?;
             set_path(&mut transaction, &file.id, &path).await?;
@@ -378,6 +385,24 @@ async fn check_count(connection: &mut AnyConnection, project_id: &str) -> Result
     if usize::try_from(count).is_ok_and(|count| count >= MAX_FILES) {
         return Err(FileError::Conflict(format!(
             "a project has at most {MAX_FILES} files"
+        )));
+    }
+    Ok(())
+}
+
+/// Refuses more versions than a project may have.
+pub(super) async fn check_version_count(
+    connection: &mut AnyConnection,
+    project_id: &str,
+    added: usize,
+) -> Result<(), FileError> {
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM file_versions WHERE project_id = $1")
+        .bind(project_id)
+        .fetch_one(connection)
+        .await?;
+    if usize::try_from(count).is_ok_and(|count| count + added > MAX_VERSIONS) {
+        return Err(FileError::Conflict(format!(
+            "the files of a project have at most {MAX_VERSIONS} versions: delete some that are done with"
         )));
     }
     Ok(())

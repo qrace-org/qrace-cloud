@@ -101,7 +101,10 @@ pub fn write_history(files: &[OpenFile], versions: &[OpenVersion]) -> std::io::R
 pub fn read_history(bundle: &[u8]) -> Result<Vec<PastFile>, GitError> {
     let (repository, head) = read_bundle(bundle, MAX_BYTES)?;
     let commits = repository.list_history(head)?;
-    let mut walk = Walk { left: MAX_BYTES };
+    let mut walk = Walk {
+        left: MAX_BYTES,
+        max_files: MAX_FILES,
+    };
     let mut tree = None;
     let mut files = BTreeMap::new();
     let mut changes: BTreeMap<String, Vec<(ObjectId, usize)>> = BTreeMap::new();
@@ -112,9 +115,6 @@ pub fn read_history(bundle: &[u8]) -> Result<Vec<PastFile>, GitError> {
         tree = Some(commit.tree);
         let before = files;
         files = repository.find_files(commit.tree, SUFFIX, &mut walk)?;
-        if files.len() > MAX_FILES {
-            return Err(GitError::TooLarge);
-        }
         for (path, id) in &files {
             if before.get(path) != Some(id) {
                 let changes = changes.entry(path.clone()).or_default();

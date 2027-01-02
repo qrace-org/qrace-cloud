@@ -29,8 +29,9 @@ no port and its network stays closed. Circuits and results pass through the clou
 
 The members of a project keep circuits as files, at `/api/v1/projects/<project>/files`. Only members see them: an administrator
 who is none does not. A path has the folders in it, as `pairs/bell.qasm`, so a folder is there as long as a file is in it. A
-project has at most 1000 files of 1 MiB, and `limits.max_project_file_bytes` for all of them with their versions. An
-administrator gives a project more than that.
+project has at most 1000 files of 1 MiB with 10 000 versions, and `limits.max_project_file_bytes` for all of them together. An
+administrator gives a project more bytes than that. The files of a disabled project can still be read and changed: only
+its jobs are refused.
 
 A file that is created with something in it has to be OpenQASM 3, as `qrace-control` reads it, which the runners use too. If not,
 the answer has the `line` and `column`. So nothing else is uploaded by another name. While someone writes, a file may be wrong, and
@@ -45,8 +46,9 @@ has had. Whoever changes it says to which revision:
 
 A change is written as CodeMirror, the editor of the pages, has it: `[3, [1, "b"], 2]` keeps three letters, puts `b` in place of
 one, and keeps two. The pages leave the fitting to its package `@codemirror/collab`. A program that wants to write a whole file
-puts it at `…/files/<file>/content`, and the cloud finds out what has changed. The changes are kept for a day at most, and the
-last 2000 of a project. One who was away for longer gets the status 410, and opens the file anew.
+puts it at `…/files/<file>/content`, and the cloud finds out what has changed. The changes are kept for a day at most, and of a
+project the last 2000, or fewer if they have more than 1 MiB. One who was away for longer gets the status 410. They get the file
+anew, and make their own changes fit that.
 
 A **version** is what a file was at a time, with a message if its author gave one. `POST …/files/<file>/versions` makes one, and
 a job that names a `file_version_id` says later which version it ran. The job has a copy of its circuits all the same, so it
@@ -54,13 +56,13 @@ stays as it is when the file or the version is deleted. A file takes its version
 
 **Git** has the same history in a repository. `GET …/files/bundle` gives one in a single file, a
 [bundle](https://git-scm.com/docs/git-bundle), which `git clone files.bundle` reads. It has a commit for each version, and one
-more for what has changed since. A commit names its author without their email, as a repository is soon where everyone can read
-it. `POST …/files/bundle` takes one in, as `git bundle create files.bundle --all` makes it:
+more for what has changed since. A repository is soon where everyone can read it, so a commit names its author by the part of their
+email before the `@` alone. `POST …/files/bundle` takes one in, as `git bundle create files.bundle --all` makes it:
 
 - Of its branches, only the one in use is read. Its `.qasm` files become files, and the commits that changed them versions.
 - A file that is no OpenQASM 3, or whose path is taken, is in `refused` with the reason. Of the versions, those that are no
   OpenQASM 3 are left out.
-- A bundle has at most 16 MiB, and 64 MiB once it is unpacked.
+- A bundle has at most 16 MiB, and 64 MiB once it is unpacked. A file whose path has more than 1024 bytes is left out.
 
 Where each one's cursor is goes through `…/files/<file>/cursor` to the others, and is not kept.
 

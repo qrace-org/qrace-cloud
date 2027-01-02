@@ -423,20 +423,12 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(projects::get_project_name))
         .routes(routes!(projects::list_members, projects::add_member))
         .routes(routes!(projects::remove_member))
-        .routes(routes!(
-            files::list_files,
-            files::create_file,
-            files::rename_folder,
-            files::delete_folder
-        ))
         .routes(routes!(files::get_archive))
         .routes(routes!(
             files::get_file,
             files::rename_file,
             files::delete_file
         ))
-        .routes(routes!(files::replace_content))
-        .routes(routes!(files::list_file_changes, files::change_file))
         .routes(routes!(files::show_cursor))
         .routes(routes!(versions::list_versions, versions::create_version))
         .routes(routes!(versions::get_version, versions::delete_version))
@@ -484,8 +476,17 @@ fn list_file_routes() -> OpenApiRouter<Arc<Shared>> {
     OpenApiRouter::new()
         .routes(routes!(bundles::get_bundle, bundles::add_bundle))
         .layer(DefaultBodyLimit::max(bundles::MAX_BUNDLE_BYTES))
+        .routes(routes!(
+            files::list_files,
+            files::create_file,
+            files::rename_folder,
+            files::delete_folder
+        ))
+        .routes(routes!(files::replace_content))
+        .routes(routes!(files::list_file_changes, files::change_file))
+        .layer(DefaultBodyLimit::max(files::MAX_BODY_BYTES))
         .routes(routes!(jobs::check_circuits))
-        // Of the route above alone, as those before it have their own.
+        // Each of these is for the routes right above it, as those before have their own.
         .layer(DefaultBodyLimit::max(MAX_CHECK_BYTES))
         .routes(routes!(uploads::upload_circuits))
         .routes(routes!(uploads::get_data))

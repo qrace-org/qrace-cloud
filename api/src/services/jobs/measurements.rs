@@ -32,13 +32,15 @@ const MAX_DESCRIPTION_BYTES: u64 = 64 << 20;
 const MAX_POINTS: u64 = 2_000;
 /// The longest trace of a readout module has 16,384.
 const MAX_TRACE: u64 = 1 << 15;
+/// How many letters of a circuit's name are told.
+const MAX_NAME: usize = 100;
 
 /// A measurement of a circuit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measurement {
     /// That of the variable in the file, as `circuit0_measurement1`.
     pub name: String,
-    /// The name of the circuit, and its place in the job from 0.
+    /// The name of the circuit, or how it begins, and its place in the job from 0.
     pub circuit: String,
     pub circuit_index: usize,
     /// The number in the name of the qubit, as 12 of `q12`.
@@ -94,11 +96,13 @@ pub fn list_measurements(path: &Path) -> Result<Vec<Measurement>, JobError> {
     let circuits = description.attributes.circuits.into_iter().enumerate();
     Ok(circuits
         .flat_map(|(circuit_index, circuit)| {
+            // It is there again for each measurement.
+            let circuit_name: String = circuit.name.chars().take(MAX_NAME).collect();
             let measurements = circuit.measurements.into_iter().enumerate();
             measurements
                 .map(move |(place, (qubit, clbit))| Measurement {
                     name: format!("circuit{circuit_index}_measurement{place}"),
-                    circuit: circuit.name.clone(),
+                    circuit: circuit_name.clone(),
                     circuit_index,
                     qubit,
                     clbit,
@@ -149,10 +153,12 @@ pub fn read_measurement(path: &Path, name: &str) -> Result<Signal, JobError> {
     Ok(signal)
 }
 
+/// Opens the file of a job.
 fn open(path: &Path) -> Result<ZipArchive<File>, JobError> {
     ZipArchive::new(File::open(path)?).map_err(|_| get_unreadable())
 }
 
+/// Finds one of the files that it holds.
 fn find_file<'a>(
     archive: &'a mut ZipArchive<File>,
     name: &str,
@@ -160,6 +166,7 @@ fn find_file<'a>(
     archive.by_name(name).map_err(|_| get_unreadable())
 }
 
+/// Reads what it says of itself.
 fn read_description(archive: &mut ZipArchive<File>) -> Result<Description, JobError> {
     let mut text = String::new();
     find_file(archive, DESCRIPTION_FILE)?

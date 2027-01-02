@@ -21,7 +21,7 @@ use axum::extract::{Path, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, SemaphorePermit};
 use utoipa::ToSchema;
 
 use super::Shared;
@@ -69,12 +69,11 @@ pub async fn get_bundle(
     Path(project_id): Path<String>,
 ) -> Result<Response, ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
-    let _turn = WORKERS.acquire().await.expect("nobody closes it");
+    let turn = WORKERS.acquire().await.expect("nobody closes it");
     let versions = shared.files.list_versions_of_project(&project_id).await?;
     let files = shared.files.list_open(&project_id, "").await?;
-    let bundle = tokio::task::spawn_blocking(move || write_history(&files, &versions))
-        .await
-        .map_err(|error| ApiError::Files(error.to_string()))?
+    let bundle = work(turn, move || write_history(&files, &versions))
+        .await?
         .map_err(|error| ApiError::Files(error.to_string()))?;
     let headers = [
         (header::CONTENT_TYPE, "application/octet-stream"),
@@ -108,10 +107,9 @@ pub async fn add_bundle(
 ) -> Result<Json<BundleFiles>, ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
     let bundle = body.map_err(|error| ApiError::Rejected(error.status(), error.body_text()))?;
-    let _turn = WORKERS.acquire().await.expect("nobody closes it");
-    let past_files = tokio::task::spawn_blocking(move || read_history(&bundle))
-        .await
-        .map_err(|error| ApiError::Files(error.to_string()))?
+    let turn = WORKERS.acquire().await.expect("nobody closes it");
+    let past_files = work(turn, move || read_history(&bundle))
+        .await?
         .map_err(|error| ApiError::Invalid(error.to_string()))?;
     if past_files.is_empty() {
         let message = "the repository has no file whose name ends in .qasm";
@@ -143,6 +141,20 @@ pub async fn add_bundle(
     }
     shared.tell_of_file(&project_id, None).await;
     Ok(Json(BundleFiles { files, refused }))
+}
+
+/// Works on a thread of its own. The turn lasts as long as the work, which goes on if the one who asked hangs up.
+async fn work<T: Send + 'static>(
+    turn: SemaphorePermit<'static>,
+    act: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    let result = tokio::task::spawn_blocking(move || {
+        let _turn = turn;
+        act()
+    });
+    result
+        .await
+        .map_err(|error| ApiError::Files(error.to_string()))
 }
 
 /// Finds the line in which a file is no circuit.

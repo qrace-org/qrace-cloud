@@ -34,7 +34,7 @@ static READERS: Semaphore = Semaphore::const_new(2);
 pub struct Measurement {
     /// Its name in the file of the job, as `circuit0_measurement1`.
     name: String,
-    /// The name of its circuit.
+    /// The name of its circuit, or how it begins.
     circuit: String,
     /// The place of its circuit in the job, from 0.
     circuit_index: usize,
@@ -141,11 +141,17 @@ impl Shared {
     }
 }
 
-/// Reads a file on a thread of its own, after those that came before.
+/// Reads a file on a thread of its own, after those that came before. The turn lasts as long as that, also if the one who asked
+/// hangs up.
 async fn read<T: Send + 'static>(
     act: impl FnOnce() -> Result<T, JobError> + Send + 'static,
 ) -> Result<T, ApiError> {
-    let _turn = READERS.acquire().await.expect("nobody closes it");
-    let result = tokio::task::spawn_blocking(act).await;
-    Ok(result.map_err(|error| ApiError::Files(error.to_string()))??)
+    let turn = READERS.acquire().await.expect("nobody closes it");
+    let result = tokio::task::spawn_blocking(move || {
+        let _turn = turn;
+        act()
+    });
+    Ok(result
+        .await
+        .map_err(|error| ApiError::Files(error.to_string()))??)
 }

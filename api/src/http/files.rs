@@ -30,6 +30,9 @@ use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts::User;
 use crate::services::files::{self, NewChanges, NewFile, TextChange, write_archive};
 
+/// The largest body with the content of a file, in bytes. JSON takes more of them for some letters than the file does.
+pub const MAX_BODY_BYTES: usize = 8 << 20;
+
 const MAX_CLIENT_ID: usize = 100;
 
 /// A circuit in OpenQASM 3 that the members of a project write together.

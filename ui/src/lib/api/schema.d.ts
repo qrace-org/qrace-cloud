@@ -1789,7 +1789,7 @@ export interface components {
         };
         /** @description A measurement of a circuit. */
         Measurement: {
-            /** @description The name of its circuit. */
+            /** @description The name of its circuit, or how it begins. */
             circuit: string;
             /** @description The place of its circuit in the job, from 0. */
             circuit_index: number;

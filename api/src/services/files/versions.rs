@@ -20,7 +20,7 @@ use uuid::Uuid;
 use super::error::FileError;
 use super::file::{File, OpenFile};
 use super::history::PastVersion;
-use super::store::{Files, check_room, count_length, find_file};
+use super::store::{Files, check_room, check_version_count, count_length, find_file};
 use crate::libs::db::time::{from_millis, to_millis};
 
 const COLUMNS: &str = "file_versions.id, file_id, project_id, bytes, message, users.email AS author, \
@@ -74,6 +74,7 @@ impl Files {
         }
         let bytes = count_length(&content);
         check_room(&mut transaction, project_id, bytes, max_bytes).await?;
+        check_version_count(&mut transaction, project_id, 1).await?;
         let version = PastVersion {
             content,
             message: message.to_owned(),

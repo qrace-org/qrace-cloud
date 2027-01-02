@@ -7019,7 +7019,7 @@
         "properties": {
           "circuit": {
             "type": "string",
-            "description": "The name of its circuit."
+            "description": "The name of its circuit, or how it begins."
           },
           "circuit_index": {
             "type": "integer",

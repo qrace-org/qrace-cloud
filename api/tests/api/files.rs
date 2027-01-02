@@ -23,7 +23,7 @@ use zip::ZipArchive;
 
 use crate::utils::browser::{Browser, ORIGIN, SharedCloud, read_change, watch};
 use crate::utils::cloud::Answer;
-use crate::utils::git::run_git;
+use crate::utils::git::{import_commits, run_git};
 
 const BELL: &str = "OPENQASM 3.0;\nqubit[2] q;\n";
 
@@ -189,6 +189,38 @@ async fn two_who_write_at_once_come_to_the_same_text() {
 }
 
 #[tokio::test]
+async fn a_file_of_the_most_bytes_is_sent_though_its_json_has_more() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let lines = "\n".repeat(1 << 20);
+
+    let bell = folder.add_file("bell.qasm", &lines).await;
+    let content = json!({"content": format!("{lines}x")});
+    let refused = folder
+        .ask(Method::PUT, &format!("{bell}/content"), content)
+        .await;
+
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(refused.body.contains("at most 1 MiB"), "{}", refused.body);
+}
+
+#[tokio::test]
+async fn a_folder_goes_up_to_where_another_of_its_name_was() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    folder.add_file("x/a/a/f.qasm", BELL).await;
+    folder.add_file("x/a/f.qasm", BELL).await;
+
+    let up = json!({"folder": "x/a", "path": "x"});
+    let answer = folder.ask(Method::PATCH, "", up).await;
+
+    assert_eq!(answer.status, StatusCode::NO_CONTENT, "{}", answer.body);
+    assert_eq!(folder.list_paths().await, ["x/a/f.qasm", "x/f.qasm"]);
+}
+
+#[tokio::test]
 async fn a_change_that_does_not_fit_changes_nothing() {
     let shared = SharedCloud::start().await;
     let ada = shared.sign_in("ada").await;
@@ -349,6 +381,39 @@ async fn the_history_goes_to_git_and_comes_back() {
     assert_eq!(messages, ["Change pairs/bell.qasm", "Start"]);
     let first = format!("{bell}/versions/{}", versions[1]["id"].as_str().unwrap());
     assert_eq!(other.read(&first).await["content"], long);
+}
+
+#[tokio::test]
+async fn a_history_of_more_versions_than_a_project_may_have_is_refused() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let address = shared.cloud.serve().await;
+    let computer = tempfile::tempdir().unwrap();
+    // As `git fast-import` reads commits, which change an empty file to one of a space and back.
+    let commits = (0..=10_000).map(|index| {
+        let space = " ".repeat(index % 2);
+        let length = space.len();
+        format!("commit refs/heads/main\ncommitter a <> {index} +0000\ndata 0\nM 644 inline a.qasm\ndata {length}\n{space}\n")
+    });
+    std::fs::write(computer.path().join("commits"), commits.collect::<String>()).unwrap();
+    run_git(
+        computer.path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    import_commits(computer.path(), "commits");
+    run_git(
+        computer.path(),
+        &["bundle", "create", "--quiet", "long.bundle", "--all"],
+    );
+
+    let bundle = std::fs::read(computer.path().join("long.bundle")).unwrap();
+    let answer = folder.ask_for_bundle(address, Some(bundle)).await;
+    let answer: Value = serde_json::from_slice(&answer).unwrap();
+
+    let detail = answer["refused"][0]["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("at most 10000 versions"), "{answer}");
+    assert!(folder.list_paths().await.is_empty());
 }
 
 #[tokio::test]
