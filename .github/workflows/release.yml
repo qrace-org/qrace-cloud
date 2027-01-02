@@ -103,6 +103,8 @@ jobs:
           pattern: packages-*
           path: dist
           merge-multiple: true
+      - run: sha256sum -- * > SHA256SUMS
+        working-directory: dist
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}

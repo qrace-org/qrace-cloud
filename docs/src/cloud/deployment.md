@@ -5,9 +5,10 @@ your own computer, follow [the tutorial](../tutorial.md) first.
 
 ## 1. Install
 
-Every release has a package:
+Every release has a package, and a file `SHA256SUMS` to check it with:
 
 ```shell
+sha256sum --check --ignore-missing SHA256SUMS
 sudo apt install ./qrace-cloud_<version>_amd64.deb
 ```
 

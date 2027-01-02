@@ -8,10 +8,11 @@ own instead, follow the [quick start](quick-start.md).
 Each release has a package for Ubuntu 22.04, Debian 12 and later, on x86_64 and arm64. It runs devices on Qblox clusters
 and simulated devices.
 
-1. Install the package. It asks for a first instance: its name (which becomes its `QRACE_RUNNER_DEFAULT_PREFIX`), its device
-   and its port.
+1. Check the package with the release's `SHA256SUMS`, and install it. It asks for a first instance: its name (which becomes its
+   `QRACE_RUNNER_DEFAULT_PREFIX`), its device and its port.
 
    ```shell
+   sha256sum --check --ignore-missing SHA256SUMS
    sudo apt install ./qrace-runner_<version>_amd64.deb
    ```
 

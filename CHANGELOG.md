@@ -15,6 +15,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   which are still to come, and encrypts nothing yet.
 - **Cloud**, **Pages**: the files of an encrypted project are stored so that only its members can open them, and one who has left opens
   nothing new. No project can be encrypted yet.
+- **Cloud**, **Runner**: each release has a file `SHA256SUMS`, to check its packages with. Before, one compared them by eye with what
+  GitHub shows.
 
 ### Changed
 
