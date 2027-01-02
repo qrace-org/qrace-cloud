@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { type PrivacyInfo, privacyQuery } from "@/lib/api/privacy";
+import { formatDays } from "@/lib/time";
 
 const LINK = "text-link underline-offset-4 hover:underline";
 
@@ -295,7 +296,7 @@ function Retention({ info }: { info: PrivacyInfo }) {
       </p>
       <p>
         The computers that run the chips keep copies of your jobs{" "}
-        {isSet(device_retention.job_days)
+        {device_retention.job_days != null
           ? `for up to ${formatDays(device_retention.job_days)} after they end`
           : "for a time of their own"}
         . If you delete your account, they delete your bookings to come, and
@@ -362,15 +363,4 @@ function formatEnd(
   return days
     ? `Until ${deed}, or ${formatDays(days)} after ${event}`
     : `Until ${deed}`;
-}
-
-/** Whether there is a number of days. */
-function isSet(days?: number | null): days is number {
-  return days !== undefined && days !== null;
-}
-
-/** Writes a number of days, which is without limit if there is none. */
-function formatDays(days?: number | null): string {
-  if (!isSet(days)) return "Without limit";
-  return days === 1 ? "1 day" : `${days} days`;
 }

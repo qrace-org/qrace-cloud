@@ -50,6 +50,7 @@ const OWN = { ...SHARED, id: "4", name: "Optics", description: "Light", owner_id
 const DISABLED = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "grace" },
+  "/privacy": { device_retention: { job_days: 14 } },
   "/me/passphrase": { is_set: false, is_unlocked: false },
   "/projects": { data: [SHARED, DISABLED, OWN, PERSONAL] },
   "/projects/2/members": [
@@ -155,7 +156,9 @@ it("encrypts a project once its owner has given their passphrase and says yes", 
   await userEvent.click(toggle);
   await userEvent.type(await screen.findByLabelText("Passphrase"), "correct{Enter}");
   const question = await screen.findByRole("dialog", { name: "Encrypt project “Optics”?" });
-  expect(question).toHaveTextContent(/Older backups.*stay readable/);
+  expect(question).toHaveTextContent("Old backups stay readable");
+  const copies = "may keep a copy of deleted jobs for up to 14 days.";
+  await vi.waitFor(() => expect(question).toHaveTextContent(copies));
   await userEvent.click(within(question).getByRole("button", { name: "Encrypt" }));
 
   await vi.waitFor(() =>

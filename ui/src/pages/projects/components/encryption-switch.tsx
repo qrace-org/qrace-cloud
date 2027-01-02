@@ -26,12 +26,15 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { setEncryption } from "@/lib/api/encryption";
 import { passphraseQuery } from "@/lib/api/passphrase";
+import { privacyQuery } from "@/lib/api/privacy";
 import type { Project } from "@/lib/api/projects";
+import { formatDays } from "@/lib/time";
 
 /** Turns the encryption of a project on and off, after a question. Whoever has not given their passphrase does that first. */
 export function EncryptionSwitch({ project }: Props) {
   const queryClient = useQueryClient();
   const { data: passphrase } = useQuery(passphraseQuery);
+  const { data: privacy } = useQuery(privacyQuery);
   const [isAsked, setIsAsked] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const { id, name, is_encrypted } = project;
@@ -84,8 +87,9 @@ export function EncryptionSwitch({ project }: Props) {
             }
           : {
               title: `Encrypt project “${name}”?`,
-              description:
-                "Only its members can then open it, once you have confirmed each of them, and its tokens have to be made anew. If all lose their passphrases and recovery codes, nobody can. Older backups, logs of chips and deleted data stay readable.",
+              description: describeEncryption(
+                privacy?.device_retention.job_days,
+              ),
               confirmText: "Encrypt",
             })}
       />
@@ -95,4 +99,16 @@ export function EncryptionSwitch({ project }: Props) {
 
 interface Props {
   project: Project;
+}
+
+/** Says what it means to encrypt a project, and what stays readable. */
+function describeEncryption(copyDays?: number | null) {
+  const time =
+    copyDays == null ? "for some time" : `for up to ${formatDays(copyDays)}`;
+  return [
+    "Only its members can then open it, once you have confirmed each of them, and its tokens have to be made anew.",
+    "If all lose their passphrases and recovery codes, nobody can.",
+    "Old backups stay readable, as do logs of chips and what disks have not yet written over.",
+    `The computer of a chip may keep a copy of deleted jobs ${time}.`,
+  ].join(" ");
 }
