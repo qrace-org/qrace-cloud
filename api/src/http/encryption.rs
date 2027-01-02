@@ -24,7 +24,6 @@ use utoipa::ToSchema;
 use super::Shared;
 use super::body::Body;
 use super::caller::{BrowserSession, Caller, SignedIn};
-use super::projects::ProjectName;
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
 use crate::services::accounts::{self, Member, OpenProject};
@@ -104,6 +103,15 @@ pub struct ComparedCode {
     code: String,
 }
 
+/// An encrypted project that only oneself can open.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LostProject {
+    id: String,
+    name: String,
+    /// Whether it has other members, who would lose it too. One of them has to be confirmed before one deletes one's passphrase.
+    has_others: bool,
+}
+
 impl Encryption {
     fn new(
         encryption: accounts::Encryption,
@@ -135,6 +143,16 @@ impl From<accounts::Obstacle> for Obstacle {
             accounts::Obstacle::Unconfirmed => Self::Unconfirmed,
             accounts::Obstacle::Unaccepted => Self::Unaccepted,
             accounts::Obstacle::Unopened => Self::Unopened,
+        }
+    }
+}
+
+impl From<accounts::LostProject> for LostProject {
+    fn from(project: accounts::LostProject) -> Self {
+        Self {
+            id: project.id,
+            name: project.name,
+            has_others: project.has_others,
         }
     }
 }
@@ -374,22 +392,22 @@ pub async fn accept_device(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Lists the encrypted projects of others that nobody could open any more if one deleted oneself now.
+/// Lists the encrypted projects that only oneself can open, and nobody any more without one's account or passphrase.
 #[utoipa::path(
     get,
     path = "/me/lost-projects",
     tag = "encryption",
-    responses((status = 200, body = Vec<ProjectName>), (status = 401, body = ErrorBody))
+    responses((status = 200, body = Vec<LostProject>), (status = 401, body = ErrorBody))
 )]
 pub async fn list_lost_projects(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
-) -> Result<Json<Vec<ProjectName>>, ApiError> {
+) -> Result<Json<Vec<LostProject>>, ApiError> {
     let projects = shared
         .project_keys
         .list_only_opened_by(&caller.user.id)
         .await?;
-    Ok(Json(projects.into_iter().map(ProjectName::from).collect()))
+    Ok(Json(projects.into_iter().map(LostProject::from).collect()))
 }
 
 /// Why something encrypted is missing in what a user gets with other things, which are not to be missing for it. An error that has

@@ -34,7 +34,7 @@ pub use erasures::Erasures;
 pub use error::AccountError;
 pub use keys::{Keys, PassphraseState};
 pub use project_keys::{
-    Conversion, Encryption, Member, Obstacle, OpenProject, ProjectKeys, ProjectName, WaitingMember,
+    Conversion, Encryption, LostProject, Member, Obstacle, OpenProject, ProjectKeys, WaitingMember,
 };
 pub use projects::{Project, ProjectChange, Projects};
 pub use requests::{Decision, Request, RequestFilter, RequestStatus, Requests, Wish};

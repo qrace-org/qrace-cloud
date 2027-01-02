@@ -23,8 +23,8 @@ import {
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteMe, meQuery } from "@/lib/api/auth";
-import { lostProjectsQuery } from "@/lib/api/encryption";
-import { projectsQuery } from "@/lib/api/projects";
+import { useLostProjects } from "@/hooks/use-lost-projects";
+import { formatNames, projectsQuery } from "@/lib/api/projects";
 
 const DELETED =
   "Your jobs, tokens, requests, bookings and personal project are deleted, and only records without your name stay.";
@@ -58,7 +58,7 @@ export function AccountCard() {
 function DeleteAccount({ userId }: DeleteAccountProps) {
   const navigate = useNavigate();
   const { data: projects } = useSuspenseQuery(projectsQuery);
-  const { data: lost } = useSuspenseQuery(lostProjectsQuery);
+  const lost = useLostProjects().filter(({ has_others }) => has_others);
   const owned = projects.filter(
     ({ is_personal, owner_id }) => !is_personal && owner_id === userId,
   );
@@ -80,7 +80,7 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
       <ConfirmDialog
         trigger={trigger}
         title="Transfer projects"
-        description={`Transfer or delete ${listNames(owned)} first.`}
+        description={`Transfer or delete ${formatNames(owned)} first.`}
         confirmText="View"
         onConfirm={async () => navigate("/projects")}
       />
@@ -100,11 +100,7 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
 
 /** Says which projects nobody can open once the account is gone. */
 function describeLoss(projects: { name: string }[]) {
-  return `You are the last one who can open ${listNames(projects)}: confirm another member there first, or nobody can open what is in it again.`;
-}
-
-function listNames(projects: { name: string }[]) {
-  return projects.map(({ name }) => `“${name}”`).join(", ");
+  return `You are the last one who can open ${formatNames(projects)}: confirm another member there first, or nobody can open what is in it again.`;
 }
 
 interface DeleteAccountProps {

@@ -157,7 +157,7 @@ it("deletes the account once one confirms", async () => {
 });
 
 it("names the projects that nobody can open once the account is gone", async () => {
-  lost = [{ id: "3", name: "Physics" }];
+  lost = [{ id: "3", name: "Physics", has_others: true }];
   renderPage();
 
   await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
@@ -165,6 +165,44 @@ it("names the projects that nobody can open once the account is gone", async () 
   const warning = /last one who can open “Physics”: confirm another member there first/;
   expect(screen.getByText(warning)).toBeVisible();
   expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+});
+
+it("does not count projects of one's own as lost with the account", async () => {
+  lost = [{ id: "1", name: "x", has_others: false }];
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+
+  expect(screen.queryByText(/last one who can open/)).not.toBeInTheDocument();
+});
+
+it("sends the last one who can open a project to confirm a member before the passphrase goes", async () => {
+  isPassphraseSet = true;
+  lost = [
+    { id: "3", name: "Physics", has_others: true },
+    { id: "1", name: "x", has_others: false },
+  ];
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete passphrase" }));
+  const reason = /^Nobody else can open “Physics”: confirm another member first, or have it deleted/;
+  expect(screen.getByText(reason)).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "View" }));
+
+  expect(await screen.findByText("the projects")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+it("names the projects that are lost with the passphrase", async () => {
+  isPassphraseSet = true;
+  lost = [{ id: "1", name: "x", has_others: false }];
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete passphrase" }));
+  expect(screen.getByText("No member can open “Personal” again.")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+  await vi.waitFor(() => expect(sent).toEqual(["delete /me/passphrase"]));
 });
 
 it("sends an owner to give their projects away first", async () => {

@@ -221,7 +221,9 @@ key is stored as it is, and the private one encrypted only, each time in another
 | The secret in the cookie of a browser where the passphrase was given | `sessions` | One signs out there, or the passphrase is changed, recovered or deleted in another browser |
 
 The cloud stores neither the passphrase nor the code, so nobody can look them up. Who has lost both deletes the passphrase and sets
-another. The keys are new ones then, and what only the old ones opened is lost. Tokens from before still open their projects.
+another. The keys are new ones then, and what only the old ones opened is lost. Tokens from before still open their projects. Who was the
+last one who could open a project with other members has its owner delete it or remove the others first, as the cloud refuses to delete
+the passphrase before.
 
 A token that is for a project has a pair of its own in `tokens`, whose private key is encrypted with the token. It opens that project
 and no other.
@@ -276,8 +278,10 @@ What it does not protect from:
 - **What memory leaves on a disk.** The packages turn off core dumps. Encrypt the swap space of the server and of each runner,
   [as its deployment says](../runner/deployment.md#encrypt-the-swap-space).
 - **A project that nobody can open any more** is lost: its members have all lost their passphrase and recovery code, or the last one who
-  could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it. A deletion is
-  never refused for it: `/api/v1/me/lost-projects` has what it would close, for the page to say so first.
+  could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it, nor delete
+  their passphrase, as long as it has other members. Without any, as in a personal project, nobody could be confirmed, so the passphrase
+  can be deleted: otherwise who has lost it and the recovery code could never set another. The deletion of an account is never refused.
+  `/api/v1/me/lost-projects` has what either would close, for the page to say so first.
 
 ### Turning encryption on and off
 

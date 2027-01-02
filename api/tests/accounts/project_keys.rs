@@ -140,6 +140,35 @@ fn read_obstacle(opened: Result<OpenProject, AccountError>) -> Option<Obstacle> 
 }
 
 #[tokio::test]
+async fn a_disabled_member_does_not_stand_in_for_the_last_one_who_can_open_a_project() {
+    let encrypted = Encrypted::create().await;
+    let eve = encrypted.add_confirmed("eve@example.com").await;
+    let (ada, keys) = (
+        &encrypted.ada.user.id,
+        Keys::new(encrypted.accounts.db.clone()),
+    );
+    let disable = format!(
+        "UPDATE users SET is_active = 0 WHERE id = '{}'",
+        eve.user.id
+    );
+    encrypted.run(&disable).await;
+
+    let refused = keys.delete_passphrase(ada).await;
+    encrypted.run("UPDATE users SET is_active = 0").await;
+    let lost = encrypted.keys.list_only_opened_by(ada).await.unwrap();
+
+    assert!(
+        matches!(refused, Err(AccountError::Conflict(_))),
+        "{refused:?}"
+    );
+    let lost: Vec<_> = lost
+        .iter()
+        .map(|lost| (&lost.id, lost.has_others))
+        .collect();
+    assert_eq!(lost, [(&encrypted.project.id, true)]);
+}
+
+#[tokio::test]
 async fn a_member_opens_a_project_once_both_have_compared_codes() {
     let encrypted = Encrypted::create().await;
     let (keys, project) = (&encrypted.keys, &encrypted.project);
