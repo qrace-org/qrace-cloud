@@ -23,7 +23,7 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::body::{Body, check_length};
-use super::caller::{Browser, Caller};
+use super::caller::{BrowserSession, Caller};
 use super::page::{Page, Part};
 use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts;
@@ -117,7 +117,8 @@ pub async fn list_tokens(
     ))
 }
 
-/// Creates a token, and shows its secret this once. In a browser only, so that a token that is stolen makes no others.
+/// Creates a token, and shows its secret this once. In a browser only, so that a token that is stolen makes no others. One for an
+/// encrypted project takes a browser that opens the project.
 #[utoipa::path(
     post,
     path = "/tokens",
@@ -128,11 +129,12 @@ pub async fn list_tokens(
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn create_token(
     State(shared): State<Arc<Shared>>,
-    Browser(user): Browser,
+    session: BrowserSession,
     Body(new): Body<NewToken>,
 ) -> Result<(StatusCode, Json<CreatedToken>), ApiError> {
     check_length("title", &new.title, MAX_TITLE)?;
@@ -143,11 +145,16 @@ pub async fn create_token(
         )));
     }
     let lifetime = TimeDelta::days(new.days.into());
+    let (user, project_id) = (&session.user, new.project_id.as_deref());
+    let pair = match project_id {
+        Some(_) => shared.open_own_keys(&session).await?,
+        None => None,
+    };
     let (token, secret) = shared
         .tokens
-        .create(&user, new.project_id.as_deref(), &new.title, lifetime)
+        .create(user, project_id, pair.as_ref(), &new.title, lifetime)
         .await?;
-    shared.note(&user, "create-token", &token.id).await?;
+    shared.note(user, "create-token", &token.id).await?;
     Ok((
         StatusCode::CREATED,
         Json(CreatedToken {

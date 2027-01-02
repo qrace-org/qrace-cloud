@@ -17,6 +17,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   nothing new. No project can be encrypted yet.
 - **Cloud**, **Runner**: each release has a file `SHA256SUMS`, to check its packages with. Before, one compared them by eye with what
   GitHub shows.
+- **Cloud**: a token that a member makes for an encrypted project opens it, until the token ends. Before, no token did.
 
 ### Changed
 

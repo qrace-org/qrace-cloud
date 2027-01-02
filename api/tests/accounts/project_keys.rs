@@ -10,10 +10,11 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+use chrono::TimeDelta;
 use qrace_cloud::libs::crypto::{Key, KeyPair, KeyRing};
 use qrace_cloud::services::accounts::{
     AccountError, Encryption, Keys, Member, Obstacle, OpenProject, Project, ProjectKeys, Sessions,
-    User,
+    Tokens, User,
 };
 use qrace_cloud::services::files::{FileError, Files, NewFile};
 
@@ -96,7 +97,7 @@ impl Encrypted {
 impl Person {
     async fn create(accounts: &Accounts, email: &str) -> Self {
         let user = accounts.add_user(email).await;
-        let sessions = Sessions::new(accounts.db.clone(), chrono::TimeDelta::hours(1));
+        let sessions = Sessions::new(accounts.db.clone(), TimeDelta::hours(1));
         let session = sessions.begin(&user).await.unwrap();
         let pair = set_passphrase(accounts, &user, &session).await;
         Self {
@@ -110,6 +111,7 @@ impl Person {
         Member {
             project_id: &project.id,
             user_id: &self.user.id,
+            token_id: None,
             pair: Some(&self.pair),
         }
     }
@@ -362,6 +364,7 @@ async fn who_gives_no_passphrase_is_told_what_is_missing() {
         let member = Member {
             project_id: id,
             user_id: &user.id,
+            token_id: None,
             pair: None,
         };
         found.push(read_obstacle(encrypted.keys.open(member).await));
@@ -369,4 +372,92 @@ async fn who_gives_no_passphrase_is_told_what_is_missing() {
 
     let expected = [Some(Obstacle::Locked), Some(Obstacle::NoPassphrase), None];
     assert_eq!(found, expected);
+}
+
+#[tokio::test]
+async fn a_token_that_a_member_makes_opens_the_project_until_it_ends() {
+    let encrypted = Encrypted::create().await;
+    let (ada, project) = (&encrypted.ada, &encrypted.project);
+    let bob = encrypted.add_confirmed("bob@example.com").await;
+    let keys = Keys::new(encrypted.accounts.db.clone());
+    let tokens = Tokens::new(encrypted.accounts.db.clone());
+    let before = encrypted.open(ada).await.unwrap().seal("bell", LABEL);
+
+    let hour = TimeDelta::hours(1);
+    let made = tokens.create(
+        &ada.user,
+        Some(&project.id),
+        Some(&ada.pair),
+        "laptop",
+        hour,
+    );
+    let (token, secret) = made.await.unwrap();
+    let pair = keys.open_with_token(&secret).await.unwrap().unwrap();
+    let as_program = Member {
+        token_id: Some(&token.id),
+        pair: Some(&pair),
+        ..ada.as_member(project)
+    };
+    let of_token = encrypted.keys.open(as_program).await.unwrap();
+    // The program comes first after bob has left, and ada finds the key that it has made.
+    let left = &encrypted.accounts.projects;
+    left.remove_member(&project.id, &bob.user.id).await.unwrap();
+    let after = encrypted.keys.open(as_program).await.unwrap();
+    let sealed = after.seal("ghz", LABEL);
+    let of_ada = encrypted.keys.open(ada.as_member(project)).await.unwrap();
+
+    assert_eq!(of_token.open(before, LABEL).unwrap(), "bell");
+    assert!(after.is_renewed());
+    assert_eq!(of_ada.open(sealed, LABEL).unwrap(), "ghz");
+    let other = Member {
+        token_id: Some("another"),
+        ..as_program
+    };
+    assert!(encrypted.keys.open(other).await.is_err());
+    tokens.delete(&ada.user, &token.id).await.unwrap();
+    let later = encrypted.keys.open(ada.as_member(project)).await.unwrap();
+    assert!(after.open(later.seal("w", LABEL), LABEL).is_err());
+}
+
+#[tokio::test]
+async fn a_token_that_has_run_out_opens_nothing_that_comes_later() {
+    let encrypted = Encrypted::create().await;
+    let (ada, project) = (&encrypted.ada, &encrypted.project);
+    let tokens = Tokens::new(encrypted.accounts.db.clone());
+    let made = tokens.create(
+        &ada.user,
+        Some(&project.id),
+        Some(&ada.pair),
+        "laptop",
+        TimeDelta::hours(1),
+    );
+    made.await.unwrap();
+    let before = encrypted.open(ada).await.unwrap();
+
+    encrypted.run("UPDATE tokens SET expires_at = 1").await;
+    let after = encrypted.open(ada).await.unwrap();
+
+    assert!(!before.is_renewed() && after.is_renewed());
+    assert!(before.open(after.seal("ghz", LABEL), LABEL).is_err());
+}
+
+#[tokio::test]
+async fn only_who_opens_a_project_makes_a_token_for_it() {
+    let encrypted = Encrypted::create().await;
+    let (ada, project) = (&encrypted.ada, &encrypted.project);
+    let bob = encrypted.add("bob@example.com").await;
+    let tokens = Tokens::new(encrypted.accounts.db.clone());
+
+    for (person, pair, expected) in [
+        (ada, None, Obstacle::Locked),
+        (&bob, Some(&bob.pair), Obstacle::Unconfirmed),
+    ] {
+        let hour = TimeDelta::hours(1);
+        let made = tokens.create(&person.user, Some(&project.id), pair, "laptop", hour);
+        let Err(AccountError::Closed(obstacle)) = made.await else {
+            panic!("a token was made");
+        };
+        assert_eq!(obstacle, expected);
+        assert!(tokens.list(&person.user, 0, 10).await.unwrap().is_empty());
+    }
 }

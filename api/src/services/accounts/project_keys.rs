@@ -10,10 +10,10 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! The keys of encrypted projects, which only their members open.
+//! The keys of encrypted projects, which only their members open, and the tokens that they make for them.
 //!
 //! A project's key is encrypted for the public key of each member, by another member who has compared the code of that key with
-//! them. A list of who was given it is encrypted with it, so nobody puts another public key in place of a member's. A member
+//! them. A token gets it from the member who makes it. A list of who was given it is encrypted with it, so nobody puts another public key in place of a member's. A member
 //! notes the project's key with one that only their private key gives, and takes another one only if it follows that.
 
 use std::collections::HashMap;
@@ -26,6 +26,9 @@ use crate::libs::db::Db;
 use crate::libs::db::time::to_millis;
 use crate::services::accounts::error::AccountError;
 
+/// What the name of a token begins with where it stands beside the ids of users.
+const TOKEN: &str = "token ";
+
 /// A project that one may work in, with what opens its contents if they are encrypted.
 #[derive(Debug, Clone)]
 pub struct OpenProject {
@@ -37,7 +40,7 @@ pub struct OpenProject {
 /// Why somebody cannot open what is in an encrypted project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Obstacle {
-    /// They ask with a token.
+    /// They ask with a token that was not made for the project, or not since it is encrypted.
     Program,
     /// They have no passphrase.
     NoPassphrase,
@@ -85,17 +88,19 @@ pub struct ProjectKeys {
 pub struct Member<'a> {
     pub project_id: &'a str,
     pub user_id: &'a str,
-    /// Their keys, if they are open.
+    /// The token that they ask with, if it is for the project.
+    pub token_id: Option<&'a str>,
+    /// Their keys, or those of the token, if they are open.
     pub pair: Option<&'a KeyPair>,
 }
 
-/// Who was given the key of a project, with the public key that it was encrypted for.
+/// Who was given the key of a project, by [`Member::name`], with the public key that it was encrypted for.
 type Holders = HashMap<String, String>;
 
-/// The members of a project, by their ids.
+/// The members of a project, by their ids, and the tokens that were made for it, by their names.
 type Members = HashMap<String, MemberKeys>;
 
-/// What the database has of the keys of a member.
+/// What the database has of the keys of a member or a token.
 struct MemberKeys {
     /// Theirs, if they have a passphrase.
     public: Option<String>,
@@ -125,11 +130,23 @@ impl Obstacle {
     #[must_use]
     pub fn describe(self) -> &'static str {
         match self {
-            Self::Program => "the project is encrypted: its files open in a browser only",
+            Self::Program => {
+                "the project is encrypted: its files open in a browser only, and its jobs also with a token that a member made for it"
+            }
             Self::NoPassphrase => "the project is encrypted: set a passphrase first",
             Self::Locked => "the project is encrypted: give your passphrase in this browser",
             Self::Unconfirmed => "the project is encrypted: a member has to confirm your key first",
             Self::Unaccepted => "the project is encrypted: compare the code of its key first",
+        }
+    }
+}
+
+impl Member<'_> {
+    /// Who has the project's key, among users and tokens.
+    fn name(&self) -> String {
+        match self.token_id {
+            Some(id) => name_token(id),
+            None => self.user_id.to_owned(),
         }
     }
 }
@@ -191,8 +208,7 @@ impl OpenProject {
             (None, None) => true,
             (Some(keys), Some(kept)) if kept.older.len() + 1 == keys.generation() => {
                 let holders = open_holders(keys, &kept, &self.id)?;
-                let members = list_members(connection, &self.id).await?;
-                !has_leaver(&holders, &members)
+                !has_leaver(&holders, &list_all(connection, &self.id).await?)
             }
             _ => false,
         };
@@ -258,12 +274,12 @@ impl ProjectKeys {
         };
         let Some(pair) = member.pair else {
             return Err(AccountError::Closed(
-                find_closed(&mut connection, member.user_id).await?,
+                find_closed(&mut connection, member).await?,
             ));
         };
         // Most requests change nothing, and need not wait for each other.
         if let Ok(Found::Open(keys)) = find_keys(&mut connection, member, pair, &kept).await {
-            let members = list_members(&mut connection, member.project_id).await?;
+            let members = list_all(&mut connection, member.project_id).await?;
             let holders = open_holders(&keys, &kept, member.project_id);
             if holders.is_ok_and(|holders| !has_leaver(&holders, &members)) {
                 return Ok(OpenProject {
@@ -389,12 +405,54 @@ impl ProjectKeys {
     /// Begins a change to the keys of a project. Another one, and who writes into the project, waits until it is done.
     async fn begin(&self, project_id: &str) -> Result<Transaction<'static, Any>, AccountError> {
         let mut transaction = self.db.begin().await?;
-        sqlx::query("UPDATE projects SET is_active = is_active WHERE id = $1")
-            .bind(project_id)
-            .execute(&mut *transaction)
-            .await?;
+        lock_project(&mut transaction, project_id).await?;
         Ok(transaction)
     }
+}
+
+/// Gives the key of a project to a new token of a member, if it is encrypted. It notes the key at once, as the member knows it.
+///
+/// # Errors
+///
+/// Fails if the project is encrypted and the member cannot open it.
+pub(crate) async fn admit_token(
+    connection: &mut AnyConnection,
+    member: Member<'_>,
+    token_id: &str,
+    token_pair: &KeyPair,
+) -> Result<(), AccountError> {
+    let project_id = member.project_id;
+    lock_project(connection, project_id).await?;
+    if find_kept(connection, project_id).await?.is_none() {
+        return check_keyless(connection, member).await;
+    }
+    let Some(pair) = member.pair else {
+        return Err(AccountError::Closed(find_closed(connection, member).await?));
+    };
+    let keys = settle(connection, member, pair).await?;
+    let kept = find_kept(connection, project_id).await?;
+    let kept = kept.ok_or_else(changed_meanwhile)?;
+    let mut holders = open_holders(&keys, &kept, project_id)?;
+    let public = token_pair.public().as_str().to_owned();
+    holders.insert(name_token(token_id), public);
+    write_holders(connection, project_id, &keys, &holders).await?;
+    let token = Member {
+        token_id: Some(token_id),
+        ..member
+    };
+    note_key(connection, token, token_pair, &keys).await
+}
+
+/// Has others who change the keys of a project, or write into it, wait until the transaction has ended.
+async fn lock_project(
+    connection: &mut AnyConnection,
+    project_id: &str,
+) -> Result<(), AccountError> {
+    sqlx::query("UPDATE projects SET is_active = is_active WHERE id = $1")
+        .bind(project_id)
+        .execute(connection)
+        .await?;
+    Ok(())
 }
 
 /// Opens the keys of a project for a member, and makes another one if somebody who has the last one has left.
@@ -417,11 +475,11 @@ async fn settle(
         Found::Unconfirmed => return Err(AccountError::Closed(Obstacle::Unconfirmed)),
     };
     let mut holders = open_holders(&keys, &kept, project_id)?;
-    let members = list_members(connection, project_id).await?;
+    let members = list_all(connection, project_id).await?;
     if !has_leaver(&holders, &members) {
         return Ok(keys);
     }
-    holders.retain(|user_id, public| is_holder(user_id, public, &members));
+    holders.retain(|name, public| is_holder(name, public, &members));
     let generation = to_number(keys.generation());
     let sealed = keys.renew(&label_project(project_id));
     sqlx::query(
@@ -433,9 +491,9 @@ async fn settle(
     .execute(&mut *connection)
     .await?;
     insert_key(connection, project_id, &keys, &holders).await?;
-    for (user_id, public) in &holders {
+    for (name, public) in &holders {
         let public = PublicKey::from(public.clone());
-        give_key(connection, project_id, user_id, &public, &keys).await?;
+        give_key(connection, project_id, name, &public, &keys).await?;
     }
     note_key(connection, member, pair, &keys).await?;
     Ok(keys)
@@ -448,13 +506,22 @@ async fn find_keys(
     pair: &KeyPair,
     kept: &KeptKeys,
 ) -> Result<Found, AccountError> {
-    let statement =
-        "SELECT sealed_key, known_key FROM project_members WHERE project_id = $1 AND user_id = $2";
+    let statement = match member.token_id {
+        Some(_) => {
+            "SELECT given_key, known_key FROM tokens WHERE project_id = $1 AND user_id = $2 AND id = $3"
+        }
+        None => {
+            "SELECT sealed_key AS given_key, known_key FROM project_members \
+             WHERE project_id = $1 AND user_id = $2 AND $3 = ''"
+        }
+    };
     let row = sqlx::query(statement)
         .bind(member.project_id)
         .bind(member.user_id)
-        .fetch_one(connection)
-        .await?;
+        .bind(member.token_id.unwrap_or_default())
+        .fetch_optional(connection)
+        .await?
+        .ok_or(AccountError::NotFound("project"))?;
     let generation = kept.older.len() + 1;
     let known = row
         .try_get::<Option<String>, _>("known_key")?
@@ -463,13 +530,10 @@ async fn find_keys(
         return Ok(Found::Open(open_ring(key.clone(), kept, member)?));
     }
     let given = row
-        .try_get::<Option<String>, _>("sealed_key")?
+        .try_get::<Option<String>, _>("given_key")?
         .and_then(|sealed| {
-            pair.open_key(
-                &sealed,
-                &label_given(member.project_id, member.user_id, generation),
-            )
-            .ok()
+            let label = label_given(member.project_id, &member.name(), generation);
+            pair.open_key(&sealed, &label).ok()
         });
     let Some(given) = given else {
         return Ok(Found::Unconfirmed);
@@ -520,11 +584,13 @@ async fn check_keyless(
     member: Member<'_>,
 ) -> Result<(), AccountError> {
     let count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM project_members WHERE project_id = $1 AND user_id = $2 \
-         AND (known_key IS NOT NULL OR sealed_key IS NOT NULL)",
+        "SELECT (SELECT COUNT(*) FROM project_members WHERE project_id = $1 AND user_id = $2 \
+         AND (known_key IS NOT NULL OR sealed_key IS NOT NULL)) \
+         + (SELECT COUNT(*) FROM tokens WHERE id = $3 AND (known_key IS NOT NULL OR given_key IS NOT NULL))",
     )
     .bind(member.project_id)
     .bind(member.user_id)
+    .bind(member.token_id)
     .fetch_one(connection)
     .await?;
     if count == 0 {
@@ -582,30 +648,38 @@ async fn insert_key(
     Ok(())
 }
 
-/// Encrypts the last key of a project for a member, who takes it when they come.
+/// Encrypts the last key of a project for a member or a token of the name, who takes it when they come.
 async fn give_key(
     connection: &mut AnyConnection,
     project_id: &str,
-    user_id: &str,
+    name: &str,
     public: &PublicKey,
     keys: &KeyRing,
 ) -> Result<(), AccountError> {
-    let label = label_given(project_id, user_id, keys.generation());
+    let label = label_given(project_id, name, keys.generation());
     let sealed = public
         .seal_key(keys.last(), &label)
         .map_err(|_| AccountError::Conflict("their key is none".to_owned()))?;
-    sqlx::query(
-        "UPDATE project_members SET sealed_key = $1 WHERE project_id = $2 AND user_id = $3",
-    )
-    .bind(sealed)
-    .bind(project_id)
-    .bind(user_id)
-    .execute(connection)
-    .await?;
+    let (statement, id) = match name.strip_prefix(TOKEN) {
+        Some(id) => (
+            "UPDATE tokens SET given_key = $1 WHERE project_id = $2 AND id = $3",
+            id,
+        ),
+        None => (
+            "UPDATE project_members SET sealed_key = $1 WHERE project_id = $2 AND user_id = $3",
+            name,
+        ),
+    };
+    sqlx::query(statement)
+        .bind(sealed)
+        .bind(project_id)
+        .bind(id)
+        .execute(connection)
+        .await?;
     Ok(())
 }
 
-/// Notes the last key of a project as the one that a member knows to be right.
+/// Notes the last key of a project as the one that a member or their token knows to be right.
 async fn note_key(
     connection: &mut AnyConnection,
     member: Member<'_>,
@@ -614,14 +688,22 @@ async fn note_key(
 ) -> Result<(), AccountError> {
     let generation = keys.generation();
     let sealed = derive_known(pair).seal_key(keys.last(), &label_known(member, generation));
-    sqlx::query(
-        "UPDATE project_members SET known_key = $1, sealed_key = NULL WHERE project_id = $2 AND user_id = $3",
-    )
-    .bind(format!("{generation}.{sealed}"))
-    .bind(member.project_id)
-    .bind(member.user_id)
-    .execute(connection)
-    .await?;
+    let (statement, id) = match member.token_id {
+        Some(id) => (
+            "UPDATE tokens SET known_key = $1, given_key = NULL WHERE project_id = $2 AND id = $3",
+            id,
+        ),
+        None => (
+            "UPDATE project_members SET known_key = $1, sealed_key = NULL WHERE project_id = $2 AND user_id = $3",
+            member.user_id,
+        ),
+    };
+    sqlx::query(statement)
+        .bind(format!("{generation}.{sealed}"))
+        .bind(member.project_id)
+        .bind(id)
+        .execute(connection)
+        .await?;
     Ok(())
 }
 
@@ -654,6 +736,30 @@ async fn list_members(
         Ok((row.try_get("user_id")?, keys))
     });
     Ok(members.collect::<Result<_, sqlx::Error>>()?)
+}
+
+/// Lists the members of a project and the tokens for it that have not ended, which is who may have its key.
+async fn list_all(
+    connection: &mut AnyConnection,
+    project_id: &str,
+) -> Result<Members, AccountError> {
+    let mut all = list_members(connection, project_id).await?;
+    let rows = sqlx::query(
+        "SELECT id, public_key, CASE WHEN given_key IS NULL AND known_key IS NULL THEN 0 ELSE 1 END AS is_given \
+         FROM tokens WHERE project_id = $1 AND expires_at > $2",
+    )
+    .bind(project_id)
+    .bind(to_millis(Utc::now()))
+    .fetch_all(connection)
+    .await?;
+    for row in &rows {
+        let keys = MemberKeys {
+            public: row.try_get("public_key")?,
+            is_given: row.try_get::<i64, _>("is_given")? != 0,
+        };
+        all.insert(name_token(row.try_get("id")?), keys);
+    }
+    Ok(all)
 }
 
 /// Lists the members who were not given the last key of a project, by email.
@@ -708,13 +814,16 @@ async fn check_member(
     Ok(())
 }
 
-/// Finds why the keys of a user are not open in their browser.
+/// Finds why the keys of a member are not open in their browser, or those of their token.
 async fn find_closed(
     connection: &mut AnyConnection,
-    user_id: &str,
+    member: Member<'_>,
 ) -> Result<Obstacle, AccountError> {
+    if member.token_id.is_some() {
+        return Ok(Obstacle::Program);
+    }
     let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM user_keys WHERE user_id = $1")
-        .bind(user_id)
+        .bind(member.user_id)
         .fetch_one(connection)
         .await?;
     Ok(if count == 0 {
@@ -724,18 +833,23 @@ async fn find_closed(
     })
 }
 
-/// Whether somebody has the key of a project who is no member any more, has come back since, or has other keys of their own now.
+/// Whether somebody has the key of a project who is no member any more, has come back since, or has other keys of their own now, or
+/// whether a token has it that has ended.
 fn has_leaver(holders: &Holders, members: &Members) -> bool {
     !holders
         .iter()
-        .all(|(user_id, public)| is_holder(user_id, public, members))
+        .all(|(name, public)| is_holder(name, public, members))
 }
 
 /// Whether somebody who was given a key has been a member since, and still has the key that it was encrypted for.
-fn is_holder(user_id: &str, public: &str, members: &Members) -> bool {
+fn is_holder(name: &str, public: &str, members: &Members) -> bool {
     members
-        .get(user_id)
+        .get(name)
         .is_some_and(|keys| keys.is_given && keys.public.as_deref() == Some(public))
+}
+
+fn name_token(id: &str) -> String {
+    format!("{TOKEN}{id}")
 }
 
 /// Whether two codes are the same, however one is typed.
@@ -765,13 +879,13 @@ fn label_holders(project_id: &str) -> String {
     format!("who has the key of project {project_id}")
 }
 
-fn label_given(project_id: &str, user_id: &str, generation: usize) -> String {
-    format!("key {generation} of project {project_id} for user {user_id}")
+fn label_given(project_id: &str, name: &str, generation: usize) -> String {
+    format!("key {generation} of project {project_id} for user {name}")
 }
 
 fn label_known(member: Member<'_>, generation: usize) -> String {
-    let (project_id, user_id) = (member.project_id, member.user_id);
-    format!("key {generation} of project {project_id} as user {user_id} knows it")
+    let (project_id, name) = (member.project_id, member.name());
+    format!("key {generation} of project {project_id} as user {name} knows it")
 }
 
 fn to_number(generation: usize) -> i64 {

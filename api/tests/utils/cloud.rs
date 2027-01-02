@@ -158,6 +158,7 @@ impl TestCloud {
         let member = Member {
             project_id,
             user_id: &owner,
+            token_id: None,
             pair: pair.as_ref(),
         };
         ProjectKeys::new(db.clone()).encrypt(member).await.unwrap();

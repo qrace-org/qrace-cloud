@@ -22,7 +22,7 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::body::Body;
-use super::caller::{BrowserSession, Caller};
+use super::caller::{BrowserSession, Caller, SignedIn};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
 use crate::services::accounts::{self, Member, OpenProject};
@@ -48,7 +48,7 @@ pub struct Encryption {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Obstacle {
-    /// One asks with a token.
+    /// One asks with a token that was not made for the project, or not since it is encrypted.
     Program,
     /// One has no passphrase.
     NoPassphrase,
@@ -123,13 +123,28 @@ impl Shared {
         caller: &Caller,
         project_id: &str,
     ) -> Result<OpenProject, ApiError> {
-        let pair = match &caller.session {
-            Some(session) => self.keys.open_in_session(session.show()).await?,
-            None => None,
+        self.open_project_of_jobs(&caller.clone().into(), project_id)
+            .await
+    }
+
+    /// Opens a project as [`Shared::open_project`] does, also for a program with a token that was made for it.
+    pub(super) async fn open_project_of_jobs(
+        &self,
+        caller: &SignedIn,
+        project_id: &str,
+    ) -> Result<OpenProject, ApiError> {
+        let pair = match (&caller.session, &caller.token) {
+            (Some(session), _) => self.keys.open_in_session(session.show()).await?,
+            (None, Some(token)) => {
+                let secret = token.secret.show();
+                self.keys.open_with_token(secret).await?
+            }
+            (None, None) => None,
         };
         let member = Member {
             project_id,
             user_id: &caller.user.id,
+            token_id: caller.token.as_ref().map(|token| token.id.as_str()),
             pair: pair.as_ref(),
         };
         match self.project_keys.open(member).await {
@@ -146,7 +161,11 @@ impl Shared {
         }
     }
 
-    async fn open_own_keys(&self, session: &BrowserSession) -> Result<Option<KeyPair>, ApiError> {
+    /// The keys of who is in a browser, if they have given their passphrase there.
+    pub(super) async fn open_own_keys(
+        &self,
+        session: &BrowserSession,
+    ) -> Result<Option<KeyPair>, ApiError> {
         Ok(self.keys.open_in_session(&session.secret).await?)
     }
 }
@@ -174,6 +193,7 @@ pub async fn get_encryption(
     let member = Member {
         project_id: &project_id,
         user_id: &session.user.id,
+        token_id: None,
         pair: pair.as_ref(),
     };
     let encryption = shared.project_keys.describe(member).await?;
@@ -209,6 +229,7 @@ pub async fn confirm_member(
     let member = Member {
         project_id: &project_id,
         user_id: &session.user.id,
+        token_id: None,
         pair: pair.as_ref(),
     };
     shared
@@ -249,6 +270,7 @@ pub async fn accept_key(
     let member = Member {
         project_id: &project_id,
         user_id: &session.user.id,
+        token_id: None,
         pair: pair.as_ref(),
     };
     shared.project_keys.accept(member, &compared.code).await?;

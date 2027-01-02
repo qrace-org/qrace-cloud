@@ -34,8 +34,17 @@ pub struct SignedIn {
     pub user: User,
     /// The project that their token is for, if it is for one.
     pub project_id: Option<String>,
+    /// Their token, if it is for a project.
+    pub token: Option<ProjectToken>,
     /// That of their browser, if they are in one that is signed in.
-    pub session: Option<SessionSecret>,
+    pub session: Option<Secret>,
+}
+
+/// A token that is for a project, which opens that if it is encrypted.
+#[derive(Debug, Clone)]
+pub struct ProjectToken {
+    pub id: String,
+    pub secret: Secret,
 }
 
 /// A user, in their browser or by a program with a token that is for no project.
@@ -43,12 +52,12 @@ pub struct SignedIn {
 pub struct Caller {
     pub user: User,
     /// That of their browser, if they are in one that is signed in.
-    pub session: Option<SessionSecret>,
+    pub session: Option<Secret>,
 }
 
-/// What a browser shows, which also opens the keys of its user. It is not in what is printed for who looks for a fault.
+/// What a browser or a program shows, which also opens the keys of its user or token. It is not in what is printed for who looks for a fault.
 #[derive(Clone)]
-pub struct SessionSecret(String);
+pub struct Secret(String);
 
 /// A user who may do everything.
 #[derive(Debug, Clone)]
@@ -65,16 +74,16 @@ pub struct BrowserSession {
     pub secret: String,
 }
 
-impl SessionSecret {
+impl Secret {
     /// The secret itself.
     pub fn show(&self) -> &str {
         &self.0
     }
 }
 
-impl fmt::Debug for SessionSecret {
+impl fmt::Debug for Secret {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("SessionSecret")
+        formatter.write_str("Secret")
     }
 }
 
@@ -98,6 +107,7 @@ impl From<Caller> for SignedIn {
         Self {
             user: caller.user,
             project_id: None,
+            token: None,
             session: caller.session,
         }
     }
@@ -108,6 +118,7 @@ impl From<Admin> for SignedIn {
         Self {
             user,
             project_id: None,
+            token: None,
             session: None,
         }
     }
@@ -123,9 +134,14 @@ impl FromRequestParts<Arc<Shared>> for SignedIn {
                 .find_owner(secret)
                 .await?
                 .ok_or(ApiError::Unknown)?;
+            let token = owner.project_id.is_some().then(|| ProjectToken {
+                id: owner.token_id,
+                secret: Secret(secret.to_owned()),
+            });
             return Ok(Self {
                 user: owner.user,
                 project_id: owner.project_id,
+                token,
                 session: None,
             });
         }
@@ -140,7 +156,8 @@ impl FromRequestParts<Arc<Shared>> for SignedIn {
         Ok(Self {
             user,
             project_id: None,
-            session: Some(SessionSecret(secret)),
+            token: None,
+            session: Some(Secret(secret)),
         })
     }
 }

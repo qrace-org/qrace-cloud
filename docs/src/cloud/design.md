@@ -221,7 +221,8 @@ key is stored as it is, and the private one encrypted only, each time in another
 The cloud stores neither the passphrase nor the code, so nobody can look them up. Who has lost both deletes the passphrase and sets
 another. The keys are new ones then, and what only the old ones opened is lost.
 
-A token that is for a project has a pair of its own in `tokens`, whose private key is encrypted with the token.
+A token that is for a project has a pair of its own in `tokens`, whose private key is encrypted with the token. It opens that project
+and no other.
 
 The database has the SHA-256 of each cookie and token, to know them again. What encrypts is derived from them with HKDF, so that
 hash opens no key. Each encrypted key carries whose it is, and one that is put in place of another is not opened.
@@ -235,7 +236,8 @@ Nothing turns encryption on yet: no route and no page does, only the tests.
 
 An encrypted project has a key, with which its files are encrypted. Each member has it in `project_members`, encrypted for them. So a
 request opens the files only if it comes from a member's browser that was given the passphrase. Any other gets the status 423,
-with what to do about it. A program with a token gets it too, as tokens do not open such projects yet.
+with what to do about it. A program opens the project with a token that a member made for it in such a browser. A token that is
+for no project, or from before the project was encrypted, does not open it.
 
 A new member gets the key in two steps, as somebody who can write to the database could put in keys of their own:
 
@@ -247,10 +249,11 @@ A new member gets the key in two steps, as somebody who can write to the databas
 The codes are compared by telephone or side by side, and not in the cloud. A code has 80 bits, so nobody finds another key with
 the same one.
 
-**Whoever leaves opens nothing that comes later.** `project_keys` has a list of who was given the key, encrypted with it. If one of them is
-no member any more, has come back since, or has another public key, the next request of a member makes a new key before anything else. The
-old one is stored encrypted with the new one, so what was there stays readable. A member takes a new key only if the one that
-they noted can be reached from it. Nobody writes with the old one: a request that was under way gets the status 409.
+**Whoever leaves opens nothing that comes later.** `project_keys` has a list of the members and tokens that were given the key,
+encrypted with it. If one of them is no member any more, has come back since, has another public key, or is a token that has
+ended, the next request of a member makes a new key before anything else. The old one is stored encrypted with the new one, so
+what was there stays readable. A member takes a new key only if the one that they noted can be reached from it. Nobody writes with
+the old one: a request that was under way gets the status 409.
 
 **Whoever is deleted** leaves no key of theirs: the pair, its copies in browsers, the pairs of their tokens and what opened their projects
 go with them, and it takes no passphrase. The others open all that they could before. The list of who was given the key has the id and the

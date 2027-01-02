@@ -25,7 +25,7 @@ async fn a_token_opens_its_own_project_and_is_shown_once() {
     let project = accounts.add_project("Notes", &ada).await;
 
     let (token, secret) = tokens
-        .create(&ada, Some(&project.id), "laptop", HOUR)
+        .create(&ada, Some(&project.id), None, "laptop", HOUR)
         .await
         .unwrap();
     let owner = tokens.find_owner(&secret).await.unwrap().unwrap();
@@ -57,12 +57,14 @@ async fn nobody_gets_a_token_for_a_project_of_others() {
     let eve = accounts.add_user("eve@example.com").await;
     let project = accounts.add_project("Notes", &ada).await;
 
-    let refused = tokens.create(&eve, Some(&project.id), "laptop", HOUR).await;
+    let refused = tokens
+        .create(&eve, Some(&project.id), None, "laptop", HOUR)
+        .await;
 
     assert!(matches!(refused, Err(AccountError::NotFound("project"))));
     assert!(
         tokens
-            .create(&eve, None, "laptop", HOUR)
+            .create(&eve, None, None, "laptop", HOUR)
             .await
             .unwrap()
             .0
@@ -84,15 +86,15 @@ async fn a_token_ends_with_its_time_its_membership_and_its_project() {
         .await
         .unwrap();
     let (_, late) = tokens
-        .create(&ada, None, "late", TimeDelta::zero())
+        .create(&ada, None, None, "late", TimeDelta::zero())
         .await
         .unwrap();
     let (_, of_ben) = tokens
-        .create(&ben, Some(&project.id), "laptop", HOUR)
+        .create(&ben, Some(&project.id), None, "laptop", HOUR)
         .await
         .unwrap();
     let (_, of_ada) = tokens
-        .create(&ada, Some(&project.id), "laptop", HOUR)
+        .create(&ada, Some(&project.id), None, "laptop", HOUR)
         .await
         .unwrap();
 
@@ -114,7 +116,10 @@ async fn nobody_deletes_the_token_of_another() {
     let tokens = Tokens::new(accounts.db.clone());
     let ada = accounts.add_user("ada@example.com").await;
     let eve = accounts.add_user("eve@example.com").await;
-    let (token, secret) = tokens.create(&ada, None, "laptop", HOUR).await.unwrap();
+    let (token, secret) = tokens
+        .create(&ada, None, None, "laptop", HOUR)
+        .await
+        .unwrap();
 
     assert!(matches!(
         tokens.delete(&eve, &token.id).await,

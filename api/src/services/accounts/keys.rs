@@ -23,7 +23,7 @@ use sqlx::{Any, Row, Transaction};
 use tokio::sync::Semaphore;
 use zeroize::Zeroizing;
 
-use crate::libs::crypto::{Key, KeyPair, PublicKey, count_letters, generate_salt, stretch};
+use crate::libs::crypto::{Key, KeyPair, count_letters, generate_salt, stretch};
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
@@ -390,11 +390,11 @@ impl KeptKeys {
     }
 }
 
-/// Makes the pair of a new token, and gives its public key, and the private one as it is kept.
-pub(crate) fn make_token_keys(id: &str, secret: &str) -> (PublicKey, String) {
+/// Makes the pair of a new token, and gives it with the private key as it is kept.
+pub(crate) fn make_token_keys(id: &str, secret: &str) -> (KeyPair, String) {
     let pair = KeyPair::generate();
     let sealed = pair.seal_with(&derive_from_token(secret), &label_token(id));
-    (pair.public().clone(), sealed)
+    (pair, sealed)
 }
 
 /// Refuses a passphrase that is easily guessed, or that is no passphrase.

@@ -1246,7 +1246,10 @@ export interface paths {
         /** Lists one's tokens, the newest first. */
         get: operations["list_tokens"];
         put?: never;
-        /** Creates a token, and shows its secret this once. In a browser only, so that a token that is stolen makes no others. */
+        /**
+         * Creates a token, and shows its secret this once. In a browser only, so that a token that is stolen makes no others. One for an
+         *     encrypted project takes a browser that opens the project.
+         */
         post: operations["create_token"];
         delete?: never;
         options?: never;
@@ -7465,6 +7468,14 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -33,13 +33,15 @@ const KEPT: [&str; 7] = [
 ];
 
 /// Whatever the database has of the keys of users.
-const KEYS: [&str; 8] = [
+const KEYS: [&str; 10] = [
     "SELECT public_key FROM user_keys",
     "SELECT sealed_by_passphrase FROM user_keys",
     "SELECT sealed_by_recovery_code FROM user_keys",
     "SELECT sealed_key FROM sessions WHERE sealed_key IS NOT NULL",
     "SELECT public_key FROM tokens WHERE public_key IS NOT NULL",
     "SELECT sealed_key FROM tokens WHERE sealed_key IS NOT NULL",
+    "SELECT given_key FROM tokens WHERE given_key IS NOT NULL",
+    "SELECT known_key FROM tokens WHERE known_key IS NOT NULL",
     "SELECT sealed_key FROM project_members WHERE sealed_key IS NOT NULL",
     "SELECT known_key FROM project_members WHERE known_key IS NOT NULL",
 ];
@@ -248,6 +250,22 @@ async fn an_encrypted_project_is_locked_without_the_passphrase_and_for_programs(
 }
 
 #[tokio::test]
+async fn a_token_for_an_encrypted_project_takes_a_browser_that_opens_it() {
+    let shared = SharedCloud::start().await;
+    let ada = sign_in(&shared, "ada").await;
+    let id = create_project(&shared, &ada).await;
+    let new = json!({"title": "laptop", "project_id": id, "days": 1});
+
+    let later = shared.sign_in("ada").await;
+    let locked = later.change(Method::POST, "/api/v1/tokens", &new).await;
+    let made = ada.change(Method::POST, "/api/v1/tokens", &new).await;
+
+    assert_eq!(locked.status, StatusCode::LOCKED, "{}", locked.body);
+    assert!(locked.body.contains("passphrase"), "{}", locked.body);
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+}
+
+#[tokio::test]
 async fn members_who_look_are_told_when_somebody_has_other_keys_or_is_locked() {
     let shared = SharedCloud::start().await;
     let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
@@ -320,8 +338,9 @@ async fn who_deletes_themselves_or_is_deleted_leaves_no_key_and_the_others_open_
         let old = old.add_file("eve.qasm", "x q;").await;
         let mut own = shared.cloud.read_texts(&KEYS).await;
         own.retain(|key| !before.contains(key));
-        // The pair with its two encryptions, its copy in the browser, the pair of the token, and the note of the project's key.
-        assert_eq!(own.len(), 7, "{own:?}");
+        // The pair with its two encryptions, its copy in the browser, the pair of the token, and the notes that both have of the
+        // project's key.
+        assert_eq!(own.len(), 8, "{own:?}");
 
         // Whoever has lost the passphrase has only a browser that is locked.
         let later = shared.sign_in("eve").await;
