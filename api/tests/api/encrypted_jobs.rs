@@ -35,6 +35,13 @@ const KEPT: [&str; 4] = [
     "SELECT reason FROM jobs WHERE reason IS NOT NULL",
     "SELECT sealed_reason FROM jobs WHERE sealed_reason IS NOT NULL",
 ];
+/// Whatever the database has of the keys of jobs.
+const KEYS: [&str; 4] = [
+    "SELECT sealed_key FROM jobs WHERE sealed_key <> ''",
+    "SELECT token_key FROM jobs WHERE token_key <> ''",
+    "SELECT sealed_runner FROM jobs WHERE sealed_runner IS NOT NULL",
+    "SELECT given_to FROM jobs WHERE given_to IS NOT NULL",
+];
 /// Another key that a runner is registered with.
 const MOVE_DEVICE: &str = concat!(
     "UPDATE devices SET public_key = '",
@@ -486,4 +493,91 @@ async fn nothing_that_was_changed_in_the_database_is_taken_for_what_it_was() {
         assert_eq!(broken.status, StatusCode::INTERNAL_SERVER_ERROR);
     }
     assert!(link.read_waiting_request().await.is_none());
+}
+
+#[tokio::test]
+async fn ones_data_have_ones_encrypted_jobs_and_say_which_do_not_open() {
+    let mut lab = Lab::start_encrypted().await;
+    let keys = JobKeys::make();
+    let mut link = lab.open_sealed_link(&keys).await;
+    let (job, key) = deliver(&lab, &mut link, &keys).await;
+    let result = key.seal_text(JobPart::Result, "{\"memory\": [[\"0x1\"]]}");
+    lab.tell(&job, "successful", json!({"sealed_result": result}))
+        .await;
+    // The device has lost its file, so the result is all that there is.
+    let gone = "UPDATE jobs SET data = 'missing'";
+    lab.shared.cloud.run_sql(gone).await;
+    lab.close_link(link).await;
+    let (here, elsewhere) = (unlock(&lab).await, lab.shared.sign_in("ada").await);
+
+    let whole = here.get("/api/v1/me/data").await.json();
+    let locked = elsewhere.get("/api/v1/me/data").await.json();
+
+    let job = &whole["jobs"][0];
+    assert_eq!(job["circuit_name"], SECRET, "{job}");
+    assert_eq!(job["result"], json!({"memory": [["0x1"]]}));
+    assert_eq!(job["locked_reason"], Value::Null);
+    let job = &locked["jobs"][0];
+    assert_eq!(job["circuit_name"], Value::Null);
+    let why = "the project is encrypted: give your passphrase in this browser";
+    assert_eq!(job["locked_reason"], why, "{job}");
+}
+
+#[tokio::test]
+async fn nothing_of_the_jobs_and_their_keys_stays_once_their_project_is_deleted() {
+    let mut lab = Lab::start_encrypted().await;
+    let keys = JobKeys::make();
+    let mut link = lab.open_sealed_link(&keys).await;
+    let (job, key) = deliver(&lab, &mut link, &keys).await;
+    let (running, _) = deliver(&lab, &mut link, &keys).await;
+    let result = json!({"sealed_result": key.seal_text(JobPart::Result, "1")});
+    lab.tell(&job, "successful", result.clone()).await;
+    let had = lab.shared.cloud.read_texts(&KEYS).await;
+    let id = get_project_id(&lab).await;
+    let project = format!("/api/v1/projects/{id}");
+
+    let deleted = unlock(&lab).await;
+    let deleted = deleted.change(Method::DELETE, &project, &json!({})).await;
+    // What the device tells later is not kept either.
+    lab.tell(&running, "successful", result).await;
+    let ada = unlock(&lab).await;
+    let shown = ada.get(&format!("{JOBS}/{}", job.id)).await.json();
+    let circuits = ada.get(&format!("{JOBS}/{}/circuits", job.id)).await;
+
+    assert_eq!(had.len(), 8);
+    assert_eq!(deleted.status, 204, "{}", deleted.body);
+    for statements in [&KEYS, &KEPT] {
+        let has = lab.shared.cloud.read_texts(statements).await;
+        assert!(has.is_empty(), "{has:?}");
+    }
+    assert_eq!(lab.shared.cloud.count_files("jobs"), 0);
+    assert_eq!(shown["status"], "successful", "{shown}");
+    let reason = shown["locked_reason"].as_str().unwrap();
+    assert!(reason.contains("was deleted"), "{reason}");
+    assert_eq!(circuits.status, StatusCode::GONE, "{}", circuits.body);
+}
+
+#[tokio::test]
+async fn nothing_of_the_encrypted_jobs_of_a_user_stays_once_they_are_deleted() {
+    let lab = Lab::start_encrypted().await;
+    let keys = JobKeys::make();
+    let mut link = lab.open_sealed_link(&keys).await;
+    let id = get_project_id(&lab).await;
+    let (ada, eve) = (unlock(&lab).await, sign_in(&lab.shared, "eve").await);
+    add_member(&id, &ada, "eve", &eve).await;
+    let (of_ada, _) = deliver(&lab, &mut link, &keys).await;
+    let new = json!({"device": "loke", "project_id": id});
+    let made = eve.change(POST, JOBS, &new).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    let had = lab.shared.cloud.read_texts(&KEYS).await;
+    lab.close_link(link).await;
+
+    let gone = eve.change(Method::DELETE, "/api/v1/me", &json!({})).await;
+
+    assert_eq!(gone.status, 204, "{}", gone.body);
+    let has = lab.shared.cloud.read_texts(&KEYS).await;
+    // Of hers the key was there twice, with the runner that may have it.
+    assert_eq!((had.len(), has.len()), (7, 4), "{has:?}");
+    let shown = lab.get_job(&of_ada).await;
+    assert_eq!(shown["circuit_name"], SECRET, "{shown}");
 }

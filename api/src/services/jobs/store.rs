@@ -459,11 +459,13 @@ impl Jobs {
 
     /// Notes the public key for which a runner was given the key of a job.
     pub(crate) async fn set_given(&self, id: &str, public_key: &str) -> Result<(), JobError> {
-        sqlx::query("UPDATE jobs SET given_to = $1 WHERE id = $2")
+        let statement = "UPDATE jobs SET given_to = $1 WHERE id = $2 RETURNING user_id";
+        let user_id: Option<Option<String>> = sqlx::query_scalar(statement)
             .bind(public_key)
             .bind(id)
-            .execute(self.db.pool())
+            .fetch_optional(self.db.pool())
             .await?;
+        self.tell_of(id, user_id.flatten());
         Ok(())
     }
 
