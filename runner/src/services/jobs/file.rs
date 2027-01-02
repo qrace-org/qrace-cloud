@@ -13,6 +13,8 @@
 //! The job file a job is uploaded as, checked as the Python backend's `JobFile` checks it,
 //! with its error as pydantic writes it
 
+use std::collections::BTreeMap;
+
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
@@ -152,15 +154,38 @@ impl Errors {
         let object = self.read_object(loc, value)?;
         let name = self.read_required(object, loc, "name", Self::read_text);
         let qasm = self.read_required(object, loc, "qasm", Self::read_text);
+        let includes = self.read_optional(
+            object,
+            loc,
+            "includes",
+            BTreeMap::new(),
+            Self::read_includes,
+        );
         let num_clbits = self.read_optional(object, loc, "num_clbits", None, Self::read_num_clbits);
         let metadata = self.read_optional(object, loc, "metadata", Map::new(), Self::read_metadata);
-        self.refuse_extra(object, loc, &["name", "qasm", "num_clbits", "metadata"]);
+        let known = ["name", "qasm", "includes", "num_clbits", "metadata"];
+        self.refuse_extra(object, loc, &known);
         Some(QasmCircuit {
             name: name?,
             qasm: qasm?,
+            includes: includes?,
             num_clbits: num_clbits?,
             metadata: metadata?,
         })
+    }
+
+    /// The text of each file that a circuit includes, by the name it is included as
+    fn read_includes(&mut self, loc: &[String], value: &Json) -> Option<BTreeMap<String, String>> {
+        let Json::Object(entries) = value else {
+            self.refuse(loc, "dict_type", "Input should be an object", value);
+            return None;
+        };
+        let mut includes = BTreeMap::new();
+        for (name, value) in entries {
+            let text = self.read_text(&[loc, &[name.clone()]].concat(), value)?;
+            includes.insert(name.clone(), text);
+        }
+        Some(includes)
     }
 
     /// The number of classical bits, which may be null

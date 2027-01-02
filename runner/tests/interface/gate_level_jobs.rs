@@ -124,6 +124,31 @@ async fn a_check_tells_what_is_wrong_with_each_circuit_and_makes_no_job() {
 }
 
 #[tokio::test]
+async fn a_check_says_in_which_file_that_a_circuit_includes_a_mistake_is() {
+    let api = TestApi::of(SYSTEM).await;
+    api.publish().await;
+    let user = api.new_user().await;
+    let mut circuits = Vec::new();
+    for gates in ["gate flip a {\n  y2 a;\n}", "gate flip a { x a }"] {
+        let body = "include \"gates.qasm\";\nflip $0;\nc[0] = measure $0;";
+        let mut circuit = circuit("flipped", body, 1);
+        circuit["includes"] = json!({"gates.qasm": gates});
+        circuits.push(circuit);
+    }
+
+    let body = json!({"params": params(&circuits)});
+    let checked = api.json("/jobs/check", &cloud_user(&user), &body).await;
+
+    let unknown = "in 'gates.qasm', line 2, column 3: there is no gate named 'y2'";
+    let syntax = "in 'gates.qasm', line 1, column 19: expected ';' after a gate, found '}'";
+    let faults = [
+        refusal(unknown, 0, Some(4), Some(0))["detail"].clone(),
+        refusal(syntax, 1, Some(4), Some(0))["detail"].clone(),
+    ];
+    assert_eq!(checked.both(), (200, json!({"faults": faults})));
+}
+
+#[tokio::test]
 async fn a_check_refuses_what_an_upload_does_of_pulses() {
     let api = TestApi::of(SYSTEM).await;
     api.publish().await;
@@ -731,6 +756,21 @@ async fn a_circuit_without_num_clbits_has_those_its_qasm_declares() {
         (circuits[0].name.as_str(), circuits[0].num_clbits),
         ("x", 2)
     );
+}
+
+#[tokio::test]
+async fn a_circuit_runs_with_the_files_it_includes() {
+    let mut run = Run::on(SYSTEM).await;
+    acquire_states(&mut run.worker, &["q12"]);
+    let body = "include \"gates.qasm\";\nflip $0;\nc[1] = measure $0;";
+    let mut flipped = circuit("flipped", body, 2);
+    flipped["includes"] = json!({"gates.qasm": "OPENQASM 3.0;\ngate flip a { x a; }\n"});
+
+    let job = run
+        .job(job_params(&[flipped], SHOTS, 2, "single"), false)
+        .await;
+
+    assert_eq!(hex(&job), vec![shots_of("0x2", SHOTS)]);
 }
 
 #[tokio::test]

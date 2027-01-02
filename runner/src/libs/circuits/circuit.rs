@@ -13,6 +13,7 @@
 //! A gate-level job: the OpenQASM 3 circuits it uploads, and how each circuit's acquisitions
 //! map to its classical bits
 
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -26,6 +27,9 @@ use serde_json::{Map, Value};
 pub struct QasmCircuit {
     pub name: String,
     pub qasm: String,
+    /// the text of each file the program includes, by the name it is included as
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub includes: BTreeMap<String, String>,
     #[serde(default)]
     pub num_clbits: Option<u64>,
     #[serde(default)]
@@ -38,6 +42,7 @@ impl QasmCircuit {
         Self {
             name: name.into(),
             qasm: qasm.into(),
+            includes: BTreeMap::new(),
             num_clbits,
             metadata: Map::new(),
         }

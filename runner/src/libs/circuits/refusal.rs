@@ -175,7 +175,9 @@ pub(crate) fn get_refusal(detail: &Detail) -> Option<String> {
         Detail::RegisterSize { written, .. } => {
             format!("a register's size must be a whole number, not {written}")
         }
-        Detail::MissingInclude { file } => format!("include {file} is not supported"),
+        Detail::MissingInclude { file } => {
+            format!("the file {file} is included, but was not sent with the circuit")
+        }
         Detail::MissingInput { .. } => "inputs and outputs are not supported".to_owned(),
         Detail::UnknownGrammar { name } => {
             format!("calibration grammar {name} is not supported")

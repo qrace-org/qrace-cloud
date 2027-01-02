@@ -1756,6 +1756,15 @@
         "additionalProperties": false,
         "description": "A circuit of a gate-level job, written in OpenQASM 3\n\nnum_clbits, if given, must be the number of classical bits its OpenQASM declares;\nif not, it is that number.",
         "properties": {
+          "includes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "The text of each file the circuit includes, by the name it is included as",
+            "title": "Includes",
+            "type": "object"
+          },
           "metadata": {
             "additionalProperties": true,
             "default": {},

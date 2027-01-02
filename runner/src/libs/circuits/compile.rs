@@ -257,7 +257,7 @@ impl Compiler {
         }
         self.check_calibration(&read)?;
         self.check_sample_time(&read)?;
-        let compiled = self.compile_program(&circuit.qasm, read.labels, shots, meas_level)?;
+        let compiled = self.compile_program(circuit, read.labels, shots, meas_level)?;
         Ok(CircuitExperiment {
             name: get_experiment_name(&circuit.name, index + 1),
             duration: round_to_12(
@@ -354,13 +354,13 @@ impl Compiler {
     /// Compiles a circuit's program to each cluster's instructions
     fn compile_program(
         &self,
-        qasm: &str,
+        circuit: &QasmCircuit,
         labels: Vec<String>,
         shots: u64,
         meas_level: i64,
     ) -> Result<CompiledProgram, CircuitError> {
         let timed = self
-            .compile_timed_schedule(qasm, shots)
+            .compile_timed_schedule(circuit, shots)
             .map_err(refuse_for_control)??;
         let shot_duration = get_shot_duration(&timed);
         let starts = labels.iter().map(|label| get_start(&timed, label));
@@ -377,7 +377,7 @@ impl Compiler {
             runs.push(compiled.clusters);
         }
         Ok(CompiledProgram {
-            qasm: qasm.to_owned(),
+            qasm: circuit.qasm.clone(),
             labels,
             starts,
             runs,
@@ -390,7 +390,7 @@ impl Compiler {
     // inner one that is worded already
     fn compile_timed_schedule(
         &self,
-        qasm: &str,
+        circuit: &QasmCircuit,
         shots: u64,
     ) -> Result<Result<TimedSchedule, CircuitError>, qrace_control::Error> {
         let Ok(repetitions) = u32::try_from(shots) else {
@@ -401,8 +401,9 @@ impl Compiler {
                 u32::MAX
             ))));
         };
-        let program = qasm::parse(qasm)?;
+        let program = qasm::parse(&circuit.qasm)?;
         let mut options = ConversionOptions::default();
+        options.includes.clone_from(&circuit.includes);
         options.time_step = Some(self.config.general_config.dt);
         options.loop_strategy = Some(LoopStrategy::Unrolled);
         options.device = Some(QuantumDevice::clone(&self.device_config));

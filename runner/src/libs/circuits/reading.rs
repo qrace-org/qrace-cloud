@@ -283,6 +283,7 @@ impl ReadingContext {
     ) -> Result<Schedule, qrace_control::Error> {
         let program = qasm::parse(&circuit.qasm)?;
         let mut options = ConversionOptions::default();
+        options.includes.clone_from(&circuit.includes);
         options.time_step = Some(self.dt);
         options.loop_strategy = Some(LoopStrategy::Unrolled);
         options.device = Some(device.clone());
@@ -455,7 +456,10 @@ impl<'s> Uses<'s> {
 
 /// What the circuit declares
 fn get_summary(circuit: &QasmCircuit) -> Result<ProgramSummary, CircuitError> {
-    schedule::inspect_program(&circuit.qasm, &BTreeMap::new()).map_err(|error| {
+    schedule::inspect_program(&circuit.qasm, &circuit.includes).map_err(|error| {
+        if is_in_included_file(&error) {
+            return CircuitError::unsupported_at(&error, &error.message);
+        }
         match error.detail.as_deref() {
             Some(
                 detail @ (Detail::MissingInclude { .. }
@@ -498,6 +502,10 @@ fn find_excess_register(
     summary: &ProgramSummary,
     max: u128,
 ) -> Option<Position> {
+    // the registers of an included file are not among the declarations here
+    if !circuit.includes.is_empty() {
+        return None;
+    }
     let program = qasm::parse(&circuit.qasm).ok()?;
     let declarations = program
         .statements
@@ -647,6 +655,9 @@ fn get_refused_setting(
 /// A circuit that qrace-control refuses, in the runner's words where the device's users have been
 /// told the reason in them
 fn to_circuit_error(error: &qrace_control::Error, summary: &ProgramSummary) -> CircuitError {
+    if is_in_included_file(error) {
+        return CircuitError::unsupported_at(error, &error.message);
+    }
     let message = match find_unknown_frame(error, summary) {
         Some(name) => get_refusal(&Detail::UnknownFrame { name }),
         None => match error.detail.as_deref() {
@@ -656,6 +667,12 @@ fn to_circuit_error(error: &qrace_control::Error, summary: &ProgramSummary) -> C
     };
     let message = message.unwrap_or_else(|| get_generic_refusal(error));
     CircuitError::unsupported_at(error, message)
+}
+
+/// Whether what is wrong is in a file the circuit includes, which qrace-control's message then begins
+/// with, as `in 'gates.qasm', line 3, column 1: …`, while the error's place is that of the include
+fn is_in_included_file(error: &qrace_control::Error) -> bool {
+    error.message.starts_with("in '")
 }
 
 /// The index of each classical bit of the program's global registers, by the names qrace-control

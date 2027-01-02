@@ -492,7 +492,7 @@ fn what_the_device_does_not_take_is_refused() {
         ),
         (
             "include \"other.inc\";\nx $0;",
-            "include other.inc is not supported",
+            "the file other.inc is included, but was not sent with the circuit",
         ),
         ("cz $1, $2;", "qubits q13 and q14 have no coupler"),
         (

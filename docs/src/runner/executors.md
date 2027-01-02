@@ -39,7 +39,9 @@ uploaded with `src/libs/circuits`, which starts no instrument or twin.
 A job file's `params` (`CircuitJobParams`, in `src/libs/circuits/circuit.rs`) hold OpenQASM 3
 circuits, with `shots`, `meas_level` and `meas_return`. Each circuit has a `name`, its
 `qasm` and, optionally, `num_clbits`: if given, it must match the classical bits the OpenQASM
-declares; if not, the circuit has those.
+declares; if not, the circuit has those. A circuit that includes files has them in `includes`, each text by the name in its
+`include`, as `{"gates.qasm": "gate flip a { x a; }"}`. What is wrong in one of them is told with its name and the place
+there, at the `line` of the `include`.
 
 `meas_level` says how far the measurements are worked out:
 

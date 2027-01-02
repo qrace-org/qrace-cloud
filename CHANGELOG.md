@@ -16,6 +16,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a user asks for more storage for the files of a project, which an administrator grants or gives unasked.
 - **Cloud**: a job tells its measurements one by one, at `/jobs/{id}/measurements`, with at most 2000 of the shots. Before, one had to
   download the whole `.npz` file.
+- **Runner**: a circuit includes files of its own, sent with it as `includes`. Only `stdgates.inc` and `qelib1.inc` could be included.
 - **Pages**: Run is an editor for the files of a project, with folders, tabs, and results below or beside them. Files save
   themselves, and several people see each other write. It had one circuit at a time, which was gone with the tab.
 - **Pages**: a file has a history. Ctrl+S saves a version, and so does each run. One is compared with the file side by side, and
