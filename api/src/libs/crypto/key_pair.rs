@@ -16,11 +16,19 @@ use std::fmt;
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hpke::aead::ChaCha20Poly1305;
+use hpke::kdf::HkdfSha256;
 use hpke::kem::X25519HkdfSha256;
-use hpke::{Deserializable, Kem, Serializable};
+use hpke::{
+    Deserializable, Kem, OpModeR, OpModeS, Serializable, single_shot_open, single_shot_seal,
+};
 use zeroize::Zeroizing;
 
+use super::code::write_code;
 use super::key::{Key, NotOpened};
+
+/// How many bytes come before what is encrypted for a public key.
+const ENCAPSULATED_BYTES: usize = 32;
 
 /// A private key and its public one, of X25519.
 #[derive(Clone)]
@@ -59,6 +67,35 @@ impl KeyPair {
         Ok(Self::from_private(private))
     }
 
+    /// The key that the private key gives for a purpose, as [`Key::derive`] does.
+    #[must_use]
+    pub fn derive(&self, purpose: &str) -> Key {
+        let private = Zeroizing::new(self.private.to_bytes());
+        Key::derive(&private, purpose)
+    }
+
+    /// Opens a key that was encrypted with [`PublicKey::seal_key`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if it was encrypted for another pair, or if the label is another.
+    pub fn open_key(&self, sealed: &str, label: &str) -> Result<Key, NotOpened> {
+        let sealed = URL_SAFE_NO_PAD.decode(sealed).map_err(|_| NotOpened)?;
+        let (encapsulated, encrypted) = sealed
+            .split_at_checked(ENCAPSULATED_BYTES)
+            .ok_or(NotOpened)?;
+        let encapsulated = Deserializable::from_bytes(encapsulated).map_err(|_| NotOpened)?;
+        let opened = single_shot_open::<ChaCha20Poly1305, HkdfSha256, X25519HkdfSha256>(
+            &OpModeR::Base,
+            &self.private,
+            &encapsulated,
+            label.as_bytes(),
+            encrypted,
+            &[],
+        );
+        Key::read(&Zeroizing::new(opened.map_err(|_| NotOpened)?))
+    }
+
     /// The key of the pair that everyone may know.
     #[must_use]
     pub fn public(&self) -> &PublicKey {
@@ -80,9 +117,41 @@ impl PublicKey {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Encrypts a key so that only the private key opens it. The label is as for [`Key::seal`], but it does not say who did it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if this is no public key.
+    pub fn seal_key(&self, key: &Key, label: &str) -> Result<String, NotOpened> {
+        let public = URL_SAFE_NO_PAD.decode(&self.0).map_err(|_| NotOpened)?;
+        let public = Deserializable::from_bytes(&public).map_err(|_| NotOpened)?;
+        let sealed = single_shot_seal::<ChaCha20Poly1305, HkdfSha256, X25519HkdfSha256>(
+            &OpModeS::Base,
+            &public,
+            label.as_bytes(),
+            key.as_bytes(),
+            &[],
+        );
+        let (encapsulated, encrypted) = sealed.map_err(|_| NotOpened)?;
+        Ok(URL_SAFE_NO_PAD.encode([&encapsulated.to_bytes()[..], &encrypted].concat()))
+    }
+
+    /// The code of the key, which two people compare to know that it is the right one.
+    #[must_use]
+    pub fn write_code(&self) -> String {
+        write_code(self.0.as_bytes(), "the code of a public key")
+    }
 }
 
 // Written by hand, so that no log ever has the private key.
+impl From<String> for PublicKey {
+    /// Takes the text of a key as it is. One that is none encrypts nothing.
+    fn from(text: String) -> Self {
+        Self(text)
+    }
+}
+
 impl fmt::Debug for KeyPair {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -95,6 +164,19 @@ impl fmt::Debug for KeyPair {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_for_a_pair_is_opened_by_that_pair_only() {
+        let (ada, eve) = (KeyPair::generate(), KeyPair::generate());
+        let key = Key::generate();
+        let sealed = ada.public().seal_key(&key, "for ada").unwrap();
+
+        assert!(ada.open_key(&sealed, "for ada").unwrap() == key);
+        assert!(eve.open_key(&sealed, "for ada").is_err());
+        assert!(ada.open_key(&sealed, "for eve").is_err());
+        let none = PublicKey::from("none".to_owned());
+        assert!(none.seal_key(&key, "for ada").is_err());
+    }
 
     #[test]
     fn a_pair_that_is_opened_has_the_same_public_key() {

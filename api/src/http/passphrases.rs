@@ -128,6 +128,7 @@ pub async fn set_passphrase(
         .set_passphrase(&user.id, &secret, &new.passphrase)
         .await?;
     shared.note(&user, "set-passphrase", &user.id).await?;
+    shared.tell_of_keys(&user.id).await?;
     Ok((StatusCode::CREATED, Json(RecoveryCode { recovery_code })))
 }
 
@@ -157,6 +158,7 @@ pub async fn change_passphrase(
         .change_passphrase(&user.id, &secret, &change.current, &change.passphrase)
         .await?;
     shared.note(&user, "change-passphrase", &user.id).await?;
+    shared.tell_of_keys(&user.id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -178,6 +180,7 @@ pub async fn delete_passphrase(
 ) -> Result<StatusCode, ApiError> {
     shared.keys.delete_passphrase(&user.id).await?;
     shared.note(&user, "delete-passphrase", &user.id).await?;
+    shared.tell_of_keys(&user.id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -235,6 +238,7 @@ pub async fn recover(
         .recover(&user.id, &secret, code, passphrase)
         .await?;
     shared.note(&user, "recover-passphrase", &user.id).await?;
+    shared.tell_of_keys(&user.id).await?;
     Ok(Json(RecoveryCode { recovery_code }))
 }
 
@@ -267,6 +271,17 @@ pub async fn renew_recovery_code(
 }
 
 impl Shared {
+    /// Tells the members of a user's encrypted projects who look that the user has other keys, or that their other
+    /// browsers are locked.
+    async fn tell_of_keys(&self, user_id: &str) -> Result<(), ApiError> {
+        for project in self.projects.list(Some(user_id), 0, i64::MAX).await? {
+            if project.is_encrypted {
+                Self::log_untold(self.tell_members(&project.id).await);
+            }
+        }
+        Ok(())
+    }
+
     /// Lets a user have one passphrase looked at at a time, as each takes the cloud's time and memory.
     fn take_passphrase_turn(&self, user_id: &str) -> Result<Turn<'_>, ApiError> {
         self.passphrases

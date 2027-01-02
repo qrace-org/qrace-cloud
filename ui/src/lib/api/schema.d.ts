@@ -836,6 +836,57 @@ export interface paths {
         patch: operations["change_project"];
         trace?: never;
     };
+    "/projects/{id}/encryption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tells how a project is encrypted, and what one still has to do to open it. */
+        get: operations["get_encryption"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/encryption/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Takes what opens an encrypted project, once one has compared the code of its key with another member. */
+        put: operations["accept_key"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/encryption/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gives a new member what opens an encrypted project, once one has compared the code of their key with them. */
+        put: operations["confirm_member"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{id}/files": {
         parameters: {
             query?: never;
@@ -1457,6 +1508,11 @@ export interface components {
             /** @description The project that a job of them would be for. A token that is for a project says it already. */
             project_id?: string | null;
         };
+        /** @description A code that one has compared with another member, by telephone or side by side. */
+        ComparedCode: {
+            /** @description In capitals or not, with or without what stands between its groups. */
+            code: string;
+        };
         /** @description A job that waits for its circuits. */
         CreatedJob: {
             /** @description The token that is for this job alone: it sends the circuits, cancels the job and gets its data. It is shown once. */
@@ -1548,6 +1604,17 @@ export interface components {
          * @enum {string}
          */
         ElementKind: "qubit" | "coupler";
+        /** @description How a project is encrypted, as one of its members sees it. */
+        Encryption: {
+            is_encrypted: boolean;
+            obstacle?: components["schemas"]["Obstacle"] | null;
+            /** @description The code of one's own key, for another member to compare it with what they see. Only while one waits for that. */
+            own_code?: string | null;
+            /** @description The code of the project's key, for a new member to compare it with what another one sees. */
+            project_code?: string | null;
+            /** @description The members who wait until one confirms their key. Empty if one cannot open the project. */
+            waiting: components["schemas"]["WaitingMember"][];
+        };
         /** @description The body of every answer that is an error. */
         ErrorBody: {
             /**
@@ -1841,6 +1908,12 @@ export interface components {
             fitted?: number[] | null;
             measured: number[];
         };
+        /** @description An encrypted project whose files are missing in what one gets about oneself. */
+        LockedProject: {
+            project_id: string;
+            /** @description Why it does not open, and what one can do about it. */
+            reason: string;
+        };
         /** @description How a user signs in. */
         Login: {
             /** @description The email that this login last gave them. */
@@ -1988,6 +2061,11 @@ export interface components {
          * @enum {string}
          */
         NoticeKind: "request" | "decision" | "membership" | "time" | "account" | "announcement";
+        /**
+         * @description What keeps a member from opening an encrypted project.
+         * @enum {string}
+         */
+        Obstacle: "program" | "no-passphrase" | "locked" | "unconfirmed" | "unaccepted";
         /** @description A file with its content. */
         OpenFile: components["schemas"]["File"] & {
             /**
@@ -2165,6 +2243,8 @@ export interface components {
                 id: string;
                 /** @description Whether it may run jobs. */
                 is_active: boolean;
+                /** @description Whether only its members can open what is in it. */
+                is_encrypted: boolean;
                 /** @description Whether it is the one that a user has to themselves. */
                 is_personal: boolean;
                 /** @description Whether its jobs may have pulses of their own. */
@@ -2323,6 +2403,8 @@ export interface components {
             /** @description Those of their own project, and those that they changed last in others that they are in. */
             files: components["schemas"]["ProjectFile"][];
             jobs: components["schemas"]["Job"][];
+            /** @description Their encrypted projects that do not open here, so that their files are missing. */
+            locked_projects: components["schemas"]["LockedProject"][];
             logins: components["schemas"]["Login"][];
             /** @description The devices that did not answer, so that their bookings are missing here. */
             missing_devices: string[];
@@ -2379,6 +2461,8 @@ export interface components {
             id: string;
             /** @description Whether it may run jobs. */
             is_active: boolean;
+            /** @description Whether only its members can open what is in it. */
+            is_encrypted: boolean;
             /** @description Whether it is the one that a user has to themselves. */
             is_personal: boolean;
             /** @description Whether its jobs may have pulses of their own. */
@@ -2846,6 +2930,13 @@ export interface components {
         UserPatch: {
             is_active?: boolean | null;
             is_admin?: boolean | null;
+        };
+        /** @description A member who cannot open an encrypted project until another one confirms their key. */
+        WaitingMember: {
+            /** @description The code of their key. Left out until they have a passphrase. */
+            code?: string | null;
+            email: string;
+            user_id: string;
         };
         /** @description What a user asks for. */
         Wish: {
@@ -5750,6 +5841,191 @@ export interface operations {
             };
         };
     };
+    get_encryption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Encryption"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    accept_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparedCode"];
+            };
+        };
+        responses: {
+            /** @description Taken */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    confirm_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparedCode"];
+            };
+        };
+        responses: {
+            /** @description Confirmed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_files: {
         parameters: {
             query?: never;
@@ -5779,6 +6055,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5836,6 +6120,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     delete_folder: {
@@ -5861,6 +6153,14 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5917,6 +6217,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_archive: {
@@ -5950,6 +6258,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_bundle: {
@@ -5973,6 +6289,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6030,6 +6354,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_file: {
@@ -6064,6 +6396,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     delete_file: {
@@ -6087,6 +6427,14 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6145,6 +6493,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     list_file_changes: {
@@ -6180,6 +6536,14 @@ export interface operations {
             };
             /** @description They are not kept any more: get the file */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6238,6 +6602,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     replace_content: {
@@ -6289,6 +6661,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     show_cursor: {
@@ -6331,6 +6711,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     list_versions: {
@@ -6360,6 +6748,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6418,6 +6814,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_version: {
@@ -6450,6 +6854,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     delete_version: {
@@ -6474,6 +6886,14 @@ export interface operations {
                 content?: never;
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

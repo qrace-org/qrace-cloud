@@ -13,6 +13,7 @@
 //! Why something about an account is not done.
 
 use crate::libs::db::DbError;
+use crate::services::accounts::project_keys::Obstacle;
 
 /// Why something about an account is not done. Its text is for the one who asked.
 #[derive(Debug, thiserror::Error)]
@@ -38,6 +39,12 @@ pub enum AccountError {
     /// The provider that someone signs in with did not do its part.
     #[error("signing in with {provider} failed: {reason}")]
     Provider { provider: String, reason: String },
+    /// It is in an encrypted project, which the one who asks cannot open.
+    #[error("{}", .0.describe())]
+    Closed(Obstacle),
+    /// Something encrypted does not open, though the one who asks has the key: somebody has changed it.
+    #[error("{0} cannot be decrypted")]
+    Broken(String),
     #[error(transparent)]
     Database(#[from] DbError),
 }

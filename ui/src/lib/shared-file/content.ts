@@ -47,8 +47,8 @@ const RETRY_MILLISECONDS = 10_000;
 // the most that the cloud takes at once
 const MAX_CHANGES = 200;
 const MAX_LENGTH = 1024 * 1024;
-// of an answer after which the same may be taken later, as when there is room again
-const PASSING_STATUSES = [401, 408, 409, 429];
+// of an answer after which the same may be taken later, as when there is room again or the project is unlocked
+const PASSING_STATUSES = [401, 408, 409, 423, 429];
 
 /** How far the cloud has what is in an editor. */
 export interface SaveState {

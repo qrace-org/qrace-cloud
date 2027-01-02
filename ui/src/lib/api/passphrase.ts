@@ -27,6 +27,11 @@ export async function setPassphrase(passphrase: string): Promise<string> {
   return data!.recovery_code;
 }
 
+/** Gives one's passphrase in this browser, which then opens what is encrypted until one signs out. */
+export async function sendPassphrase(passphrase: string) {
+  await client.POST("/me/passphrase/unlock", { body: { passphrase } });
+}
+
 /** Changes one's passphrase. */
 export async function updatePassphrase(current: string, passphrase: string) {
   await client.PUT("/me/passphrase", { body: { current, passphrase } });

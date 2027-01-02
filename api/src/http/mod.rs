@@ -19,6 +19,7 @@ mod bundles;
 mod caller;
 mod cookies;
 mod devices;
+mod encryption;
 mod events;
 mod files;
 mod forgetting;
@@ -76,7 +77,7 @@ use crate::libs::db::{Db, DbError};
 use crate::limiter::{Limiter, Turns};
 use crate::services::accounts::login::Logins;
 use crate::services::accounts::{
-    AccountError, Erasures, Keys, Projects, Requests, Sessions, Tokens, User, Users,
+    AccountError, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens, User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
 use crate::services::files::Files;
@@ -133,6 +134,7 @@ struct Shared {
     sessions: Sessions,
     users: Users,
     keys: Keys,
+    project_keys: ProjectKeys,
     erasures: Erasures,
     projects: Projects,
     files: Files,
@@ -250,6 +252,7 @@ impl Cloud {
             ),
             users,
             keys: Keys::new(db.clone()),
+            project_keys: ProjectKeys::new(db.clone()),
             erasures: Erasures::new(db.clone()),
             projects: Projects::new(db.clone()),
             files: Files::new(db.clone()),
@@ -438,6 +441,9 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(projects::get_project_name))
         .routes(routes!(projects::list_members, projects::add_member))
         .routes(routes!(projects::remove_member))
+        .routes(routes!(encryption::get_encryption))
+        .routes(routes!(encryption::confirm_member))
+        .routes(routes!(encryption::accept_key))
         .routes(routes!(files::get_archive))
         .routes(routes!(
             files::get_file,

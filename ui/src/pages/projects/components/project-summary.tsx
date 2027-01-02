@@ -30,8 +30,10 @@ import {
 import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { makeRequestAddress } from "@/lib/wishes";
+import { ProjectLock } from "@/components/project-lock";
 import { ProjectMembers } from "@/components/project-members";
 import { EditProjectForm } from "./edit-project-form";
+import { ProjectKey } from "./project-key";
 
 /** Shows a project in the panel at the side, with its members, and what one may do with it. */
 export function ProjectSummary({ project, myId }: Props) {
@@ -92,6 +94,14 @@ export function ProjectSummary({ project, myId }: Props) {
             isEditable={isOwner}
             isTransferableTo={() => isOwner}
           />
+          {project.is_encrypted && (
+            <section className="grid gap-4 border-t pt-6">
+              <h3 className="font-medium">Encryption</h3>
+              <ProjectLock project={project}>
+                <ProjectKey projectId={project.id} />
+              </ProjectLock>
+            </section>
+          )}
           <div className="flex flex-wrap gap-3 border-t pt-6">
             {isOwner && (
               <Button variant="outline" onClick={() => setIsEditing(true)}>

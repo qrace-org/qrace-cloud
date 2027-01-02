@@ -3706,6 +3706,241 @@
         }
       }
     },
+    "/projects/{id}/encryption": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Tells how a project is encrypted, and what one still has to do to open it.",
+        "operationId": "get_encryption",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Encryption"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/encryption/key": {
+      "put": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Takes what opens an encrypted project, once one has compared the code of its key with another member.",
+        "operationId": "accept_key",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparedCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Taken"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/encryption/members/{user_id}": {
+      "put": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Gives a new member what opens an encrypted project, once one has compared the code of their key with them.",
+        "operationId": "confirm_member",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComparedCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Confirmed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{id}/files": {
       "get": {
         "tags": [
@@ -3744,6 +3979,15 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3817,6 +4061,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -3851,6 +4104,15 @@
             "description": "Deleted"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3918,6 +4180,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -3972,6 +4243,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4010,6 +4290,15 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4089,6 +4378,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4146,6 +4444,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -4179,6 +4486,15 @@
             "description": "Deleted"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4260,6 +4576,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4323,6 +4648,15 @@
           },
           "410": {
             "description": "They are not kept any more: get the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4397,6 +4731,15 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4480,6 +4823,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4534,6 +4886,15 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4607,6 +4968,15 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4688,6 +5058,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4744,6 +5123,15 @@
                 }
               }
             }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       },
@@ -4785,6 +5173,15 @@
             "description": "Deleted"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6434,6 +6831,20 @@
         },
         "additionalProperties": false
       },
+      "ComparedCode": {
+        "type": "object",
+        "description": "A code that one has compared with another member, by telephone or side by side.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "In capitals or not, with or without what stands between its groups."
+          }
+        },
+        "additionalProperties": false
+      },
       "CreatedJob": {
         "type": "object",
         "description": "A job that waits for its circuits.",
@@ -6665,6 +7076,51 @@
           "qubit",
           "coupler"
         ]
+      },
+      "Encryption": {
+        "type": "object",
+        "description": "How a project is encrypted, as one of its members sees it.",
+        "required": [
+          "is_encrypted",
+          "waiting"
+        ],
+        "properties": {
+          "is_encrypted": {
+            "type": "boolean"
+          },
+          "obstacle": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Obstacle",
+                "description": "Why one cannot open what is in it. Left out if one can."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "own_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The code of one's own key, for another member to compare it with what they see. Only while one waits for that."
+          },
+          "project_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The code of the project's key, for a new member to compare it with what another one sees."
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingMember"
+            },
+            "description": "The members who wait until one confirms their key. Empty if one cannot open the project."
+          }
+        }
       },
       "ErrorBody": {
         "type": "object",
@@ -7410,6 +7866,23 @@
           }
         }
       },
+      "LockedProject": {
+        "type": "object",
+        "description": "An encrypted project whose files are missing in what one gets about oneself.",
+        "required": [
+          "project_id",
+          "reason"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it does not open, and what one can do about it."
+          }
+        }
+      },
       "Login": {
         "type": "object",
         "description": "How a user signs in.",
@@ -7817,6 +8290,17 @@
           "time",
           "account",
           "announcement"
+        ]
+      },
+      "Obstacle": {
+        "type": "string",
+        "description": "What keeps a member from opening an encrypted project.",
+        "enum": [
+          "program",
+          "no-passphrase",
+          "locked",
+          "unconfirmed",
+          "unaccepted"
         ]
       },
       "OpenFile": {
@@ -8326,6 +8810,7 @@
                 "is_personal",
                 "is_active",
                 "is_pulse_allowed",
+                "is_encrypted",
                 "qpu_seconds",
                 "extra_file_bytes",
                 "member_count",
@@ -8350,6 +8835,10 @@
                 "is_active": {
                   "type": "boolean",
                   "description": "Whether it may run jobs."
+                },
+                "is_encrypted": {
+                  "type": "boolean",
+                  "description": "Whether only its members can open what is in it."
                 },
                 "is_personal": {
                   "type": "boolean",
@@ -8755,6 +9244,7 @@
           "projects",
           "files",
           "file_versions",
+          "locked_projects",
           "tokens",
           "jobs",
           "bookings",
@@ -8798,6 +9288,13 @@
             "items": {
               "$ref": "#/components/schemas/Job"
             }
+          },
+          "locked_projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockedProject"
+            },
+            "description": "Their encrypted projects that do not open here, so that their files are missing."
           },
           "logins": {
             "type": "array",
@@ -8948,6 +9445,7 @@
           "is_personal",
           "is_active",
           "is_pulse_allowed",
+          "is_encrypted",
           "qpu_seconds",
           "extra_file_bytes",
           "member_count",
@@ -8972,6 +9470,10 @@
           "is_active": {
             "type": "boolean",
             "description": "Whether it may run jobs."
+          },
+          "is_encrypted": {
+            "type": "boolean",
+            "description": "Whether only its members can open what is in it."
           },
           "is_personal": {
             "type": "boolean",
@@ -10235,6 +10737,29 @@
           }
         },
         "additionalProperties": false
+      },
+      "WaitingMember": {
+        "type": "object",
+        "description": "A member who cannot open an encrypted project until another one confirms their key.",
+        "required": [
+          "user_id",
+          "email"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The code of their key. Left out until they have a passphrase."
+          },
+          "email": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
       },
       "Wish": {
         "oneOf": [

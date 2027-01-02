@@ -15,6 +15,7 @@
 mod erasures;
 mod keys;
 mod logins;
+mod project_keys;
 mod projects;
 mod tokens;
 mod users;

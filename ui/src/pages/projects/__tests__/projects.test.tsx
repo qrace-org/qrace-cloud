@@ -106,6 +106,41 @@ it("renames a project of one's own", async () => {
   });
 });
 
+it("confirms a member who waits once their code was compared", async () => {
+  const encrypted = { ...OWN, is_encrypted: true };
+  const waiting = [
+    { user_id: "hedy", email: "hedy@example.com", code: "ABCD-EFGH" },
+    { user_id: "ada", email: "ada@example.com" },
+  ];
+  const answers: Record<string, unknown> = {
+    ...ANSWERS,
+    "/projects": { data: [encrypted] },
+    "/projects/4/encryption": { is_encrypted: true, project_code: "WXYZ", waiting },
+  };
+  fetch.mockClear();
+  fetch.mockImplementation(async ({ url, method }) => {
+    if (method === "PUT") return new Response(null, { status: 204 });
+    return Response.json(answers[new URL(url).pathname.replace("/api/v1", "")]);
+  });
+  renderPage();
+  await userEvent.click(await screen.findByText("Optics"));
+  expect(await screen.findByText("WXYZ")).toBeVisible();
+  expect(screen.getByText("No passphrase")).toBeVisible();
+  const name = "Confirm ada@example.com";
+  expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Confirm hedy@example.com" }));
+  const question = await screen.findByRole("dialog", { name: /ABCD-EFGH/ });
+  await userEvent.click(within(question).getByRole("button", { name: "Confirm" }));
+
+  await vi.waitFor(async () => {
+    const requests = fetch.mock.calls.map(([request]) => request);
+    const change = requests.find(({ method }) => method === "PUT")!;
+    expect(change.url).toMatch(/\/projects\/4\/encryption\/members\/hedy$/);
+    expect(await change.clone().json()).toEqual({ code: "ABCD-EFGH" });
+  });
+});
+
 it("has no members in one's personal project, which cannot be left", async () => {
   renderPage();
 

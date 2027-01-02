@@ -27,7 +27,7 @@ use super::body::{Body, check_length};
 use super::caller::Caller;
 use super::events::Change;
 use crate::error::{ApiError, ErrorBody};
-use crate::services::accounts::User;
+use crate::services::accounts::OpenProject;
 use crate::services::files::{self, NewChanges, NewFile, TextChange, write_archive};
 
 /// The largest body with the content of a file, in bytes. JSON takes more of them for some letters than the file does.
@@ -209,14 +209,6 @@ impl From<files::Change> for FileChange {
 }
 
 impl Shared {
-    /// Refuses whoever is no member of a project, also an administrator: what is in its files is not for them.
-    pub(super) async fn check_member(&self, user: &User, project_id: &str) -> Result<(), ApiError> {
-        if self.projects.is_member(project_id, &user.id).await? {
-            return Ok(());
-        }
-        Err(ApiError::NotFound("project"))
-    }
-
     /// What the files of a project may have together: what all projects may, and what this one was given.
     pub(super) async fn get_max_file_bytes(&self, project_id: &str) -> Result<i64, ApiError> {
         let project = self.projects.get(project_id).await?;
@@ -251,15 +243,15 @@ impl Shared {
     path = "/projects/{id}/files",
     tag = "files",
     params(("id" = String, Path, description = "The id of the project")),
-    responses((status = 200, body = FileList), (status = 401, body = ErrorBody), (status = 404, body = ErrorBody))
+    responses((status = 200, body = FileList), (status = 401, body = ErrorBody), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn list_files(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path(project_id): Path<String>,
 ) -> Result<Json<FileList>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let files = shared.files.list(&project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    let files = shared.files.list(&project).await?;
     Ok(Json(FileList {
         files: files.into_iter().map(File::from).collect(),
         used_bytes: shared.files.count_bytes(&project_id).await?,
@@ -279,6 +271,7 @@ pub async fn list_files(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn create_file(
@@ -287,9 +280,9 @@ pub async fn create_file(
     Path(project_id): Path<String>,
     Body(new): Body<NewFileBody>,
 ) -> Result<(StatusCode, Json<File>), ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     let new = NewFile {
-        project_id: &project_id,
+        project: &project,
         user_id: &caller.user.id,
         path: &new.path,
         content: &new.content,
@@ -309,6 +302,7 @@ pub async fn create_file(
     responses(
         (status = 200, body = Vec<u8>, content_type = "application/zip"),
         (status = 404, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn get_archive(
@@ -317,8 +311,8 @@ pub async fn get_archive(
     Path(project_id): Path<String>,
     Query(ArchiveFolder { folder }): Query<ArchiveFolder>,
 ) -> Result<Response, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let files = shared.files.list_open(&project_id, &folder).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    let files = shared.files.list_open(&project, &folder).await?;
     // In a thread of its own, as others would wait for it.
     let archive = tokio::task::spawn_blocking(move || write_archive(&files, &folder))
         .await
@@ -344,6 +338,7 @@ pub async fn get_archive(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn rename_folder(
@@ -352,10 +347,10 @@ pub async fn rename_folder(
     Path(project_id): Path<String>,
     Body(patch): Body<FolderPatch>,
 ) -> Result<StatusCode, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     shared
         .files
-        .rename_folder(&project_id, &patch.folder, &patch.path)
+        .rename_folder(&project, &patch.folder, &patch.path)
         .await?;
     shared.tell_of_file(&project_id, None).await;
     Ok(StatusCode::NO_CONTENT)
@@ -367,7 +362,7 @@ pub async fn rename_folder(
     path = "/projects/{id}/files",
     tag = "files",
     params(("id" = String, Path, description = "The id of the project"), Folder),
-    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody))
+    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn delete_folder(
     State(shared): State<Arc<Shared>>,
@@ -375,9 +370,10 @@ pub async fn delete_folder(
     Path(project_id): Path<String>,
     Query(Folder { folder }): Query<Folder>,
 ) -> Result<StatusCode, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    shared.files.delete_folder(&project_id, &folder).await?;
-    let subject = format!("{project_id} {folder}");
+    let project = shared.open_project(&caller, &project_id).await?;
+    let files = shared.files.delete_folder(&project, &folder).await?;
+    let ids: Vec<&str> = files.iter().map(|file| file.id.as_str()).collect();
+    let subject = name_subject(&project, &folder, &ids);
     shared.note(&caller.user, "delete-folder", &subject).await?;
     shared.tell_of_file(&project_id, None).await;
     Ok(StatusCode::NO_CONTENT)
@@ -389,7 +385,7 @@ pub async fn delete_folder(
     path = "/projects/{id}/files/{file_id}",
     tag = "files",
     params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path), Client),
-    responses((status = 200, body = OpenFile), (status = 404, body = ErrorBody))
+    responses((status = 200, body = OpenFile), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn get_file(
     State(shared): State<Arc<Shared>>,
@@ -397,8 +393,8 @@ pub async fn get_file(
     Path((project_id, id)): Path<(String, String)>,
     Query(Client { client_id }): Query<Client>,
 ) -> Result<Json<OpenFile>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let mut open = OpenFile::from(shared.files.get(&project_id, &id).await?);
+    let project = shared.open_project(&caller, &project_id).await?;
+    let mut open = OpenFile::from(shared.files.get(&project, &id).await?);
     if let Some(client_id) = client_id {
         // After the content, so that it is beyond the file's revision if the content does not have the change.
         open.client_revision = shared.files.find_client_revision(&id, &client_id).await?;
@@ -418,6 +414,7 @@ pub async fn get_file(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn rename_file(
@@ -426,8 +423,8 @@ pub async fn rename_file(
     Path((project_id, id)): Path<(String, String)>,
     Body(patch): Body<FilePatch>,
 ) -> Result<Json<File>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let file = shared.files.rename(&project_id, &id, &patch.path).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    let file = shared.files.rename(&project, &id, &patch.path).await?;
     shared.tell_of_file(&project_id, Some(&id)).await;
     Ok(Json(file.into()))
 }
@@ -438,16 +435,16 @@ pub async fn rename_file(
     path = "/projects/{id}/files/{file_id}",
     tag = "files",
     params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
-    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody))
+    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn delete_file(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path((project_id, id)): Path<(String, String)>,
 ) -> Result<StatusCode, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let file = shared.files.delete(&project_id, &id).await?;
-    let subject = format!("{project_id} {}", file.path);
+    let project = shared.open_project(&caller, &project_id).await?;
+    let file = shared.files.delete(&project, &id).await?;
+    let subject = name_subject(&project, &file.path, &[&file.id]);
     shared.note(&caller.user, "delete-file", &subject).await?;
     shared.tell_of_file(&project_id, Some(&id)).await;
     Ok(StatusCode::NO_CONTENT)
@@ -465,6 +462,7 @@ pub async fn delete_file(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn replace_content(
@@ -473,11 +471,11 @@ pub async fn replace_content(
     Path((project_id, id)): Path<(String, String)>,
     Body(new): Body<FileContent>,
 ) -> Result<Json<File>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let file = shared
         .files
-        .replace(&project_id, &id, &caller.user.id, &new.content, max_bytes)
+        .replace(&project, &id, &caller.user.id, &new.content, max_bytes)
         .await?;
     shared.tell_of_content(&file).await;
     Ok(Json(file.into()))
@@ -493,6 +491,7 @@ pub async fn replace_content(
         (status = 200, body = Vec<FileChange>),
         (status = 404, body = ErrorBody),
         (status = 410, description = "They are not kept any more: get the file", body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn list_file_changes(
@@ -501,8 +500,8 @@ pub async fn list_file_changes(
     Path((project_id, id)): Path<(String, String)>,
     Query(Since { since }): Query<Since>,
 ) -> Result<Json<Vec<FileChange>>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let changes = shared.files.list_changes(&project_id, &id, since).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    let changes = shared.files.list_changes(&project, &id, since).await?;
     Ok(Json(changes.into_iter().map(FileChange::from).collect()))
 }
 
@@ -519,6 +518,7 @@ pub async fn list_file_changes(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn change_file(
@@ -527,7 +527,7 @@ pub async fn change_file(
     Path((project_id, id)): Path<(String, String)>,
     Body(new): Body<FileChanges>,
 ) -> Result<Json<File>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     check_length("client_id", &new.client_id, MAX_CLIENT_ID)?;
     let changes = NewChanges {
         user_id: &caller.user.id,
@@ -538,7 +538,7 @@ pub async fn change_file(
     let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let file = shared
         .files
-        .change(&project_id, &id, &changes, max_bytes)
+        .change(&project, &id, &changes, max_bytes)
         .await?;
     shared.tell_of_content(&file).await;
     Ok(Json(file.into()))
@@ -551,7 +551,7 @@ pub async fn change_file(
     tag = "files",
     params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
     request_body = CursorBody,
-    responses((status = 204, description = "Shown"), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody))
+    responses((status = 204, description = "Shown"), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn show_cursor(
     State(shared): State<Arc<Shared>>,
@@ -559,7 +559,7 @@ pub async fn show_cursor(
     Path((project_id, id)): Path<(String, String)>,
     Body(cursor): Body<CursorBody>,
 ) -> Result<StatusCode, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    shared.open_project(&caller, &project_id).await?;
     check_length("client_id", &cursor.client_id, MAX_CLIENT_ID)?;
     shared.files.check_exists(&project_id, &id).await?;
     let change = Change::Cursor {
@@ -571,4 +571,14 @@ pub async fn show_cursor(
     };
     shared.tell_members_of(&project_id, change).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Names what is deleted in a project for the audit: by its path, or by the ids of its files if nobody else may read that.
+fn name_subject(project: &OpenProject, path: &str, ids: &[&str]) -> String {
+    let name = if project.is_encrypted() {
+        ids.join(" ")
+    } else {
+        path.to_owned()
+    };
+    format!("{} {name}", project.id())
 }

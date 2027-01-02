@@ -14,6 +14,8 @@
 
 use chrono::{DateTime, Utc};
 
+use crate::services::accounts::OpenProject;
+
 /// A circuit of a project, without its content.
 #[derive(Debug, Clone)]
 pub struct File {
@@ -39,7 +41,7 @@ pub struct OpenFile {
 /// A file to be.
 #[derive(Debug)]
 pub struct NewFile<'a> {
-    pub project_id: &'a str,
+    pub project: &'a OpenProject,
     pub user_id: &'a str,
     pub path: &'a str,
     pub content: &'a str,

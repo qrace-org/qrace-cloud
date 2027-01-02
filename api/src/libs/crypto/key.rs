@@ -22,13 +22,15 @@ use hkdf::Hkdf;
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
+use super::code::write_code;
+
 /// How many bytes a key has.
 pub(super) const KEY_BYTES: usize = 32;
 /// Long enough to be random: no two are the same, however much a key encrypts.
 const NONCE_BYTES: usize = 24;
 
 /// A key that both encrypts and opens, with XChaCha20-Poly1305. It is gone from memory once it is dropped.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Key(Zeroizing<[u8; KEY_BYTES]>);
 
 /// Why something encrypted is not opened: the key or the label is another, or somebody changed it.
@@ -47,6 +49,46 @@ impl Key {
             .expand(purpose.as_bytes(), bytes.as_mut())
             .expect("a key is short enough for HKDF");
         Self(bytes)
+    }
+
+    /// Makes a key that nobody else has.
+    #[must_use]
+    pub fn generate() -> Self {
+        let mut bytes = Zeroizing::new([0; KEY_BYTES]);
+        getrandom::fill(bytes.as_mut()).expect("the system has random numbers");
+        Self(bytes)
+    }
+
+    /// Encrypts another key, as [`Key::seal`] does.
+    #[must_use]
+    pub fn seal_key(&self, key: &Self, label: &str) -> String {
+        self.seal(key.0.as_ref(), label)
+    }
+
+    /// Opens a key that was encrypted with [`Key::seal_key`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if this key or the label is another.
+    pub fn open_key(&self, sealed: &str, label: &str) -> Result<Self, NotOpened> {
+        Self::read(&self.open(sealed, label)?)
+    }
+
+    /// The code of a key, which two people compare to know that they have the same one.
+    #[must_use]
+    pub fn write_code(&self) -> String {
+        write_code(self.0.as_ref(), "the code of a key")
+    }
+
+    /// The key that has these bytes, if they are as many as a key has.
+    pub(super) fn read(bytes: &[u8]) -> Result<Self, NotOpened> {
+        let bytes = bytes.try_into().map_err(|_| NotOpened)?;
+        Ok(Self(Zeroizing::new(bytes)))
+    }
+
+    /// The bytes of the key.
+    pub(super) fn as_bytes(&self) -> &[u8] {
+        self.0.as_ref()
     }
 
     /// The key that has these bytes.

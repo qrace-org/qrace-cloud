@@ -89,7 +89,7 @@ impl From<files::OpenVersion> for OpenFileVersion {
     path = "/projects/{id}/files/{file_id}/versions",
     tag = "files",
     params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path), Part),
-    responses((status = 200, body = Page<FileVersion>), (status = 404, body = ErrorBody))
+    responses((status = 200, body = Page<FileVersion>), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn list_versions(
     State(shared): State<Arc<Shared>>,
@@ -97,10 +97,10 @@ pub async fn list_versions(
     Path((project_id, file_id)): Path<(String, String)>,
     part: Part,
 ) -> Result<Json<Page<FileVersion>>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     let versions = shared
         .files
-        .list_versions(&project_id, &file_id, part.skip, part.limit)
+        .list_versions(&project, &file_id, part.skip, part.limit)
         .await?;
     Ok(Json(part.hold(versions)))
 }
@@ -117,6 +117,7 @@ pub async fn list_versions(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn create_version(
@@ -125,13 +126,13 @@ pub async fn create_version(
     Path((project_id, file_id)): Path<(String, String)>,
     Body(new): Body<NewFileVersion>,
 ) -> Result<(StatusCode, Json<OpenFileVersion>), ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     check_max_length("message", &new.message, MAX_MESSAGE)?;
     let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let message = new.message.trim();
     let version = shared
         .files
-        .create_version(&project_id, &file_id, &caller.user.id, message, max_bytes)
+        .create_version(&project, &file_id, &caller.user.id, message, max_bytes)
         .await?;
     shared.tell_of_file(&project_id, Some(&file_id)).await;
     Ok((StatusCode::CREATED, Json(version.into())))
@@ -147,15 +148,15 @@ pub async fn create_version(
         ("file_id" = String, Path),
         ("version_id" = String, Path),
     ),
-    responses((status = 200, body = OpenFileVersion), (status = 404, body = ErrorBody))
+    responses((status = 200, body = OpenFileVersion), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn get_version(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path((project_id, file_id, id)): Path<(String, String, String)>,
 ) -> Result<Json<OpenFileVersion>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    let version = shared.files.get_version(&project_id, &file_id, &id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    let version = shared.files.get_version(&project, &file_id, &id).await?;
     Ok(Json(version.into()))
 }
 
@@ -169,18 +170,15 @@ pub async fn get_version(
         ("file_id" = String, Path),
         ("version_id" = String, Path),
     ),
-    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody))
+    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody), (status = 423, body = ErrorBody))
 )]
 pub async fn delete_version(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path((project_id, file_id, id)): Path<(String, String, String)>,
 ) -> Result<StatusCode, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
-    shared
-        .files
-        .delete_version(&project_id, &file_id, &id)
-        .await?;
+    let project = shared.open_project(&caller, &project_id).await?;
+    shared.files.delete_version(&project, &file_id, &id).await?;
     shared.tell_of_file(&project_id, Some(&file_id)).await;
     Ok(StatusCode::NO_CONTENT)
 }

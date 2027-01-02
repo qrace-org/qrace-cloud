@@ -14,6 +14,7 @@
 
 mod accounts;
 mod devices;
+mod encryption;
 mod events;
 mod files;
 mod jobs;

@@ -152,6 +152,18 @@ it("checks a file, keeps a version of it, runs that, and opens its job", async (
   ]);
 });
 
+it("shows a lock in place of the files of an encrypted project that is not unlocked", async () => {
+  const project = { id: "1", is_personal: true, is_active: true };
+  answers["GET /projects"] = { data: [{ ...project, is_encrypted: true }] };
+  const encryption = { is_encrypted: true, obstacle: "locked", waiting: [] };
+  answers["GET /projects/1/encryption"] = encryption;
+  renderPage();
+
+  expect(await screen.findByLabelText("Passphrase")).toBeVisible();
+  const asked = fetch.mock.calls.map(([{ url }]) => new URL(url).pathname);
+  expect(asked).not.toContain("/api/v1/projects/1/files");
+});
+
 it("makes no job of a circuit that the chip would not run", async () => {
   const fault = { message: "there is no gate foo", line: 3, column: 0 };
   answers["POST /devices/loke/check"] = { faults: [fault] };

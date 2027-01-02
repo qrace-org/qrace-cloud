@@ -12,6 +12,7 @@
 
 //! Who sends a request.
 
+use std::fmt;
 use std::sync::Arc;
 
 use axum::extract::FromRequestParts;
@@ -33,17 +34,21 @@ pub struct SignedIn {
     pub user: User,
     /// The project that their token is for, if it is for one.
     pub project_id: Option<String>,
-    /// Whether they are in a browser that is signed in.
-    pub is_browser: bool,
+    /// That of their browser, if they are in one that is signed in.
+    pub session: Option<SessionSecret>,
 }
 
 /// A user, in their browser or by a program with a token that is for no project.
 #[derive(Debug, Clone)]
 pub struct Caller {
     pub user: User,
-    /// Whether they are in a browser that is signed in.
-    pub is_browser: bool,
+    /// That of their browser, if they are in one that is signed in.
+    pub session: Option<SessionSecret>,
 }
+
+/// What a browser shows, which also opens the keys of its user. It is not in what is printed for who looks for a fault.
+#[derive(Clone)]
+pub struct SessionSecret(String);
 
 /// A user who may do everything.
 #[derive(Debug, Clone)]
@@ -58,6 +63,19 @@ pub struct Browser(pub User);
 pub struct BrowserSession {
     pub user: User,
     pub secret: String,
+}
+
+impl SessionSecret {
+    /// The secret itself.
+    pub fn show(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for SessionSecret {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("SessionSecret")
+    }
 }
 
 impl SignedIn {
@@ -80,7 +98,7 @@ impl From<Caller> for SignedIn {
         Self {
             user: caller.user,
             project_id: None,
-            is_browser: caller.is_browser,
+            session: caller.session,
         }
     }
 }
@@ -90,7 +108,7 @@ impl From<Admin> for SignedIn {
         Self {
             user,
             project_id: None,
-            is_browser: false,
+            session: None,
         }
     }
 }
@@ -108,7 +126,7 @@ impl FromRequestParts<Arc<Shared>> for SignedIn {
             return Ok(Self {
                 user: owner.user,
                 project_id: owner.project_id,
-                is_browser: false,
+                session: None,
             });
         }
         let secret =
@@ -122,7 +140,7 @@ impl FromRequestParts<Arc<Shared>> for SignedIn {
         Ok(Self {
             user,
             project_id: None,
-            is_browser: true,
+            session: Some(SessionSecret(secret)),
         })
     }
 }
@@ -139,7 +157,7 @@ impl FromRequestParts<Arc<Shared>> for Caller {
         }
         Ok(Self {
             user: signed_in.user,
-            is_browser: signed_in.is_browser,
+            session: signed_in.session,
         })
     }
 }
@@ -163,7 +181,7 @@ impl FromRequestParts<Arc<Shared>> for Browser {
 
     async fn from_request_parts(parts: &mut Parts, shared: &Arc<Shared>) -> Result<Self, ApiError> {
         let caller = Caller::from_request_parts(parts, shared).await?;
-        if !caller.is_browser {
+        if caller.session.is_none() {
             return Err(ApiError::Forbidden(
                 "a token may not do that: sign in with a browser".to_owned(),
             ));

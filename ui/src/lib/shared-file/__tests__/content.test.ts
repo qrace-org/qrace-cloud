@@ -235,6 +235,21 @@ it("tries until the cloud answers after it is closed, and has the browser ask un
   expect(isAsked()).toBe(false);
 });
 
+it("keeps what was typed until the project is unlocked again, also once it is closed", async () => {
+  vi.useFakeTimers();
+  const view = openFile();
+  api.sendChanges.mockRejectedValueOnce(new CloudError(423, "locked"));
+  type(view, 0, "x q;\n");
+
+  view.destroy();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(isAsked()).toBe(true);
+  await vi.advanceTimersByTimeAsync(10_000);
+  vi.useRealTimers();
+
+  expect(file.content.toString()).toBe("x q;\nh q;");
+});
+
 it("gives up on a file that is deleted once it is closed", async () => {
   const view = openFile();
   api.sendChanges.mockRejectedValue(new CloudError(404, "no such file"));

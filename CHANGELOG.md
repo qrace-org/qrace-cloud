@@ -13,6 +13,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   and nothing said so.
 - **Cloud**, **Pages**: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It is for encrypted projects,
   which are still to come, and encrypts nothing yet.
+- **Cloud**, **Pages**: the files of an encrypted project are stored so that only its members can open them, and one who has left opens
+  nothing new. No project can be encrypted yet.
 
 ### Changed
 

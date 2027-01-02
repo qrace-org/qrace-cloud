@@ -13,6 +13,7 @@
 //! Why something about a file is not done.
 
 use crate::libs::db::DbError;
+use crate::services::accounts::AccountError;
 use crate::services::devices::Fault;
 
 /// Why something about a file is not done. Its text is for the one who asked.
@@ -32,6 +33,9 @@ pub enum FileError {
     /// The changes that were asked for are not kept any more.
     #[error("the file has changed too much since: open it again")]
     Gone,
+    /// The project that it is in is not open to the one who asked.
+    #[error(transparent)]
+    Project(#[from] AccountError),
     #[error(transparent)]
     Database(#[from] DbError),
 }

@@ -15,10 +15,13 @@
 //! Whoever encrypts something labels it with what it is and whose, and whoever opens it has to give the same label. So
 //! nothing that is encrypted can be put in place of something else.
 
+mod code;
 mod key;
 mod key_pair;
+mod key_ring;
 mod passphrase;
 
 pub use key::{Key, NotOpened};
 pub use key_pair::{KeyPair, PublicKey};
+pub use key_ring::KeyRing;
 pub use passphrase::{count_letters, generate_salt, stretch};

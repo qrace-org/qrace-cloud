@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ProjectLock } from "@/components/project-lock";
 import { useCurrentProject } from "@/hooks/use-current-project";
 import { devicesQuery } from "@/lib/api/devices";
 import { Workspace } from "./components/workspace";
@@ -24,7 +25,9 @@ export function RunPage() {
     <main className="p-4 sm:px-7">
       <h1 className="sr-only">Run</h1>
       {project ? (
-        <Workspace key={project.id} projectId={project.id} chips={chips} />
+        <ProjectLock key={project.id} project={project}>
+          <Workspace projectId={project.id} chips={chips} />
+        </ProjectLock>
       ) : (
         <p className="text-sm text-muted-foreground">No project</p>
       )}
