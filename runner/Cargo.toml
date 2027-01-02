@@ -1,7 +1,7 @@
 [package]
 name = "qrace-runner"
 description = "The runner of qrace: its REST API and its commands"
-version = "2027.1.0"
+version = "2027.2.0-rc.1"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/qrace-org/qrace-cloud"

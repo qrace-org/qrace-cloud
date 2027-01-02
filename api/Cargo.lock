@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "qrace-cloud"
-version = "2027.1.0"
+version = "2027.2.0-rc.1"
 dependencies = [
  "argon2",
  "axum",

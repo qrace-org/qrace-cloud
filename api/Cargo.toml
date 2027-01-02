@@ -1,7 +1,7 @@
 [package]
 name = "qrace-cloud"
 description = "Shares quantum devices over the internet: an API for the people who use them and the runners that run them"
-version = "2027.1.0"
+version = "2027.2.0-rc.1"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/qrace-org/qrace-cloud"

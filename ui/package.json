@@ -1,7 +1,7 @@
 {
   "name": "qrace-ui",
   "private": true,
-  "version": "2027.1.0",
+  "version": "2027.2.0-rc.1",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

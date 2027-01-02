@@ -6,6 +6,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+## [2027.2.0-rc.1] - 2027-01-02
+
 ### Added
 
 - **Pages**: the owner of a project changes its name and description on the page Projects. Before, only the API let them.
