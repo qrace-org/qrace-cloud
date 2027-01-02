@@ -6,11 +6,6 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
-### Changed
-
-- **Cloud**, **Pages**: questions, notices and mails about a digital twin say that it is one, and its requests keep that. Before, only the
-  lists and pages did, and requests only while the chip was there.
-
 ## [2027.2.0-rc.1] - 2027-01-02
 
 ### Added
@@ -67,6 +62,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ### Changed
 
+- **Cloud**, **Pages**: questions, notices and mails about a digital twin say that it is one, and its requests keep that. Before, only the
+  lists and pages did, and requests only while the chip was there.
 - **Cloud**, **Runner**: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.
 - **Runner**: it tells the cloud a public key as it opens its link, and has the new route `PUT /jobs/{job_id}/key`. A job of an encrypted
   project has `sealed_result` and `sealed_reason` in its events and its record.
