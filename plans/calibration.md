@@ -184,62 +184,20 @@ A section `[calibration_limits]` in `runner_config.toml` says what the calibrati
   after it is compiled and before it is played.
 - **A current is in no program**, so it is checked where it is set: for each that a node sweeps, for one that a node or a script has found
   and the coupler is then parked at, and for those in `start`, which are set as the session opens.
-- The tuner has to do both, as it compiles the programs and sets the currents. So it takes the limits as data, in `SessionConfig`. This is
-  new in qrace, in all its languages.
+- The tuner does both, as it compiles the programs and sets the currents. So the runner gives it the limits:
+  [limits of a session](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#1-limits-of-a-session) in qrace, in all its languages.
 - The pages show the limits. Nobody changes them there.
 
 ## 6. Nodes as data
 
-In qrace, before step 7. A node becomes two texts, one with its data and one with its program, for the tuner's own 36 as for a
-user's:
+In qrace, before step 7: [nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data). A node becomes two texts, one with its data and one
+with its program, for the tuner's own 36 as for a user's. That page has an example and each field. What matters here:
 
-```toml
-name = "my_rabi"
-element = "qubit"
-program = "my_rabi.qasm"
-after = ["qubit_01_spectroscopy"]
-needs = ["clock_freqs:f01", "rxy:duration"]
-repetitions = 1024
-
-[settings]
-amplitude_max = 0.9
-amplitude_points = 61
-
-[sweeps.mw_amplitudes]
-from = 0.002
-to = "amplitude_max"
-points = "amplitude_points"
-
-[analysis]
-fit = "cosine"
-fixed = { phase = 3.141592653589793 }
-max_error = { frequency = 0.05 }
-min_signal_to_noise = 3
-
-[store]
-half_period = "rxy:amp180"
-```
-
-- **`element` is one kind, `qubit` or `coupler`, and not a list.** It says how the program is written: for a qubit it drives and reads
-  one, for a coupler it needs two qubits and a current. A node for both would be two programs. Which qubits it runs on is another
+- **`element` is one kind, `qubit` or `coupler`, and not a list.** It says how the program is written. Which qubits it runs on is another
   question, and a list: `elements` of the run.
-- **Sweeps** are `values`, `from`, `to` and `points`, or `around`, `span` and `points`, where `around` names a field of the chip's
-  state. A number can be the name of a setting. There are no formulas.
-- **Fits** are the models in `crates/tuner/src/fit/models`, a peak and a dip. Each says by name what it finds, as `half_period` of a cosine.
-  What lies outside the sweep counts as not found.
-- **`builtin`** in place of `fit` names an analysis in Rust. The benchmarks and the discrimination of states keep theirs, as no list of fits
-  describes them. The same word stands for the other parts that are algorithms: a sweep, the further inputs of a program
-  (`get_inputs`), and a coupler's currents with the search over them (`Search`).
-- **The other fields of `Node` are data already**, and get a key each: `outer_sweeps` with `outer_fields`, `reads_from`, `keeps_shots` and
-  `keeps_fields`.
-- **`element` has a third kind for the tuner's own nodes**, `coupler_fit`: one that measures nothing, and fits what other nodes stored.
-- **`caller`** in place of `fit` leaves the analysis to whoever drives the tuner. The run then gives an event with the data, and waits for
-  the fits or for word that there are none. It fits the C ABI, which gives events and calls nothing of the caller's.
-- **`store`** may name only fields that nodes of the tuner store.
-- A user's node may name only the builtins that the tuner lists for that, each with what it needs.
-- `Graph` owns its nodes, in place of `&'static Node`, and reads them from text. `add_node` is in all ten languages, with a test in each.
-
-The move changes no result: the comparisons with recorded data and the tune-ups of the twin stay as they are and pass.
+- **A user's node names no code.** Its sweeps are numbers and the names of its settings, and its fit is one of the tuner's models.
+  It may name only the builtins that the tuner lists for that, and `store` only fields that nodes of the tuner store.
+- **`caller`** in place of a fit leaves the analysis to whoever drives the tuner, which step 8 uses.
 
 ## 7. Own nodes in the editor
 
@@ -287,11 +245,11 @@ Each step is useful by itself, and is reviewed, documented and in the changelog 
 | 2b | Bookings with `task_types`, and their approval | Runner, cloud, pages | Nothing of others, and no calibration of the chip's own, starts in one |
 | 3 | Leave to calibrate, by user and chip | Runner, cloud, pages | Leave for the twin gives none for the chip, and taking it back cancels the user's bookings, also one under way |
 | 4 | Twins marked as such | Runner, cloud, pages | A browser test finds the badge wherever the twin's name is |
-| 5a | Limits in the tuner | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
+| 5a | [Limits in the tuner](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#1-limits-of-a-session) | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
 | 5b | Calibration as a job, with the tuner's nodes | Runner, cloud, pages | A user calibrates the twin, its own values stay, and the same job outside a booking does not run. Taking back the leave stops one that runs |
 | 5c | Jobs with one's own calibration | Runner, cloud, pages | The same circuit gives better counts with it on a twin whose own calibration is off. A gate with too large an amplitude is refused |
-| 6 | Nodes as data | qrace, ten languages, and a release | All 36 nodes are read from texts, those with algorithms by `builtin`, with the results of before |
-| 7 | Own nodes in the editor | Runner, cloud, pages | `my_rabi` above finds the pi pulse of the twin |
+| 6 | [Nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data) | qrace, ten languages, and a release | All 36 nodes are read from texts, those with algorithms by `builtin`, with the results of before |
+| 7 | Own nodes in the editor | Runner, cloud, pages | `my_rabi`, the example of step 6, finds the pi pulse of the twin |
 | 8 | Analyses in the browser | Runner, cloud, pages | The script finds the same as the fit, and the tests of the sandbox pass |
 
 Step 2b comes with step 3: before there is leave, nobody can book for calibration. Steps 5a and 6 can go on beside the others, as
