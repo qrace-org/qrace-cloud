@@ -31,6 +31,10 @@ The members of a project keep circuits as files, at `/api/v1/projects/<project>/
 who is none does not. A path has the folders in it, as `pairs/bell.qasm`, so a folder is there as long as a file is in it. A
 project has at most 1000 files of 1 MiB, and `limits.max_project_file_bytes` for all of them.
 
+A file that is created with something in it has to be OpenQASM 3, as `qrace-control` reads it, which the runners use too. If not,
+the answer has the `line` and `column`. So nothing else is uploaded by another name. While someone writes, a file may be wrong, and
+that is not looked at. `…/files/archive?folder=<path>` gives a folder as a `.zip`, or all files without a folder.
+
 Several may write in a file at once, and the cloud puts their changes in order. A file has a `revision`, the number of changes it
 has had. Whoever changes it says to which revision:
 

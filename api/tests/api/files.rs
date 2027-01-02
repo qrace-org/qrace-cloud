@@ -12,11 +12,13 @@
 
 //! The files of projects.
 
+use std::io::{Cursor, Read};
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
+use zip::ZipArchive;
 
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
 use crate::utils::cloud::Answer;
@@ -212,10 +214,10 @@ async fn a_project_has_no_more_bytes_than_it_may() {
     let shared = SharedCloud::start_with(limit).await;
     let ada = shared.sign_in("ada").await;
     let folder = Folder::open(&ada).await;
-    let one = folder.add_file("one.qasm", "12345678").await;
+    let one = folder.add_file("one.qasm", "h q;x q;").await;
     let changes = format!("{one}/changes");
 
-    let too_large = folder.add("two.qasm", "123").await;
+    let too_large = folder.add("two.qasm", "x q;").await;
     let too_long = write_change("page", 0, &json!([8, [0, "901"]]));
     let too_long = folder.ask(Method::POST, &changes, too_long).await;
     let fitting = write_change("page", 0, &json!([8, [0, "90"]]));
@@ -229,6 +231,47 @@ async fn a_project_has_no_more_bytes_than_it_may() {
         (&list["used_bytes"], &list["max_bytes"]),
         (&json!(10), &json!(10))
     );
+}
+
+#[tokio::test]
+async fn what_is_no_circuit_makes_no_file() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+
+    let refused = folder.add("bell.qasm", "qubit q;\nimport numpy as np\n").await;
+
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refused.json()["line"], 2, "{}", refused.body);
+    assert!(folder.list_paths().await.is_empty());
+}
+
+#[tokio::test]
+async fn a_folder_comes_as_an_archive() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    folder.add_file("a/b/bell.qasm", BELL).await;
+    folder.add_file("other.qasm", "").await;
+    let address = shared.cloud.serve().await;
+    let get = async |rest: &str| {
+        let url = format!("http://{address}{}/archive{rest}", folder.path);
+        let asked = reqwest::Client::new()
+            .get(url)
+            .header("cookie", &ada.cookie);
+        let bytes = asked.send().await.unwrap().bytes().await.unwrap();
+        ZipArchive::new(Cursor::new(bytes)).unwrap()
+    };
+
+    let mut part = get("?folder=a/b").await;
+    let all = get("").await;
+
+    let mut content = String::new();
+    let mut bell = part.by_name("b/bell.qasm").unwrap();
+    bell.read_to_string(&mut content).unwrap();
+    assert_eq!(content, BELL);
+    drop(bell);
+    assert_eq!((part.len(), all.len()), (1, 2));
 }
 
 #[tokio::test]

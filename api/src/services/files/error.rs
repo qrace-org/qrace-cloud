@@ -13,6 +13,7 @@
 //! Why something about a file is not done.
 
 use crate::libs::db::DbError;
+use crate::services::devices::Fault;
 
 /// Why something about a file is not done. Its text is for the one who asked.
 #[derive(Debug, thiserror::Error)]
@@ -22,6 +23,9 @@ pub enum FileError {
     /// What was sent makes no file.
     #[error("{0}")]
     Invalid(String),
+    /// What was sent is no circuit.
+    #[error("{}", .0.message)]
+    Faulty(Fault),
     /// It cannot be done as things are.
     #[error("{0}")]
     Conflict(String),

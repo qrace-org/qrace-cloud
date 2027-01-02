@@ -16,7 +16,8 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -27,7 +28,7 @@ use super::caller::Caller;
 use super::events::Change;
 use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts::User;
-use crate::services::files::{self, NewChanges, NewFile, TextChange};
+use crate::services::files::{self, NewChanges, NewFile, TextChange, write_archive};
 
 const MAX_CLIENT_ID: usize = 100;
 
@@ -93,6 +94,15 @@ pub struct FolderPatch {
 #[into_params(parameter_in = Query)]
 pub struct Folder {
     /// Its path, as `bell` or `bell/pairs`.
+    folder: String,
+}
+
+/// Which files are to be in an archive.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ArchiveFolder {
+    /// The path of a folder. All files are in the archive without one.
+    #[serde(default)]
     folder: String,
 }
 
@@ -224,7 +234,7 @@ pub async fn list_files(
     }))
 }
 
-/// Creates a file. Its name ends in `.qasm`.
+/// Creates a file. Its name ends in `.qasm`, and what is in it has to be OpenQASM 3. An error of it has its `line` and `column`.
 #[utoipa::path(
     post,
     path = "/projects/{id}/files",
@@ -255,6 +265,38 @@ pub async fn create_file(
     let file = shared.files.create(&new, max_bytes).await?;
     shared.tell_of_file(&project_id, Some(&file.id)).await;
     Ok((StatusCode::CREATED, Json(file.into())))
+}
+
+/// Gets the files in a folder as a `.zip`, or all of a project.
+#[utoipa::path(
+    get,
+    path = "/projects/{id}/files/archive",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ArchiveFolder),
+    responses(
+        (status = 200, body = Vec<u8>, content_type = "application/zip"),
+        (status = 404, body = ErrorBody),
+    )
+)]
+pub async fn get_archive(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(project_id): Path<String>,
+    Query(ArchiveFolder { folder }): Query<ArchiveFolder>,
+) -> Result<Response, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let files = shared.files.list_open(&project_id, &folder).await?;
+    // In a thread of its own, as others would wait for it.
+    let archive = tokio::task::spawn_blocking(move || write_archive(&files, &folder))
+        .await
+        .map_err(|error| ApiError::Files(error.to_string()))?
+        .map_err(|error| ApiError::Files(error.to_string()))?;
+    let headers = [
+        (header::CONTENT_TYPE, "application/zip"),
+        // The page names it, as a name here could have plain letters only.
+        (header::CONTENT_DISPOSITION, "attachment"),
+    ];
+    Ok((headers, archive).into_response())
 }
 
 /// Gives a folder another path, with all that is in it.

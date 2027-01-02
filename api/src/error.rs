@@ -50,7 +50,7 @@ pub enum ApiError {
     /// Its body could not be read.
     #[error("{1}")]
     Rejected(StatusCode, String),
-    /// A device does not do it, and says what is wrong with it.
+    /// Something is wrong with a circuit, as a device or the cloud says.
     #[error("{}", .1.message)]
     Faulty(StatusCode, Fault),
     /// A server that the cloud needs did not do its part.
@@ -168,6 +168,7 @@ impl From<FileError> for ApiError {
             FileError::NotFound("folder") => Self::NotFound("such folder"),
             FileError::NotFound(what) => Self::NotFound(what),
             FileError::Invalid(reason) => Self::Invalid(reason),
+            FileError::Faulty(fault) => Self::Faulty(StatusCode::UNPROCESSABLE_ENTITY, fault),
             FileError::Conflict(reason) => Self::Conflict(reason),
             FileError::Gone => Self::Gone(error.to_string()),
             FileError::Database(error) => error.into(),

@@ -3160,7 +3160,7 @@
         "tags": [
           "files"
         ],
-        "summary": "Creates a file. Its name ends in `.qasm`.",
+        "summary": "Creates a file. Its name ends in `.qasm`, and what is in it has to be OpenQASM 3. An error of it has its `line` and `column`.",
         "operationId": "create_file",
         "parameters": [
           {
@@ -3313,6 +3313,60 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/archive": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gets the files in a folder as a `.zip`, or all of a project.",
+        "operationId": "get_archive",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "description": "The path of a folder. All files are in the archive without one.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {

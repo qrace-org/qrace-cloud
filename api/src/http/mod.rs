@@ -425,6 +425,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
             files::rename_folder,
             files::delete_folder
         ))
+        .routes(routes!(files::get_archive))
         .routes(routes!(
             files::get_file,
             files::rename_file,

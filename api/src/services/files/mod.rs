@@ -16,13 +16,16 @@
 //! The database puts them in order: changes to an older revision are refused, and their writer first takes in what the others
 //! have changed since.
 
+mod archive;
 mod changes;
+mod check;
 mod error;
 mod file;
 mod path;
 mod store;
 mod text_change;
 
+pub use archive::write_archive;
 pub use changes::{Change, NewChanges};
 pub use error::FileError;
 pub use file::{File, NewFile, OpenFile};

@@ -738,7 +738,7 @@ export interface paths {
         /** Lists the files of a project that one is a member of. */
         get: operations["list_files"];
         put?: never;
-        /** Creates a file. Its name ends in `.qasm`. */
+        /** Creates a file. Its name ends in `.qasm`, and what is in it has to be OpenQASM 3. An error of it has its `line` and `column`. */
         post: operations["create_file"];
         /** Deletes a folder with all that is in it. */
         delete: operations["delete_folder"];
@@ -746,6 +746,23 @@ export interface paths {
         head?: never;
         /** Gives a folder another path, with all that is in it. */
         patch: operations["rename_folder"];
+        trace?: never;
+    };
+    "/projects/{id}/files/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets the files in a folder as a `.zip`, or all of a project. */
+        get: operations["get_archive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{id}/files/{file_id}": {
@@ -5033,6 +5050,39 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_archive: {
+        parameters: {
+            query?: {
+                /** @description The path of a folder. All files are in the archive without one. */
+                folder?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": number[];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

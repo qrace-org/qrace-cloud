@@ -10,6 +10,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 - **Cloud**: the members of a project keep circuits as files, in folders, up to `max_project_file_bytes` together. Several may
   write in one file at once. Before, a circuit was kept in its jobs only.
+- **Cloud**: a file that is uploaded has to be OpenQASM 3, or the line and the reason are told. A folder is downloaded as a
+  `.zip`.
 
 ## [2027.1.0-rc.3] - 2027-01-01
 

@@ -17,6 +17,7 @@ use sqlx::any::AnyRow;
 use sqlx::{Any, AnyConnection, Row, Transaction};
 use uuid::Uuid;
 
+use super::check::check_circuit;
 use super::error::FileError;
 use super::file::{File, NewFile, OpenFile};
 use super::path::{check_file_path, check_folder_path};
@@ -78,6 +79,35 @@ impl Files {
         rows.iter().map(read_open_file).collect()
     }
 
+    /// Lists the files in a folder of a project and in those below it, with what is in them. An empty path is all files.
+    ///
+    /// # Errors
+    ///
+    /// Fails if nothing is in the folder.
+    pub async fn list_open(
+        &self,
+        project_id: &str,
+        folder: &str,
+    ) -> Result<Vec<OpenFile>, FileError> {
+        let statement =
+            format!("SELECT {COLUMNS}, content FROM files WHERE project_id = $1 ORDER BY path");
+        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(project_id)
+            .fetch_all(self.db.pool())
+            .await?;
+        let mut found = Vec::new();
+        for row in &rows {
+            let open = read_open_file(row)?;
+            if folder.is_empty() || is_in_folder(&open.file.path, folder) {
+                found.push(open);
+            }
+        }
+        if found.is_empty() {
+            return Err(FileError::NotFound("folder"));
+        }
+        Ok(found)
+    }
+
     /// The bytes that the files of a project have together.
     ///
     /// # Errors
@@ -120,11 +150,12 @@ impl Files {
     ///
     /// # Errors
     ///
-    /// Fails if the path is none or is taken, or if the project has no room.
+    /// Fails if the path is none or is taken, if the content is no circuit, or if the project has no room.
     pub async fn create(&self, new: &NewFile<'_>, max_bytes: i64) -> Result<File, FileError> {
         check_file_path(new.path)?;
         let content = unify_line_ends(new.content);
         check_content(&content)?;
+        check_circuit(&content)?;
         let bytes = count_length(&content);
         let id = Uuid::new_v4().to_string();
         let now = to_millis(Utc::now());
