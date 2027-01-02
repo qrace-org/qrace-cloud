@@ -30,7 +30,9 @@ mod users;
 pub use erasures::Erasures;
 pub use error::AccountError;
 pub use keys::{Keys, PassphraseState};
-pub use project_keys::{Encryption, Member, Obstacle, OpenProject, ProjectKeys, WaitingMember};
+pub use project_keys::{
+    Encryption, Member, Obstacle, OpenProject, ProjectKeys, ProjectName, WaitingMember,
+};
 pub use projects::{Project, ProjectChange, Projects};
 pub use requests::{Decision, Request, RequestFilter, RequestStatus, Requests, Wish};
 pub use secret::{generate_secret, hash_secret};

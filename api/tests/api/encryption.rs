@@ -16,12 +16,13 @@ use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::json;
 
-use crate::utils::browser::{SharedCloud, read_change, watch};
-use crate::utils::encryption::{add_member, create_project, sign_in};
+use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::encryption::{add_member, confirm_member, create_project, sign_in};
 use crate::utils::files::{Folder, write_change};
 
 /// A word in all that the members write, and in nothing else.
 const SECRET: &str = "bartimaeus";
+const PASSPHRASE_PATH: &str = "/api/v1/me/passphrase";
 /// Whatever the database has of files, and of what was done with them.
 const KEPT: [&str; 7] = [
     "SELECT path FROM files",
@@ -323,6 +324,66 @@ async fn who_deletes_themselves_or_is_deleted_leaves_no_key_and_the_others_open_
         }
         again.change(Method::DELETE, "/api/v1/me", &json!({})).await;
     }
+}
+
+#[tokio::test]
+async fn the_last_one_who_can_open_a_project_stays_until_another_is_confirmed() {
+    let shared = SharedCloud::start().await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    let eve_id = add_member(&id, &ada, "eve", &eve).await;
+    let lost = async |who: &Browser<'_>| who.get("/api/v1/me/lost-projects").await.json();
+    assert_eq!(lost(&eve).await, json!([]));
+    // Ada has forgotten hers, and sets another one.
+    ada.change(Method::DELETE, PASSPHRASE_PATH, &json!({}))
+        .await;
+    let new = json!({"passphrase": "another horse battery"});
+    ada.change(Method::POST, PASSPHRASE_PATH, &new).await;
+    let member = format!("/api/v1/projects/{id}/members/{eve_id}");
+
+    let refused = [
+        eve.change(Method::DELETE, &member, &json!({})).await,
+        ada.change(Method::DELETE, &member, &json!({})).await,
+    ];
+    let named = (lost(&eve).await, lost(&ada).await);
+    confirm_member(&id, &eve, &ada).await;
+    let after = lost(&eve).await;
+    let left = eve.change(Method::DELETE, &member, &json!({})).await;
+
+    for answer in refused {
+        assert_eq!(answer.status, StatusCode::CONFLICT, "{}", answer.body);
+        assert!(answer.body.contains("confirm another member first"));
+    }
+    assert_eq!(named, (json!([{"id": id, "name": "Qubits"}]), json!([])));
+    assert_eq!(after, json!([]));
+    assert_eq!(left.status, 204, "{}", left.body);
+}
+
+#[tokio::test]
+async fn of_two_who_leave_at_once_one_stays_who_can_open_the_project_and_may_delete_themselves() {
+    let shared = SharedCloud::start().await;
+    let ada = sign_in(&shared, "ada").await;
+    let (eve, ben) = (sign_in(&shared, "eve").await, sign_in(&shared, "ben").await);
+    let id = create_project(&shared, &ada).await;
+    let eve_id = add_member(&id, &ada, "eve", &eve).await;
+    let ben_id = add_member(&id, &ada, "ben", &ben).await;
+    ada.change(Method::DELETE, PASSPHRASE_PATH, &json!({}))
+        .await;
+    let members = format!("/api/v1/projects/{id}/members");
+    let (of_eve, of_ben) = (format!("{members}/{eve_id}"), format!("{members}/{ben_id}"));
+    let nothing = json!({});
+
+    let (one, other) = tokio::join!(
+        eve.change(Method::DELETE, &of_eve, &nothing),
+        ben.change(Method::DELETE, &of_ben, &nothing)
+    );
+    let last = if one.status == 204 { &ben } else { &eve };
+    let deleted = last.change(Method::DELETE, "/api/v1/me", &nothing).await;
+
+    let mut statuses = [one.status.as_u16(), other.status.as_u16()];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [204, 409]);
+    assert_eq!(deleted.status, 204, "{}", deleted.body);
 }
 
 #[tokio::test]

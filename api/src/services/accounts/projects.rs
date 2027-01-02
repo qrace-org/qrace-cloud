@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
+use crate::services::accounts::project_keys::check_may_leave;
 use crate::services::accounts::users::{User, read_user};
 
 const MICROSECONDS: f64 = 1e6;
@@ -445,7 +446,7 @@ impl Projects {
     ///
     /// # Errors
     ///
-    /// Fails if they are its owner.
+    /// Fails if they are its owner, or the last one who can open it.
     pub async fn remove_member(&self, id: &str, user_id: &str) -> Result<(), AccountError> {
         let mut transaction = self.db.begin().await?;
         if lock_owner(&mut transaction, id).await? == user_id {
@@ -453,6 +454,7 @@ impl Projects {
                 "the owner of a project is a member of it".to_owned(),
             ));
         }
+        check_may_leave(&mut transaction, id, user_id).await?;
         for statement in [
             "DELETE FROM tokens WHERE project_id = $1 AND user_id = $2",
             "DELETE FROM project_members WHERE project_id = $1 AND user_id = $2",

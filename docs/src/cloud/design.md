@@ -275,7 +275,8 @@ What it does not protect from:
 - **What memory leaves on a disk.** The packages turn off core dumps. Encrypt the swap space of the server and of each runner,
   [as its deployment says](../runner/deployment.md#encrypt-the-swap-space).
 - **A project that nobody can open any more** is lost: its members have all lost their passphrase and recovery code, or the last one who
-  could open it has left before another was confirmed.
+  could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it. A deletion is
+  never refused for it: `/api/v1/me/lost-projects` has what it would close, for the page to say so first.
 
 ### Jobs of encrypted projects
 

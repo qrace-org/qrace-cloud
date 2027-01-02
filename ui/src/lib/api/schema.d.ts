@@ -612,6 +612,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/lost-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the encrypted projects of others that nobody could open any more if one deleted oneself now. */
+        get: operations["list_lost_projects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/mail": {
         parameters: {
             query?: never;
@@ -1109,7 +1126,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Takes a member out of a project, with their tokens for it. For its owner, and for the member. */
+        /**
+         * Takes a member out of a project, with their tokens for it. For its owner, and for the member.
+         * @description The last one who can open an encrypted project stays, and confirms another member first.
+         */
         delete: operations["remove_member"];
         options?: never;
         head?: never;
@@ -5125,6 +5145,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonalData"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_lost_projects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectName"][];
                 };
             };
             401: {

@@ -24,6 +24,7 @@ use utoipa::ToSchema;
 use super::Shared;
 use super::body::Body;
 use super::caller::{BrowserSession, Caller, SignedIn};
+use super::projects::ProjectName;
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
 use crate::services::accounts::{self, Member, OpenProject};
@@ -356,6 +357,24 @@ pub async fn accept_device(
         .note(&signed_in.user, "accept-device", &subject)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Lists the encrypted projects of others that nobody could open any more if one deleted oneself now.
+#[utoipa::path(
+    get,
+    path = "/me/lost-projects",
+    tag = "encryption",
+    responses((status = 200, body = Vec<ProjectName>), (status = 401, body = ErrorBody))
+)]
+pub async fn list_lost_projects(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+) -> Result<Json<Vec<ProjectName>>, ApiError> {
+    let projects = shared
+        .project_keys
+        .list_only_opened_by(&caller.user.id)
+        .await?;
+    Ok(Json(projects.into_iter().map(ProjectName::from).collect()))
 }
 
 /// Why something encrypted is missing in what a user gets with other things, which are not to be missing for it. An error that has

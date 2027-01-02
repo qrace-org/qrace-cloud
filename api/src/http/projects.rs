@@ -87,6 +87,15 @@ pub struct ProjectName {
     name: String,
 }
 
+impl From<accounts::ProjectName> for ProjectName {
+    fn from(project: accounts::ProjectName) -> Self {
+        Self {
+            id: project.id,
+            name: project.name,
+        }
+    }
+}
+
 /// A user in a project.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Member {
@@ -381,6 +390,8 @@ pub async fn add_member(
 }
 
 /// Takes a member out of a project, with their tokens for it. For its owner, and for the member.
+///
+/// The last one who can open an encrypted project stays, and confirms another member first.
 #[utoipa::path(
     delete,
     path = "/projects/{id}/members/{user_id}",

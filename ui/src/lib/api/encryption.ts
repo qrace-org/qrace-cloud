@@ -39,6 +39,12 @@ export function getEncryptionQuery(projectId: string) {
   });
 }
 
+/** The encrypted projects of others that nobody could open any more if one deleted one's account now. */
+export const lostProjectsQuery = queryOptions({
+  queryKey: ["lost-projects"],
+  queryFn: async () => (await client.GET("/me/lost-projects")).data!,
+});
+
 /** Gives a member what opens a project, once one has compared the code of their key with them. */
 export async function confirmMember(
   projectId: string,

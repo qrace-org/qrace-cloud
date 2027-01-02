@@ -28,6 +28,10 @@ use crate::services::accounts::error::AccountError;
 
 /// What the name of a token begins with where it stands beside the ids of users.
 const TOKEN: &str = "token ";
+/// Who can open encrypted projects: the members who were given the key of one and have a passphrase, unless they are disabled.
+const OPENERS: &str = "SELECT project_id, project_members.user_id FROM project_members \
+     JOIN user_keys ON user_keys.user_id = project_members.user_id JOIN users ON users.id = project_members.user_id \
+     WHERE (sealed_key IS NOT NULL OR known_key IS NOT NULL) AND is_active = 1";
 
 /// A project that one may work in, with what opens its contents if they are encrypted.
 #[derive(Debug, Clone)]
@@ -77,6 +81,13 @@ pub struct WaitingMember {
     pub email: String,
     /// The code of their key, if they have a passphrase.
     pub code: Option<String>,
+}
+
+/// A project that one may name to somebody.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectName {
+    pub id: String,
+    pub name: String,
 }
 
 /// The keys of the projects.
@@ -372,6 +383,33 @@ impl ProjectKeys {
         Ok(encryption)
     }
 
+    /// Lists the encrypted projects of others, by name, that nobody could open any more without a user.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_only_opened_by(
+        &self,
+        user_id: &str,
+    ) -> Result<Vec<ProjectName>, AccountError> {
+        let statement = format!(
+            "SELECT id, name FROM projects WHERE owner_id <> $1 \
+             AND id IN (SELECT project_id FROM ({OPENERS}) AS openers WHERE user_id = $1) \
+             AND id NOT IN (SELECT project_id FROM ({OPENERS}) AS openers WHERE user_id <> $1) ORDER BY name"
+        );
+        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(user_id)
+            .fetch_all(self.db.pool())
+            .await?;
+        let names = rows.iter().map(|row| {
+            Ok(ProjectName {
+                id: row.try_get("id")?,
+                name: row.try_get("name")?,
+            })
+        });
+        Ok(names.collect::<Result<_, sqlx::Error>>()?)
+    }
+
     /// Gives the key of a project to another member, whose key has the code that the one who asks has compared with them.
     ///
     /// # Errors
@@ -517,6 +555,30 @@ impl ProjectKeys {
         lock_project(&mut transaction, project_id).await?;
         Ok(transaction)
     }
+}
+
+/// Refuses to let a member out of an encrypted project that nobody could open any more without them. The caller keeps the row of the
+/// project, so that of two who leave at once the second one is refused.
+///
+/// # Errors
+///
+/// Fails then, or if the database does.
+pub(crate) async fn check_may_leave(
+    connection: &mut AnyConnection,
+    project_id: &str,
+    user_id: &str,
+) -> Result<(), AccountError> {
+    let statement = format!("SELECT user_id FROM ({OPENERS}) AS openers WHERE project_id = $1");
+    let openers: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
+        .bind(project_id)
+        .fetch_all(connection)
+        .await?;
+    if openers == [user_id] {
+        return Err(AccountError::Conflict(
+            "nobody else can open the encrypted project: confirm another member first".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Gives the key of a project to a new token of a member, if it is encrypted. It notes the key at once, as the member knows it.

@@ -442,6 +442,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(projects::list_members, projects::add_member))
         .routes(routes!(projects::remove_member))
         .routes(routes!(encryption::get_encryption))
+        .routes(routes!(encryption::list_lost_projects))
         .routes(routes!(encryption::confirm_member))
         .routes(routes!(encryption::accept_key))
         .routes(routes!(encryption::accept_device))

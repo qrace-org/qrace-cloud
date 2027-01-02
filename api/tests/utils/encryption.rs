@@ -74,15 +74,20 @@ pub async fn add_member(id: &str, ada: &Browser<'_>, name: &str, member: &Browse
     let email = json!({"email": format!("{name}@example.com")});
     ada.change(Method::POST, &format!("{path}/members"), &email)
         .await;
-    let encryption = format!("{path}/encryption");
+    confirm_member(id, ada, member).await
+}
+
+/// Has somebody who can open a project confirm the only member who waits, and that one take the key. Gives their id.
+pub async fn confirm_member(id: &str, opener: &Browser<'_>, member: &Browser<'_>) -> String {
+    let encryption = format!("/api/v1/projects/{id}/encryption");
     let own = member.get(&encryption).await.json();
-    let seen = ada.get(&encryption).await.json();
+    let seen = opener.get(&encryption).await.json();
     assert_eq!(own["obstacle"], "unconfirmed", "{own}");
     assert_eq!(own["own_code"], seen["waiting"][0]["code"]);
     let user_id = seen["waiting"][0]["user_id"].as_str().unwrap().to_owned();
     let confirm = format!("{encryption}/members/{user_id}");
     let code = json!({"code": own["own_code"]});
-    let confirmed = ada.change(Method::PUT, &confirm, &code).await;
+    let confirmed = opener.change(Method::PUT, &confirm, &code).await;
     assert_eq!(confirmed.status, 204, "{}", confirmed.body);
     let given = member.get(&encryption).await.json();
     assert_eq!(given["obstacle"], "unaccepted", "{given}");

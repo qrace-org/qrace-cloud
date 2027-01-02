@@ -2769,6 +2769,38 @@
         }
       }
     },
+    "/me/lost-projects": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Lists the encrypted projects of others that nobody could open any more if one deleted oneself now.",
+        "operationId": "list_lost_projects",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectName"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/mail": {
       "get": {
         "tags": [
@@ -5495,6 +5527,7 @@
           "projects"
         ],
         "summary": "Takes a member out of a project, with their tokens for it. For its owner, and for the member.",
+        "description": "The last one who can open an encrypted project stays, and confirms another member first.",
         "operationId": "remove_member",
         "parameters": [
           {
