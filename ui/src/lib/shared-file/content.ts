@@ -22,7 +22,7 @@ import {
   ChangeSet,
   EditorState,
   type Extension,
-  type Text,
+  Text,
 } from "@codemirror/state";
 import {
   type EditorView,
@@ -47,8 +47,8 @@ const RETRY_MILLISECONDS = 10_000;
 // the most that the cloud takes at once
 const MAX_CHANGES = 200;
 const MAX_LENGTH = 1024 * 1024;
-// of an answer after which the same may be taken later, as when one has signed in again
-const PASSING_STATUSES = [401, 408, 429];
+// of an answer after which the same may be taken later, as when there is room again
+const PASSING_STATUSES = [401, 408, 409, 429];
 
 /** How far the cloud has what is in an editor. */
 export interface SaveState {
@@ -73,7 +73,10 @@ class SharedContent implements PluginValue {
   private work = Promise.resolve();
   /** What the cloud had at the revision that the editor has come to. */
   private synced: Text;
+  /** Why it could not be saved, until it is. */
+  private error?: Error;
   private isClosed = false;
+  private isDismissed = false;
   private readonly stopWatching: () => void;
 
   constructor(
@@ -81,7 +84,7 @@ class SharedContent implements PluginValue {
     private readonly settings: Settings,
   ) {
     this.synced = view.state.doc;
-    this.notify({ isSaved: true });
+    this.notify();
     this.stopWatching = watchFiles((event) => this.handleEvent(event));
     // what was written after the file was read and before this listened
     this.fetchSince(Infinity);
@@ -89,7 +92,7 @@ class SharedContent implements PluginValue {
 
   update({ docChanged }: ViewUpdate) {
     if (!docChanged || this.isSaved()) return;
-    this.notify({ isSaved: false });
+    this.notify();
     this.timer ??= setTimeout(() => this.tryToSave(), SAVE_MILLISECONDS);
   }
 
@@ -97,7 +100,13 @@ class SharedContent implements PluginValue {
   destroy() {
     this.isClosed = true;
     this.stopWatching();
-    this.tryToSave();
+    if (this.isDismissed) this.stopTrying();
+    else this.tryToSave();
+  }
+
+  /** Has what is not saved be lost once the editor is closed. */
+  dismissUnsaved() {
+    this.isDismissed = true;
   }
 
   /** Sends what was typed, after what is under way. */
@@ -129,27 +138,36 @@ class SharedContent implements PluginValue {
   private fetchSince(revision: number) {
     this.runNext(async () => {
       if (revision > getSyncedVersion(this.view.state)) await this.fetchAll();
+      if (this.isSaved()) this.error = undefined;
+      this.notify();
     }).catch((error) => this.handleFailure(error));
   }
 
   private tryToSave() {
     this.save().catch((error) => {
       this.handleFailure(error);
-      if (this.isClosed && isFinal(error)) {
-        setUnsaved(this, false);
+      if (this.isDismissed || (this.isClosed && isFinal(error))) {
+        this.stopTrying();
         return;
       }
       this.timer ??= setTimeout(() => this.tryToSave(), RETRY_MILLISECONDS);
     });
   }
 
-  private handleFailure(error: Error) {
-    this.notify({ isSaved: this.isSaved(), error });
+  private stopTrying() {
+    clearTimeout(this.timer);
+    setUnsaved(this, false);
   }
 
-  private notify(state: SaveState) {
-    setUnsaved(this, !state.isSaved);
-    if (!this.isClosed) this.settings.onState(state);
+  private handleFailure(error: Error) {
+    this.error = error;
+    this.notify();
+  }
+
+  private notify() {
+    const isSaved = this.isSaved();
+    setUnsaved(this, !isSaved);
+    if (!this.isClosed) this.settings.onState({ isSaved, error: this.error });
   }
 
   private isSaved(): boolean {
@@ -176,7 +194,8 @@ class SharedContent implements PluginValue {
       }
       this.applyUpdates(updates.map(({ changes }) => ({ changes, clientID })));
     }
-    this.notify({ isSaved: true });
+    this.error = undefined;
+    this.notify();
   }
 
   /** Takes what the cloud has and the editor has not, and tells whether there was anything. */
@@ -207,7 +226,8 @@ class SharedContent implements PluginValue {
       const isTaken = taken > since && taken <= file.revision;
       const own = isTaken ? sendableUpdates(state).slice(0, taken - since) : [];
       const count = file.revision - since;
-      return makeUpdates(this.synced, file.content, count, own);
+      const content = Text.of(file.content.split("\n"));
+      return makeUpdates(this.synced, content, count, own);
     }
   }
 
@@ -242,6 +262,11 @@ export function connectContent(
 /** Saves now what was typed in an editor, and not only in a second. */
 export async function saveContent(view: EditorView) {
   await view.plugin(SHARED_CONTENT)?.save();
+}
+
+/** Has what an editor could not save be lost once it is closed, which is tried again otherwise. */
+export function dismissUnsaved(view: EditorView) {
+  view.plugin(SHARED_CONTENT)?.dismissUnsaved();
 }
 
 /** Waits until an editor has what the cloud has told of. */

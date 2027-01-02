@@ -256,25 +256,43 @@ test("lets two write in one file at once, who see each other", async ({
   await lise.context().close();
 });
 
-test("saves what was typed offline, also after its tab is closed", async ({
+test("saves what was typed offline, also after one has gone to another page", async ({
   page,
   context,
 }) => {
   await openRunPage(page, "maria@example.com");
   await createFile(page, "offline");
+  const menu = page.getByRole("navigation").first();
+  // both pages are loaded before the network is gone
+  await menu.getByRole("link", { name: "Dashboard" }).click();
+  await menu.getByRole("link", { name: "Run", exact: true }).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
   await context.setOffline(true);
   await writeCircuit(page, ["qubit q;"]);
-  await expect(page.getByRole("alert")).toBeVisible();
-  await page.getByRole("button", { name: "Close offline.qasm" }).click();
-  await page.getByRole("button", { name: "Close anyway" }).click();
-  await expect(page.getByText("No file open")).toBeVisible();
+  await menu.getByRole("link", { name: "Dashboard" }).click();
 
   const saving = page.waitForResponse(/\/changes$/, { timeout: 20_000 });
   await context.setOffline(false);
   await saving;
 
-  await page.getByRole("button", { name: "offline.qasm", exact: true }).click();
+  await menu.getByRole("link", { name: "Run", exact: true }).click();
   await expect(page.locator(".cm-content")).toContainText("qubit q;");
+});
+
+test("asks before it closes a file that is not saved", async ({
+  page,
+  context,
+}) => {
+  await openRunPage(page, "maria@example.com");
+  await createFile(page, "lost");
+  await context.setOffline(true);
+  await writeCircuit(page, ["qubit q;"]);
+  await expect(page.getByRole("alert")).toBeVisible();
+
+  await page.getByRole("button", { name: "Close lost.qasm" }).click();
+  await page.getByRole("button", { name: "Close anyway" }).click();
+
+  await expect(page.getByRole("tab", { name: "lost.qasm" })).toBeHidden();
 });
 
 async function openWindow(browser: Browser, email: string): Promise<Page> {

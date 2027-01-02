@@ -16,6 +16,8 @@ import { ChangeSet, Text } from "@codemirror/state";
 
 // after which a difference is found faster, in larger parts
 const MAX_DIFF_MILLISECONDS = 500;
+// those after them only count in pairs
+const MAX_LETTERS = 0xd800;
 
 /**
  * Makes the updates that lead from one text to another, where nobody knows any more what each change was.
@@ -28,7 +30,7 @@ const MAX_DIFF_MILLISECONDS = 500;
  */
 export function makeUpdates(
   before: Text,
-  after: string,
+  after: Text,
   count: number,
   own: readonly Update[],
 ): Update[] {
@@ -44,15 +46,46 @@ export function makeUpdates(
   return updates.slice(0, count);
 }
 
-/** Finds the parts in which two texts differ. */
-function findDifference(before: Text, after: string): ChangeSet {
-  const parts = diff(before.toString(), after, {
-    timeout: MAX_DIFF_MILLISECONDS,
+/**
+ * Finds the lines in which two texts differ. Letters that other lines happen to have are not taken for the same, or what is
+ * typed here would end up between them.
+ */
+function findDifference(before: Text, after: Text): ChangeSet {
+  const letters = new Map<string, string>();
+  const [old, next] = [writeLines(before, letters), writeLines(after, letters)];
+  if (letters.size > MAX_LETTERS) {
+    const all = { from: 0, to: before.length, insert: after };
+    return ChangeSet.of(all, before.length);
+  }
+  const parts = diff(old, next, { timeout: MAX_DIFF_MILLISECONDS });
+  const changes = parts.map(({ fromA, toA, fromB, toB }) => {
+    // a line goes with its own end, but the last ones, which have none, with that of the line before
+    const isAtEnd = toA === before.lines;
+    const from = findOffset(after, fromB, isAtEnd);
+    const to = findOffset(after, toB, isAtEnd);
+    return {
+      from: findOffset(before, fromA, isAtEnd),
+      to: findOffset(before, toA, isAtEnd),
+      insert: after.slice(from, to),
+    };
   });
-  const changes = parts.map(({ fromA, toA, fromB, toB }) => ({
-    from: fromA,
-    to: toA,
-    insert: Text.of(after.slice(fromB, toB).split("\n")),
-  }));
   return ChangeSet.of(changes, before.length);
+}
+
+/** Writes a text with one letter for each line, which is the same for the same lines. */
+function writeLines(text: Text, letters: Map<string, string>): string {
+  let written = "";
+  for (const line of text.iterLines()) {
+    if (!letters.has(line)) {
+      letters.set(line, String.fromCharCode(letters.size));
+    }
+    written += letters.get(line);
+  }
+  return written;
+}
+
+/** Where the line of an index begins, from 0, with the end of the line before it if the change is at the end. */
+function findOffset(text: Text, index: number, isAtEnd: boolean): number {
+  if (index === text.lines) return text.length;
+  return Math.max(text.line(index + 1).from - (isAtEnd ? 1 : 0), 0);
 }

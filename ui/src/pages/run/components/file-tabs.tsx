@@ -26,6 +26,7 @@ export function FileTabs({
   activeId,
   unsavedIds,
   failedIds,
+  onDiscard,
 }: Props) {
   const { openFile, closeFile } = useRunPageStore();
 
@@ -82,6 +83,7 @@ export function FileTabs({
             <CloseButton
               name={name}
               isFailed={failedIds.includes(id)}
+              onDiscard={() => onDiscard(id)}
               onClose={() => closeFile(projectId, id)}
             />
           </div>
@@ -99,10 +101,12 @@ interface Props {
   unsavedIds: string[];
   /** Those of them that the cloud did not take. */
   failedIds: string[];
+  /** Called before one of these is closed all the same. */
+  onDiscard: (fileId: string) => void;
 }
 
 /** Closes a file, and asks first if what was typed last would be lost. */
-function CloseButton({ name, isFailed, onClose }: CloseButtonProps) {
+function CloseButton({ name, isFailed, onDiscard, onClose }: CloseButtonProps) {
   const button = (
     <IconButton
       variant="ghost"
@@ -119,10 +123,13 @@ function CloseButton({ name, isFailed, onClose }: CloseButtonProps) {
     <ConfirmDialog
       trigger={button}
       title={`Close “${name}”?`}
-      description="What was typed last is not saved."
+      description="What was typed last is not saved, and is lost."
       confirmText="Close anyway"
       isDestructive
-      onConfirm={async () => onClose()}
+      onConfirm={async () => {
+        onDiscard();
+        onClose();
+      }}
     />
   );
 }
@@ -130,5 +137,6 @@ function CloseButton({ name, isFailed, onClose }: CloseButtonProps) {
 interface CloseButtonProps {
   name: string;
   isFailed: boolean;
+  onDiscard: () => void;
   onClose: () => void;
 }

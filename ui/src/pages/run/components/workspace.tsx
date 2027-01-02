@@ -136,6 +136,7 @@ export function Workspace({ projectId, chips }: Props) {
           files={openFiles}
           activeFile={activeFile}
           chip={chips.find(({ name }) => name === form.watch("chip"))}
+          getView={(id) => views.current.get(id)}
           onView={(id, view) =>
             view ? views.current.set(id, view) : views.current.delete(id)
           }

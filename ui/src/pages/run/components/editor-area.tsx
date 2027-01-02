@@ -19,7 +19,7 @@ import type { Device } from "@/lib/api/devices";
 import { createFile, getFilesQuery, type ProjectFile } from "@/lib/api/files";
 import { findFreePath } from "@/lib/paths";
 import { BELL_CIRCUIT } from "@/lib/qasm/language";
-import type { SaveState } from "@/lib/shared-file/content";
+import { dismissUnsaved, type SaveState } from "@/lib/shared-file/content";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
 import { FileEditor } from "./file-editor";
@@ -31,6 +31,7 @@ export function EditorArea({
   files,
   activeFile,
   chip,
+  getView,
   onView,
   onRun,
   onSave,
@@ -52,6 +53,7 @@ export function EditorArea({
         failedIds={unsaved
           .filter(({ id }) => states[id].error)
           .map(({ id }) => id)}
+        onDiscard={(id) => dismissUnsaved(getView(id)!)}
       />
       {files.map(({ id, path }) => (
         <div
@@ -91,6 +93,8 @@ interface Props {
   activeFile?: ProjectFile;
   /** The chip that is chosen, whose qubits the editor offers. */
   chip?: Device;
+  /** Gives the editor of a file that is open. */
+  getView: (fileId: string) => EditorView | undefined;
   /** Gets the editor of each file, and null once it is closed. */
   onView: (fileId: string, view: EditorView | null) => void;
   onRun: () => void;

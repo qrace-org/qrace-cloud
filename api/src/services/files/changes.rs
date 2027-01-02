@@ -29,6 +29,8 @@ const MAX_PASSING_BYTES: usize = 2 << 20;
 /// How many of the last changes to the files of a project are kept, and how many letters they may have together.
 const MAX_KEPT: i64 = 2000;
 const MAX_KEPT_LETTERS: i64 = 1 << 20;
+/// How many of the pages that changed a file are remembered.
+const MAX_CLIENTS: i64 = 1000;
 
 /// Changes that one made to a file, one after the other.
 #[derive(Debug)]
@@ -241,7 +243,8 @@ async fn keep_changes(
     Ok(())
 }
 
-/// Notes up to where a page's changes are in the file, as the answer may not reach it.
+/// Notes up to where a page's changes are in the file, as the answer may not reach it, and forgets the page that was away
+/// longest if there are too many.
 async fn note_client(
     connection: &mut AnyConnection,
     file_id: &str,
@@ -255,6 +258,13 @@ async fn note_client(
     .bind(new.client_id)
     .bind(get_last_revision(new))
     .bind(to_millis(Utc::now()))
+    .execute(&mut *connection)
+    .await?;
+    sqlx::query(
+        "DELETE FROM file_clients WHERE file_id = $1 AND changed_at <          (SELECT changed_at FROM file_clients WHERE file_id = $1 ORDER BY changed_at DESC LIMIT 1 OFFSET $2)",
+    )
+    .bind(file_id)
+    .bind(MAX_CLIENTS)
     .execute(connection)
     .await?;
     Ok(())

@@ -16,7 +16,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CloudError } from "@/lib/api/client";
 import type { FileEvent } from "@/lib/api/events";
 import type { FileChange, OpenFile } from "@/lib/api/files";
-import { saveContent, waitForContent, connectContent } from "../content";
+import {
+  connectContent,
+  dismissUnsaved,
+  saveContent,
+  waitForContent,
+} from "../content";
 
 const ADDRESS = { projectId: "1", fileId: "7" };
 const api = vi.hoisted(() => ({
@@ -42,6 +47,7 @@ beforeEach(() => {
   api.getChanges.mockImplementation(file.getChanges);
   api.sendChanges.mockImplementation(file.sendChanges);
   listeners.clear();
+  api.sendChanges.mockClear();
 });
 
 afterEach(async () => {
@@ -141,6 +147,38 @@ it("keeps each change in its place when others changed the file around it meanwh
   expect(ada.state.doc.toString()).toBe(file.content.toString());
 });
 
+it("puts nothing between the letters of a line that others changed meanwhile", async () => {
+  file.content = Text.of(["h q[0];", "x q[1];", "cz q[0], q[1];"]);
+  const [ada, eve] = [openFile(), openFile()];
+  ada.dispatch({ changes: { from: 8, to: 16 } });
+  eve.dispatch({ changes: { from: 8, to: 15, insert: "y q[1];" } });
+  await saveContent(eve);
+  file.forgetChanges();
+
+  await saveContent(ada);
+
+  const lines = ["h q[0];", "y q[1];", "cz q[0], q[1];"];
+  expect(file.content.toString()).toBe(lines.join("\n"));
+});
+
+it("says why it is not saved until it is", async () => {
+  const onState = vi.fn();
+  const view = openFile(onState);
+  const error = new CloudError(409, "no room is left");
+  api.sendChanges.mockRejectedValueOnce(error);
+  type(view, 0, "x");
+  await vi.waitFor(
+    () => expect(onState).toHaveBeenLastCalledWith({ isSaved: false, error }),
+    { timeout: 2000 },
+  );
+
+  type(view, 0, "y");
+  expect(onState).toHaveBeenLastCalledWith({ isSaved: false, error });
+  await saveContent(view);
+
+  expect(onState).toHaveBeenLastCalledWith({ isSaved: true });
+});
+
 it("does not write twice what the cloud took without an answer, and then forgot", async () => {
   const [ada, eve] = [openFile(), openFile()];
   loseNextAnswer();
@@ -204,6 +242,17 @@ it("gives up on a file that is deleted once it is closed", async () => {
   view.destroy();
 
   await vi.waitFor(() => expect(isAsked()).toBe(false));
+});
+
+it("sends nothing that was given up", async () => {
+  const view = openFile();
+  type(view, 0, "x");
+
+  dismissUnsaved(view);
+  view.destroy();
+
+  expect(isAsked()).toBe(false);
+  expect(api.sendChanges).not.toHaveBeenCalled();
 });
 
 /** Whether the browser asks before the page is closed. */
