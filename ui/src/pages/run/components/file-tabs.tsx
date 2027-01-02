@@ -43,7 +43,7 @@ export function FileTabs({
     <div
       role="tablist"
       aria-label="Open files"
-      className="flex shrink-0 overflow-x-auto border-b bg-muted/40"
+      className="flex min-w-0 grow overflow-x-auto"
       onKeyDown={handleKey}
     >
       {files.map(({ id, path }) => {

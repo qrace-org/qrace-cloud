@@ -1,0 +1,10 @@
+
+# so that one can play pulses of one's own, which harm no simulated chip
+[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6

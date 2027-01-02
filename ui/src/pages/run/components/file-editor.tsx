@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { QasmEditor, type QasmError } from "@/components/ui/qasm-editor";
-import type { Device } from "@/lib/api/devices";
+import { type Device, getFrames } from "@/lib/api/devices";
 import { type FileAddress, getFile, type OpenFile } from "@/lib/api/files";
 import { FaultyCircuitError } from "@/lib/api/jobs";
 import { type SaveState, connectContent } from "@/lib/shared-file/content";
@@ -82,6 +82,7 @@ function LoadedEditor({
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
   const errors = useMemo(() => findErrors(failure), [failure]);
+  const frames = useMemo(() => (chip ? getFrames(chip) : []), [chip]);
   const [extension] = useState(() => [
     connectContent(address, file, (state) => onStateRef.current(state)),
     connectCursors(address),
@@ -101,6 +102,7 @@ function LoadedEditor({
       onRun={onRun}
       onSave={onSave}
       numberOfQubits={chip?.number_of_qubits}
+      frames={frames}
       errors={errors}
       label={path}
       className="h-full"

@@ -37,6 +37,11 @@ test("a circuit runs", async ({ page, browser }) => {
   await recording.click(page.getByRole("button", { name: "Example" }));
   await expect(page.locator(".cm-content")).toContainText("OPENQASM");
   await recording.add(1.5);
+  const circuit = page.getByRole("button", { name: "Circuit", exact: true });
+  await recording.click(circuit);
+  await expect(page.getByRole("region", { name: "Circuit" }).getByRole("img")).toBeVisible();
+  await recording.add(2.5);
+  await recording.click(circuit);
   await recording.click(page.getByLabel("Shots"));
   await page.getByLabel("Shots").fill("2000");
   await recording.add(0.8);

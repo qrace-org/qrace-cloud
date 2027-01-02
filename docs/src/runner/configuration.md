@@ -162,6 +162,9 @@ placeholders: choose yours for the chip, its fridge and its amplifiers. `qrace-r
 qrace-runner provision sim_2q --device sim_2q --folder .
 ```
 
+It takes pulse-level jobs, within [limits](#pulse-level-limits) as wide as its instruments play. The cloud still says which projects
+may send them.
+
 A section `[simulator.chip]` in `runner_config.toml` makes a device a simulated one. It has the true values of the chip, which the
 calibration does not see, so the calibration can be a little off, as that of a real chip is. The runner compiles jobs for the dummy
 cluster as it does for a real one, and [the toolkit's twin](https://qrace-org.github.io/qrace/latest/control/reference/twin.html)

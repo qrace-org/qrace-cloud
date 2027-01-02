@@ -5,11 +5,7 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 ## Run
 
 - A program of pulses alone has no circuit, as **Circuit** says. It is drawn there as its pulses over time, with a line for each port.
-- Tutorials on OpenQASM 3 and OpenPulse, in the same split: the file on the left, the tutorial on the right, for version 2027.2.0 with
-  the first few. A tutorial suggests and never checks or limits what one writes. Its programs are copied or opened as files, and
-  run on any chip that one may use. It stays open while one goes on with ideas of one's own.
-- Each tutorial is for beginners, intermediates or experts, and is a folder of Markdown and programs, which the tests run. Once there
-  are many, they can move to a repository of their own.
+- More tutorials. Once there are many, they can move to a repository of their own.
 
 ## The cloud
 

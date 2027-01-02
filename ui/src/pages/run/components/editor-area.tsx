@@ -12,28 +12,30 @@
 
 import type { Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Group, Panel, useDefaultLayout } from "react-resizable-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import type { Device } from "@/lib/api/devices";
-import { createFile, getFilesQuery, type ProjectFile } from "@/lib/api/files";
-import { findFreePath } from "@/lib/paths";
+import type { ProjectFile } from "@/lib/api/files";
 import { BELL_CIRCUIT } from "@/lib/qasm/language";
 import { dismissUnsaved, type SaveState } from "@/lib/shared-file/content";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
+import { findTutorial } from "../tutorials";
 import { CircuitView } from "./circuit-view";
 import { FileEditor } from "./file-editor";
 import { FileTabs } from "./file-tabs";
 import { ResizeHandle } from "./resize-handle";
 import { SplitPane } from "./split-pane";
 import { StorageWarning } from "./storage-warning";
+import { TutorialsButton } from "./tutorials-button";
+import { TutorialsView } from "./tutorials-view";
+import { useNewFile } from "./use-new-file";
 
 /** The open files as tabs, with the editor of the one in front. The others keep theirs, with what can be undone in it. Beside
- * it is the circuit, if one wants it. */
+ * it is the circuit or a tutorial, if one wants it. */
 export function EditorArea({
   projectId,
   files,
@@ -53,22 +55,26 @@ export function EditorArea({
   const splitView = useRunPageStore(({ splitView }) => splitView);
   const unsaved = files.filter(({ id }) => states[id]?.isSaved === false);
 
-  if (!activeFile) return <NoFile projectId={projectId} />;
-  const failed = failure?.fileId === activeFile.id ? failure.error : null;
+  const { tutorialId, setTutorialId } = useRunPageStore();
+  const isTutorialOpen = findTutorial(tutorialId) !== undefined;
+  const failed = failure?.fileId === activeFile?.id ? failure?.error : null;
+  const text = activeFile && texts[activeFile.id];
 
-  const text = texts[activeFile.id];
-  const editors = (
+  const editors = activeFile ? (
     <div className="flex h-full flex-col">
-      <FileTabs
-        projectId={projectId}
-        files={files}
-        activeId={activeFile.id}
-        unsavedIds={unsaved.map(({ id }) => id)}
-        failedIds={unsaved
-          .filter(({ id }) => states[id].error)
-          .map(({ id }) => id)}
-        onDiscard={(id) => dismissUnsaved(getView(id)!)}
-      />
+      <div className="flex shrink-0 border-b bg-muted/40">
+        <FileTabs
+          projectId={projectId}
+          files={files}
+          activeId={activeFile.id}
+          unsavedIds={unsaved.map(({ id }) => id)}
+          failedIds={unsaved
+            .filter(({ id }) => states[id].error)
+            .map(({ id }) => id)}
+          onDiscard={(id) => dismissUnsaved(getView(id)!)}
+        />
+        <TutorialsButton />
+      </div>
       {isStorageFull && <StorageWarning projectId={projectId} />}
       {files.map(({ id, path }) => (
         <div
@@ -99,14 +105,18 @@ export function EditorArea({
       ))}
       <div className="grid gap-1 px-3 empty:hidden [&>*]:py-2">
         <ErrorText error={states[activeFile.id]?.error ?? null} />
-        <ErrorText error={failed} />
+        <ErrorText error={failed ?? null} />
       </div>
     </div>
+  ) : (
+    <NoFile projectId={projectId} />
   );
+
+  const isCircuitShown = splitView === "circuit" && activeFile;
   return (
     <Split
       beside={
-        splitView === "circuit" && (
+        isCircuitShown ? (
           <SplitPane title="Circuit" openerId="show-circuit">
             {text && (
               <CircuitView
@@ -118,6 +128,16 @@ export function EditorArea({
               />
             )}
           </SplitPane>
+        ) : (
+          splitView === "tutorials" && (
+            <SplitPane
+              title="Tutorials"
+              openerId="show-tutorials"
+              onBack={isTutorialOpen ? () => setTutorialId(null) : undefined}
+            >
+              <TutorialsView projectId={projectId} />
+            </SplitPane>
+          )
         )
       }
     >
@@ -136,7 +156,7 @@ interface Props {
   activeFile?: ProjectFile;
   /** Whether there is no room for another version of it. */
   isStorageFull: boolean;
-  /** The chip that is chosen, whose qubits the editor offers. */
+  /** The chip that is chosen, whose qubits and frames the editor offers. */
   chip?: Device;
   /** Gives the editor of a file that is open. */
   getView: (fileId: string) => EditorView | undefined;
@@ -184,29 +204,19 @@ interface SplitProps {
 
 /** What is there while no file is open: for a project that has none, a circuit to begin with. */
 function NoFile({ projectId }: { projectId: string }) {
-  const queryClient = useQueryClient();
-  const openFile = useRunPageStore(({ openFile }) => openFile);
-  const creation = useMutation({
-    mutationFn: async () => {
-      const { files } = await queryClient.fetchQuery(getFilesQuery(projectId));
-      return createFile(projectId, findFreePath("bell", files), BELL_CIRCUIT);
-    },
-    onSuccess: async ({ id }) => {
-      await queryClient.invalidateQueries(getFilesQuery(projectId));
-      openFile(projectId, id);
-    },
-  });
+  const creation = useNewFile(projectId);
 
   return (
     <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-sm text-muted-foreground">
       <p>No file open</p>
       <Button
         variant="outline"
-        onClick={() => creation.mutate()}
+        onClick={() => creation.mutate({ path: "bell", qasm: BELL_CIRCUIT })}
         disabled={creation.isPending}
       >
         Example
       </Button>
+      <TutorialsButton />
       <ErrorText error={creation.error} />
     </div>
   );

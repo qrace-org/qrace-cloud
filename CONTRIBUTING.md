@@ -123,8 +123,20 @@ The pages are an interface, not a text to read:
   readers.
 - **Data** goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says "No tokens".
 - **Numbers and times** are short: "2 h", "5 min ago". There is no full stop after labels and short messages.
-- **The privacy policy** is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
-  others or logged changes it too.
+- **The privacy policy** is a document, so it has sentences and paragraphs, as only the tutorials do beside it. Who changes what is
+  kept about people, sent to others or logged changes it too.
+
+### Tutorials
+
+Each tutorial of the page Run is a folder in `ui/tutorials`, in the order of their names. Its `README.md` begins with its level
+(`beginner`, `intermediate` or `expert`) and its title, and ends with "Ideas to try". A link to one of its programs that is a
+paragraph by itself shows the program.
+
+- It suggests, and never checks or limits what people write.
+- Its programs need two qubits at most, so that they run on any chip. Where a chip matters, as in the names of frames, the text
+  says what to change.
+- `ui/playwright/tutorials.spec.ts` runs every program on the simulated chip. Give it the outcome that the text promises.
+- Have somebody of its level read it and try its ideas before it is merged.
 
 ## The cloud
 
