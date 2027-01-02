@@ -100,7 +100,7 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
 
 /** Says which projects nobody can open once the account is gone. */
 function describeLoss(projects: { name: string }[]) {
-  return `You are the last one who can open ${formatNames(projects)}: confirm another member there first, or nobody can open what is in it again.`;
+  return `You are the last one who can open ${formatNames(projects)}: confirm another member there first, or nobody can open what is in there again.`;
 }
 
 interface DeleteAccountProps {

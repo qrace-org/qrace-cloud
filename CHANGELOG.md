@@ -47,7 +47,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: Run asks before it sends a job of an encrypted project to a chip that has another computer, and says why a job does not open
   or for what it waits.
 - **Cloud**, **Pages**: the last member who can open an encrypted project cannot leave it, nor delete their passphrase, before another one
-  is confirmed. Who deletes their account is told which projects nobody can open afterwards.
+  is confirmed. Whoever deletes an account, and the owner of one that is about to be deleted as unused, is told which projects nobody can
+  open afterwards.
 
 ### Changed
 

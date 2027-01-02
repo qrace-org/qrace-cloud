@@ -39,6 +39,9 @@ const OTTO = { ...HEDY, id: "3", email: "otto@example.com", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": GRACE,
   "/users": { data: [GRACE, HEDY, OTTO] },
+  "/users/1/lost-projects": [],
+  "/users/2/lost-projects": [],
+  "/users/3/lost-projects": [{ id: "7", name: "Qubits", has_others: true }],
 };
 
 beforeEach(() => {
@@ -83,6 +86,17 @@ it("enables a user again at once", async () => {
   expect(await findChanges()).toEqual([
     ["PATCH /users/3", { is_active: true }],
   ]);
+});
+
+it("names the projects that nobody can open without a user", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByText("otto@example.com"));
+
+  const button = await screen.findByRole("button", { name: "Delete" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+
+  expect(screen.getByText(/Nobody else can open “Qubits”/)).toBeVisible();
 });
 
 it("makes a user an administrator after a question", async () => {

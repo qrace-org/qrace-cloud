@@ -6694,6 +6694,48 @@
           }
         }
       }
+    },
+    "/users/{id}/lost-projects": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Lists the encrypted projects that only a user can open, whose other members lose them if that user is deleted. For administrators.",
+        "operationId": "list_projects_lost_with",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LostProject"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

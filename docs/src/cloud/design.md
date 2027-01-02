@@ -281,7 +281,8 @@ What it does not protect from:
   could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it, nor delete
   their passphrase, as long as it has other members. Without any, as in a personal project, nobody could be confirmed, so the passphrase
   can be deleted: otherwise who has lost it and the recovery code could never set another. The deletion of an account is never refused.
-  `/api/v1/me/lost-projects` has what either would close, for the page to say so first.
+  `/api/v1/me/lost-projects` has what either would close, for the page to say so first, and administrators get it at
+  `/api/v1/users/{id}/lost-projects`. The mail before an unused account is deleted names them too.
 
 ### Turning encryption on and off
 

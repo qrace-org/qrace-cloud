@@ -169,9 +169,10 @@ The files and the jobs have this already. Each step that encrypts more has a tes
 - **The last member who can open a project stays** as long as it has other members. The cloud refuses that they leave, or that the owner
   removes them, and says to confirm another member first. Of two who leave at the same moment, one stays. The owner can still
   delete the project. They keep their passphrase in the same way. If they have lost it and the recovery code, the owner has to delete the
-  project, or remove the others, before they can set another. Who is alone in a project can confirm nobody, and is told its name before they delete the passphrase.
-- **A deletion of an account is never refused** for this, be it by oneself, by an administrator or as it is unused. Before one deletes one's
-  own, the page names the projects that nobody can open afterwards.
+  project, or remove the others, before they can set another. Who is alone in a project can confirm nobody, and is told its name
+  before they delete the passphrase.
+- **A deletion of an account is never refused** for this, be it by oneself, by an administrator or as it is unused. Before one deletes an
+  account, the page names the projects that nobody can open afterwards, and so does the mail to the owner of an unused one.
 - An administrator cannot help with a job from its contents. They see its number and when it failed, and its owner sends them the
   error.
 

@@ -16,7 +16,7 @@ use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::json;
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::browser::{Browser, MAIL, SharedCloud, read_change, watch};
 use crate::utils::encryption::{
     PASSPHRASE, add_member, confirm_member, create_project, set_encryption, sign_in,
 };
@@ -445,6 +445,35 @@ async fn the_last_one_who_can_open_a_project_keeps_their_passphrase_until_anothe
     let mut statuses = [one.status.as_u16(), other.status.as_u16()];
     statuses.sort_unstable();
     assert_eq!(statuses, [204, 409]);
+}
+
+#[tokio::test]
+async fn who_deletes_the_last_one_who_can_open_a_project_is_told_so() {
+    let shared =
+        SharedCloud::start_with(&format!("retention.unused_account_days = 100\n{MAIL}")).await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    let eve_id = add_member(&id, &ada, "eve", &eve).await;
+    ada.change(Method::DELETE, PASSPHRASE_PATH, &json!({}))
+        .await;
+    let own = get_project(&eve).await["id"].as_str().unwrap().to_owned();
+    set_encryption(&eve, &own, true).await;
+    let root = shared.sign_in("root").await;
+
+    let path = format!("/api/v1/users/{eve_id}/lost-projects");
+    let for_root = root.get(&path).await.json();
+    let leave = "UPDATE users SET last_active_at = 0 WHERE email = 'eve@example.com'";
+    shared.cloud.run_sql(leave).await;
+    shared.cloud.cloud.clean_up().await;
+    let notices = eve.get("/api/v1/notices").await.json();
+
+    let qubits = json!({"id": id, "name": "Qubits", "has_others": true});
+    assert_eq!(for_root, json!([qubits]));
+    let body = notices["data"][0]["body"].as_str().unwrap();
+    assert!(
+        body.contains("Nobody else can open “Qubits”: confirm"),
+        "{body}"
+    );
 }
 
 #[tokio::test]

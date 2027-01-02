@@ -54,6 +54,17 @@ export const lostProjectsQuery = queryOptions({
   queryFn: async () => (await client.GET("/me/lost-projects")).data!,
 });
 
+/** The encrypted projects that only another user can open, whose members lose them with that user. Only administrators may ask. */
+export function getLostProjectsQuery(userId: string) {
+  return queryOptions({
+    queryKey: ["lost-projects", userId],
+    queryFn: async () => {
+      const params = { path: { id: userId } };
+      return (await client.GET("/users/{id}/lost-projects", { params })).data!;
+    },
+  });
+}
+
 /** Gives a member what opens a project, once one has compared the code of their key with them. */
 export async function confirmMember(
   projectId: string,

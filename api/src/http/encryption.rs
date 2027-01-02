@@ -23,7 +23,7 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::body::Body;
-use super::caller::{BrowserSession, Caller, SignedIn};
+use super::caller::{Admin, BrowserSession, Caller, SignedIn};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
 use crate::services::accounts::{self, Member, OpenProject};
@@ -168,6 +168,16 @@ impl From<accounts::WaitingMember> for WaitingMember {
 }
 
 impl Shared {
+    /// Lists the encrypted projects with other members that only a user can open.
+    pub(super) async fn list_lost_to_others(
+        &self,
+        user_id: &str,
+    ) -> Result<Vec<accounts::LostProject>, ApiError> {
+        let mut lost = self.project_keys.list_only_opened_by(user_id).await?;
+        lost.retain(|project| project.has_others);
+        Ok(lost)
+    }
+
     /// Opens a project for a member. Whoever is none is refused, also an administrator: what is in it is not for them.
     pub(super) async fn open_project(
         &self,
@@ -408,6 +418,23 @@ pub async fn list_lost_projects(
         .list_only_opened_by(&caller.user.id)
         .await?;
     Ok(Json(projects.into_iter().map(LostProject::from).collect()))
+}
+
+/// Lists the encrypted projects that only a user can open, whose other members lose them if that user is deleted. For administrators.
+#[utoipa::path(
+    get,
+    path = "/users/{id}/lost-projects",
+    tag = "encryption",
+    params(("id" = String, Path)),
+    responses((status = 200, body = Vec<LostProject>), (status = 403, body = ErrorBody))
+)]
+pub async fn list_projects_lost_with(
+    State(shared): State<Arc<Shared>>,
+    _: Admin,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<LostProject>>, ApiError> {
+    let lost = shared.list_lost_to_others(&id).await?;
+    Ok(Json(lost.into_iter().map(LostProject::from).collect()))
 }
 
 /// Why something encrypted is missing in what a user gets with other things, which are not to be missing for it. An error that has

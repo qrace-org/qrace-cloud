@@ -23,13 +23,14 @@ const POST: Method = Method::POST;
 /// A word in all that Ada makes and measures, and in nothing else.
 const SECRET: &str = "bartimaeus";
 /// What an administrator may ask of what is another's, in an order in which each is still there. All else is refused.
-const FOR_ADMINISTRATORS: [(&str, &str); 13] = [
+const FOR_ADMINISTRATORS: [(&str, &str); 14] = [
     ("GET", "/jobs/{id}"),
     ("GET", "/jobs/{id}/estimate"),
     ("GET", "/projects/{id}"),
     ("GET", "/projects/{id}/members"),
     ("GET", "/projects/{id}/name"),
     ("GET", "/requests/{id}"),
+    ("GET", "/users/{id}/lost-projects"),
     ("POST", "/jobs/{id}/cancel"),
     ("PATCH", "/projects/{id}"),
     ("POST", "/requests/{id}/decision"),
@@ -155,7 +156,7 @@ async fn what_is_one_persons_is_not_there_for_another() {
             continue;
         };
         let answer = ask(&eve, &method, &path, &filled).await;
-        let is_for_administrators = ["/users/{id}", "/notices/{id}"].contains(&path.as_str());
+        let is_for_administrators = path.starts_with("/users/") || path == "/notices/{id}";
         let expected = if is_for_administrators {
             StatusCode::FORBIDDEN
         } else {

@@ -16,14 +16,12 @@ use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::browser::{Browser, MAIL, SharedCloud, read_change, watch};
 use crate::utils::runner::{Socket, describe_device};
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
 const ME: &str = "/api/v1/me";
-/// A mail server that is not there.
-const MAIL: &str = "mail = { server = \"127.0.0.1\", port = 9, encryption = \"none\", from = \"cloud@example.com\" }\n";
 
 /// A cloud with a device that has told of itself, and the ends of its events and of its link.
 async fn start(more: &str) -> (SharedCloud, Socket, Socket) {
