@@ -242,9 +242,9 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 | --- | --- |
 | 2a, and 4 | Nothing |
 | 2b with 3 | 2a. Before there is leave, nobody can book for calibration |
-| Encryption 2 to 5, one after the other | Nothing |
+| Encryption 5 | Nothing |
 | 5a | Nothing: it is in qrace |
-| 5b | 2b with 3, step 4 of encryption, and a release of qrace with 5a |
+| 5b | 2b with 3, and a release of qrace with 5a |
 | 5c | 5b |
 | 6 | 5a: it is in qrace too |
 | 7 | 5b, and a release of qrace with 6 |

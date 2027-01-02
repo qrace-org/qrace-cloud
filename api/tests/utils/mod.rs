@@ -21,4 +21,5 @@ pub mod files;
 pub mod git;
 pub mod lab;
 pub mod login;
+pub mod programs;
 pub mod runner;

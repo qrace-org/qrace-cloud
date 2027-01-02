@@ -19,4 +19,5 @@ mod jobs;
 mod links;
 mod mail;
 mod program;
+mod traces;
 mod utils;

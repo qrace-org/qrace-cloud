@@ -23,7 +23,7 @@ const SERVER_VARIABLE: &str = "QRACE_CLOUD_TEST_POSTGRES";
 #[derive(Debug)]
 pub struct TestDatabase {
     pub url: String,
-    _folder: TempDir,
+    folder: TempDir,
 }
 
 impl TestDatabase {
@@ -45,10 +45,20 @@ impl TestDatabase {
             }
             Err(_) => format!("sqlite://{}/cloud.db", folder.path().display()),
         };
-        Self {
-            url,
-            _folder: folder,
+        Self { url, folder }
+    }
+
+    /// All that it has: the bytes of its files, with what is deleted and not yet written over, or the rows of each table of a server.
+    pub async fn read(&self) -> Vec<(String, Vec<u8>)> {
+        if self.url.starts_with("postgres") {
+            return read_tables(&self.url).await;
         }
+        let files = std::fs::read_dir(self.folder.path()).expect("the folder");
+        let read = |file: std::fs::DirEntry| {
+            let content = std::fs::read(file.path()).expect("a file");
+            (file.file_name().to_string_lossy().into_owned(), content)
+        };
+        files.map(|file| read(file.expect("a file"))).collect()
     }
 }
 
@@ -63,4 +73,27 @@ async fn create_on_server(server: &str, name: Option<&str>) -> String {
         .expect("a new database");
     pool.close().await;
     format!("{}/{name}", server.trim_end_matches('/'))
+}
+
+async fn read_tables(url: &str) -> Vec<(String, Vec<u8>)> {
+    let pool = PgPool::connect(url).await.expect("the database");
+    let statement =
+        "SELECT table_name::text FROM information_schema.tables WHERE table_schema = 'public'";
+    let names: Vec<String> = sqlx::query_scalar(statement)
+        .fetch_all(&pool)
+        .await
+        .expect("the names of the tables");
+    let mut tables = Vec::new();
+    for name in names {
+        // Value by value, as the text of a whole row has its quotes twice.
+        let statement =
+            format!("SELECT value FROM \"{name}\" t, json_each_text(to_json(t)) WHERE value <> ''");
+        let values: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
+            .fetch_all(&pool)
+            .await
+            .expect("the values");
+        tables.push((name, values.join("\n").into_bytes()));
+    }
+    pool.close().await;
+    tables
 }

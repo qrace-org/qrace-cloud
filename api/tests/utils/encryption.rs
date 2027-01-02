@@ -13,6 +13,8 @@
 //! Projects that are encrypted, and the browsers of their members.
 
 use axum::http::{Method, StatusCode};
+use qrace_cloud::libs::db::Db;
+use qrace_cloud::services::accounts::{Keys, Member, ProjectKeys};
 use serde_json::json;
 
 use super::browser::{Browser, SharedCloud};
@@ -39,6 +41,31 @@ pub async fn create_project(shared: &SharedCloud, ada: &Browser<'_>) -> String {
     let id = project.json()["id"].as_str().unwrap().to_owned();
     shared.cloud.encrypt(&id, &ada.cookie).await;
     id
+}
+
+/// Encrypts a project in the database of its cloud, with the keys that its owner has opened in a browser. There is no route for it
+/// yet.
+pub async fn encrypt_project(database_url: &str, project_id: &str, cookie: &str) {
+    let (_, session) = cookie.split_once('=').unwrap();
+    let db = Db::connect(database_url).await.unwrap();
+    let pair = Keys::new(db.clone())
+        .open_in_session(session)
+        .await
+        .unwrap();
+    let statement = "SELECT owner_id FROM projects WHERE id = $1";
+    let owner: String = sqlx::query_scalar(statement)
+        .bind(project_id)
+        .fetch_one(db.pool())
+        .await
+        .unwrap();
+    let member = Member {
+        project_id,
+        user_id: &owner,
+        token_id: None,
+        pair: pair.as_ref(),
+    };
+    ProjectKeys::new(db.clone()).encrypt(member).await.unwrap();
+    db.close().await;
 }
 
 /// Lets somebody into a project, and compares the codes of their key and of the project's. Gives their id.

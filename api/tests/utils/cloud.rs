@@ -21,7 +21,6 @@ use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{HeaderMap, Method, Request, StatusCode};
 use http_body_util::BodyExt;
 use qrace_cloud::libs::db::Db;
-use qrace_cloud::services::accounts::{Keys, Member, ProjectKeys};
 use qrace_cloud::{Cloud, Config};
 use serde_json::Value;
 use tempfile::TempDir;
@@ -29,6 +28,7 @@ use tokio::net::TcpListener;
 use tower::ServiceExt;
 
 use crate::utils::database::TestDatabase;
+use crate::utils::encryption::encrypt_project;
 use crate::utils::runner::PUBLIC_KEY;
 
 const CLOUD_KEY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cloud-key.pem");
@@ -150,28 +150,9 @@ impl TestCloud {
         db.close().await;
     }
 
-    /// Encrypts a project, with the keys that its owner has opened in a browser. There is no route for it yet.
+    /// Encrypts a project, with the keys that its owner has opened in a browser.
     pub async fn encrypt(&self, project_id: &str, cookie: &str) {
-        let (_, session) = cookie.split_once('=').unwrap();
-        let db = Db::connect(&self.database.url).await.unwrap();
-        let pair = Keys::new(db.clone())
-            .open_in_session(session)
-            .await
-            .unwrap();
-        let statement = "SELECT owner_id FROM projects WHERE id = $1";
-        let owner: String = sqlx::query_scalar(statement)
-            .bind(project_id)
-            .fetch_one(db.pool())
-            .await
-            .unwrap();
-        let member = Member {
-            project_id,
-            user_id: &owner,
-            token_id: None,
-            pair: pair.as_ref(),
-        };
-        ProjectKeys::new(db.clone()).encrypt(member).await.unwrap();
-        db.close().await;
+        encrypt_project(&self.database.url, project_id, cookie).await;
     }
 
     /// Reads what statements give, each one text in a row, behind the back of the cloud.
