@@ -109,7 +109,7 @@ class SignIn {
     this.visits.set(code, { query });
     response.writeHead(200, { "Content-Type": "text/html" }).end(`<!doctype html>
 <html lang="en">
-  <title>Sign in for tests</title>
+  <title>Sign in for tests</title><link rel="icon" href="data:,">
   <form action="/continue">
     <input type="hidden" name="code" value="${code}" />
     <label>Email <input type="email" name="email" required autofocus /></label>

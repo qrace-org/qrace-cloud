@@ -28,7 +28,10 @@ const OF_EVE: FileEvent = {
 };
 const sendCursor = vi.hoisted(() => vi.fn(async () => undefined));
 const listeners = vi.hoisted(() => new Set<(event: FileEvent) => void>());
-vi.mock("@/lib/api/files", () => ({ sendCursor }));
+vi.mock("@/lib/api/files", () => ({
+  sendCursor,
+  getChanges: async () => [],
+}));
 vi.mock("@/lib/api/events", () => ({
   watchFiles: (listener: (event: FileEvent) => void) => {
     listeners.add(listener);

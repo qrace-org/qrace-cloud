@@ -67,6 +67,18 @@ it("makes the same text of what two type at once", async () => {
   expect(eve.state.doc.toString()).toBe(file.content.toString());
 });
 
+it("takes what was written after the file was read", async () => {
+  const read = { content: "h q;", revision: 0 } as OpenFile;
+  const ada = openFile();
+  type(ada, 0, "x q;\n");
+  await saveContent(ada);
+
+  const late = openEditor(read);
+  await waitForContent(late);
+
+  expect(late.state.doc.toString()).toBe("x q;\nh q;");
+});
+
 it("does not write twice what the cloud took without an answer", async () => {
   const view = openFile();
   api.sendChanges.mockImplementationOnce(
@@ -105,9 +117,12 @@ it("sends what was typed last when it is closed", async () => {
 
 function openFile(onState = vi.fn()): EditorView {
   const content = file.content.toString();
-  const opened = { content, revision: file.revision } as OpenFile;
+  return openEditor({ content, revision: file.revision } as OpenFile, onState);
+}
+
+function openEditor(opened: OpenFile, onState = vi.fn()): EditorView {
   return new EditorView({
-    doc: content,
+    doc: opened.content,
     extensions: connectContent(ADDRESS, opened, onState),
   });
 }

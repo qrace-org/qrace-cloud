@@ -68,6 +68,8 @@ class SharedContent implements PluginValue {
     private readonly settings: Settings,
   ) {
     this.stopWatching = watchFiles((event) => this.handleEvent(event));
+    // what was written after the file was read and before this listened
+    this.fetchSince(Infinity);
   }
 
   update({ docChanged }: ViewUpdate) {
@@ -106,11 +108,13 @@ class SharedContent implements PluginValue {
     const isOfFile =
       event.kind === "file" && event.id === this.settings.address.fileId;
     if (!isOfFile && event.kind !== "everything") return;
-    const revision = event.kind === "file" ? event.revision : Infinity;
+    this.fetchSince(event.kind === "file" ? (event.revision ?? 0) : Infinity);
+  }
+
+  /** Takes what others wrote up to a revision, unless the editor has it. */
+  private fetchSince(revision: number) {
     this.runNext(async () => {
-      if (revision && revision > getSyncedVersion(this.view.state)) {
-        await this.fetchAll();
-      }
+      if (revision > getSyncedVersion(this.view.state)) await this.fetchAll();
     }).catch((error) => this.handleFailure(error));
   }
 
@@ -163,8 +167,9 @@ class SharedContent implements PluginValue {
       changes: ChangeSet.fromJSON(change),
       clientID: client_id,
     }));
+    if (updates.length === 0) return false;
     view.dispatch(receiveUpdates(view.state, updates));
-    return updates.length > 0;
+    return true;
   }
 }
 
