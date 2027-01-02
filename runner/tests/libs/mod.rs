@@ -16,6 +16,7 @@ mod calibrator;
 mod circuits;
 mod cloud;
 mod config;
+mod crypto;
 mod db;
 mod executor;
 mod results;

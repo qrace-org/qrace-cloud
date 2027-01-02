@@ -16,6 +16,7 @@ pub mod calibrator;
 pub mod circuits;
 pub mod cloud;
 pub mod config;
+pub mod crypto;
 pub mod db;
 pub mod executor;
 pub mod results;
