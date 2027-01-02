@@ -221,7 +221,7 @@ key is stored as it is, and the private one encrypted only, each time in another
 | The secret in the cookie of a browser where the passphrase was given | `sessions` | One signs out there, or the passphrase is changed, recovered or deleted in another browser |
 
 The cloud stores neither the passphrase nor the code, so nobody can look them up. Who has lost both deletes the passphrase and sets
-another. The keys are new ones then, and what only the old ones opened is lost.
+another. The keys are new ones then, and what only the old ones opened is lost. Tokens from before still open their projects.
 
 A token that is for a project has a pair of its own in `tokens`, whose private key is encrypted with the token. It opens that project
 and no other.

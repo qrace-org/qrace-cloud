@@ -234,7 +234,10 @@ function Retention({ info }: { info: PrivacyInfo }) {
       formatEnd("you delete it", unused_account_days, "you were last active"),
     ],
     ["Projects, files and tokens", "Until they are deleted"],
-    ["Keys", "Until you delete your passphrase or your account"],
+    [
+      "Keys",
+      "Until you delete your passphrase or your account. Those of a token, until it is deleted",
+    ],
     [
       "Bookings",
       formatEnd(
