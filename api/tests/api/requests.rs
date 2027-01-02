@@ -12,6 +12,8 @@
 
 //! Requests, and what everyone is told of them.
 
+use std::time::Duration;
+
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -404,6 +406,8 @@ async fn an_announcement_reaches_whom_it_is_for_while_it_lasts() {
     announce(json!({"title": "Over", "starts_at": "2020-01-01T00:00:00Z", "ends_at": "2020-01-02T00:00:00Z"})).await;
     let twice = json!({"title": "For Ada", "emails": ["ada@example.com", "Ada@example.com"]});
     announce(twice).await;
+    // The newest is first, by the millisecond.
+    tokio::time::sleep(Duration::from_millis(2)).await;
     let everyone = announce(json!({})).await.json()[0]["id"].clone();
 
     assert_eq!(list_unread(&ada).await, ["The fridge warms up", "For Ada"]);
