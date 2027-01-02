@@ -48,6 +48,7 @@ beforeEach(() => {
   api.sendChanges.mockImplementation(file.sendChanges);
   listeners.clear();
   api.sendChanges.mockClear();
+  api.getChanges.mockClear();
 });
 
 afterEach(async () => {
@@ -253,6 +254,19 @@ it("sends nothing that was given up", async () => {
 
   expect(isAsked()).toBe(false);
   expect(api.sendChanges).not.toHaveBeenCalled();
+});
+
+it("does not ask for what was given up while the cloud was looked at", async () => {
+  const view = openFile();
+  type(view, 0, "x");
+  tell({ kind: "file", project_id: "1", id: "7", revision: 1 });
+
+  dismissUnsaved(view);
+  view.destroy();
+  await vi.waitFor(() => expect(api.getChanges).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(isAsked()).toBe(false);
 });
 
 /** Whether the browser asks before the page is closed. */

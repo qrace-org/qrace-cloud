@@ -77,6 +77,7 @@ class SharedContent implements PluginValue {
   private error?: Error;
   private isClosed = false;
   private isDismissed = false;
+  private isGivenUp = false;
   private readonly stopWatching: () => void;
 
   constructor(
@@ -155,6 +156,7 @@ class SharedContent implements PluginValue {
   }
 
   private stopTrying() {
+    this.isGivenUp = true;
     clearTimeout(this.timer);
     setUnsaved(this, false);
   }
@@ -166,7 +168,7 @@ class SharedContent implements PluginValue {
 
   private notify() {
     const isSaved = this.isSaved();
-    setUnsaved(this, !isSaved);
+    setUnsaved(this, !isSaved && !this.isGivenUp);
     if (!this.isClosed) this.settings.onState({ isSaved, error: this.error });
   }
 
