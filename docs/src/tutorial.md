@@ -128,6 +128,11 @@ The two qubits agree nearly always, as they should: they are entangled, and the 
 runner, and the runner does not know him. The cloud passed the circuit on, kept the result, and took the time that it ran from the
 project that is only his.
 
+The page **Run** does the same without a program. **Example** gives a circuit, and **Run** sends it. Circuits stay there as
+files, which the members of a project can write together:
+
+![The page Run: a circuit is opened and sent, and has its counts and its raw data](pages/pictures/run.gif)
+
 ## 6. Give more time
 
 Bob has 60 seconds. For more, he asks on the page **Requests**. Sign in as Ada, the administrator, in another browser or a private

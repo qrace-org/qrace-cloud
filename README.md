@@ -20,7 +20,7 @@ A runner connects to the cloud, and never the other way round, so a laboratory o
 
 A circuit runs on a chip, and shows what it measured:
 
-![The page Run: a circuit is sent, waits, runs and has its result](docs/src/pages/pictures/run.gif)
+![The page Run: a circuit is opened and sent, and has its counts and its raw data](docs/src/pages/pictures/run.gif)
 
 An administrator calibrates a chip, sees how each step goes, and opens one to see what it measured:
 

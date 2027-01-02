@@ -16,6 +16,7 @@ import { DateTime } from "luxon";
 import { ADMINISTRATOR, CLOUD_URL } from "../playwright/cloud/addresses";
 import { logIn } from "../playwright/utils/login";
 import { createProject } from "../playwright/utils/projects";
+import { BELL_CIRCUIT } from "../src/lib/qasm/language";
 import { Recording } from "./recording";
 
 const FOLDER = resolve(import.meta.dirname, "../../docs/src/pages/pictures");
@@ -30,8 +31,11 @@ test("a circuit runs", async ({ page, browser }) => {
   await createProject(browser, PROJECT, USER);
   await chooseProject(page);
   await page.goto("/run");
-  await expect(page.locator(".cm-content")).toContainText("OPENQASM");
+  await expect(page.getByText("No file open")).toBeVisible();
   const recording = new Recording(page);
+  await recording.add(1);
+  await recording.click(page.getByRole("button", { name: "Example" }));
+  await expect(page.locator(".cm-content")).toContainText("OPENQASM");
   await recording.add(1.5);
   await recording.click(page.getByLabel("Shots"));
   await page.getByLabel("Shots").fill("2000");
@@ -39,11 +43,17 @@ test("a circuit runs", async ({ page, browser }) => {
 
   await recording.click(page.getByRole("button", { name: "Run" }));
 
-  const job = page.getByRole("row", { name: /bell/ });
-  await expect(job).toBeVisible();
-  await recording.add(1);
-  await expect(job).toContainText("successful", { timeout: RUN_TIMEOUT });
+  await expect(page.getByText("Successful")).toBeVisible({
+    timeout: RUN_TIMEOUT,
+  });
   await expect(page.getByRole("row", { name: /^00 / })).toBeVisible();
+  await recording.add(2.5);
+  await recording.click(page.getByRole("button", { name: "Move panel right" }));
+  await recording.add(1);
+  await recording.click(page.getByRole("tab", { name: "Raw" }));
+  const chart = page.getByRole("img", { name: /bit 0/ });
+  await expect(chart).toBeVisible();
+  await chart.scrollIntoViewIfNeeded();
   await recording.add(4);
   recording.save(`${FOLDER}/run.gif`);
 
@@ -134,12 +144,20 @@ async function chooseProject(page: Page) {
   await page.getByRole("option", { name: PROJECT }).click();
 }
 
-/** Runs the circuit that is there from the beginning, and waits for its result. */
+/** Runs the example once more, as a file of its own, and waits for its result. */
 async function run(page: Page, name: string) {
-  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Files to upload").setInputFiles({
+    name: `${name}.qasm`,
+    mimeType: "",
+    buffer: Buffer.from(BELL_CIRCUIT),
+  });
+  await page.getByRole("button", { name: `${name}.qasm`, exact: true }).click();
+  const editor = page.getByRole("tabpanel", { name: `${name}.qasm` });
+  await expect(editor.locator(".cm-content")).toContainText("OPENQASM");
   await page.getByRole("button", { name: "Run" }).click();
-  const job = page.getByRole("row", { name: new RegExp(name) });
-  await expect(job).toContainText("successful", { timeout: RUN_TIMEOUT });
+  const result = page.getByRole("tabpanel", { name: "Results" });
+  await expect(result).toContainText(name);
+  await expect(result).toContainText("successful", { timeout: RUN_TIMEOUT });
 }
 
 /** Books the chip for some minutes of next week, where Monday is day 0. */
