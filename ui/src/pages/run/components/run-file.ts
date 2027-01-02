@@ -11,7 +11,12 @@
 // that they have been altered from the originals.
 
 import type { EditorView } from "@codemirror/view";
-import { createFile, getFile, type ProjectFile } from "@/lib/api/files";
+import {
+  createFile,
+  FILE_ENDING,
+  getFile,
+  type ProjectFile,
+} from "@/lib/api/files";
 import { createJob, type Run } from "@/lib/api/jobs";
 import { findFreePath, getCircuitName } from "@/lib/paths";
 import { findIncludedFiles } from "@/lib/qasm/includes";
@@ -55,29 +60,36 @@ export async function runFile(
  * Keeps circuits as new files of a project, and what they include as far as no file is in its place.
  *
  * @returns a file for each circuit
+ * @throws before any is there, if one would not be a file of a project
  */
 export async function saveCircuits(
   projectId: string,
   runs: Run[],
   files: ProjectFile[],
 ): Promise<ProjectFile[]> {
-  const all = [...files];
-  const kept = [];
+  const planned: { path: string; text: string }[] = [];
+  const circuitPaths: string[] = [];
   for (const { name, qasm, includes = {} } of runs) {
-    const file = await createFile(projectId, findFreePath(name, all), qasm);
-    kept.push(file);
-    all.push(file);
+    const path = findFreePath(name, [...files, ...planned]);
+    circuitPaths.push(path);
+    planned.push({ path, text: qasm });
     const findText = async (_: string, name: string) => includes[name];
-    for (const { path, text } of await findIncludedFiles(
-      file.path,
-      qasm,
-      findText,
-    )) {
-      if (all.some((other) => other.path === path)) continue;
-      all.push(await createFile(projectId, path, text));
+    for (const file of await findIncludedFiles(path, qasm, findText)) {
+      if (!file.path.endsWith(FILE_ENDING)) {
+        throw new Error(
+          `“${file.name}” is included, and is no ${FILE_ENDING} file`,
+        );
+      }
+      const taken = [...files, ...planned];
+      if (!taken.some(({ path }) => path === file.path)) planned.push(file);
     }
   }
-  return kept;
+
+  const created = [];
+  for (const { path, text } of planned) {
+    created.push(await createFile(projectId, path, text));
+  }
+  return created.filter(({ path }) => circuitPaths.includes(path));
 }
 
 /** Reads the files that a circuit includes, as they are in the editors or else in the cloud. None if it includes none. */

@@ -14,7 +14,8 @@ import { getFolder, resolvePath } from "@/lib/paths";
 
 /** What every chip knows without a file. */
 const LIBRARIES = ["stdgates.inc", "qelib1.inc"];
-const INCLUDE = /^\s*include\s+["']([^"']+)["']\s*;/gm;
+const COMMENT = /\/\/.*|\/\*[^]*?\*\//g;
+const INCLUDE = /\binclude\s+["']([^"']+)["']\s*;/g;
 
 /** A file that a circuit includes, or that one of its files does. */
 export interface IncludedFile {
@@ -27,7 +28,8 @@ export interface IncludedFile {
 
 /** The names of the files that a circuit includes itself, but for the libraries of gates. */
 export function findIncludedNames(qasm: string): string[] {
-  const names = [...qasm.matchAll(INCLUDE)].map(([, name]) => name);
+  const code = qasm.replace(COMMENT, " ");
+  const names = [...code.matchAll(INCLUDE)].map(([, name]) => name);
   return [...new Set(names)].filter((name) => !LIBRARIES.includes(name));
 }
 
@@ -50,6 +52,7 @@ export async function findIncludedFiles(
   for (const { path, text } of unread) {
     for (const name of findIncludedNames(text)) {
       const target = resolvePath(getFolder(path), name);
+      if (!target) continue;
       const known = found.get(name);
       if (known && known.path !== target) {
         throw new Error(

@@ -24,9 +24,11 @@ it("finds the files that are included, and no libraries", () => {
   const qasm = `include "stdgates.inc";
 include "gates.qasm";
   include 'more.qasm' ;
-// include "old.qasm";`;
+// include "old.qasm";
+/* include "older.qasm"; */ qubit q; include "last.qasm";`;
 
-  expect(findIncludedNames(qasm)).toEqual(["gates.qasm", "more.qasm"]);
+  const names = ["gates.qasm", "more.qasm", "last.qasm"];
+  expect(findIncludedNames(qasm)).toEqual(names);
 });
 
 it("finds files beside the one that includes them", async () => {
@@ -41,10 +43,10 @@ it("finds files beside the one that includes them", async () => {
   ]);
 });
 
-it("leaves out what is not there", async () => {
+it("leaves out what is not there, or not in the project", async () => {
   const files = await findIncludedFiles(
     "bell.qasm",
-    'include "gone.qasm";',
+    'include "gone.qasm"; include "../lib/gates.qasm";',
     readFile,
   );
 

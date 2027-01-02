@@ -30,12 +30,13 @@ export function getFolder(path: string): string {
   return path.slice(0, Math.max(path.lastIndexOf("/"), 0));
 }
 
-/** Where a path leads from a folder, as `../lib/gates.qasm` does from `pairs`. */
-export function resolvePath(folder: string, path: string): string {
+/** Where a path leads from a folder, as `../lib/gates.qasm` does from `pairs`. Nothing if it leads out of the project. */
+export function resolvePath(folder: string, path: string): string | undefined {
   const parts = folder ? folder.split("/") : [];
   for (const part of path.split("/")) {
-    if (part === "..") parts.pop();
-    else if (part !== ".") parts.push(part);
+    if (part === "..") {
+      if (parts.pop() === undefined) return undefined;
+    } else if (part !== ".") parts.push(part);
   }
   return parts.join("/");
 }

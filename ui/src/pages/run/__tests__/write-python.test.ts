@@ -18,7 +18,16 @@ const SETTINGS = { chip: "loke", shots: 100 };
 it("writes a circuit that stands alone into the program", () => {
   const program = writePython({ ...SETTINGS, qasm: "qubit q;" }, "bell.qasm");
 
-  expect(program).toContain('QuantumCircuit.from_qasm(r"""\nqubit q;\n""")');
+  expect(program).toContain('QuantumCircuit.from_qasm("""\nqubit q;\n""")');
+});
+
+it("runs nothing that is written in a circuit", () => {
+  const qasm = String.raw`qubit q; // \""""); import os #`;
+
+  const program = writePython({ ...SETTINGS, qasm }, "bell.qasm");
+
+  const text = String.raw`qubit q; // \\\"\"\""); import os #`;
+  expect(program).toContain(`from_qasm("""\n${text}\n""")`);
 });
 
 it("reads a circuit that includes files from its own", () => {

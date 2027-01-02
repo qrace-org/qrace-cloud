@@ -24,8 +24,8 @@ export function writePython(
 ): string {
   const isAlone = findIncludedNames(qasm).length === 0;
   const circuit = isAlone
-    ? `QuantumCircuit.from_qasm(r"""
-${qasm.trim()}
+    ? `QuantumCircuit.from_qasm("""
+${encodeText(qasm.trim())}
 """)`
     : `QuantumCircuit.from_qasm_file("${path}")`;
   return `from qrace import Provider, QuantumCircuit, transpile
@@ -36,4 +36,9 @@ backend = provider.get_backend("${chip}")
 circuit = ${circuit}
 job = backend.run(transpile(circuit, backend.target()).circuit, shots=${shots})
 print(job.result().get_counts())`;
+}
+
+/** Writes a text so that Python has it between `"""`, and runs nothing that another member wrote in a circuit. */
+function encodeText(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/"""/g, '\\"\\"\\"');
 }

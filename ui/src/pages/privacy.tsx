@@ -92,7 +92,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
           Administrators see your email, projects, jobs and bookings. Members of
           your projects see your email, and so does whoever may decide on your
           requests, or on those that you decide on. Members also see the files
-          of the project, and where you write in them.
+          of the project, and where you write in them. A git repository that a
+          member downloads names you by the part of your email before the @.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with

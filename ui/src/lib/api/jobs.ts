@@ -111,14 +111,14 @@ export async function createJob(
   const version = fileId
     ? await tryToCreateVersion({ projectId, fileId })
     : undefined;
-  // another member may have written in it just now: what was kept is what runs
-  if (version) params.circuits[0].qasm = version.content;
+  // another member may have written in it just now, and what runs is what was checked
+  const isSame = version?.content === run.qasm;
 
   const { data } = await client.POST("/jobs", {
     body: {
       device: run.chip,
       project_id: projectId,
-      file_version_id: version?.id,
+      file_version_id: isSame ? version.id : undefined,
     },
   });
   const { job_id, access_token } = data!;
