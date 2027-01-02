@@ -23,6 +23,7 @@ mod files;
 mod forgetting;
 mod health;
 mod jobs;
+mod measurements;
 mod notices;
 mod page;
 mod privacy;
@@ -486,6 +487,8 @@ fn list_file_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(uploads::upload_circuits))
         .routes(routes!(uploads::get_data))
         .routes(routes!(uploads::get_circuits))
+        .routes(routes!(measurements::list))
+        .routes(routes!(measurements::get))
 }
 
 /// Ends a request that takes longer than this.

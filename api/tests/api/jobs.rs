@@ -18,6 +18,8 @@ use std::time::{Duration, Instant};
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
 use futures_util::StreamExt;
+use num_complex::Complex64;
+use qrace_control::dataset::{self, Attributes, Axis, Dataset, Values, Variable};
 use serde_json::{Value, json};
 
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
@@ -164,6 +166,26 @@ async fn add_version(browser: &Browser<'_>) -> (Value, Value) {
     let versions = format!("{files}/{}/versions", file.as_str().unwrap());
     let version = browser.change(POST, &versions, &json!({})).await;
     (file, version.json()["id"].clone())
+}
+
+/// The file of a job with one circuit, whose qubit was measured in two shots.
+fn make_data() -> Vec<u8> {
+    let circuits = json!([{"name": "bell", "num_clbits": 1, "measurements": [[2, 0]]}]);
+    let shots = Axis {
+        values: vec![0.0, 1.0],
+        attributes: Attributes::new(),
+    };
+    let points = Variable {
+        axes: vec!["shot".to_owned()],
+        values: Values::Complex(vec![Complex64::new(0.5, -1.0), Complex64::new(1.5, 1.0)]),
+        attributes: Attributes::new(),
+    };
+    let file = Dataset {
+        attributes: Attributes::from([("circuits".to_owned(), circuits)]),
+        axes: [("shot".to_owned(), shots)].into(),
+        variables: [("circuit0_measurement0".to_owned(), points)].into(),
+    };
+    dataset::to_npz(&file).unwrap()
 }
 
 /// Answers for the runner while the cloud delivers a job, and gives the request for a token and the one with the job.
@@ -787,6 +809,34 @@ async fn a_project_that_keeps_too_much_deletes_before_it_goes_on() {
     assert!(full.body.contains("delete jobs"), "{}", full.body);
     assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.body);
     assert_eq!(after.status, StatusCode::CREATED, "{}", after.body);
+}
+
+#[tokio::test]
+async fn what_was_measured_is_read_one_measurement_at_a_time() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.tell(&job, "successful", json!({})).await;
+    let path = format!("{JOBS}/{}/measurements", job.id);
+
+    let (list, ()) = tokio::join!(lab.get(&path), async {
+        give_token(&mut link).await;
+        let asked = link.read_request().await;
+        link.answer(&asked, 200, &make_data()).await;
+    });
+    let signal = lab.get(&format!("{path}/circuit0_measurement0")).await;
+    let missing = format!("{path}/circuit0_measurement1");
+    let missing = lab.shared.cloud.get_with(&lab.token, &missing).await;
+
+    let measurement = json!({
+        "name": "circuit0_measurement0", "circuit": "bell", "circuit_index": 0, "qubit": "q2", "clbit": 0,
+    });
+    assert_eq!(list, json!([measurement]));
+    assert_eq!(
+        signal,
+        json!({"i": [0.5, 1.5], "q": [-1.0, 1.0], "count": 2, "stride": 1})
+    );
+    assert_eq!(missing.status, StatusCode::NOT_FOUND, "{}", missing.body);
 }
 
 #[tokio::test]

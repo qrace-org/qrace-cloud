@@ -528,6 +528,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs/{id}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the measurements of a job's circuits, in the order in which they were made. */
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/{id}/measurements/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets what was measured, thinned out to some thousand shots. The file of the job has them all. */
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -1726,6 +1760,22 @@ export interface components {
             /** @description The kinds of notices that one wants no mail of. That one's account is about to be erased is mailed in any case. */
             refused: components["schemas"]["NoticeKind"][];
         };
+        /** @description A measurement of a circuit. */
+        Measurement: {
+            /** @description The name of its circuit. */
+            circuit: string;
+            /** @description The place of its circuit in the job, from 0. */
+            circuit_index: number;
+            /**
+             * Format: int64
+             * @description The classical bit that it is measured into.
+             */
+            clbit: number;
+            /** @description Its name in the file of the job, as `circuit0_measurement1`. */
+            name: string;
+            /** @description The qubit of the device, as `q12`. */
+            qubit: string;
+        };
         /** @description A user in a project. */
         Member: {
             email: string;
@@ -2517,6 +2567,26 @@ export interface components {
             /** @description The lines that part the states, each from a point to another. */
             boundaries: number[][][];
             states: components["schemas"]["StateShots"][];
+        };
+        /** @description What was measured: a point of the plane for each shot, their mean, or a signal over time. */
+        Signal: {
+            /**
+             * Format: int64
+             * @description How many the file has.
+             */
+            count: number;
+            i: number[];
+            q: number[];
+            /**
+             * Format: double
+             * @description The seconds between two values, if it is a signal over time.
+             */
+            step?: number | null;
+            /**
+             * Format: int64
+             * @description Each so many-th of them is here, from the first on.
+             */
+            stride: number;
         };
         /** @description When a stage of a job began and ended, in ISO 8601. */
         Stage: {
@@ -4387,6 +4457,113 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Signal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

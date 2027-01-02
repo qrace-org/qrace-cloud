@@ -86,7 +86,7 @@ A job is some circuits for one device, and what they measured.
 3. The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
    project's, once. The last job of a project may take more than is left.
 4. The cloud fetches the file with every shot and signal from the runner, and keeps it. Whoever asks for the file meanwhile
-   reads it as it comes.
+   reads it as it comes. A page that draws it asks for one measurement, and gets at most 2000 of its shots.
 
 A program can hear sooner what is wrong with its circuits: `POST /api/v1/devices/<device>/check` takes the `params` of a job's
 file and answers with `{"faults": [...]}`, empty if the device would take them. Each fault has a `message` and, as far as

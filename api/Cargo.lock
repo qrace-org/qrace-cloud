@@ -2363,6 +2363,8 @@ dependencies = [
  "http",
  "http-body-util",
  "lettre",
+ "npyz",
+ "num-complex",
  "openidconnect",
  "qrace-control",
  "rand 0.8.8",

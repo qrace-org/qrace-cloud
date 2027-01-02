@@ -2373,6 +2373,149 @@
         }
       }
     },
+    "/jobs/{id}/measurements": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Lists the measurements of a job's circuits, in the order in which they were made.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Measurement"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{id}/measurements/{name}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Gets what was measured, thinned out to some thousand shots. The file of the job has them all.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signal"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -6724,6 +6867,42 @@
         },
         "additionalProperties": false
       },
+      "Measurement": {
+        "type": "object",
+        "description": "A measurement of a circuit.",
+        "required": [
+          "name",
+          "circuit",
+          "circuit_index",
+          "qubit",
+          "clbit"
+        ],
+        "properties": {
+          "circuit": {
+            "type": "string",
+            "description": "The name of its circuit."
+          },
+          "circuit_index": {
+            "type": "integer",
+            "description": "The place of its circuit in the job, from 0.",
+            "minimum": 0
+          },
+          "clbit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The classical bit that it is measured into.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name in the file of the job, as `circuit0_measurement1`."
+          },
+          "qubit": {
+            "type": "string",
+            "description": "The qubit of the device, as `q12`."
+          }
+        }
+      },
       "Member": {
         "type": "object",
         "description": "A user in a project.",
@@ -8969,6 +9148,52 @@
             "items": {
               "$ref": "#/components/schemas/StateShots"
             }
+          }
+        }
+      },
+      "Signal": {
+        "type": "object",
+        "description": "What was measured: a point of the plane for each shot, their mean, or a signal over time.",
+        "required": [
+          "i",
+          "q",
+          "count",
+          "stride"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many the file has.",
+            "minimum": 0
+          },
+          "i": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "float"
+            }
+          },
+          "q": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "float"
+            }
+          },
+          "step": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The seconds between two values, if it is a signal over time."
+          },
+          "stride": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Each so many-th of them is here, from the first on.",
+            "minimum": 0
           }
         }
       },

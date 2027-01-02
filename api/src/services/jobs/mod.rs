@@ -22,6 +22,7 @@ mod download;
 mod error;
 mod files;
 mod job;
+mod measurements;
 mod statistics;
 mod store;
 
@@ -34,5 +35,6 @@ pub use job::{
     Data, Delivery, Job, JobResult, JobShape, JobSource, JobStatus, JobUpdate, ResultCircuit,
     Stage, Timestamps,
 };
+pub use measurements::{Measurement, Signal, list_measurements, read_measurement};
 pub use statistics::JobStatistics;
 pub use store::{JobFilter, JobNews, Jobs, NewJob};

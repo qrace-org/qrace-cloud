@@ -13,6 +13,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a file that is uploaded has to be OpenQASM 3, or the line and the reason are told. A folder is downloaded as a
   `.zip`.
 - **Cloud**: versions of a file, with who made each and a message. A job names the version that it ran.
+- **Cloud**: a job tells its measurements one by one, at `/jobs/{id}/measurements`, with at most 2000 of the shots. Before, one had to
+  download the whole `.npz` file.
 - **Pages**: Run is an editor for the files of a project, with folders, tabs, and results below or beside them. Files save
   themselves, and several people see each other write. It had one circuit at a time, which was gone with the tab.
 - **Pages**: a file has a history. Ctrl+S saves a version, and so does each run. One is compared with the file side by side, and
