@@ -13,5 +13,5 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## Privacy
 
-- Files, circuits and results are stored as they are, so whoever has the database can read them. [Three ways to encrypt
-  them](./plans/file-encryption.md) are compared, and none is chosen.
+- Projects that choose it are encrypted: their files, circuits, calibrations and results can be opened only by their members, at the
+  cloud and at the runner. The steps are in [the plan](./plans/encryption.md), for version 2027.2.0.

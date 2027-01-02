@@ -17,6 +17,8 @@ It is meant for version 2027.2.0, as the cloud and the runner tell each other mo
 | Where | On the chip that the user chooses. A digital twin is one of them, marked as a twin everywhere. Nothing has to run on it first |
 | Working together | A booking can be for a project. Then the jobs of all its members have the same priority |
 | Configuration | The user edits a copy. It changes nothing for the chip or for others, and limits are not in it |
+| A booking that waits for approval | It holds its time, so that nobody is promised the same |
+| Calibrating a twin | It needs a booking and its approval, as on the chip |
 | Code of users | Never at the runner or the cloud. Analyses of one's own are in JavaScript, in one's own browser. The runner gets numbers |
 | Nodes | Mostly data, those of the tuner too |
 
@@ -51,7 +53,7 @@ After this step:
 - The privacy policy, `docs/src/cloud/administration.md` and both designs say the same.
 
 Two things stay, and the documentation says so. Whoever runs the cloud's server can read what is on it, which
-[file encryption](file-encryption.md) is about. And whoever runs the computer of a chip can read the jobs that run there. Administrators say
+[encryption](encryption.md) is about. And whoever runs the computer of a chip can read the jobs that run there. Administrators say
 which computers those are.
 
 ## 2. Bookings for a project, and for calibration
@@ -128,7 +130,7 @@ machinery:
 ```
 
 - `nodes` and `elements` say what runs, and on which qubits or couplers. Without `elements`, on all.
-- `start` is what an earlier calibration of the user found, to go on from. Without it, the run starts from the chip's.
+- `start` is what an earlier calibration of the user found in the same project, to go on from. Without it, the run starts from the chip's.
 - The result has the data of each node, its fits, and the values found. The pages show it with the graph and plots that
   administrators have today (`ui/src/components/calibration/`), while it runs as well.
 - The runner never writes it to the chip's seed or to `<seed>.qrace-tuner.json`.
@@ -157,7 +159,8 @@ them, and its readout is told apart with them. Without it, a job uses the chip's
 - The compiler (`libs/circuits/compile.rs`) and the discriminator (`libs/results/lda.rs`) take the job's calibration in place of the chip's.
 - The currents that park the couplers stay the chip's. A node may find another one and show it, but no such job sets it.
 - It needs leave to calibrate that chip, and no booking.
-- Beside **Chip** and **Shots**, one chooses **Calibration**: the chip's, or one's own by name.
+- Beside **Chip** and **Shots**, one chooses **Calibration**: the chip's, or one's own by name. Those of the same project are offered, so
+  that what an [encrypted project](encryption.md) has found is not stored in the clear by another.
 
 ### A copy of the configuration
 
@@ -292,7 +295,8 @@ Each step is useful by itself, and is reviewed, documented and in the changelog 
 | 8 | Analyses in the browser | Runner, cloud, pages | The script finds the same as the fit, and the tests of the sandbox pass |
 
 Step 2b comes with step 3: before there is leave, nobody can book for calibration. Steps 5a and 6 can go on beside the others, as
-they are in another repository.
+they are in another repository. [Encryption](encryption.md) comes after step 1 and before step 5b, so that calibrations are encrypted from
+their first day.
 
 ## Later
 
@@ -306,8 +310,6 @@ they are in another repository.
 
 The table at the top is settled. These are not, and whoever builds a step can take another way if it is better:
 
-- A booking that waits for approval holds its time.
 - Any member can book for a project, and not its owner only.
 - In a booking for a project the oldest job is next, so one member with many jobs can keep the others waiting.
-- A calibration on a twin needs a booking and its approval too.
 - A calibration takes the time of a project that the user chooses, like a job.
