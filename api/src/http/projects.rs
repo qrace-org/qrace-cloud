@@ -297,7 +297,7 @@ pub async fn change_project(
         .await?;
     Shared::log_untold(shared.tell_members(&id).await);
     if project.owner_id != before.owner_id {
-        Shared::log_untold(shared.tell_of_owning(&project).await);
+        Shared::log_untold(shared.tell_of_transfer(&project).await);
     }
     Ok(Json(project.into()))
 }

@@ -312,6 +312,23 @@ impl Requests {
         Ok(rows.iter().map(read_request).collect::<Result<_, _>>()?)
     }
 
+    /// Lists the requests to join a project that nobody has decided on, the oldest first.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_to_join(&self, project_id: &str) -> Result<Vec<Request>, AccountError> {
+        let statement = format!(
+            "{SELECT} WHERE requests.project_id = $1 AND kind = 'membership' AND status = 'pending' \
+             ORDER BY requests.created_at, requests.id"
+        );
+        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(project_id)
+            .fetch_all(self.db.pool())
+            .await?;
+        Ok(rows.iter().map(read_request).collect::<Result<_, _>>()?)
+    }
+
     /// Lists the users who decide on a request: the administrators, or the owner of the project that someone wants to join.
     ///
     /// # Errors

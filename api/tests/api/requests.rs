@@ -284,6 +284,31 @@ async fn an_administrator_lets_nobody_into_the_project_of_another() {
 }
 
 #[tokio::test]
+async fn a_new_owner_hears_who_waits_to_join() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let ben = shared.sign_in("ben").await;
+    let eve = shared.sign_in("eve").await;
+    let new = json!({"name": "Notes", "owner_email": "ada@example.com"});
+    let project = root.change(POST, "/api/v1/projects", &new).await.json();
+    let wish = json!({"kind": "membership", "project_id": project["id"]});
+    let request = ask_for(&eve, wish).await;
+    let path = format!("/api/v1/projects/{}", read(&project["id"]));
+    let ben_id = ben.get("/api/v1/me").await.json()["id"].clone();
+
+    ada.change(Method::PATCH, &path, &json!({"owner_id": ben_id}))
+        .await;
+
+    assert_eq!(
+        list_unread(&ben).await,
+        ["Project access request for Notes", "You own Notes"]
+    );
+    assert_eq!(list_unread(&ada).await, ["You own Notes"]);
+    assert_eq!(decide(&ben, &request, true).await, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn a_request_that_is_taken_back_is_not_granted() {
     let shared = SharedCloud::start().await;
     let root = shared.sign_in("root").await;

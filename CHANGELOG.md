@@ -20,6 +20,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   let themselves in.
 - **Cloud**: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its
   members. Before, administrators renamed any project and gave it to anyone.
+- **Cloud**: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.
 
 ## [2027.1.0] - 2027-01-02
 
