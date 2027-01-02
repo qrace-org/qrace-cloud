@@ -180,7 +180,10 @@ export interface paths {
         /** Lists the bookings of a device, by when they start. */
         get: operations["list_bookings"];
         put?: never;
-        /** Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs. */
+        /**
+         * Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs.
+         * @description One for calibration is pending, and a request for its approval goes to the administrators.
+         */
         post: operations["create_booking"];
         delete?: never;
         options?: never;
@@ -198,11 +201,14 @@ export interface paths {
         get?: never;
         /**
          * Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that
-         *     cannot be moved there stays as it is.
+         *     cannot be moved there stays as it is. One for calibration has to be approved again.
          */
         put: operations["change_booking"];
         post?: never;
-        /** Cancels a booking of one's own that has not started, or for an administrator, of anyone. */
+        /**
+         * Cancels a booking of one's own that has not started, or for an administrator, that of anyone, who is told. They cancel one for
+         *     calibration also while it is under way.
+         */
         delete: operations["cancel_booking"];
         options?: never;
         head?: never;
@@ -1209,7 +1215,7 @@ export interface paths {
         /** Lists the requests that one made, or that one decides on, the newest first. */
         get: operations["list_requests"];
         put?: never;
-        /** Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told. */
+        /** Asks for a project, for time, storage or pulses, to be in a project, or to calibrate a device. Those who decide are told. */
         post: operations["create_request"];
         delete?: never;
         options?: never;
@@ -1228,7 +1234,7 @@ export interface paths {
         get: operations["get_request"];
         put?: never;
         post?: never;
-        /** Takes back a request that one made. */
+        /** Takes back a request that one made. One for the approval of a booking cancels that. */
         delete: operations["withdraw_request"];
         options?: never;
         head?: never;
@@ -1244,7 +1250,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told. */
+        /**
+         * Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told.
+         * @description One for the approval of a booking needs the device to be online. If it is declined, the booking is cancelled.
+         */
         post: operations["decide_request"];
         delete?: never;
         options?: never;
@@ -1400,6 +1409,27 @@ export interface paths {
         patch: operations["change_user"];
         trace?: never;
     };
+    "/users/{id}/calibration/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lets a user calibrate a device, in bookings that an administrator approves. They are told. For administrators. */
+        put: operations["grant_calibration"];
+        post?: never;
+        /**
+         * Lets a user calibrate a device no more, and cancels their bookings for that, also one that is under way, as soon as the device is
+         *     online. They are told. For administrators.
+         */
+        delete: operations["take_back_calibration"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{id}/lost-projects": {
         parameters: {
             query?: never;
@@ -1436,11 +1466,15 @@ export interface components {
             scope: components["schemas"]["BookingScope"];
             /** Format: date-time */
             starts_at: string;
+            status: components["schemas"]["BookingStatus"];
+            task_types: components["schemas"]["TaskType"][];
             /** @description Whose it is. Only they and administrators are told. */
             user_id?: string | null;
         };
         /** @description What a device allows in a booking. */
         BookingRules: {
+            /** @description Whether the laboratory lets users calibrate the device who have leave. */
+            is_calibration_allowed: boolean;
             /**
              * Format: int32
              * @description How far ahead a booking may start, in days.
@@ -1472,6 +1506,11 @@ export interface components {
          * @enum {string}
          */
         BookingScope: "individual" | "project";
+        /**
+         * @description Whether a booking stays.
+         * @enum {string}
+         */
+        BookingStatus: "pending" | "approved";
         /** @description The times that a booking is moved to. */
         BookingTimes: {
             /** Format: date-time */
@@ -2104,9 +2143,16 @@ export interface components {
             ends_at: string;
             /** @description The project that it is for, with the scope `project`. */
             project_id?: string | null;
+            /** @description Why, for the administrator who approves one for calibration. */
+            reason?: string;
             scope?: components["schemas"]["BookingScope"];
             /** Format: date-time */
             starts_at: string;
+            /**
+             * @description What is to run in it, at least one. For `calibration`, one needs leave to calibrate the device, and an administrator has to
+             *     approve the booking.
+             */
+            task_types?: components["schemas"]["TaskType"][];
         };
         /** @description A device to be. */
         NewDevice: {
@@ -2221,6 +2267,8 @@ export interface components {
                 scope: components["schemas"]["BookingScope"];
                 /** Format: date-time */
                 starts_at: string;
+                status: components["schemas"]["BookingStatus"];
+                task_types: components["schemas"]["TaskType"][];
                 /** @description Whose it is. Only they and administrators are told. */
                 user_id?: string | null;
             }[];
@@ -2459,7 +2507,7 @@ export interface components {
                  */
                 granted_qpu_seconds?: number | null;
                 id: string;
-                /** @description The name of the project it is about. */
+                /** @description The name of the project it is about. Empty if it is about none. */
                 project_name: string;
                 reason: string;
                 status: components["schemas"]["RequestStatus"];
@@ -2508,6 +2556,8 @@ export interface components {
                  * @description When they were last here, to the hour.
                  */
                 last_active_at: string;
+                /** @description The names of the devices that they may calibrate. */
+                may_calibrate: string[];
             }[];
             /** Format: int64 */
             limit: number;
@@ -2864,7 +2914,7 @@ export interface components {
              */
             granted_qpu_seconds?: number | null;
             id: string;
-            /** @description The name of the project it is about. */
+            /** @description The name of the project it is about. Empty if it is about none. */
             project_name: string;
             reason: string;
             status: components["schemas"]["RequestStatus"];
@@ -3016,6 +3066,11 @@ export interface components {
         Switch: {
             is_on: boolean;
         };
+        /**
+         * @description What runs in a booking.
+         * @enum {string}
+         */
+        TaskType: "ordinary" | "calibration";
         /** @description When each stage of a job began and ended. */
         Timestamps: {
             execution?: components["schemas"]["Stage"] | null;
@@ -3069,6 +3124,8 @@ export interface components {
              * @description When they were last here, to the hour.
              */
             last_active_at: string;
+            /** @description The names of the devices that they may calibrate. */
+            may_calibrate: string[];
         };
         /** @description What to change of a user. What is left out stays. */
         UserPatch: {
@@ -3112,6 +3169,21 @@ export interface components {
             /** @enum {string} */
             kind: "membership";
             project_id: string;
+        } | {
+            device: string;
+            /** @enum {string} */
+            kind: "calibration";
+        } | {
+            booking_id: string;
+            device: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @enum {string} */
+            kind: "booking";
+            /** @description The project that it is for, if it is for one. */
+            project_id?: string | null;
+            /** Format: date-time */
+            starts_at: string;
         };
     };
     responses: never;
@@ -7676,6 +7748,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     decide_request: {
@@ -7726,6 +7806,14 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8173,6 +8261,80 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    grant_calibration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    take_back_calibration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

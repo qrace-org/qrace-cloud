@@ -592,7 +592,7 @@ impl Courier {
             .with_json(&json!({"sealed_key": sealed_key, "sealed_for": runner}));
         let asker = Asker {
             user_id: user_id.clone(),
-            is_admin: false,
+            ..Asker::default()
         };
         let answer = self.links.ask(&job.device, &asker, request).await?;
         match answer.read_success().await {
@@ -650,7 +650,7 @@ impl Courier {
         };
         let asker = Asker {
             user_id: user_id.clone(),
-            is_admin: false,
+            ..Asker::default()
         };
         let claims = json!({
             "job_id": job.id,

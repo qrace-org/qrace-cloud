@@ -43,6 +43,17 @@ const PULSES = {
   wish: { kind: "pulses", project_id: "9" },
   created_at: "2027-01-01T00:00:00Z",
 };
+const BOOKING = {
+  ...TIME,
+  wish: {
+    kind: "booking",
+    device: "loke",
+    booking_id: "7",
+    starts_at: "2027-01-04T10:00:00",
+    ends_at: "2027-01-04T12:00:00",
+  },
+  project_name: "",
+};
 const WITHDRAWN = { ...TIME, id: "3", status: "withdrawn" };
 const DECLINED = {
   ...PULSES,
@@ -103,14 +114,27 @@ it("lists what is pending, the oldest first, and what is resolved", async () => 
 
   const pending = (await screen.findAllByRole("row")).slice(1);
   expect(pending).toHaveLength(2);
-  expect(pending[0]).toHaveTextContent(/Pulse access.*Chemistry–hedy@example.com/);
-  expect(pending[1]).toHaveTextContent(/Time.*Chemistry1 hgrace@example.com/);
+  expect(pending[0]).toHaveTextContent(/Pulse access.*Chemistry––hedy@example.com/);
+  expect(pending[1]).toHaveTextContent(/Time.*Chemistry–1 hgrace@example.com/);
 
   await userEvent.click(screen.getByRole("tab", { name: "Resolved" }));
   await screen.findByRole("columnheader", { name: "Status" });
   const resolved = screen.getAllByRole("row").slice(1);
   expect(resolved).toHaveLength(1);
   expect(resolved[0]).toHaveTextContent("rejected");
+});
+
+it("shows the chip and the time of a booking, and no project if it is for none", async () => {
+  requests = [BOOKING];
+  renderAlone(<ApprovalsPage />);
+
+  const row = await screen.findByRole("row", { name: /^Booking for loke/ });
+  expect(row).toHaveTextContent(/–loke–grace@example.com/);
+  await userEvent.click(row);
+
+  const panel = await screen.findByRole("dialog");
+  expect(panel).toHaveTextContent(/Chiploke.*Start.*10:00.*End.*12:00/);
+  expect(panel).not.toHaveTextContent("Project");
 });
 
 it("says who resolved a request", async () => {
@@ -135,6 +159,12 @@ it.each([
     "project creation request",
     "grace@example.com becomes the owner of “Chemistry”, with 1 h on the chips.",
   ],
+  [
+    { ...TIME, wish: { kind: "calibration", device: "loke" }, project_name: "" },
+    "calibration access request",
+    "grace@example.com can book “loke” for calibration, each time with an approval.",
+  ],
+  [BOOKING, "booking request", "Nothing of others runs on “loke” from"],
 ])("says what one gives before one approves it: %#", async (request, title, effect) => {
   requests = [request];
   renderAlone(<ApprovalsPage />);

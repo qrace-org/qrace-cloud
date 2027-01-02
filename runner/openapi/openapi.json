@@ -58,6 +58,27 @@
             "title": "Start Utc",
             "type": "string"
           },
+          "status": {
+            "description": "`pending` until an administrator of the cloud approves it, which one for `calibration` needs",
+            "enum": [
+              "pending",
+              "approved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "task_types": {
+            "description": "What runs in it: `ordinary` jobs, `calibration` by those who it is for, or both. With `calibration`, nothing of others runs in it",
+            "items": {
+              "enum": [
+                "ordinary",
+                "calibration"
+              ],
+              "type": "string"
+            },
+            "title": "Task Types",
+            "type": "array"
+          },
           "total_duration": {
             "title": "Total Duration",
             "type": "number"
@@ -81,7 +102,9 @@
           "end_utc",
           "total_duration",
           "scope",
-          "project_id"
+          "project_id",
+          "task_types",
+          "status"
         ],
         "title": "Booking",
         "type": "object"
@@ -89,6 +112,11 @@
       "BookingsConfig": {
         "description": "Configurations for the booking service",
         "properties": {
+          "is_calibration_allowed": {
+            "description": "Whether the laboratory lets users of the cloud calibrate the device, if they have leave",
+            "title": "Is Calibration Allowed",
+            "type": "boolean"
+          },
           "max_idle_time": {
             "title": "Max Idle Time",
             "type": "integer"
@@ -110,7 +138,8 @@
           "max_time_slot_length",
           "min_time_slot_length",
           "max_slots_per_day",
-          "max_idle_time"
+          "max_idle_time",
+          "is_calibration_allowed"
         ],
         "title": "BookingsConfig",
         "type": "object"
@@ -1687,6 +1716,22 @@
             "format": "date-time",
             "title": "Start Utc",
             "type": "string"
+          },
+          "task_types": {
+            "default": [
+              "ordinary"
+            ],
+            "description": "What runs in it: `ordinary` jobs, `calibration` by those who it is for, or both. With `calibration`, nothing of others runs in it. It needs leave to calibrate the device, and approval",
+            "items": {
+              "enum": [
+                "ordinary",
+                "calibration"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Task Types",
+            "type": "array"
           }
         },
         "required": [
@@ -3277,7 +3322,7 @@
     },
     "/bookings/{booking_id}/cancel": {
       "post": {
-        "description": "Cancels a booking that has not started.\n\nFor the user who booked it, or an administrator of the cloud.",
+        "description": "Cancels a booking that has not started.\n\nFor the user who booked it, or an administrator of the cloud, who cancels one for calibration also while it is under way.",
         "operationId": "cancel_booking_bookings__booking_id__cancel_post",
         "parameters": [
           {
@@ -3313,6 +3358,96 @@
           }
         },
         "summary": "Cancel Booking"
+      }
+    },
+    "/bookings/{booking_id}/approve": {
+      "post": {
+        "description": "Approves a booking for calibration that has not started, if it is still at these times.\n\nFor administrators of the cloud.",
+        "operationId": "approve_booking_bookings__booking_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBookingInfo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Booking"
+      }
+    },
+    "/bookings/{booking_id}/decline": {
+      "post": {
+        "description": "Deletes a booking for calibration that is pending.\n\nFor administrators of the cloud.",
+        "operationId": "decline_booking_bookings__booking_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Booking"
       }
     },
     "/devices": {
@@ -4226,6 +4361,86 @@
           }
         },
         "summary": "Remove User"
+      }
+    },
+    "/users/{user_id}/calibration": {
+      "delete": {
+        "description": "Deletes the bookings for calibration of a user that have not ended, also one that is under way.\n\nFor administrators of the cloud, once it has taken back the user's leave to calibrate. It succeeds for an unknown user.",
+        "operationId": "end_calibration_users__user_id__calibration_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Calibration"
+      }
+    },
+    "/projects/{project_id}/bookings": {
+      "delete": {
+        "description": "Deletes the bookings for a project that have not ended.\n\nFor administrators of the cloud, once it has deleted the project. It succeeds for an unknown project.",
+        "operationId": "remove_project_bookings_projects__project_id__bookings_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Project Bookings"
       }
     }
   }

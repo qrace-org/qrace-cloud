@@ -165,7 +165,7 @@ async fn a_user_moves_a_booking_by_the_rules_of_a_new_one() {
     shared.cloud.run_sql("UPDATE projects SET qpu_us = 0").await;
     let page = json!({"skip": 0, "limit": 200, "data": [booking]});
     let (without_time, _) = change(&ada, &mut link, new.clone(), (200, page)).await;
-    let (by_admin, _) = change(&root, &mut link, new, (200, write_booking(&id))).await;
+    let (by_admin, _) = move_own(&root, &mut link, &booking, &times, (200, booking.clone())).await;
 
     assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
     assert_eq!(moved.json()["id"], ID);

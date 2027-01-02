@@ -21,6 +21,18 @@ const LIMIT = 200;
 
 export type Booking = components["schemas"]["Booking"];
 export type BookingRules = components["schemas"]["BookingRules"];
+export type TaskType = components["schemas"]["TaskType"];
+
+/** What is to be booked. */
+export interface NewBooking {
+  time: Interval<true>;
+  /** The project that it is for, if it is not for oneself. */
+  projectId?: string;
+  /** What is to run in it. One for calibration waits for an approval. */
+  taskTypes: TaskType[];
+  /** Why, for the administrator who approves it. */
+  reason?: string;
+}
 
 /** What all queries of a chip's bookings begin with, to ask for them again. The chip has to be online to answer any of them. */
 export function getBookingsKey(name: string) {
@@ -71,11 +83,10 @@ export function getBookingRulesQuery(name: string) {
   });
 }
 
-/** Books a chip for oneself, or for a project if one is given. */
+/** Books a chip for oneself or a project. */
 export async function createBooking(
   name: string,
-  { start, end }: Interval<true>,
-  projectId?: string,
+  { time: { start, end }, projectId, taskTypes, reason }: NewBooking,
 ): Promise<Booking> {
   const { data } = await client.POST("/devices/{name}/bookings", {
     params: { path: { name } },
@@ -83,16 +94,23 @@ export async function createBooking(
       starts_at: start.toUTC().toISO(),
       ends_at: end.toUTC().toISO(),
       ...(projectId && { scope: "project", project_id: projectId }),
+      task_types: taskTypes,
+      reason,
     },
   });
   return data!;
 }
 
-/** Cancels a booking that has not started. */
+/** Cancels a booking that has not started, or for an administrator, one for calibration also later. */
 export async function cancelBooking(name: string, id: string) {
   await client.DELETE("/devices/{name}/bookings/{id}", {
     params: { path: { name, id } },
   });
+}
+
+/** Whether nothing of others runs in a booking. */
+export function isForCalibration({ task_types }: Booking): boolean {
+  return task_types.includes("calibration");
 }
 
 /** Asks for one part after the other, as a booking that is left out would look like a time that is free. */

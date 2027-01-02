@@ -21,15 +21,16 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::Shared;
 use super::body::{Body, check_length, check_max_length};
 use super::caller::Caller;
 use super::page::{Page, Part};
 use super::projects::{check_storage, check_texts, check_time};
+use super::{Shared, finish};
 use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts;
 
-const MAX_REASON: usize = 2000;
+/// The most characters with which one says why.
+pub(super) const MAX_REASON: usize = 2000;
 
 /// What a user asks for.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -56,6 +57,19 @@ pub enum Wish {
     Pulses { project_id: String },
     /// To be a member of a project, whose id someone in it gave them. Its owner decides on it.
     Membership { project_id: String },
+    /// Leave to calibrate a device. Administrators decide on it.
+    Calibration { device: String },
+    /// The approval of a booking for calibration. Administrators decide on it. The cloud asks for it when one makes or moves such a
+    /// booking, and nobody else can.
+    Booking {
+        device: String,
+        booking_id: String,
+        /// The project that it is for, if it is for one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        project_id: Option<String>,
+        starts_at: DateTime<Utc>,
+        ends_at: DateTime<Utc>,
+    },
 }
 
 /// Where a request is.
@@ -77,7 +91,7 @@ pub struct Request {
     /// The email of the user.
     email: String,
     wish: Wish,
-    /// The name of the project it is about.
+    /// The name of the project it is about. Empty if it is about none.
     project_name: String,
     reason: String,
     status: RequestStatus,
@@ -153,7 +167,7 @@ pub async fn list_requests(
     Ok(Json(part.hold(requests)))
 }
 
-/// Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told.
+/// Asks for a project, for time, storage or pulses, to be in a project, or to calibrate a device. Those who decide are told.
 #[utoipa::path(
     post,
     path = "/requests",
@@ -194,7 +208,11 @@ pub async fn create_request(
                 return Err(ApiError::Invalid("ask for more than 0 bytes".to_owned()));
             }
         }
-        Wish::Pulses { .. } | Wish::Membership { .. } => {}
+        // The services refuse one for a booking.
+        Wish::Pulses { .. }
+        | Wish::Membership { .. }
+        | Wish::Calibration { .. }
+        | Wish::Booking { .. } => {}
     }
     // Let us therefore draw near with boldness to the throne of grace, that we may receive mercy, and may find grace for
     // help in time of need. (Hebrews 4:16)
@@ -226,7 +244,7 @@ pub async fn get_request(
     Ok(Json(show_request(request, &caller.user)))
 }
 
-/// Takes back a request that one made.
+/// Takes back a request that one made. One for the approval of a booking cancels that.
 #[utoipa::path(
     delete,
     path = "/requests/{id}",
@@ -237,6 +255,7 @@ pub async fn get_request(
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 503, body = ErrorBody),
     )
 )]
 pub async fn withdraw_request(
@@ -244,12 +263,18 @@ pub async fn withdraw_request(
     caller: Caller,
     Path(id): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    shared.requests.withdraw(&caller.user, &id).await?;
-    shared.notices.delete_of_request(&id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    finish(async move {
+        shared.withdraw_booking(&caller, &id).await?;
+        shared.requests.withdraw(&caller.user, &id).await?;
+        shared.notices.delete_of_request(&id).await?;
+        Ok(StatusCode::NO_CONTENT)
+    })
+    .await
 }
 
 /// Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told.
+///
+/// One for the approval of a booking needs the device to be online. If it is declined, the booking is cancelled.
 #[utoipa::path(
     post,
     path = "/requests/{id}/decision",
@@ -262,6 +287,7 @@ pub async fn withdraw_request(
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 503, body = ErrorBody),
     )
 )]
 pub async fn decide_request(
@@ -272,25 +298,29 @@ pub async fn decide_request(
 ) -> Result<Json<Request>, ApiError> {
     check_max_length("answer", &decision.answer, MAX_REASON)?;
     decision.qpu_seconds.map(check_time).transpose()?;
-    let is_granted = decision.is_granted;
-    let decision = accounts::Decision {
-        is_granted,
-        qpu_seconds: decision.qpu_seconds,
-        answer: decision.answer.trim(),
-    };
-    // But to each one of us was the grace given according to the measure of the gift of Christ. (Ephesians 4:7)
-    let request = shared.requests.decide(&caller.user, &id, decision).await?;
-    let action = if is_granted {
-        "grant-request"
-    } else {
-        "decline-request"
-    };
-    shared.note(&caller.user, action, &id).await?;
-    if let Some(project_id) = request.project_id.as_deref().filter(|_| is_granted) {
-        Shared::log_untold(shared.tell_members(project_id).await);
-    }
-    Shared::log_untold(shared.tell_of_decision(&request).await);
-    Ok(Json(show_request(request, &caller.user)))
+    finish(async move {
+        let is_granted = decision.is_granted;
+        let decision = accounts::Decision {
+            is_granted,
+            qpu_seconds: decision.qpu_seconds,
+            answer: decision.answer.trim(),
+        };
+        shared.decide_booking(&caller.user, &id, decision).await?;
+        // But to each one of us was the grace given according to the measure of the gift of Christ. (Ephesians 4:7)
+        let request = shared.requests.decide(&caller.user, &id, decision).await?;
+        let action = if is_granted {
+            "grant-request"
+        } else {
+            "decline-request"
+        };
+        shared.note(&caller.user, action, &id).await?;
+        if let Some(project_id) = request.project_id.as_deref().filter(|_| is_granted) {
+            Shared::log_untold(shared.tell_members(project_id).await);
+        }
+        Shared::log_untold(shared.tell_of_decision(&request).await);
+        Ok(Json(show_request(request, &caller.user)))
+    })
+    .await
 }
 
 impl From<Wish> for accounts::Wish {
@@ -317,6 +347,20 @@ impl From<Wish> for accounts::Wish {
             Wish::Storage { project_id, bytes } => Self::Storage { project_id, bytes },
             Wish::Pulses { project_id } => Self::Pulses { project_id },
             Wish::Membership { project_id } => Self::Membership { project_id },
+            Wish::Calibration { device } => Self::Calibration { device },
+            Wish::Booking {
+                device,
+                booking_id,
+                project_id,
+                starts_at,
+                ends_at,
+            } => Self::Booking(accounts::BookingWish {
+                device,
+                booking_id,
+                project_id,
+                starts_at,
+                ends_at,
+            }),
         }
     }
 }
@@ -346,6 +390,14 @@ impl From<accounts::Wish> for Wish {
             Known::Storage { project_id, bytes } => Self::Storage { project_id, bytes },
             Known::Pulses { project_id } => Self::Pulses { project_id },
             Known::Membership { project_id } => Self::Membership { project_id },
+            Known::Calibration { device } => Self::Calibration { device },
+            Known::Booking(booking) => Self::Booking {
+                device: booking.device,
+                booking_id: booking.booking_id,
+                project_id: booking.project_id,
+                starts_at: booking.starts_at,
+                ends_at: booking.ends_at,
+            },
         }
     }
 }

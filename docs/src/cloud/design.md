@@ -155,21 +155,33 @@ only the project's members and administrators see for which.
 A booking for a project is made by a member of it, and the project must have time left. The cloud checks both, as a runner knows no
 projects: it has their ids, of the bookings and of each job.
 
+A booking has `task_types`. One with `calibration` needs leave, which is of a user for a device (table `calibrators`): a project may
+have thousands of members. The cloud says in what it signs that the user has it, and the runner has the last word. It is `pending`
+until an administrator approves it, so the cloud makes a request of the kind `booking` of it. To decide on that asks the runner
+first, so the device must be online. To cancel the booking ends the request, and to withdraw the request cancels the booking. One that
+nobody decided on is declined once it has started, and its user is told.
+
+Some bookings go whether their device is online or not: those for calibration of a user whose leave is taken back, and those of a project
+that is deleted. The table `device_cancellations` has what each device has yet to cancel, and a device that is offline is asked when it
+is back.
+
 Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table `audit`.
 
-All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.
+All else here needs the device to have a link: what cannot be asked now is refused, and does not wait.
 
 ## Requests and notices
 
-Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
-administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into one. Whoever has the id of a project, which nobody can guess, can
-ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
+Who has no right to something asks for it: a project, more time, more storage, pulses of their own, access to a project, or leave to calibrate
+a device. An administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into
+one. Whoever has the id of a project, which nobody can guess, can ask for a place in it, and see its name before that: not its owner,
+members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
 asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
 day, as each is a mail to someone.
 
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
-no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
+no longer, that they may calibrate a device or no longer, that a booking of theirs was cancelled, that a project of theirs has little time
+left, and what an administrator announces. They read it at
 `/api/v1/notices`, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
 With `?all=true`, administrators see all that was announced, also what is for later or over.
 

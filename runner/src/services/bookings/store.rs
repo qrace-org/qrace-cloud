@@ -18,7 +18,7 @@ use serde::Serialize;
 use crate::libs::config;
 use crate::libs::db::sql::{Row, Value, page};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
-use crate::services::bookings::Holder;
+use crate::services::bookings::{Holder, TaskType};
 
 /// the scope of a booking for its user
 pub const INDIVIDUAL_SCOPE: &str = "individual";
@@ -37,10 +37,25 @@ pub struct Booking {
     pub start_utc: DateTime<Utc>,
     pub end_utc: DateTime<Utc>,
     pub total_duration: f64,
+    /// what of theirs runs in it
+    pub task_types: Vec<TaskType>,
+    /// whether an admin of the cloud has still to approve it. It holds its time until it starts
+    pub is_pending: bool,
 }
 
 impl Booking {
-    /// Whose jobs go first in it; none once its user is deleted
+    /// Whether work of the type runs in it
+    pub fn is_for(&self, task_type: TaskType) -> bool {
+        self.task_types.contains(&task_type)
+    }
+
+    /// Whose jobs run in it; none if it is for calibration alone
+    pub fn get_holder_of_jobs(&self) -> Option<Holder> {
+        self.get_holder()
+            .filter(|_| self.is_for(TaskType::Ordinary))
+    }
+
+    /// Who it is for; none once its user is deleted
     pub fn get_holder(&self) -> Option<Holder> {
         match &self.project_id {
             Some(id) => Some(Holder::Project(id.clone())),
@@ -62,6 +77,8 @@ struct ShownBooking {
     #[serde(serialize_with = "serialize_time")]
     end_utc: DateTime<Utc>,
     total_duration: f64,
+    task_types: Vec<TaskType>,
+    status: &'static str,
 }
 
 impl From<Booking> for ShownBooking {
@@ -78,6 +95,12 @@ impl From<Booking> for ShownBooking {
             start_utc: booking.start_utc,
             end_utc: booking.end_utc,
             total_duration: booking.total_duration,
+            task_types: booking.task_types,
+            status: if booking.is_pending {
+                "pending"
+            } else {
+                "approved"
+            },
         }
     }
 }
@@ -137,8 +160,8 @@ pub struct BookingQuery {
 }
 
 /// The bookings' rows
-const BOOKING: &str =
-    "SELECT id, device_name, user_id, project_id, start_utc, end_utc, total_duration FROM booking";
+const BOOKING: &str = "SELECT id, device_name, user_id, project_id, start_utc, end_utc, \
+                       total_duration, task_types, is_pending FROM booking";
 
 /// The device's booking of the id, if there is one
 pub async fn get(db: &Db, device_name: &str, id: &str) -> Result<Option<Booking>, DbError> {
@@ -173,6 +196,92 @@ pub(crate) async fn delete_ended_before(
     )
     .await?;
     Ok(())
+}
+
+/// Deletes the device's bookings that nobody has approved by the time that they start
+pub(crate) async fn delete_undecided(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND is_pending = $2 AND start_utc <= $3",
+        &[device_name.into(), true.into(), now.into()],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Deletes the device's bookings for calibration of the user that have not ended
+pub async fn delete_calibrations_of(
+    db: &Db,
+    device_name: &str,
+    user_id: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    let calibration = format!("%{}%", TaskType::Calibration.name());
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND user_id = $2 AND end_utc > $3 \
+         AND task_types LIKE $4",
+        &[
+            device_name.into(),
+            user_id.into(),
+            now.into(),
+            (&calibration).into(),
+        ],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Deletes the device's bookings for the project that have not ended
+pub async fn delete_of_project(
+    db: &Db,
+    device_name: &str,
+    project_id: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND project_id = $2 AND end_utc > $3",
+        &[device_name.into(), project_id.into(), now.into()],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Approves the booking, if it has not started and still has these times; whether it did. One that is approved
+/// already stays so, as the cloud may ask twice
+pub(crate) async fn set_approved(
+    db: &Db,
+    booking: &Booking,
+    now: DateTime<Utc>,
+) -> Result<bool, DbError> {
+    let changed = db
+        .execute(
+            "UPDATE booking SET is_pending = $1 WHERE device_name = $2 AND id = $3 \
+             AND start_utc = $4 AND end_utc = $5 AND start_utc > $6",
+            &[
+                false.into(),
+                (&booking.device_name).into(),
+                (&booking.id).into(),
+                booking.start_utc.into(),
+                booking.end_utc.into(),
+                now.into(),
+            ],
+        )
+        .await?;
+    Ok(changed > 0)
+}
+
+/// Deletes the device's booking of the id, if it waits for approval; whether it did
+pub(crate) async fn delete_pending(db: &Db, device_name: &str, id: &str) -> Result<bool, DbError> {
+    let deleted = db
+        .execute(
+            "DELETE FROM booking WHERE device_name = $1 AND id = $2 AND is_pending = $3",
+            &[device_name.into(), id.into(), true.into()],
+        )
+        .await?;
+    Ok(deleted > 0)
 }
 
 /// The device's bookings that the query asks for
@@ -212,7 +321,7 @@ pub async fn insert(
     transaction
         .execute(
             "INSERT INTO booking (id, device_name, user_id, project_id, start_utc, end_utc, \
-         total_duration) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+             total_duration, task_types, is_pending) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
             &[
                 (&booking.id).into(),
                 (&booking.device_name).into(),
@@ -221,6 +330,8 @@ pub async fn insert(
                 booking.start_utc.into(),
                 booking.end_utc.into(),
                 booking.total_duration.into(),
+                (&write_task_types(&booking.task_types)).into(),
+                booking.is_pending.into(),
             ],
         )
         .await?;
@@ -242,7 +353,7 @@ pub(crate) async fn take(
     Ok(removed > 0)
 }
 
-/// The device's booking that now is within, ends included
+/// The device's approved booking that now is within, ends included
 pub async fn active(
     db: &Db,
     device_name: &str,
@@ -251,9 +362,10 @@ pub async fn active(
     let rows = db
         .fetch(
             &format!(
-                "{BOOKING} WHERE device_name = $1 AND start_utc <= $2 AND end_utc >= $2 LIMIT 1"
+                "{BOOKING} WHERE device_name = $1 AND start_utc <= $2 AND end_utc >= $2 \
+                 AND is_pending = $3 LIMIT 1"
             ),
-            &[device_name.into(), now.into()],
+            &[device_name.into(), now.into(), false.into()],
         )
         .await?;
     rows.first().map(read_booking).transpose()
@@ -273,6 +385,27 @@ pub async fn next(
             &[device_name.into(), now.into()],
         )
         .await?;
+    rows.first().map(read_booking).transpose()
+}
+
+/// The device's first booking for calibration that is under way or to come
+pub async fn next_calibration(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Booking>, DbError> {
+    let calibration = format!("%{}%", TaskType::Calibration.name());
+    let sql = format!(
+        "{BOOKING} WHERE device_name = $1 AND end_utc >= $2 AND task_types LIKE $3 \
+         AND (is_pending = $4 OR start_utc > $2) ORDER BY start_utc LIMIT 1"
+    );
+    let values = [
+        device_name.into(),
+        now.into(),
+        (&calibration).into(),
+        false.into(),
+    ];
+    let rows = db.fetch(&sql, &values).await?;
     rows.first().map(read_booking).transpose()
 }
 
@@ -371,5 +504,18 @@ fn read_booking(row: &Row) -> Result<Booking, DbError> {
         start_utc: row.time(4)?,
         end_utc: row.time(5)?,
         total_duration: row.float(6)?,
+        task_types: read_task_types(&row.text(7)?),
+        is_pending: row.bool(8)?,
     })
+}
+
+/// The task types as the table has them
+fn write_task_types(task_types: &[TaskType]) -> String {
+    let names: Vec<&str> = task_types.iter().map(|kind| kind.name()).collect();
+    names.join(",")
+}
+
+/// The task types of a row
+fn read_task_types(names: &str) -> Vec<TaskType> {
+    names.split(',').filter_map(TaskType::from_name).collect()
 }

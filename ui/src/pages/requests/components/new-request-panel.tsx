@@ -13,8 +13,7 @@
 
 import { useSearchParams } from "react-router-dom";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { WishKind } from "@/lib/api/requests";
-import { WISHES } from "@/lib/wishes";
+import { FORM_WISHES, type FormWishKind } from "@/lib/wishes";
 import { NewRequestForm } from "./new-request-form";
 
 /**
@@ -27,14 +26,14 @@ export function NewRequestPanel() {
   const close = () => setQuery({}, { replace: true });
 
   return (
-    <Sheet open={Object.keys(WISHES).includes(kind)} onOpenChange={close}>
+    <Sheet open={Object.keys(FORM_WISHES).includes(kind)} onOpenChange={close}>
       <SheetContent
         aria-describedby={undefined}
         className="overflow-y-auto sm:max-w-md"
       >
         <SheetTitle className="mb-6">New request</SheetTitle>
         <NewRequestForm
-          kind={kind as WishKind}
+          kind={kind as FormWishKind}
           projectId={query.get("project") ?? undefined}
           onSent={close}
         />

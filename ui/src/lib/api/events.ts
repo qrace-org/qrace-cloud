@@ -117,8 +117,9 @@ function findChanged(change: Change): QueryFilters[] {
         { queryKey: devicesQuery.queryKey, exact: true },
       ];
     case "notice":
-      // of a project that one joins or leaves, whose tokens go too, or of a request that is decided
+      // of a project that one joins or leaves, whose tokens go too, of a request that is decided, or of what one may do
       return [
+        { queryKey: meQuery.queryKey },
         { queryKey: ["notices"] },
         { queryKey: ["projects"] },
         { queryKey: ["requests"] },

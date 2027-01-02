@@ -169,6 +169,7 @@ it("shows the days of a booking above its hours", async () => {
     id: "night",
     starts_at: new Date(2099, 0, 31, 23).toISOString(),
     ends_at: new Date(2099, 1, 1, 1).toISOString(),
+    task_types: ["ordinary"],
   };
   answer({ ...ANSWERS, "/devices/loke/bookings": { data: [night] } });
 
@@ -217,6 +218,7 @@ function makeBooking(id: string, startsIn: number, endsIn: number) {
     id,
     starts_at: new Date(now + startsIn * HOUR_MILLISECONDS).toISOString(),
     ends_at: new Date(now + endsIn * HOUR_MILLISECONDS).toISOString(),
+    task_types: ["ordinary"],
   };
 }
 

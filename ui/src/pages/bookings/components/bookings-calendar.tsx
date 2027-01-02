@@ -25,6 +25,7 @@ import { useIsPhone } from "@/hooks/use-is-phone";
 import {
   type Booking,
   getBookingsQuery,
+  isForCalibration,
 } from "@/lib/api/bookings";
 
 const PLUGINS = [timeGridPlugin, listPlugin, interactionPlugin];
@@ -46,13 +47,17 @@ export function BookingsCalendar({
     () =>
       bookings?.map((booking): EventInput => {
         const { user, project, isOwn } = findBooker(booking);
-        const title =
+        const holder =
           booking.scope === "project"
             ? (project?.name ?? "Project")
             : (user ?? "Booked");
+        const isPending = booking.status === "pending";
         return {
           id: booking.id,
-          title,
+          title: isForCalibration(booking)
+            ? `${holder} – Calibration${isPending ? " (pending)" : ""}`
+            : holder,
+          className: isPending ? "opacity-60" : undefined,
           start: booking.starts_at,
           end: booking.ends_at,
           extendedProps: { booking },

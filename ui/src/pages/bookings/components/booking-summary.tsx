@@ -18,23 +18,33 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
 import { SheetTitle } from "@/components/ui/sheet";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { meQuery } from "@/lib/api/auth";
 import {
   type Booking,
   cancelBooking,
   getBookingsKey,
+  isForCalibration,
 } from "@/lib/api/bookings";
 import { formatDateTime } from "@/lib/time";
 import { useBookers } from "@/hooks/use-bookers";
+import { formatTaskTypes } from "./task-types";
 
-/** Shows a booking in the panel at the side, where the one who made it or an administrator can cancel it. */
+/** Shows a booking in the panel at the side, where the one who made it or an administrator can cancel it. Once it
+ * has begun, only an administrator can, and only one for calibration. */
 export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
   const findBooker = useBookers();
   const { user, project } = findBooker(booking);
   const isMine = booking.user_id === me.id;
-  const hasBegun = DateTime.fromISO(booking.starts_at) <= DateTime.now();
+  const now = DateTime.now();
+  const hasBegun = DateTime.fromISO(booking.starts_at) <= now;
+  const isOver = DateTime.fromISO(booking.ends_at) <= now;
+  const isCalibration = isForCalibration(booking);
+  const isCancellable = hasBegun
+    ? me.is_admin && isCalibration && !isOver
+    : isMine || me.is_admin;
 
   async function handleCancel() {
     try {
@@ -52,6 +62,16 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
     <div className="grid gap-6">
       <SheetTitle className="pr-6">Booking</SheetTitle>
       <dl className="grid gap-3 text-sm">
+        {isCalibration && (
+          <>
+            <DetailItem label="Status">
+              <StatusBadge status={booking.status} />
+            </DetailItem>
+            <DetailItem label="Type">
+              {formatTaskTypes(booking.task_types)}
+            </DetailItem>
+          </>
+        )}
         {user && (
           <DetailItem label="User">
             <span className="[overflow-wrap:anywhere]">{user}</span>
@@ -67,7 +87,7 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
         <DetailItem label="Start">{formatDateTime(booking.starts_at)}</DetailItem>
         <DetailItem label="End">{formatDateTime(booking.ends_at)}</DetailItem>
       </dl>
-      {(isMine || me.is_admin) && !hasBegun && (
+      {isCancellable && (
         <ConfirmDialog
           trigger={
             <Button variant="destructive-outline" className="w-fit">

@@ -41,14 +41,22 @@ The page of a chip is where it is switched off and calibrated.
 - **Transfer**, in the menu of a member, makes them the owner. It is there only if the owner is disabled, and only for members
   who are not. Otherwise the owner does it, and only they change the name, the description and the members.
 
-Requests for time, storage, projects and pulses are under **Approvals**. Owners of projects have that page too, for those who want to join. An
-administrator sees there who resolved each, and no request to join somebody else's project.
+## Approvals
+
+Requests for time, storage, projects, pulses and calibration are under **Approvals**. Owners of projects have that page too, for those
+who want to join. An administrator sees there who resolved each, and no request to join somebody else's project.
+
+A **Booking** is there if it is for calibration, with its chip and its time. It holds that time until it starts, and is cancelled if nobody
+approved it by then. Once approved, nothing of others runs in it, and none of the chip's own calibrations starts in it. To calibrate
+at once, cancel it on the page of the chip's bookings, also if it has begun. The user is told.
 
 ## Users
 
 Someone is in the list once they have signed in.
 
 - **Role** makes them an administrator, or takes that back.
+- **Calibration access** says which chips they may book for calibration, once the [laboratory](../runner/cloud.md) of the chip allows it.
+  Each booking still needs an approval. Taking the access back cancels their bookings for calibration, also one that has begun.
 - **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
 - **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
   that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.

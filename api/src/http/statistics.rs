@@ -132,7 +132,7 @@ pub async fn choose_statistics(
         .users
         .set_in_statistics(id, choice.is_in_statistics)
         .await?;
-    Ok(Json(shared.users.get(id).await?.into()))
+    Ok(Json(shared.show_user(shared.users.get(id).await?).await?))
 }
 
 impl From<jobs::JobStatistics> for JobStatistics {

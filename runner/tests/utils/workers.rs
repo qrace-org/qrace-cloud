@@ -38,7 +38,7 @@ use crate::utils::cloud::fixture;
 use crate::utils::runner::*;
 
 /// how many seconds before a booking it is made
-const AHEAD: i64 = 60;
+pub const AHEAD: i64 = 60;
 
 /// How long a booker leaves their booking unused before others' jobs run in it, in seconds:
 /// longer than a busy machine takes over a test

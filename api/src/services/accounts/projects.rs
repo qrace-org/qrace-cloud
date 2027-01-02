@@ -21,6 +21,7 @@ use uuid::Uuid;
 
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
+use crate::services::accounts::calibrators::{Cancellation, insert_cancellation};
 use crate::services::accounts::error::AccountError;
 use crate::services::accounts::project_keys::check_may_leave;
 use crate::services::accounts::users::{User, read_user};
@@ -395,7 +396,7 @@ impl Projects {
         self.get(id).await
     }
 
-    /// Deletes a project, with its tokens.
+    /// Deletes a project, with its tokens, and notes that each device is to cancel its bookings.
     ///
     /// # Errors
     ///
@@ -406,10 +407,14 @@ impl Projects {
                 "a personal project goes with its user".to_owned(),
             ));
         }
+        let mut transaction = self.db.begin().await?;
         sqlx::query("DELETE FROM projects WHERE id = $1")
             .bind(id)
-            .execute(self.db.pool())
+            .execute(&mut *transaction)
             .await?;
+        let bookings = Cancellation::Project(id.to_owned());
+        insert_cancellation(&mut transaction, &bookings, None).await?;
+        transaction.commit().await?;
         Ok(())
     }
 

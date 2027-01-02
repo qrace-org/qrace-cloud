@@ -661,6 +661,7 @@
           "bookings"
         ],
         "summary": "Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs.",
+        "description": "One for calibration is pending, and a request for its approval goes to the administrators.",
         "operationId": "create_booking",
         "parameters": [
           {
@@ -755,7 +756,7 @@
         "tags": [
           "bookings"
         ],
-        "summary": "Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that\ncannot be moved there stays as it is.",
+        "summary": "Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that\ncannot be moved there stays as it is. One for calibration has to be approved again.",
         "operationId": "change_booking",
         "parameters": [
           {
@@ -865,7 +866,7 @@
         "tags": [
           "bookings"
         ],
-        "summary": "Cancels a booking of one's own that has not started, or for an administrator, of anyone.",
+        "summary": "Cancels a booking of one's own that has not started, or for an administrator, that of anyone, who is told. They cancel one for\ncalibration also while it is under way.",
         "operationId": "cancel_booking",
         "parameters": [
           {
@@ -5870,7 +5871,7 @@
         "tags": [
           "requests"
         ],
-        "summary": "Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told.",
+        "summary": "Asks for a project, for time, storage or pulses, to be in a project, or to calibrate a device. Those who decide are told.",
         "operationId": "create_request",
         "requestBody": {
           "content": {
@@ -5964,7 +5965,7 @@
         "tags": [
           "requests"
         ],
-        "summary": "Takes back a request that one made.",
+        "summary": "Takes back a request that one made. One for the approval of a booking cancels that.",
         "operationId": "withdraw_request",
         "parameters": [
           {
@@ -6006,6 +6007,15 @@
                 }
               }
             }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -6016,6 +6026,7 @@
           "requests"
         ],
         "summary": "Grants a request, which gives what it asks for or another time, or declines it. The one who asked is told.",
+        "description": "One for the approval of a booking needs the device to be online. If it is declined, the booking is cancelled.",
         "operationId": "decide_request",
         "parameters": [
           {
@@ -6075,6 +6086,15 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6695,6 +6715,104 @@
         }
       }
     },
+    "/users/{id}/calibration/{device}": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Lets a user calibrate a device, in bookings that an administrator approves. They are told. For administrators.",
+        "operationId": "grant_calibration",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Lets a user calibrate a device no more, and cancels their bookings for that, also one that is under way, as soon as the device is\nonline. They are told. For administrators.",
+        "operationId": "take_back_calibration",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/users/{id}/lost-projects": {
       "get": {
         "tags": [
@@ -6761,7 +6879,9 @@
           "id",
           "scope",
           "starts_at",
-          "ends_at"
+          "ends_at",
+          "task_types",
+          "status"
         ],
         "properties": {
           "ends_at": {
@@ -6785,6 +6905,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "task_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskType"
+            }
+          },
           "user_id": {
             "type": [
               "string",
@@ -6802,9 +6931,14 @@
           "max_length",
           "max_per_day",
           "max_idle_time",
-          "max_days_ahead"
+          "max_days_ahead",
+          "is_calibration_allowed"
         ],
         "properties": {
+          "is_calibration_allowed": {
+            "type": "boolean",
+            "description": "Whether the laboratory lets users calibrate the device who have leave."
+          },
           "max_days_ahead": {
             "type": "integer",
             "format": "int32",
@@ -6841,6 +6975,14 @@
         "enum": [
           "individual",
           "project"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "description": "Whether a booking stays.",
+        "enum": [
+          "pending",
+          "approved"
         ]
       },
       "BookingTimes": {
@@ -8582,12 +8724,24 @@
             ],
             "description": "The project that it is for, with the scope `project`."
           },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the administrator who approves one for calibration."
+          },
           "scope": {
             "$ref": "#/components/schemas/BookingScope"
           },
           "starts_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "task_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskType"
+            },
+            "description": "What is to run in it, at least one. For `calibration`, one needs leave to calibrate the device, and an administrator has to\napprove the booking.",
+            "minItems": 1
           }
         },
         "additionalProperties": false
@@ -8907,7 +9061,9 @@
                 "id",
                 "scope",
                 "starts_at",
-                "ends_at"
+                "ends_at",
+                "task_types",
+                "status"
               ],
               "properties": {
                 "ends_at": {
@@ -8930,6 +9086,15 @@
                 "starts_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/BookingStatus"
+                },
+                "task_types": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskType"
+                  }
                 },
                 "user_id": {
                   "type": [
@@ -9607,7 +9772,7 @@
                 },
                 "project_name": {
                   "type": "string",
-                  "description": "The name of the project it is about."
+                  "description": "The name of the project it is about. Empty if it is about none."
                 },
                 "reason": {
                   "type": "string"
@@ -9712,7 +9877,8 @@
                 "is_active",
                 "is_in_statistics",
                 "created_at",
-                "last_active_at"
+                "last_active_at",
+                "may_calibrate"
               ],
               "properties": {
                 "created_at": {
@@ -9741,6 +9907,13 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "When they were last here, to the hour."
+                },
+                "may_calibrate": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The names of the devices that they may calibrate."
                 }
               }
             },
@@ -10767,7 +10940,7 @@
           },
           "project_name": {
             "type": "string",
-            "description": "The name of the project it is about."
+            "description": "The name of the project it is about. Empty if it is about none."
           },
           "reason": {
             "type": "string"
@@ -11137,6 +11310,14 @@
         },
         "additionalProperties": false
       },
+      "TaskType": {
+        "type": "string",
+        "description": "What runs in a booking.",
+        "enum": [
+          "ordinary",
+          "calibration"
+        ]
+      },
       "Timestamps": {
         "type": "object",
         "description": "When each stage of a job began and ended.",
@@ -11266,7 +11447,8 @@
           "is_active",
           "is_in_statistics",
           "created_at",
-          "last_active_at"
+          "last_active_at",
+          "may_calibrate"
         ],
         "properties": {
           "created_at": {
@@ -11295,6 +11477,13 @@
             "type": "string",
             "format": "date-time",
             "description": "When they were last here, to the hour."
+          },
+          "may_calibrate": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the devices that they may calibrate."
           }
         }
       },
@@ -11456,6 +11645,65 @@
               },
               "project_id": {
                 "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Leave to calibrate a device. Administrators decide on it.",
+            "required": [
+              "device",
+              "kind"
+            ],
+            "properties": {
+              "device": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "calibration"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The approval of a booking for calibration. Administrators decide on it. The cloud asks for it when one makes or moves such a\nbooking, and nobody else can.",
+            "required": [
+              "device",
+              "booking_id",
+              "starts_at",
+              "ends_at",
+              "kind"
+            ],
+            "properties": {
+              "booking_id": {
+                "type": "string"
+              },
+              "device": {
+                "type": "string"
+              },
+              "ends_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "booking"
+                ]
+              },
+              "project_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The project that it is for, if it is for one."
+              },
+              "starts_at": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }

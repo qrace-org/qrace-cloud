@@ -23,6 +23,7 @@ const RULES = {
   max_per_day: 1,
   max_idle_time: 900,
   max_days_ahead: 30,
+  is_calibration_allowed: false,
 };
 
 beforeEach(() => {
@@ -83,5 +84,13 @@ function findBookingProblem(start: string, minutes: number, others: Booking[] = 
 }
 
 function makeBooking(starts_at: string, ends_at: string, user_id?: string): Booking {
-  return { id: starts_at, scope: "individual", starts_at, ends_at, user_id };
+  return {
+    id: starts_at,
+    scope: "individual",
+    starts_at,
+    ends_at,
+    user_id,
+    task_types: ["ordinary"],
+    status: "approved",
+  };
 }

@@ -64,6 +64,9 @@ pub struct Asker {
     /// The id of the user. Empty for the cloud itself.
     pub user_id: String,
     pub is_admin: bool,
+    /// Whether the user may calibrate the device, in a request that needs it. A runner from before it was known refuses such a
+    /// request.
+    pub is_calibrator: bool,
 }
 
 /// What a cloud asks of a device.
@@ -453,8 +456,9 @@ fn sign(key: &CloudKey, asker: &Asker, method: &str, path: &str) -> BTreeMap<Str
     let timestamp = format!("{:.6}", Utc::now().timestamp_micros() as f64 / 1e6);
     let user_id = &asker.user_id;
     let is_admin = if asker.is_admin { "True" } else { "" };
+    let calibrator = if asker.is_calibrator { "|True" } else { "" };
     let signature = key.sign(&format!(
-        "{user_id}|{id}|{timestamp}|{is_admin}|{method}|{path}"
+        "{user_id}|{id}|{timestamp}|{is_admin}|{method}|{path}{calibrator}"
     ));
     let mut headers = BTreeMap::from([
         ("x-qrace-user-id".to_owned(), user_id.clone()),
@@ -464,6 +468,9 @@ fn sign(key: &CloudKey, asker: &Asker, method: &str, path: &str) -> BTreeMap<Str
     ]);
     if asker.is_admin {
         headers.insert("x-qrace-is-admin".to_owned(), is_admin.to_owned());
+    }
+    if asker.is_calibrator {
+        headers.insert("x-qrace-is-calibrator".to_owned(), "True".to_owned());
     }
     headers
 }

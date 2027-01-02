@@ -92,6 +92,10 @@ failed, oldest first. Every one of them has its `estimated_duration` from prepro
   fails at once. The booker can then book longer or resubmit with `force_normal_queue`. A job
   preprocessed before the booking starts is not checked; if it does not fit, it waits.
 - A job still running when its booking ends runs to completion.
+- **In a booking for calibration** no job of others runs, and those of the booker only if it is for `ordinary` jobs too. A
+  recalibration is not claimed in one, nor if the last of its recipe that finished took longer than the time until the next
+  one (`claim_due` of `src/services/recalibration/store.rs`). A booking that is still pending when it starts is deleted by the
+  workers, and the queue takes no notice of it until then.
 
 ## Waking the workers
 

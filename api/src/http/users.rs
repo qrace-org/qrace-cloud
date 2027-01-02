@@ -42,10 +42,13 @@ pub struct User {
     created_at: DateTime<Utc>,
     /// When they were last here, to the hour.
     last_active_at: DateTime<Utc>,
+    /// The names of the devices that they may calibrate.
+    may_calibrate: Vec<String>,
 }
 
-impl From<accounts::User> for User {
-    fn from(user: accounts::User) -> Self {
+impl User {
+    /// The user, as the API shows them.
+    fn new(user: accounts::User, may_calibrate: Vec<String>) -> Self {
         Self {
             id: user.id,
             email: user.email,
@@ -54,6 +57,7 @@ impl From<accounts::User> for User {
             is_in_statistics: user.is_in_statistics,
             created_at: user.created_at,
             last_active_at: user.last_active_at,
+            may_calibrate,
         }
     }
 }
@@ -82,8 +86,11 @@ pub struct Search {
     tag = "users",
     responses((status = 200, body = User), (status = 401, body = ErrorBody))
 )]
-pub async fn get_me(caller: Caller) -> Json<User> {
-    Json(caller.user.into())
+pub async fn get_me(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+) -> Result<Json<User>, ApiError> {
+    Ok(Json(shared.show_user(caller.user).await?))
 }
 
 /// Lists the users, by email. For administrators.
@@ -100,14 +107,9 @@ pub async fn list_users(
     Query(search): Query<Search>,
     part: Part,
 ) -> Result<Json<Page<User>>, ApiError> {
-    Ok(Json(
-        part.hold(
-            shared
-                .users
-                .list(&search.email, part.skip, part.limit)
-                .await?,
-        ),
-    ))
+    let users = shared.users.list(&search.email, part.skip, part.limit);
+    let users = shared.show_users(users.await?).await?;
+    Ok(Json(part.hold::<User, User>(users)))
 }
 
 /// Changes what a user may do. For administrators.
@@ -138,5 +140,25 @@ pub async fn change_user(
     shared
         .note(&admin, "change-user", &format!("{id} {change:?}"))
         .await?;
-    Ok(Json(user.into()))
+    Ok(Json(shared.show_user(user).await?))
+}
+
+impl Shared {
+    /// A user as the API shows them, with the devices that they may calibrate.
+    pub(super) async fn show_user(&self, user: accounts::User) -> Result<User, ApiError> {
+        let mut devices = self.calibrators.list_devices(&[&user.id]).await?;
+        let may_calibrate = devices.remove(&user.id).unwrap_or_default();
+        Ok(User::new(user, may_calibrate))
+    }
+
+    /// Users as the API shows them, each with the devices that they may calibrate.
+    async fn show_users(&self, users: Vec<accounts::User>) -> Result<Vec<User>, ApiError> {
+        let ids: Vec<&str> = users.iter().map(|user| user.id.as_str()).collect();
+        let mut devices = self.calibrators.list_devices(&ids).await?;
+        let users = users.into_iter().map(|user| {
+            let may_calibrate = devices.remove(&user.id).unwrap_or_default();
+            User::new(user, may_calibrate)
+        });
+        Ok(users.collect())
+    }
 }

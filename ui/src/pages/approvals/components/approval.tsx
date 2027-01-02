@@ -31,6 +31,8 @@ import {
 } from "@/lib/api/requests";
 import { noticesQuery } from "@/lib/api/notices";
 import { projectsQuery } from "@/lib/api/projects";
+import { usersQuery } from "@/lib/api/users";
+import { formatDateTime } from "@/lib/time";
 import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
 
 const MAX_COMMENT = 2000;
@@ -51,6 +53,7 @@ export function Approval({ request, next, onNext }: Props) {
       Promise.all([
         queryClient.invalidateQueries(requestsQuery),
         queryClient.invalidateQueries(projectsQuery),
+        queryClient.invalidateQueries(usersQuery),
         // that somebody asked goes with it
         queryClient.invalidateQueries(noticesQuery),
       ]),
@@ -141,5 +144,9 @@ function describeGrant(request: Request): string {
       return `${email} joins “${project_name}”, and their jobs use its time.`;
     case "pulses":
       return `Jobs of “${project_name}” can set the pulses themselves.`;
+    case "calibration":
+      return `${email} can book “${wish.device}” for calibration, each time with an approval.`;
+    case "booking":
+      return `Nothing of others runs on “${wish.device}” from ${formatDateTime(wish.starts_at)} to ${formatDateTime(wish.ends_at)}.`;
   }
 }

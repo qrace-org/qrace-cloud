@@ -19,7 +19,7 @@ use crate::libs::config;
 use crate::libs::db::sql::{Row, Value};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
 use crate::services::bookings;
-use crate::services::bookings::Booking;
+use crate::services::bookings::{Booking, TaskType};
 use crate::services::jobs::job::{Job, Stage};
 
 /// The statuses of a job that has ended
@@ -66,7 +66,7 @@ pub async fn claim_oldest(
 
 /// Claims the device's job the bookings let execute now: the oldest of those who the booking is
 /// for that fits what is left of it, or, once they are idle, or outside bookings, the oldest of
-/// anyone's that ends before the next booking
+/// anyone's that ends before the next booking. In a booking for calibration no job of others runs
 pub async fn claim_next_execution(
     db: &Db,
     device_name: &str,
@@ -85,8 +85,8 @@ pub async fn claim_next_execution(
         if !rows.is_empty() {
             return claim_first(transaction, device_name, queue, now, rows).await;
         }
-        // the booking is still theirs to use
-        if now - active_at < max_idle {
+        // the booking is still theirs to use, one for calibration until its end
+        if booking.is_for(TaskType::Calibration) || now - active_at < max_idle {
             return Ok(None);
         }
     }
@@ -156,14 +156,14 @@ pub async fn move_waiting(
 }
 
 /// Whether the job is of those who the booking is for, and was not asked to wait for the time
-/// outside bookings
+/// outside bookings. No job is if the booking is for calibration alone
 pub async fn is_booked_for(
     db: &Db,
     device_name: &str,
     job_id: &str,
     booking: &Booking,
 ) -> Result<bool, DbError> {
-    let Some(holder) = booking.get_holder() else {
+    let Some(holder) = booking.get_holder_of_jobs() else {
         return Ok(false);
     };
     let (column, id) = holder.get_job_column();
@@ -296,7 +296,7 @@ async fn fetch_holder_rows(
     booking: &Booking,
     claim: ExecutionClaim<'_>,
 ) -> Result<Vec<Row>, DbError> {
-    let Some(holder) = booking.get_holder() else {
+    let Some(holder) = booking.get_holder_of_jobs() else {
         return Ok(Vec::new());
     };
     let (column, id) = holder.get_job_column();

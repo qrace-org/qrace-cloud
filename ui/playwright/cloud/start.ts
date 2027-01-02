@@ -165,13 +165,15 @@ client_secret = "${client.secret}"
 `;
 }
 
-/** Adds the chip to the cloud, and makes a runner for it as the cloud says. */
+/** Adds the chip to the cloud, and makes a runner for it as the cloud says. Its laboratory lets users calibrate. */
 function registerRunner() {
   const command = runToEnd("qrace-cloud", "new-chip", DEVICE).trim();
   const [name, ...words] = command.split(" ");
   // the last one counts: people may type another address than the cloud's own
   const own = ["--url", CLOUD_URL, "--device", DEVICE, "--folder", "."];
   runToEnd(name, ...words, ...own);
+  const settings = "\nQRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true\n";
+  appendFileSync(join(folder, DEVICE, "runner.env"), settings);
 }
 
 /** Runs a program to its end, and gives what it printed. */

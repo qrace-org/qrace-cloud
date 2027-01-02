@@ -33,15 +33,23 @@ const GRACE = {
   is_active: true,
   created_at: "2026-01-01T00:00:00Z",
   last_active_at: "2026-12-01T00:00:00Z",
+  may_calibrate: [] as string[],
 };
 const HEDY = { ...GRACE, id: "2", email: "hedy@example.com", is_admin: false };
-const OTTO = { ...HEDY, id: "3", email: "otto@example.com", is_active: false };
+const OTTO = {
+  ...HEDY,
+  id: "3",
+  email: "otto@example.com",
+  is_active: false,
+  may_calibrate: ["loke"],
+};
 const ANSWERS: Record<string, unknown> = {
   "/me": GRACE,
   "/users": { data: [GRACE, HEDY, OTTO] },
   "/users/1/lost-projects": [],
   "/users/2/lost-projects": [],
   "/users/3/lost-projects": [{ id: "7", name: "Qubits", has_others: true }],
+  "/devices": { data: [{ name: "loke" }, { name: "loke-twin" }] },
 };
 
 beforeEach(() => {
@@ -109,6 +117,22 @@ it("makes a user an administrator after a question", async () => {
   await confirm("Make “hedy@example.com” an administrator?", "Change");
 
   expect(await findChanges()).toEqual([["PATCH /users/2", { is_admin: true }]]);
+});
+
+it("lets a user calibrate one chip, and takes it back after a question", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByText("otto@example.com"));
+  const real = await screen.findByRole("switch", { name: "Calibration access to loke" });
+  const twin = screen.getByRole("switch", { name: "Calibration access to loke-twin" });
+  expect(real).toBeChecked();
+  expect(twin).not.toBeChecked();
+
+  await userEvent.click(twin);
+  expect(await findChanges()).toEqual([["PUT /users/3/calibration/loke-twin", null]]);
+  await userEvent.click(real);
+  await confirm("Remove calibration access to “loke”?", "Remove");
+
+  expect((await findChanges())[1]).toEqual(["DELETE /users/3/calibration/loke", null]);
 });
 
 it("does not offer administrators to shut themselves out", async () => {

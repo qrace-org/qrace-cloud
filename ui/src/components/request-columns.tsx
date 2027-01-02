@@ -15,7 +15,7 @@ import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getRequestStatus, type Request } from "@/lib/api/requests";
-import { formatAmount, WISHES } from "@/lib/wishes";
+import { formatAmount, getChip, WISHES } from "@/lib/wishes";
 
 /** What a list of requests shows of each before who made it. */
 export const WISH_COLUMNS: ColumnDef<Request>[] = [
@@ -26,13 +26,21 @@ export const WISH_COLUMNS: ColumnDef<Request>[] = [
     cell: ({ row: { original } }) => (
       <span className="font-medium">
         {WISHES[original.wish.kind]}
-        <span className="sr-only"> for {original.project_name}</span>
+        <span className="sr-only"> for {getChip(original) ?? original.project_name}</span>
       </span>
     ),
   },
   {
     accessorKey: "project_name",
     header: ({ column }) => <SortHeader label="Project" column={column} />,
+    cell: ({ row }) => row.original.project_name || "–",
+  },
+  {
+    id: "chip",
+    accessorFn: getChip,
+    sortUndefined: "last",
+    header: ({ column }) => <SortHeader label="Chip" column={column} />,
+    cell: ({ row }) => getChip(row.original) ?? "–",
   },
   {
     id: "amount",

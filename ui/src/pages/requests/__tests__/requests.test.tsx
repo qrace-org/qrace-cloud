@@ -35,6 +35,7 @@ const ANSWERS: Record<string, unknown> = {
     ],
   },
   "/requests": { data: [] },
+  "/devices": { data: [{ name: "loke" }, { name: "thor" }] },
   "/projects/42/name": { id: "42", name: "Physics" },
 };
 const sent: unknown[] = [];
@@ -99,6 +100,19 @@ it("asks for access to the project of an invite, by its name", async () => {
   );
 });
 
+it("asks to calibrate a chip", async () => {
+  renderAt("/requests?new=calibration");
+  (await screen.findByRole("combobox", { name: "Chip" })).focus();
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(await screen.findByRole("option", { name: "thor" }));
+  await userEvent.type(screen.getByLabelText("Reason"), "A thesis");
+
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+  const wish = { kind: "calibration", device: "thor" };
+  await vi.waitFor(() => expect(sent).toEqual([{ reason: "A thesis", wish }]));
+});
+
 it("sends nothing until it has all that a new project needs", async () => {
   renderAt("/requests?new=new-project");
   await userEvent.clear(await screen.findByLabelText("Amount in minutes"));
@@ -128,8 +142,11 @@ it("asks for a project that is encrypted from its start", async () => {
   await vi.waitFor(() => expect(sent).toEqual([{ reason: "A course", wish }]));
 });
 
-it("opens no form for an address that asks for nothing known", async () => {
-  renderAt("/requests?new=toString");
+it.each([
+  ["nothing known", "toString"],
+  ["what only a booking asks for", "booking"],
+])("opens no form for an address that asks for %s", async (_, kind) => {
+  renderAt(`/requests?new=${kind}`);
 
   expect(await screen.findByText("No requests")).toBeVisible();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

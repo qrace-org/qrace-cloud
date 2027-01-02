@@ -33,6 +33,7 @@ import {
   type User,
   usersQuery,
 } from "@/lib/api/users";
+import { CalibrationAccess } from "./calibration-access";
 import { RoleSelect } from "./role-select";
 
 const DELETED =
@@ -71,6 +72,7 @@ export function UserSummary({ user }: Props) {
           <RelativeTime time={user.last_active_at} />
         </DetailItem>
       </dl>
+      <CalibrationAccess user={user} />
       {user.id !== me.id && (
         <div className="flex flex-wrap items-center gap-3 border-t pt-6">
           <EnableButton

@@ -12,9 +12,12 @@
 
 //! What people get of what is held about them, and how it is forgotten.
 
+use std::time::Duration;
+
 use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
+use tokio::time::timeout;
 
 use crate::utils::browser::{Browser, MAIL, SharedCloud, read_change, watch};
 use crate::utils::runner::{Socket, describe_device};
@@ -237,23 +240,38 @@ async fn a_user_whom_a_device_cannot_forget_holds_up_no_other() {
         let user = shared.sign_in(name).await;
         let id = user.get(ME).await.json()["id"].as_str().unwrap().to_owned();
         assert_eq!(erase(&user, ME).await, StatusCode::NO_CONTENT);
-        // Whoever was not forgotten yet is asked for again.
-        for _ in 0..=paths.len() {
-            let asked = link.read_request().await;
-            link.answer(&asked, 500, b"{}").await;
-        }
         paths.push(format!("DELETE /loke/users/{id}"));
     }
 
-    let (_, asked) = tokio::join!(shared.cloud.cloud.clean_up(), async {
-        let first = link.read_request().await;
-        link.answer(&first, 500, b"{}").await;
-        let second = link.read_request().await;
-        link.answer(&second, 200, b"{}").await;
-        [first.what(), second.what()]
-    });
+    // Ada is asked for again in each round, and there may be one more as the link opens.
+    let until_eve = async {
+        loop {
+            let asked = link.read_request().await;
+            if asked.what() == paths[1] {
+                break;
+            }
+            assert_eq!(asked.what(), paths[0]);
+            link.answer(&asked, 500, b"{}").await;
+        }
+    };
+    timeout(Duration::from_secs(5), until_eve).await.unwrap();
+}
 
-    assert_eq!(asked, paths.as_slice());
+#[tokio::test]
+async fn a_device_is_not_asked_to_forget_the_same_user_twice_at_once() {
+    let (shared, _events, mut link) = start("").await;
+    let ada = shared.sign_in("ada").await;
+    let eve = shared.sign_in("eve").await;
+    erase(&ada, ME).await;
+    let of_ada = link.read_request().await;
+
+    erase(&eve, ME).await;
+    let meanwhile = timeout(Duration::from_millis(200), link.read_request()).await;
+    link.answer(&of_ada, 200, b"{}").await;
+    let of_eve = link.read_request().await;
+
+    assert!(meanwhile.is_err());
+    assert_ne!(of_eve.what(), of_ada.what());
 }
 
 #[tokio::test]

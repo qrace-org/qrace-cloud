@@ -17,7 +17,10 @@ use serde::Serialize;
 
 use super::users::get_or_create_user;
 use crate::http::device::Device;
-use crate::http::middleware::auth::{check_online, is_device_admin, verify_cloud_user};
+use crate::http::middleware::auth::{
+    check_calibration_allowed, check_may_calibrate, check_online, is_device_admin,
+    verify_cloud_admin, verify_cloud_user,
+};
 use crate::http::reply::{ApiError, Reply, bad_request, model, not_found, success};
 use crate::http::request::Request;
 use crate::http::request::body::{self, Fields, Query};
@@ -29,13 +32,16 @@ use crate::libs::validation::values::{
 use crate::services::access::users;
 use crate::services::bookings;
 use crate::services::bookings::{
-    Booking, BookingColumn, BookingQuery, INDIVIDUAL_SCOPE, PROJECT_SCOPE,
+    Booking, BookingColumn, BookingQuery, INDIVIDUAL_SCOPE, PROJECT_SCOPE, TaskType,
 };
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/bookings" => create_booking(device, request),
     PUT "/bookings/{booking_id}" => change_booking(device, request, booking_id),
     POST "/bookings/{booking_id}/cancel" => cancel_booking(device, request, booking_id),
+    POST "/bookings/{booking_id}/approve" => approve_booking(device, request, booking_id),
+    POST "/bookings/{booking_id}/decline" => decline_booking(device, request, booking_id),
+    DELETE "/projects/{project_id}/bookings" => remove_project_bookings(device, request, project_id),
     GET "/bookings" => view_bookings(device, request),
     GET "/bookings/config" => view_limits(device, request),
 ];
@@ -47,6 +53,7 @@ struct BookingsConfig {
     min_time_slot_length: f64,
     max_slots_per_day: i64,
     max_idle_time: i64,
+    is_calibration_allowed: bool,
 }
 
 /// A page of the bookings asked for
@@ -65,9 +72,15 @@ async fn create_booking(device: &Device, request: &Request) -> Result<Reply, Api
     let user_id = verify_cloud_user(device, request).await?;
     let mut fields = Fields::of(body)?;
     let project_id = read_project(&mut fields);
+    let task_types = fields.given("task_types", to_task_types);
+    let task_types = task_types.unwrap_or_else(|| vec![TaskType::Ordinary]);
     let times = read_booking_times(fields)?;
+    if task_types.contains(&TaskType::Calibration) {
+        check_may_calibrate(device, request)?;
+    }
     get_or_create_user(device, &user_id).await?;
-    let booking = bookings::book(&device.db, &device.settings, user_id, project_id, times).await?;
+    let holder = (user_id, project_id);
+    let booking = bookings::book(&device.db, &device.settings, holder, task_types, times).await?;
     device.wake_heavy_worker();
     model(&booking)
 }
@@ -84,6 +97,11 @@ async fn change_booking(
     let user_id = verify_cloud_user(device, request).await?;
     let times = read_booking_times(Fields::of(body)?)?;
     let is_admin = check_is_admin(device, request, &user_id).await?;
+    let db = &device.db;
+    let old = bookings::find_own(db, device.name(), booking_id, &user_id, is_admin).await?;
+    if old.is_for(TaskType::Calibration) {
+        check_may_calibrate(device, request)?;
+    }
     let booking = bookings::change(
         &device.db,
         &device.settings,
@@ -110,6 +128,44 @@ async fn cancel_booking(
     success(format!("Booking of id {booking_id} cancelled"))
 }
 
+/// Approves a booking for calibration at the times that the admin has seen, which the body names
+async fn approve_booking(
+    device: &Device,
+    request: &Request,
+    booking_id: &str,
+) -> Result<Reply, ApiError> {
+    let body = body::read(request)?;
+    verify_cloud_admin(device, request).await?;
+    check_calibration_allowed(device)?;
+    let times = read_booking_times(Fields::of(body)?)?;
+    bookings::approve(&device.db, &device.settings, booking_id, times).await?;
+    success(format!("Booking of id {booking_id} approved"))
+}
+
+/// Deletes a booking for calibration that waits for approval, and wakes the heavy worker
+async fn decline_booking(
+    device: &Device,
+    request: &Request,
+    booking_id: &str,
+) -> Result<Reply, ApiError> {
+    verify_cloud_admin(device, request).await?;
+    bookings::decline(&device.db, &device.settings, booking_id).await?;
+    device.wake_heavy_worker();
+    success(format!("Booking of id {booking_id} declined"))
+}
+
+/// Deletes the bookings for a project that have not ended, as the cloud has deleted it
+async fn remove_project_bookings(
+    device: &Device,
+    request: &Request,
+    project_id: &str,
+) -> Result<Reply, ApiError> {
+    verify_cloud_admin(device, request).await?;
+    bookings::delete_of_project(&device.db, device.name(), project_id, Utc::now()).await?;
+    device.wake_heavy_worker();
+    success("Bookings deleted".to_owned())
+}
+
 /// A page of everyone's bookings of the device, filtered as the query asks
 async fn view_bookings(device: &Device, request: &Request) -> Result<Reply, ApiError> {
     verify_cloud_user(device, request).await?;
@@ -128,6 +184,7 @@ async fn view_limits(device: &Device, request: &Request) -> Result<Reply, ApiErr
         min_time_slot_length: settings.min_time_slot_length,
         max_slots_per_day: settings.max_slots_per_day,
         max_idle_time: settings.max_idle_time,
+        is_calibration_allowed: settings.is_cloud_calibration_allowed,
     })
 }
 
@@ -155,6 +212,26 @@ fn to_scope(value: &Json) -> Coerced<&'static str> {
         let message = "Input should be 'individual' or 'project'";
         Refusal::new("literal_error", message)
     })
+}
+
+/// The types of task that a booking is for, at least one and each once
+fn to_task_types(value: &Json) -> Coerced<Vec<TaskType>> {
+    let message = "Input should be a list of 'ordinary' and 'calibration'";
+    let refuse = || Refusal::new("literal_error", message);
+    let Json::Array(names) = value else {
+        return Err(refuse());
+    };
+    let mut task_types = Vec::new();
+    for name in names {
+        let kind = TaskType::from_name(&to_str(name)?).ok_or_else(refuse)?;
+        if !task_types.contains(&kind) {
+            task_types.push(kind);
+        }
+    }
+    if task_types.is_empty() {
+        return Err(refuse());
+    }
+    Ok(task_types)
 }
 
 /// The start and end that a booking is to have

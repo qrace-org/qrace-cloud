@@ -249,7 +249,7 @@ async fn ended_recalibrations_expire_after_their_ttl_but_the_last() {
 #[tokio::test]
 async fn recalibration_left_started_by_a_dead_worker_fails_as_a_new_one_starts() {
     let (api, _worker) = recalibrating().await;
-    let claimed = recalibration::claim_due(&api.db, &api.device, &uuid4(), Utc::now(), &[])
+    let claimed = recalibration::claim_due(&api.db, &api.device, &uuid4(), Utc::now(), None, &[])
         .await
         .unwrap()
         .expect("one due");
@@ -283,6 +283,38 @@ async fn cancel_recalibration_while_one_runs() {
         .map(|row| row.0)
         .collect();
     assert_eq!(statuses, ["finished"]);
+}
+
+#[tokio::test]
+async fn none_starts_in_a_booking_for_calibration_or_if_it_may_last_until_one() {
+    let api = TestApi::with(0, |_| {
+        vec![("IS_CLOUD_CALIBRATION_ALLOWED", "true".to_owned())]
+    })
+    .await;
+    let mut worker = TestWorker::start(&api).await;
+    worker.hook(|hooks| hooks.calibrator = Some(Arc::new(|_, _, _| Ok(None))));
+    assert_eq!(init(&api, "").await.status, 200);
+    worker.run_one().await;
+    // the run took ten minutes
+    let sql = "UPDATE recalibration SET started_at = $1 WHERE status = 'finished'";
+    let started_at = Utc::now() - TimeDelta::minutes(10);
+    api.db.execute(sql, &[started_at.into()]).await.unwrap();
+    let user = api.new_user().await;
+    api.book_approved(&user, &["calibration"], 900.0, 600.0)
+        .await;
+
+    let mut started = Vec::new();
+    // while there is time for it, while there is too little, in the booking and after it
+    for passed in [0, 400, 600, 600] {
+        assert_eq!(init(&api, "").await.status, 200);
+        worker.pass(passed).await;
+        worker.run().await;
+        let rows = recalibrations(&api).await;
+        started.push(rows.iter().filter(|row| row.0 == "finished").count());
+        api.db.execute(sql, &[started_at.into()]).await.unwrap();
+    }
+
+    assert_eq!(started, [2, 2, 2, 3]);
 }
 
 /// The status, ID and error of each recalibration, the earliest first

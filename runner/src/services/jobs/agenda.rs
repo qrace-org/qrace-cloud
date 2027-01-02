@@ -18,7 +18,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::libs::db::sql::Row;
 use crate::libs::db::{Db, DbError};
-use crate::services::bookings::{self, Booking, BookingColumn, BookingQuery, Holder};
+use crate::services::bookings::{self, Booking, BookingColumn, BookingQuery, Holder, TaskType};
 use crate::services::jobs::queue::{ENDED, get_seconds_between};
 
 /// A job that waits for the device
@@ -63,10 +63,13 @@ impl Agenda {
             sort: vec![(BookingColumn::StartUtc, false)],
             ..BookingQuery::default()
         };
+        let mut bookings = bookings::list(db, device_name, &unended).await?;
+        // one that nobody has approved by its start holds nothing any more
+        bookings.retain(|booking| !booking.is_pending || booking.start_utc > now);
         let mut agenda = Self {
             free_at: now,
             jobs: fetch_waiting(db, device_name, runner).await?,
-            bookings: bookings::list(db, device_name, &unended).await?,
+            bookings,
             max_idle,
             last_runs: HashMap::new(),
         };
@@ -106,7 +109,7 @@ impl Agenda {
         let active = bookings.find(|booking| booking.start_utc <= time && time < booking.end_utc);
         if let Some(booking) = active {
             let left = get_seconds_between(time, booking.end_utc);
-            let holder = booking.get_holder();
+            let holder = booking.get_holder_of_jobs();
             let own = self.jobs.iter().position(|job| {
                 job.holders.iter().any(|of| Some(of) == holder.as_ref())
                     && !job.is_booking_excluded
@@ -135,6 +138,9 @@ impl Agenda {
 
     /// From when on the jobs of others run in the booking, if those whom it is for have none
     fn find_idle_end(&self, booking: &Booking) -> DateTime<Utc> {
+        if booking.is_for(TaskType::Calibration) {
+            return booking.end_utc;
+        }
         let last_run = booking
             .get_holder()
             .and_then(|holder| self.last_runs.get(&holder))

@@ -26,11 +26,12 @@ use crate::libs::validation::json::Json;
 use crate::libs::validation::values::{Coerced, to_bool, to_str};
 use crate::services::access::clients::is_client_user;
 use crate::services::access::{Claims, User, tokens, users};
-use crate::services::jobs;
+use crate::services::{bookings, jobs};
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/token" => create_token(device, request),
     DELETE "/users/{user_id}" => remove_user(device, request, user_id),
+    DELETE "/users/{user_id}/calibration" => end_calibration(device, request, user_id),
 ];
 
 /// A job's token, encrypted for the cloud
@@ -68,6 +69,19 @@ async fn remove_user(device: &Device, request: &Request, user_id: &str) -> Resul
     }
     erase(device, user_id).await?;
     success("User deleted".to_owned())
+}
+
+/// Deletes the user's bookings for calibration that have not ended, as the cloud has taken back their
+/// leave
+async fn end_calibration(
+    device: &Device,
+    request: &Request,
+    user_id: &str,
+) -> Result<Reply, ApiError> {
+    verify_cloud_admin(device, request).await?;
+    bookings::delete_calibrations_of(&device.db, device.name(), user_id, Utc::now()).await?;
+    device.wake_heavy_worker();
+    success("Bookings deleted".to_owned())
 }
 
 /// The user of the id, made up with a random email domain if there is none

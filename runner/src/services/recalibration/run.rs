@@ -24,6 +24,7 @@ use crate::libs::config::pyrepr::repr_of;
 use crate::libs::db::{Db, DbError, FileLock};
 use crate::libs::executor::{Cancellation, Executor, ExecutorError, SharedExecutor, Update};
 use crate::libs::scheduler::Limits;
+use crate::services::bookings;
 use crate::services::devices::{DeviceResources, DevicesError, StartupError, parameters};
 use crate::services::recalibration;
 use crate::services::recalibration::Claimed;
@@ -124,8 +125,8 @@ pub async fn fail_abandoned(device: &DeviceResources) -> Result<(), StartupError
     Ok(())
 }
 
-/// Claims the device's recalibration due first, having scheduled the next of one that
-/// repeats
+/// Claims the device's recalibration due first of those that end before the next booking for
+/// calibration, having scheduled the next of one that repeats
 async fn claim_next(device: &DeviceResources) -> Result<Option<Claimed>, DbError> {
     let next_id = uuid::Uuid::new_v4().to_string();
     let recipes: Vec<&str> = device
@@ -134,7 +135,18 @@ async fn claim_next(device: &DeviceResources) -> Result<Option<Claimed>, DbError
         .keys()
         .map(String::as_str)
         .collect();
-    recalibration::claim_due(&device.db, device.name(), &next_id, Utc::now(), &recipes).await
+    let now = Utc::now();
+    let booking = bookings::next_calibration(&device.db, device.name(), now).await?;
+    let free_until = booking.map(|booking| booking.start_utc);
+    recalibration::claim_due(
+        &device.db,
+        device.name(),
+        &next_id,
+        now,
+        free_until,
+        &recipes,
+    )
+    .await
 }
 
 /// Runs the recalibration claimed, of its recipe's nodes if it is one

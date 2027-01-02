@@ -29,7 +29,7 @@ export function useNamedRequests(requests: Request[]): Request[] {
   }, [requests, projects]);
 }
 
-/** @returns an empty string for a project that does not exist yet */
+/** @returns an empty string if it is about none, or about one that does not exist yet */
 function getProjectId({ wish }: Request): string {
-  return "project_id" in wish ? wish.project_id : "";
+  return ("project_id" in wish && wish.project_id) || "";
 }

@@ -23,7 +23,7 @@ const POST: Method = Method::POST;
 /// A word in all that Ada makes and measures, and in nothing else.
 const SECRET: &str = "bartimaeus";
 /// What an administrator may ask of what is another's, in an order in which each is still there. All else is refused.
-const FOR_ADMINISTRATORS: [(&str, &str); 14] = [
+const FOR_ADMINISTRATORS: [(&str, &str); 16] = [
     ("GET", "/jobs/{id}"),
     ("GET", "/jobs/{id}/estimate"),
     ("GET", "/projects/{id}"),
@@ -35,6 +35,8 @@ const FOR_ADMINISTRATORS: [(&str, &str); 14] = [
     ("PATCH", "/projects/{id}"),
     ("POST", "/requests/{id}/decision"),
     ("PATCH", "/users/{id}"),
+    ("PUT", "/users/{id}/calibration/{device}"),
+    ("DELETE", "/users/{id}/calibration/{device}"),
     ("DELETE", "/notices/{id}"),
     ("DELETE", "/projects/{id}"),
     ("DELETE", "/users/{id}"),
@@ -104,6 +106,7 @@ impl Belongings {
                 .replace("{user_id}", &self.user)
                 .replace("{file_id}", &self.file)
                 .replace("{version_id}", &self.version)
+                .replace("{device}", "loke")
         })
     }
 }

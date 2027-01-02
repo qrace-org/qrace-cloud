@@ -51,6 +51,10 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   open afterwards.
 - **Cloud**, **Runner**, **Pages**: a chip can be booked for a project, and the jobs of all its members then go first. Before, only the
   jobs of the one who booked it did.
+- **Runner**: with `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true`, users with leave book the chip for calibration. Once approved, no job
+  of others and no recalibration starts in such a booking. It is `false` unless set.
+- **Cloud**, **Pages**: an administrator lets a user calibrate a chip, by a request or on the page Users, and approves each booking for it.
+  Taking it back cancels the user's bookings for calibration.
 
 ### Changed
 
@@ -66,12 +70,14 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.
 - **Cloud**, **Runner**: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
   Before, it asked for the same minor version, which their versions do not have.
+- **Cloud**: who booked a chip is told if an administrator cancels the booking. Before, it was gone without a word.
 - **Pages**: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.
 
 ### Fixed
 
 - **Runner**: a circuit that declares a register twice is told that `'q' is declared already`. Before, it was told of more qubits than
   it has.
+- **Cloud**: the bookings of a project are cancelled once it is deleted. Before, they held the chip until whoever made them cancelled them.
 - **Cloud**: whoever has left a project no longer gets its files with the data about themselves. Before, they got those that they had
   changed last, and the versions that they had made.
 - **Cloud**: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed

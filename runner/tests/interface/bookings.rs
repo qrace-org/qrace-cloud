@@ -35,7 +35,7 @@ async fn cancel(api: &TestApi, user: &str, id: &str, is_admin: bool) -> Response
         .await
 }
 
-/// Moves the booking to the times, as the user or as an admin
+/// Moves the booking to the times, as the user, who has leave to calibrate, or as an admin
 async fn change(
     api: &TestApi,
     (user, is_admin): (&str, bool),
@@ -44,11 +44,19 @@ async fn change(
 ) -> Response {
     let from = Cloud {
         is_admin: is_admin.then(|| "True".to_owned()),
-        ..cloud_user(user)
+        ..cloud_calibrator(user)
     };
     let body = json!({"start_utc": start.to_rfc3339(), "end_utc": end.to_rfc3339()});
     api.send_json("PUT", &format!("/bookings/{id}"), &from, &body)
         .await
+}
+
+/// The API of a device whose laboratory lets users calibrate it
+async fn calibratable() -> TestApi {
+    TestApi::with(0, |_| {
+        vec![("IS_CLOUD_CALIBRATION_ALLOWED", "true".to_owned())]
+    })
+    .await
 }
 
 /// The start of the day that many days from now
@@ -340,7 +348,7 @@ async fn view_bookings_config() {
 
     let expected = json!({
         "max_time_slot_length": 3600.0, "min_time_slot_length": 2.0,
-        "max_slots_per_day": 2, "max_idle_time": 1
+        "max_slots_per_day": 2, "max_idle_time": 1, "is_calibration_allowed": false
     });
     assert_eq!(response.both(), (200, expected));
 }
@@ -559,6 +567,187 @@ async fn cancel_active_booking() {
 
     let detail = format!("the booking of id {id} is already active");
     assert_eq!(response.both(), (400, json!({"detail": detail})));
+}
+
+#[tokio::test]
+async fn a_booking_for_calibration_waits_for_approval_and_again_once_it_is_moved() {
+    let api = calibratable().await;
+    let user = api.new_user().await;
+    let task_types = json!(["ordinary", "calibration"]);
+
+    let booked = api
+        .book_to(&user, &["ordinary", "calibration"], 600.0, 600.0)
+        .await;
+    let id = booked.json()["id"].as_str().unwrap().to_owned();
+    let path = format!("/bookings/{id}/approve");
+    let by_user = api.cloud("POST", &path, &cloud_calibrator(&user)).await;
+    let by_admin = api.approve(&booked.json()).await;
+    let again = api.approve(&booked.json()).await;
+    let approved = api.get("/bookings", &user).await.json()["data"][0].clone();
+    let start = Utc::now() + seconds(3000.0);
+    let times = (start, start + seconds(600.0));
+    let moved = change(&api, (&user, false), &id, times).await;
+    let unseen = api.approve(&booked.json()).await;
+    let seen = api.approve(&moved.json()).await;
+
+    assert_eq!(unseen.status, 404);
+    assert_eq!(seen.status, 200);
+    assert_eq!(booked.json()["status"], "pending");
+    assert_eq!(booked.json()["task_types"], task_types);
+    assert_eq!(by_user.status, 403);
+    assert_eq!(by_admin.status, 200);
+    assert_eq!(again.status, 200);
+    assert_eq!(approved["status"], "approved");
+    assert_eq!(moved.json()["status"], "pending", "{}", moved.json());
+    assert_eq!(moved.json()["task_types"], task_types);
+}
+
+#[tokio::test]
+async fn nobody_books_to_calibrate_without_leave_of_the_cloud_and_the_laboratory() {
+    let body = |start: DateTime<Utc>| {
+        json!({
+            "start_utc": start.to_rfc3339(), "end_utc": (start + seconds(600.0)).to_rfc3339(),
+            "task_types": ["calibration"],
+        })
+    };
+    let body = body(Utc::now() + seconds(600.0));
+    for (api, from, reason) in [
+        (calibratable().await, cloud_user("u1"), "no leave"),
+        (TestApi::start().await, cloud_calibrator("u1"), "no user"),
+    ] {
+        let refused = api.json("/bookings", &from, &body).await;
+
+        assert_eq!(refused.status, 403, "{}", refused.json());
+        assert!(refused.detail().to_string().contains(reason));
+    }
+    let api = calibratable().await;
+    let mut headers = cloud_user("u1").headers("POST", "/bookings");
+    headers.push(("x-qrace-is-calibrator".to_owned(), "True".to_owned()));
+    headers.push(("content-type".to_owned(), "application/json".to_owned()));
+
+    let unsigned = api
+        .send("POST", "/bookings", &headers, body.to_string())
+        .await;
+
+    assert_eq!(unsigned.status, 401);
+}
+
+#[tokio::test]
+async fn a_booking_to_calibrate_stays_as_it_is_once_leave_or_the_laboratory_is_against_it() {
+    let allowed = calibratable().await;
+    let strict = TestApi::start().await;
+    for (api, reason) in [(&allowed, "no leave"), (&strict, "no user")] {
+        let user = api.new_user().await;
+        let start = Utc::now() + seconds(600.0);
+        let id = api
+            .insert_pending(&user, start, start + seconds(600.0))
+            .await;
+        let booking = api.get("/bookings", &user).await.json()["data"][0].clone();
+        let times = json!({"start_utc": booking["start_utc"], "end_utc": booking["end_utc"]});
+        let path = format!("/bookings/{id}");
+
+        let moved = api
+            .send_json("PUT", &path, &cloud_user(&user), &times)
+            .await;
+
+        assert_eq!(moved.status, 403);
+        let detail = moved.json()["detail"].to_string();
+        assert!(detail.contains(reason), "{detail}");
+        let approved = api.approve(&booking).await.status;
+        assert_eq!(approved == 200, reason == "no leave");
+    }
+}
+
+#[tokio::test]
+async fn a_booking_is_for_tasks_that_there_are() {
+    let api = calibratable().await;
+    let user = api.new_user().await;
+    for task_types in [&[][..], &["other"], &["calibration", "other"]] {
+        let response = api.book_to(&user, task_types, 600.0, 600.0).await;
+
+        assert_eq!(response.status, 422, "{task_types:?}");
+    }
+}
+
+#[tokio::test]
+async fn only_a_booking_that_waits_for_approval_is_declined() {
+    let api = calibratable().await;
+    let user = api.new_user().await;
+    let approved = api
+        .book_approved(&user, &["calibration"], 600.0, 600.0)
+        .await;
+    let booked = api.book_to(&user, &["calibration"], 1800.0, 600.0).await;
+    let pending = booked.json()["id"].as_str().unwrap().to_owned();
+    let decline = async |id: &str| {
+        let path = format!("/bookings/{id}/decline");
+        api.admin("POST", &path).await.status
+    };
+
+    assert_eq!(decline(&approved).await, 404);
+    assert_eq!(decline(&pending).await, 200);
+    assert_eq!(decline(&pending).await, 404);
+
+    let left = api.stored_bookings().await;
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].id, approved);
+}
+
+#[tokio::test]
+async fn an_admin_cancels_a_booking_for_calibration_that_is_under_way() {
+    let api = calibratable().await;
+    let user = api.new_user().await;
+    let id = api.book_approved(&user, &["calibration"], 1.0, 600.0).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+
+    let by_user = cancel(&api, &user, &id, false).await;
+    let by_admin = cancel(&api, "admin", &id, true).await;
+
+    assert_eq!(by_user.status, 400);
+    assert_eq!(by_admin.status, 200);
+    assert!(api.stored_bookings().await.is_empty());
+}
+
+#[tokio::test]
+async fn leave_that_is_taken_back_ends_the_bookings_to_calibrate() {
+    let api = calibratable().await;
+    let (user, other) = (api.new_user().await, api.new_user().await);
+    api.book_approved(&user, &["calibration"], 1.0, 300.0).await;
+    let ordinary = api.book(&user, 600.0, 300.0).await;
+    let of_other = api.book_to(&other, &["calibration"], 1200.0, 300.0).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+
+    let path = format!("/users/{user}/calibration");
+    let by_user = api.cloud("DELETE", &path, &cloud_user(&user)).await;
+    let by_admin = api.admin("DELETE", &path).await;
+
+    assert_eq!(by_user.status, 403);
+    assert_eq!(by_admin.status, 200);
+    let mut left: Vec<Value> = Vec::new();
+    for booking in api.stored_bookings().await {
+        left.push(booking.id.into());
+    }
+    left.sort_by_key(Value::to_string);
+    let mut expected = vec![ordinary.json()["id"].clone(), of_other.json()["id"].clone()];
+    expected.sort_by_key(Value::to_string);
+    assert_eq!(left, expected);
+}
+
+#[tokio::test]
+async fn a_deleted_project_has_no_bookings_to_come() {
+    let api = TestApi::start().await;
+    let user = api.new_user().await;
+    api.book_for((&user, "p1"), 600.0, 300.0).await;
+    api.book_for((&user, "p2"), 1200.0, 300.0).await;
+
+    let path = "/projects/p1/bookings";
+    let by_user = api.cloud("DELETE", path, &cloud_user(&user)).await;
+    let by_admin = api.admin("DELETE", path).await;
+
+    assert_eq!(by_user.status, 403);
+    assert_eq!(by_admin.status, 200);
+    let left = api.stored_bookings().await;
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].project_id.as_deref(), Some("p2"));
 }
 
 #[tokio::test]

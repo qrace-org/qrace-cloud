@@ -19,8 +19,10 @@ use crate::libs::config::DeviceSettings;
 use crate::libs::config::pyjson::float_repr;
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
 use crate::libs::validation::values::{python_naive_time, python_time};
-use crate::services::bookings::store::{delete_ended_before, take};
-use crate::services::bookings::{Booking, delete, get, insert, overlapping};
+use crate::services::bookings::store::{
+    delete_ended_before, delete_pending, delete_undecided, set_approved, take,
+};
+use crate::services::bookings::{Booking, TaskType, delete, get, insert, overlapping};
 
 /// Why a booking was refused
 #[derive(Debug, thiserror::Error)]
@@ -43,12 +45,12 @@ pub enum BookingError {
 }
 
 /// Books the device for the user, or for the project if one is given, within the device's limits and
-/// where no one else has it
+/// where no one else has it. One for calibration is pending until it is approved
 pub async fn book(
     db: &Db,
     settings: &DeviceSettings,
-    user_id: String,
-    project_id: Option<String>,
+    (user_id, project_id): (String, Option<String>),
+    task_types: Vec<TaskType>,
     (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Booking, BookingError> {
     let booking = Booking {
@@ -59,6 +61,8 @@ pub async fn book(
         start_utc: start,
         end_utc: end,
         total_duration: check_times(settings, start, end)?,
+        is_pending: task_types.contains(&TaskType::Calibration),
+        task_types,
     };
     let mut transaction = db.begin_immediate().await?;
     place(&mut transaction, settings, &booking).await?;
@@ -67,7 +71,7 @@ pub async fn book(
 }
 
 /// Moves a booking of the user's, or anyone's for an admin, to other times, by the rules of a new
-/// one, unless it has started; one that is refused stays as it is
+/// one, unless it has started; one that is refused stays as it is. One for calibration is pending again
 pub async fn change(
     db: &Db,
     settings: &DeviceSettings,
@@ -76,12 +80,13 @@ pub async fn change(
     (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Booking, BookingError> {
     let device_name = &settings.default_prefix;
-    let old = find_own_booking(db, device_name, booking_id, user_id, is_admin).await?;
+    let old = find_own(db, device_name, booking_id, user_id, is_admin).await?;
     check_not_started(&old, settings.utc_now())?;
     let booking = Booking {
         start_utc: start,
         end_utc: end,
         total_duration: check_times(settings, start, end)?,
+        is_pending: old.is_for(TaskType::Calibration),
         ..old
     };
     let mut transaction = db.begin_immediate().await?;
@@ -93,7 +98,8 @@ pub async fn change(
     Ok(booking)
 }
 
-/// Cancels the user's booking, or anyone's for an admin, unless it has started
+/// Cancels the user's booking, or anyone's for an admin, unless it has started. An admin cancels one for
+/// calibration also while it is under way, as it keeps everything else from the device
 pub async fn cancel(
     db: &Db,
     settings: &DeviceSettings,
@@ -102,14 +108,52 @@ pub async fn cancel(
     is_admin: bool,
 ) -> Result<(), BookingError> {
     let device_name = &settings.default_prefix;
-    let booking = find_own_booking(db, device_name, booking_id, user_id, is_admin).await?;
-    check_not_started(&booking, settings.utc_now())?;
+    let booking = find_own(db, device_name, booking_id, user_id, is_admin).await?;
+    let now = settings.utc_now();
+    let is_stoppable = is_admin && booking.is_for(TaskType::Calibration) && now <= booking.end_utc;
+    if !is_stoppable {
+        check_not_started(&booking, now)?;
+    }
     delete(db, device_name, booking_id).await?;
     Ok(())
 }
 
-/// Deletes the device's bookings that ended over QRACE_RUNNER_PAST_BOOKING_DAYS ago, if it is set
+/// Approves a booking that has not started, or leaves it approved. One that has other times by now, to the
+/// millisecond that a cloud keeps, is as if it were not there
+pub async fn approve(
+    db: &Db,
+    settings: &DeviceSettings,
+    booking_id: &str,
+    (start, end): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<(), BookingError> {
+    let found = get(db, &settings.default_prefix, booking_id).await?;
+    let booking = found.filter(|booking| {
+        booking.start_utc.timestamp_millis() == start.timestamp_millis()
+            && booking.end_utc.timestamp_millis() == end.timestamp_millis()
+    });
+    let booking = booking.ok_or_else(|| get_not_found(booking_id))?;
+    if !set_approved(db, &booking, settings.utc_now()).await? {
+        return Err(get_not_found(booking_id));
+    }
+    Ok(())
+}
+
+/// Deletes a booking that waits for approval
+pub async fn decline(
+    db: &Db,
+    settings: &DeviceSettings,
+    booking_id: &str,
+) -> Result<(), BookingError> {
+    if !delete_pending(db, &settings.default_prefix, booking_id).await? {
+        return Err(get_not_found(booking_id));
+    }
+    Ok(())
+}
+
+/// Deletes the device's bookings that ended over QRACE_RUNNER_PAST_BOOKING_DAYS ago, if it is set, and
+/// those that start before anyone has approved them
 pub async fn delete_expired(db: &Db, settings: &DeviceSettings) -> Result<(), DbError> {
+    delete_undecided(db, &settings.default_prefix, settings.utc_now()).await?;
     let expired_at = settings
         .past_booking_days
         .and_then(TimeDelta::try_days)
@@ -229,8 +273,8 @@ async fn check_daily_limit(
     Ok(())
 }
 
-/// The booking of the id that the user may cancel
-async fn find_own_booking(
+/// The booking of the id that the user may change or cancel
+pub async fn find_own(
     db: &Db,
     device_name: &str,
     booking_id: &str,

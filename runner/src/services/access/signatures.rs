@@ -32,6 +32,8 @@ pub struct SignedRequest<'r> {
     pub signature: &'r str,
     /// the header that says whether the user is an admin, as sent
     pub is_admin: &'r str,
+    /// the header that says that the user has leave to calibrate the device, if it was sent
+    pub is_calibrator: Option<&'r str>,
     pub method: &'r str,
     pub path: &'r str,
 }
@@ -61,7 +63,7 @@ pub async fn verify(
 
 /// Refuses a signature that the cloud's key did not make of the request
 fn check_signature(key: &PublicKey, request: &SignedRequest<'_>) -> Result<(), SignatureError> {
-    let message = format!(
+    let mut message = format!(
         "{}|{}|{}|{}|{}|{}",
         request.user_id,
         request.nonce,
@@ -70,6 +72,10 @@ fn check_signature(key: &PublicKey, request: &SignedRequest<'_>) -> Result<(), S
         request.method,
         request.path
     );
+    // a runner that does not know the header refuses such a request
+    if let Some(is_calibrator) = request.is_calibrator {
+        message += &format!("|{is_calibrator}");
+    }
     if !key.verify(message.as_bytes(), request.signature) {
         return Err(SignatureError::Refused);
     }

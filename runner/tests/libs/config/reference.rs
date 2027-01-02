@@ -297,6 +297,7 @@ fn settings_are_read_as_python_reads_them() {
                     "cloud_url",
                     "is_cloud_admin_allowed",
                     "is_cloud_pulse_allowed",
+                    "is_cloud_calibration_allowed",
                     "past_booking_days",
                 ] {
                     settings.as_object_mut().unwrap().remove(name);

@@ -16,6 +16,7 @@ mod auth;
 mod body;
 mod bookings;
 mod bundles;
+mod calibrators;
 mod caller;
 mod cookies;
 mod devices;
@@ -45,6 +46,7 @@ mod versions;
 
 use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
+use std::panic::resume_unwind;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -58,7 +60,7 @@ use chrono::{TimeDelta, Utc};
 use cookies::Cookies;
 use events::Watchers;
 use tokio::net::TcpListener;
-use tokio::sync::watch;
+use tokio::sync::{Mutex, watch};
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::normalize_path::NormalizePath;
@@ -78,8 +80,8 @@ use crate::libs::db::{Db, DbError};
 use crate::limiter::{Limiter, Turns};
 use crate::services::accounts::login::Logins;
 use crate::services::accounts::{
-    AccountError, ClearCopies, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens,
-    User, Users,
+    AccountError, Calibrators, ClearCopies, Erasures, Keys, ProjectKeys, Projects, Requests,
+    Sessions, Tokens, User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
 use crate::services::files::Files;
@@ -138,6 +140,9 @@ struct Shared {
     keys: Keys,
     project_keys: ProjectKeys,
     erasures: Erasures,
+    calibrators: Calibrators,
+    /// Held while the devices are asked to forget, so that none is asked for the same twice at once.
+    forgetting: Mutex<()>,
     clear_copies: ClearCopies,
     projects: Projects,
     files: Files,
@@ -249,6 +254,8 @@ impl Cloud {
             keys: Keys::new(db.clone()),
             project_keys: ProjectKeys::new(db.clone()),
             erasures: Erasures::new(db.clone()),
+            calibrators: Calibrators::new(db.clone()),
+            forgetting: Mutex::default(),
             clear_copies: ClearCopies::new(db.clone()),
             projects: Projects::new(db.clone()),
             files: Files::new(db.clone()),
@@ -280,7 +287,7 @@ impl Cloud {
     }
 
     /// Does once what a cloud that is served does every few seconds: it tells those who look of the announcements that have
-    /// started or ended, and of the devices for which another number of jobs waits.
+    /// started or ended, and of the devices for which another number of jobs waits, and declines what nobody has decided on in time.
     pub async fn tell_what_changed(&self) {
         self.shared.tell_what_changed().await;
     }
@@ -424,6 +431,10 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(passphrases::renew_recovery_code))
         .routes(routes!(users::list_users))
         .routes(routes!(users::change_user, privacy::delete_user))
+        .routes(routes!(
+            calibrators::grant_calibration,
+            calibrators::take_back_calibration
+        ))
         .routes(routes!(privacy::get_privacy))
         .routes(routes!(privacy::get_my_data))
         .routes(routes!(statistics::list_job_statistics))
@@ -590,6 +601,16 @@ async fn write_note(
 async fn send_mail(shared: Arc<Shared>) {
     if let Some(mailer) = &shared.mailer {
         mailer.run(&shared.notices).await;
+    }
+}
+
+/// Does something to its end, also if the one who asked for it has gone meanwhile, as it changes a device and then the database.
+async fn finish<T: Send + 'static>(
+    work: impl Future<Output = Result<T, ApiError>> + Send + 'static,
+) -> Result<T, ApiError> {
+    match tokio::spawn(work).await {
+        Ok(result) => result,
+        Err(error) => resume_unwind(error.into_panic()),
     }
 }
 

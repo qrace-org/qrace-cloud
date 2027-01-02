@@ -353,6 +353,19 @@ async fn a_waiting_job_says_when_it_is_likely_to_start() {
 }
 
 #[tokio::test]
+async fn a_booking_that_nobody_approved_by_its_start_delays_no_job() {
+    let (api, user) = ready().await;
+    let now = Utc::now();
+    let (start, end) = (now - TimeDelta::seconds(1), now + TimeDelta::hours(1));
+    api.insert_pending("another", start, end).await;
+    let job_id = submit(&api, &user).await;
+
+    let starts_at = read_start(&api, &job_id, &user).await.unwrap();
+
+    assert!(starts_at - now < TimeDelta::seconds(10), "{starts_at}");
+}
+
+#[tokio::test]
 async fn only_who_sees_a_job_learns_when_it_starts() {
     let (api, user) = ready().await;
     let other = api.new_user().await;
@@ -719,7 +732,17 @@ async fn unauthenticated_cancel_job() {
 
 /// An API with a heavy and light worker of its device, and as many users
 async fn with_worker(users: usize) -> (TestApi, TestWorker, Vec<String>) {
-    let api = TestApi::start().await;
+    with_users(TestApi::start().await, users).await
+}
+
+/// What [`with_worker`] makes, of a device that its laboratory lets users calibrate
+async fn with_calibration_allowed(users: usize) -> (TestApi, TestWorker, Vec<String>) {
+    let allowed = ("IS_CLOUD_CALIBRATION_ALLOWED", "true".to_owned());
+    with_users(TestApi::with(0, |_| vec![allowed]).await, users).await
+}
+
+/// A worker of the API's device, and as many users
+async fn with_users(api: TestApi, users: usize) -> (TestApi, TestWorker, Vec<String>) {
     let worker = TestWorker::start(&api).await;
     let mut made = Vec::new();
     for _ in 0..users {
@@ -859,6 +882,47 @@ async fn a_members_job_longer_than_what_is_left_of_the_projects_booking_fails() 
 
     assert_eq!(job(&api, &of_project).await.status, JobStatus::Failed);
     assert_eq!(job(&api, &of_booker).await.status, JobStatus::Pending);
+}
+
+#[tokio::test]
+async fn nothing_of_others_starts_in_a_booking_for_calibration() {
+    for (task_types, is_own_run) in [
+        (&["calibration"][..], false),
+        (&["ordinary", "calibration"][..], true),
+    ] {
+        let (api, mut worker, users) = with_calibration_allowed(2).await;
+        api.book_approved(&users[0], task_types, AHEAD as f64, 300.0)
+            .await;
+        worker.pass(AHEAD).await;
+        let end = worker.bookings(&api).await[0].end_utc;
+        let other = submit_timed(&api, &users[1], 10.0).await;
+        let own = submit_timed(&api, &users[0], 20.0).await;
+
+        // longer than others would wait in another booking
+        worker.run_until_done().await;
+
+        assert!(worker.started_at(&other) >= end);
+        assert_eq!(worker.started_at(&own) < end, is_own_run, "{task_types:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_booking_that_nobody_has_approved_keeps_no_job_once_it_starts() {
+    let (api, mut worker, users) = with_calibration_allowed(2).await;
+    let booked = api
+        .book_to(&users[0], &["calibration"], AHEAD as f64, 300.0)
+        .await;
+    assert_eq!(booked.status, 200, "{}", booked.json());
+    let job_id = submit_timed(&api, &users[1], 600.0).await;
+    worker.run().await;
+    // its time is kept until then
+    assert_eq!(job(&api, &job_id).await.status, JobStatus::Pending);
+
+    worker.pass(AHEAD).await;
+    worker.run().await;
+
+    assert_eq!(job(&api, &job_id).await.status, JobStatus::Successful);
+    assert!(api.stored_bookings().await.is_empty());
 }
 
 #[tokio::test]

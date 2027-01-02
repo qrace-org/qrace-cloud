@@ -34,11 +34,12 @@ The cloud signs each request it makes with its private key:
 | `x-qrace-request-id` | a new random id |
 | `x-qrace-timestamp` | the seconds since 1970 |
 | `x-qrace-is-admin` | `True` if the user is an administrator of the cloud |
+| `x-qrace-is-calibrator` | `True` if the user has leave to calibrate the device, in a request that needs it |
 | `x-qrace-signature` | the signature |
 
 - What is signed is
   `<x-qrace-user-id>|<x-qrace-request-id>|<x-qrace-timestamp>|<x-qrace-is-admin, or empty>|<HTTP method>|<URL path>`, so no
-  request can be made an administrator's or moved to another route on its way.
+  request can be made an administrator's or moved to another route on its way. With `x-qrace-is-calibrator`, `|True` follows.
 - The runner checks it with the key in `QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH`. It refuses a timestamp that is in the future or
   older than `QRACE_RUNNER_CLOUD_NONCE_TTL` seconds.
 - It takes each `x-qrace-request-id` once. It writes the id to its database before the route runs, so a request cannot be
@@ -169,7 +170,10 @@ A laboratory can [keep its cloud](cloud.md#what-the-cloud-can-do) from administe
 | `/static-properties`, `/dynamic-properties` | cloud or client | the device's properties and calibration |
 | `POST /token` | cloud | a job token; creates the user if new |
 | `DELETE /users/{user_id}` | cloud admin | erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it |
+| `DELETE /users/{user_id}/calibration` | cloud admin | deletes the user's bookings for calibration that have not ended, once their leave is taken back |
 | `/bookings` | cloud | create, list, `PUT /{booking_id}` moves one to other times, `/{booking_id}/cancel`, `/config` |
+| `/bookings/{booking_id}/approve`, `/decline` | cloud admin | decides on a [booking for calibration](booking_and_queuing.md#bookings-for-calibration) |
+| `DELETE /projects/{project_id}/bookings` | cloud admin | deletes the bookings for a project that have not ended, once it is deleted |
 | `/jobs` | job token, cloud or client | `POST` uploads (token or client); `GET` lists, `GET`/`DELETE /{job_id}` (cloud or client); `/{job_id}/cancel` (any) |
 | `PUT /jobs/{job_id}/key` | cloud | the key of an [encrypted job](cloud.md#jobs-of-encrypted-projects), once the runner has restarted; 412 if it is for another run of the runner, as for an upload |
 | `POST /jobs/check` | cloud or client | what is [wrong with circuits](./executors.md), without a job |

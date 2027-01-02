@@ -87,6 +87,19 @@ above. It is an estimate:
 - Before a job is compiled, its length is known only roughly, from its circuits and shots.
 - There is none while the chip is calibrated. Calibrations that are due later are not counted.
 
+### Bookings for calibration
+
+A booking says what it is for with `task_types`: `ordinary` jobs, as it is unless it says otherwise, `calibration`, or both.
+
+- One for calibration needs leave to calibrate the chip, which the administrators of the cloud give, and
+  `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true` at the runner.
+- It is `pending` until an administrator approves it. It holds its time meanwhile, and is deleted if nobody has approved it by its
+  start. One that is moved has to be approved again.
+- Nothing of others runs in it, also while the booker is idle. The booker's own jobs run if it is for `ordinary` too.
+- None of the chip's [recalibrations](#recalibrations) starts in it. None starts before it either if the last of the same recipe took
+  longer than what is left until the booking.
+- An administrator can cancel it while it is under way, to recalibrate at once. It also ends if the booker's leave is taken back.
+
 ### Jobs that fail
 
 Some jobs fail instead of running:
@@ -97,8 +110,9 @@ Some jobs fail instead of running:
 
 ### Recalibrations
 
-[Recalibrations](configuration.md#calibrators) run when there is no job that may run. They do not look at the bookings: one can
-start during a booking, and the next job of the booker then waits for its end.
+[Recalibrations](configuration.md#calibrators) run when there is no job that may run. They look at the bookings
+[for calibration](#bookings-for-calibration) only: one can start during another booking, and the next job of the booker then waits
+for its end.
 
 ## In the API
 
@@ -112,6 +126,7 @@ call each, and how a request is signed.
 | `GET /bookings/config` | Gives the limits of a booking |
 | `PUT /bookings/{booking_id}` | Moves a booking |
 | `POST /bookings/{booking_id}/cancel` | Cancels a booking |
+| `POST /bookings/{booking_id}/approve`, `/decline` | Decides on a booking for calibration. To approve it, the body has its `start_utc` and `end_utc`, so that nobody approves others than they have seen |
 | `POST /token` | Makes the token with which a cloud sends one job |
 | `POST /jobs/check` | Checks circuits, and makes no job of them |
 | `POST /jobs` | Sends a job |
@@ -148,7 +163,9 @@ The answer has the booking's length in seconds too. Its `scope` is `individual` 
   "scope": "project",
   "start_utc": "2027-01-18T09:00:00Z",
   "end_utc": "2027-01-18T10:00:00Z",
-  "total_duration": 3600.0
+  "total_duration": 3600.0,
+  "task_types": ["ordinary"],
+  "status": "approved"
 }
 ```
 
