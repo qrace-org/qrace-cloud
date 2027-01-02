@@ -30,19 +30,15 @@ next begins. What is learnt from it may change the steps that follow.
 | --- | --- | --- |
 | Pulses | A project asks, an administrator grants. The runner holds each job to the `[pulse_limits]` of the chip | `api/src/services/accounts/requests.rs`, `runner/src/libs/circuits/limits.rs` |
 | Calibration | For administrators. A recipe is a list of the tuner's nodes. What it finds becomes the chip's for everybody | `runner/src/services/recalibration/`, `runner/src/libs/calibrator/` |
-| Bookings | For one user. Others' jobs run once the booker was idle for 15 minutes | `runner/src/services/bookings/`, `runner/src/services/jobs/queue.rs` and `agenda.rs` |
+| Bookings | For one user or a project. Others' jobs run once the booker was idle for 15 minutes | `runner/src/services/bookings/`, `runner/src/services/jobs/queue.rs` and `agenda.rs` |
 | Scheduled calibrations | Run when no job may run, and do not look at bookings | `runner/src/services/recalibration/run.rs`, `run_due` |
 | Own nodes | In Rust only, with `Graph::add_node`. The program is data, its sweep and its analysis are functions | `qrace-tuner/crates/tuner/src/nodes/mod.rs` in [qrace](https://github.com/qrace-org/qrace) |
 | Twins | A runner with `[simulator.chip]` is a chip of its own. Its pages say "Simulator", but not in the list from which one chooses a chip to run on | `runner/src/libs/executor/twin.rs` |
 
-## 2. Bookings for a project, and for calibration
+## 2. Bookings for calibration
 
-A booking gets two fields:
-
-| Field | Values | Default |
-| --- | --- | --- |
-| `scope` | `individual` or `project`, which then has a `project_id` | `individual` |
-| `task_types` | A list of `ordinary` and `calibration` | `["ordinary"]` |
+A booking has a `scope`, `individual` or `project`. It gets `task_types`, a list of `ordinary` and `calibration`, which is
+`["ordinary"]` if left out.
 
 Who runs during a booking:
 
@@ -53,9 +49,6 @@ Who runs during a booking:
 | Jobs of others, without `calibration` | Once nobody of the above ran for `QRACE_RUNNER_MAX_IDLE_TIME`, as today | The same |
 | Jobs of others, with `calibration` | Never | Never |
 
-- **The runner knows no projects.** The cloud tells it the project of each job, in the claims for `POST /token`, where it tells
-  `is_pulse_allowed` today.
-- **Any member can book for a project.** It counts as a booking of theirs for `QRACE_RUNNER_MAX_SLOTS_PER_DAY`.
 - **Approval.** A booking with `calibration` is `pending` until an administrator approves it under **Approvals**, where it is a request
   of the kind `booking`. It holds its time meanwhile, so that nobody is promised the same. If nobody decides before it starts, it is
   deleted and the booker is told. One that is moved has to be approved again.
@@ -66,7 +59,7 @@ Who runs during a booking:
   ends, the couplers are then ramped back to the currents of the chip's calibration. Today the tuner leaves each at the current that a
   node has found for it.
 - `Agenda` follows the same rules, so that the estimated start of a job stays right.
-- The calendar shows which bookings are for calibration, and which for a project.
+- The calendar shows which bookings are for calibration.
 
 ## 3. Leave to calibrate
 
@@ -75,6 +68,7 @@ Who runs during a booking:
 - Administrators see it with the user, grant it without a request, and take it back.
 - Once it is taken back, the cloud has the runner cancel the user's bookings for calibration on that chip, also one that is under way, and
   their jobs that need leave, whether they wait or run. A runner that is offline is asked when it is back, as when a user is deleted.
+  In the same way the bookings to come of a project are cancelled once it is deleted, which today stay until their booker cancels them.
 - The cloud tells the runner with each call whether the user may calibrate, in what it signs.
 - The runner has a setting of its own, `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED`, `false` unless set. It also needs the limits of
   [step 5](#limits). So the laboratory decides last, as with pulses.
@@ -223,7 +217,6 @@ taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 2a | Bookings for a project | Runner, cloud, pages | Two members run in turn in one booking, and a third user waits |
 | 2b | Bookings with `task_types`, and their approval | Runner, cloud, pages | Nothing of others, and no calibration of the chip's own, starts in one |
 | 3 | Leave to calibrate, by user and chip | Runner, cloud, pages | Leave for the twin gives none for the chip, and taking it back cancels the user's bookings, also one under way |
 | 4 | Twins marked as such | Runner, cloud, pages | A browser test finds the badge wherever the twin's name is |
@@ -240,8 +233,8 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 
 | Step | Needs |
 | --- | --- |
-| 2a, and 4 | Nothing |
-| 2b with 3 | 2a. Before there is leave, nobody can book for calibration |
+| 4 | Nothing |
+| 2b with 3 | Nothing, but each other. Before there is leave, nobody can book for calibration |
 | 5a | Nothing: it is in qrace |
 | 5b | 2b with 3, and a release of qrace with 5a |
 | 5c | 5b |

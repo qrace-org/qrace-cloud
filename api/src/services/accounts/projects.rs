@@ -12,6 +12,8 @@
 
 //! Projects, which have time on the devices.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use sqlx::any::AnyRow;
 use sqlx::{Any, Executor, Row, Transaction};
@@ -425,6 +427,17 @@ impl Projects {
         .fetch_all(self.db.pool())
         .await?;
         Ok(rows.iter().map(read_user).collect::<Result<_, _>>()?)
+    }
+
+    /// Lists the ids of the projects that a user is a member of.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_ids(&self, user_id: &str) -> Result<HashSet<String>, AccountError> {
+        let ids = sqlx::query_scalar("SELECT project_id FROM project_members WHERE user_id = $1");
+        let ids: Vec<String> = ids.bind(user_id).fetch_all(self.db.pool()).await?;
+        Ok(ids.into_iter().collect())
     }
 
     /// Whether a user is a member of a project.

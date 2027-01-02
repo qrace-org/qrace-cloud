@@ -20,6 +20,7 @@ import {
 } from "@tanstack/react-query";
 import { DateTime, Interval } from "luxon";
 import { useForm } from "react-hook-form";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
@@ -27,6 +28,7 @@ import { FormRow } from "@/components/ui/form-row";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
+import { SelectInput } from "@/components/ui/select-input";
 import { SheetTitle } from "@/components/ui/sheet";
 import { meQuery } from "@/lib/api/auth";
 import {
@@ -36,6 +38,7 @@ import {
   getBookingsKey,
   getBookingsQuery,
 } from "@/lib/api/bookings";
+import { projectsQuery } from "@/lib/api/projects";
 import { formatInputTime } from "@/lib/time";
 import { z } from "@/lib/zod";
 import {
@@ -46,8 +49,10 @@ import {
 
 const QUARTER_MINUTES = 15;
 const DEFAULT_MINUTES = 60;
+// what the list has for a booking that is for no project
+const ONESELF = "me";
 
-/** Asks when to book a chip and for how long, and says what the chip would refuse before it is sent. */
+/** Asks for whom to book a chip, when and for how long, and says what the chip would refuse before it is sent. */
 export function NewBookingForm({
   deviceName,
   rules,
@@ -57,6 +62,11 @@ export function NewBookingForm({
 }: Props) {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
+  const { data: projects } = useSuspenseQuery(projectsQuery);
+  const shared = projects.filter(
+    ({ is_personal, is_active, qpu_seconds }) =>
+      !is_personal && is_active && qpu_seconds > 0,
+  );
   const today = DateTime.utc().startOf("day");
   // from the start of the day, as one that is over still counts for its day
   const othersQuery = getBookingsQuery(
@@ -66,6 +76,7 @@ export function NewBookingForm({
   const { data: others = [] } = useQuery(othersQuery);
   const schema = z
     .object({
+      holder: z.string(),
       start: z.string(),
       minutes: z.coerce.number<number>("Required"),
     })
@@ -78,6 +89,7 @@ export function NewBookingForm({
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
+      holder: ONESELF,
       start: formatInputTime(start ?? getNextQuarter()),
       minutes: Math.min(
         Math.max(minutes, Math.ceil(rules.min_length / 60)),
@@ -86,12 +98,13 @@ export function NewBookingForm({
     },
   });
   const { mutate, isPending, error } = useMutation({
-    mutationFn: async ({ start, minutes }: z.output<typeof schema>) => {
+    mutationFn: async ({ holder, start, minutes }: z.output<typeof schema>) => {
       const time = Interval.after(DateTime.fromISO(start), {
         minutes,
       }) as Interval<true>;
       try {
-        return await createBooking(deviceName, time);
+        const projectId = holder === ONESELF ? undefined : holder;
+        return await createBooking(deviceName, time, projectId);
       } catch (error) {
         // the chip has its own words for it, with times in UTC
         const others = await queryClient.fetchQuery(othersQuery);
@@ -127,6 +140,22 @@ export function NewBookingForm({
             </ul>
           </InfoTooltip>
         </div>
+        {shared.length > 0 && (
+          <FormRow control={form.control} name="holder" label="For">
+            {(field) => (
+              <SelectInput
+                {...field}
+                options={[
+                  { value: ONESELF, text: "You" },
+                  ...shared.map((project) => ({
+                    value: project.id,
+                    text: <ProjectName project={project} />,
+                  })),
+                ]}
+              />
+            )}
+          </FormRow>
+        )}
         <FormRow control={form.control} name="start" label="Start">
           {(field) => <Input {...field} type="datetime-local" />}
         </FormRow>

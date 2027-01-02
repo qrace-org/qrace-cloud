@@ -401,6 +401,23 @@ impl TestApi {
         self.json("/bookings", &cloud_user(user_id), &body).await
     }
 
+    /// Books from `starts_in` seconds from now for `duration` seconds, for the user's project
+    pub async fn book_for(
+        &self,
+        (user_id, project_id): (&str, &str),
+        starts_in: f64,
+        duration: f64,
+    ) -> Response {
+        let start = Utc::now() + seconds(starts_in);
+        let body = json!({
+            "start_utc": start.to_rfc3339(),
+            "end_utc": (start + seconds(duration)).to_rfc3339(),
+            "scope": "project",
+            "project_id": project_id,
+        });
+        self.json("/bookings", &cloud_user(user_id), &body).await
+    }
+
     /// Stores a booking past the API's checks
     pub async fn insert_booking(
         &self,
@@ -412,6 +429,7 @@ impl TestApi {
             id: uuid4(),
             device_name: self.device.clone(),
             user_id: Some(user_id.to_owned()),
+            project_id: None,
             start_utc: start,
             end_utc: end,
             total_duration: (end - start).num_microseconds().unwrap_or(0) as f64 / 1e6,
@@ -485,7 +503,12 @@ impl TestApi {
 
     /// The job's token, as the cloud gets it from `/token` and decrypts it
     pub async fn token(&self, user_id: &str, job_id: &str) -> String {
-        let body = json!({"user_id": user_id, "job_id": job_id});
+        self.token_for(user_id, job_id, Value::Null).await
+    }
+
+    /// The token of a job that is for a project, unless this is null
+    pub async fn token_for(&self, user_id: &str, job_id: &str, project_id: Value) -> String {
+        let body = json!({"user_id": user_id, "job_id": job_id, "project_id": project_id});
         let response = self.json("/token", &cloud_user(user_id), &body).await;
         assert_eq!(response.status, 200, "{}", response.json());
         decrypt_token(response.json()["access_token"].as_str().unwrap_or_default())

@@ -12,7 +12,7 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DateTime, Settings } from "luxon";
 import { Suspense } from "react";
@@ -35,12 +35,18 @@ const RULES = {
   max_idle_time: 900,
   max_days_ahead: 30,
 };
+const PERSONAL = { id: "p0", name: "grace@example.com", is_personal: true, is_active: true, qpu_seconds: 60 };
+const TEAM = { id: "p1", name: "Team", is_personal: false, is_active: true, qpu_seconds: 60 };
 const ANSWERS = {
   "/me": { id: "grace", is_admin: false },
   "/devices/loke": DEVICE,
   "/devices/loke/booking-rules": RULES,
   "/devices/loke/bookings": { data: [] as object[] },
+  "/projects": { data: [PERSONAL] },
 };
+
+/** What the page has sent to be made. */
+const bodies: object[] = [];
 
 beforeEach(() => {
   Settings.defaultLocale = "en-US";
@@ -91,9 +97,72 @@ it("does not offer to cancel a booking that has begun", async () => {
   expect(screen.queryByRole("button", { name: "Cancel booking" })).not.toBeInTheDocument();
 });
 
+it("books for a project, of those that have time", async () => {
+  const over = { ...TEAM, id: "p2", name: "Over", qpu_seconds: 0 };
+  answer({ ...ANSWERS, "/projects": { data: [PERSONAL, TEAM, over] } });
+  renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "New booking" }));
+
+  screen.getByRole("combobox", { name: "For" }).focus();
+  await userEvent.keyboard("{Enter}");
+  const options = (await screen.findAllByRole("option")).map(({ textContent }) => textContent);
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await userEvent.click(screen.getByRole("button", { name: "Book" }));
+
+  expect(options).toEqual(["You", "Team"]);
+  await vi.waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0]).toMatchObject({ scope: "project", project_id: "p1" });
+});
+
+it("does not ask for whom to book if one has no project with others", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "New booking" }));
+
+  expect(screen.getByLabelText("Start")).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "For" })).not.toBeInTheDocument();
+});
+
+it("names one's own project on its bookings, and says of others that they are for one", async () => {
+  const data = [
+    { ...makeBooking(1), scope: "project", project_id: "p1" },
+    { ...makeBooking(3), scope: "project" },
+    { ...makeBooking(5), scope: "individual" },
+  ];
+  answer({
+    ...ANSWERS,
+    "/projects": { data: [PERSONAL, { ...TEAM, is_encrypted: true }] },
+    "/devices/loke/bookings": { data },
+  });
+  renderPage();
+
+  await userEvent.click((await screen.findAllByText("Project"))[0]);
+  expect(await screen.findByRole("dialog")).toHaveTextContent("ProjectPrivate");
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getAllByText("Booked")[0]).toBeVisible();
+  await userEvent.click(screen.getAllByText("Team")[0]);
+
+  const panel = await screen.findByRole("dialog");
+  expect(panel).toHaveTextContent("ProjectTeam");
+  expect(within(panel).getByRole("img", { name: "Encrypted" })).toBeVisible();
+  expect(panel).not.toHaveTextContent("User");
+});
+
+/** Makes a booking of an hour, so many hours into this week. */
+function makeBooking(hours: number) {
+  const start = DateTime.now().startOf("week").plus({ hours });
+  return {
+    id: String(hours),
+    starts_at: start.toUTC().toISO(),
+    ends_at: start.plus({ hours: 1 }).toUTC().toISO(),
+  };
+}
+
 /** Has the cloud answer each path with its data. */
 function answer(answers: Record<string, unknown>) {
-  fetch.mockReset().mockImplementation(async ({ url }) => {
+  bodies.length = 0;
+  fetch.mockReset().mockImplementation(async (request) => {
+    const { url, method } = request;
+    if (method === "POST") bodies.push(await request.json());
     const path = new URL(url, "http://localhost").pathname.replace("/api/v1", "");
     return Response.json(answers[path]);
   });

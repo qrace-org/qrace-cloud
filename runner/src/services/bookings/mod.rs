@@ -12,11 +12,13 @@
 
 //! The bookings: who has a device to themselves, and when, within the device's limits
 
+mod holder;
 mod rules;
 mod store;
 
+pub use holder::Holder;
 pub use rules::{BookingError, book, cancel, change, delete_expired};
 pub use store::{
-    Booking, BookingColumn, BookingQuery, active, booker_active_at, delete, get, insert, list,
-    next, overlapping,
+    Booking, BookingColumn, BookingQuery, INDIVIDUAL_SCOPE, PROJECT_SCOPE, active, delete, get,
+    holder_active_at, insert, list, next, overlapping,
 };

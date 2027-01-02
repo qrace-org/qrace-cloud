@@ -49,6 +49,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**, **Pages**: the last member who can open an encrypted project cannot leave it, nor delete their passphrase, before another one
   is confirmed. Whoever deletes an account, and the owner of one that is about to be deleted as unused, is told which projects nobody can
   open afterwards.
+- **Cloud**, **Runner**, **Pages**: a chip can be booked for a project, and the jobs of all its members then go first. Before, only the
+  jobs of the one who booked it did.
 
 ### Changed
 

@@ -34,7 +34,7 @@ pub use job::{
 };
 pub use joblog::JobLog;
 pub use queue::{ClaimedJob, ExecutionClaim};
-pub use store::{JobError, JobsStore, SealedKey};
+pub use store::{JobError, JobsStore, Queuing, SealedKey};
 
 /// The device's jobs, as its worker keeps them
 pub fn store_of(device: &DeviceResources) -> JobsStore {

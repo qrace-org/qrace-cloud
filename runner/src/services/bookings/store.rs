@@ -18,18 +18,68 @@ use serde::Serialize;
 use crate::libs::config;
 use crate::libs::db::sql::{Row, Value, page};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
+use crate::services::bookings::Holder;
 
-/// A user's booking of a device
+/// the scope of a booking for its user
+pub const INDIVIDUAL_SCOPE: &str = "individual";
+/// the scope of a booking for a project
+pub const PROJECT_SCOPE: &str = "project";
+
+/// A user's booking of a device, for themselves or for a project
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(into = "ShownBooking")]
 pub struct Booking {
     pub id: String,
     pub device_name: String,
     pub user_id: Option<String>,
-    #[serde(serialize_with = "serialize_time")]
+    /// the project that it is for; without one, it is for its user
+    pub project_id: Option<String>,
     pub start_utc: DateTime<Utc>,
-    #[serde(serialize_with = "serialize_time")]
     pub end_utc: DateTime<Utc>,
     pub total_duration: f64,
+}
+
+impl Booking {
+    /// Whose jobs go first in it; none once its user is deleted
+    pub fn get_holder(&self) -> Option<Holder> {
+        match &self.project_id {
+            Some(id) => Some(Holder::Project(id.clone())),
+            None => self.user_id.clone().map(Holder::User),
+        }
+    }
+}
+
+/// A booking as the API shows it
+#[derive(Serialize)]
+struct ShownBooking {
+    id: String,
+    device_name: String,
+    user_id: Option<String>,
+    scope: &'static str,
+    project_id: Option<String>,
+    #[serde(serialize_with = "serialize_time")]
+    start_utc: DateTime<Utc>,
+    #[serde(serialize_with = "serialize_time")]
+    end_utc: DateTime<Utc>,
+    total_duration: f64,
+}
+
+impl From<Booking> for ShownBooking {
+    fn from(booking: Booking) -> Self {
+        Self {
+            id: booking.id,
+            device_name: booking.device_name,
+            user_id: booking.user_id,
+            scope: match booking.project_id {
+                Some(_) => PROJECT_SCOPE,
+                None => INDIVIDUAL_SCOPE,
+            },
+            project_id: booking.project_id,
+            start_utc: booking.start_utc,
+            end_utc: booking.end_utc,
+            total_duration: booking.total_duration,
+        }
+    }
 }
 
 /// A column that bookings can be sorted by
@@ -88,7 +138,7 @@ pub struct BookingQuery {
 
 /// The bookings' rows
 const BOOKING: &str =
-    "SELECT id, device_name, user_id, start_utc, end_utc, total_duration FROM booking";
+    "SELECT id, device_name, user_id, project_id, start_utc, end_utc, total_duration FROM booking";
 
 /// The device's booking of the id, if there is one
 pub async fn get(db: &Db, device_name: &str, id: &str) -> Result<Option<Booking>, DbError> {
@@ -161,12 +211,13 @@ pub async fn insert(
 ) -> Result<(), DbError> {
     transaction
         .execute(
-            "INSERT INTO booking (id, device_name, user_id, start_utc, end_utc, \
-         total_duration) VALUES ($1, $2, $3, $4, $5, $6)",
+            "INSERT INTO booking (id, device_name, user_id, project_id, start_utc, end_utc, \
+         total_duration) VALUES ($1, $2, $3, $4, $5, $6, $7)",
             &[
                 (&booking.id).into(),
                 (&booking.device_name).into(),
                 booking.user_id.as_deref().into(),
+                booking.project_id.as_deref().into(),
                 booking.start_utc.into(),
                 booking.end_utc.into(),
                 booking.total_duration.into(),
@@ -225,25 +276,24 @@ pub async fn next(
     rows.first().map(read_booking).transpose()
 }
 
-/// When the booker last had a job executing, or else when their booking started
-pub async fn booker_active_at(
+/// When a job of whose the booking is last executed, or else when the booking started
+pub async fn holder_active_at(
     db: &Db,
     device_name: &str,
     booking: &Booking,
     now: DateTime<Utc>,
 ) -> Result<DateTime<Utc>, DbError> {
-    let rows = db
-        .fetch(
-            "SELECT stage, status, executed_at, updated_at FROM job \
-             WHERE device_name = $1 AND user_id = $2 \
-             AND (stage = 'EXEC_W' OR executed_at >= $3)",
-            &[
-                device_name.into(),
-                booking.user_id.as_deref().into(),
-                booking.start_utc.into(),
-            ],
-        )
-        .await?;
+    let Some(holder) = booking.get_holder() else {
+        return Ok(booking.start_utc);
+    };
+    let (column, id) = holder.get_job_column();
+    let sql = format!(
+        "SELECT stage, status, executed_at, updated_at FROM job \
+         WHERE device_name = $1 AND {column} = $2 \
+         AND (stage = 'EXEC_W' OR executed_at >= $3)"
+    );
+    let values = [device_name.into(), id.into(), booking.start_utc.into()];
+    let rows = db.fetch(&sql, &values).await?;
     let mut active_at = booking.start_utc;
     for row in &rows {
         let status = row.text(1)?;
@@ -317,8 +367,9 @@ fn read_booking(row: &Row) -> Result<Booking, DbError> {
         id: row.text(0)?,
         device_name: row.text(1)?,
         user_id: row.opt_text(2)?,
-        start_utc: row.time(3)?,
-        end_utc: row.time(4)?,
-        total_duration: row.float(5)?,
+        project_id: row.opt_text(3)?,
+        start_utc: row.time(4)?,
+        end_utc: row.time(5)?,
+        total_duration: row.float(6)?,
     })
 }

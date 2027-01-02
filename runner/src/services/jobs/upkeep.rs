@@ -82,7 +82,7 @@ pub async fn delete_expired(device: &DeviceResources) -> Result<(), JobError> {
     Ok(())
 }
 
-/// How long a booker may leave their booking unused before others' jobs run in it
+/// How long those who a booking is for may leave it unused before others' jobs run in it
 pub(crate) fn get_max_idle_time(settings: &DeviceSettings) -> TimeDelta {
     TimeDelta::try_seconds(settings.max_idle_time).unwrap_or(TimeDelta::MAX)
 }
@@ -98,7 +98,7 @@ pub async fn next_change_at(device: &DeviceResources) -> Result<Option<DateTime<
     let mut times = Vec::new();
     if let Some(booking) = bookings::active(db, name, now).await? {
         times.push(booking.end_utc);
-        let active_at = bookings::booker_active_at(db, name, &booking, now).await?;
+        let active_at = bookings::holder_active_at(db, name, &booking, now).await?;
         times.extend(active_at.checked_add_signed(get_max_idle_time(&device.settings)));
     }
     if let Some(booking) = bookings::next(db, name, now).await? {

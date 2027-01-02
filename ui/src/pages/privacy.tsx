@@ -107,10 +107,10 @@ function Policy({ info }: { info: PrivacyInfo }) {
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with
-          your user ID, but not your email. Whoever runs such a computer can
-          read the jobs that run there. For those of encrypted projects, they
-          would have to change its program or read its memory. Administrators
-          can tell you which computers those are.
+          your user ID and the ID of the project, but not your email. Whoever
+          runs such a computer can read the jobs that run there. For those of
+          encrypted projects, they would have to change its program or read its
+          memory. Administrators can tell you which computers those are.
         </p>
         {recipients && <p>{recipients}</p>}
       </Section>

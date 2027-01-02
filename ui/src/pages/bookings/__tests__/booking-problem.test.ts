@@ -83,5 +83,5 @@ function findBookingProblem(start: string, minutes: number, others: Booking[] = 
 }
 
 function makeBooking(starts_at: string, ends_at: string, user_id?: string): Booking {
-  return { id: starts_at, starts_at, ends_at, user_id };
+  return { id: starts_at, scope: "individual", starts_at, ends_at, user_id };
 }

@@ -49,8 +49,8 @@ The cloud signs each request it makes with its private key:
 
 The cloud sends the circuits of a job with a token for that job alone.
 
-- It asks for one with `POST /token`, naming the user and the job's id. The runner adds the user if it does not know them.
-- The token is a JWT: its `sub` is the user's id, its `job` the job's id, and it expires after `QRACE_RUNNER_JWT_TTL` seconds. The
+- It asks for one with `POST /token`, naming the user, the job's id and its project. The runner adds the user if it does not know them.
+- The token is a JWT: its `sub` is the user's id, its `job` the job's id, its `project` the project's, and it expires after `QRACE_RUNNER_JWT_TTL` seconds. The
   runner signs it with `QRACE_RUNNER_JWT_SECRET` and encrypts it with the cloud's public key, so that only the cloud can read it.
 - `POST /jobs` takes it as `Authorization: Bearer <token>`, with the job file. The runner refuses the file if its `job_id` is
   not the token's job, or if the job exists already.

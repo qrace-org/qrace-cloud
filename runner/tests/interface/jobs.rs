@@ -101,6 +101,7 @@ async fn job_token_expires_after_jwt_ttl() {
         job_id: job_id.clone(),
         user_id: uuid4(),
         is_pulse_allowed: false,
+        project_id: None,
     };
     let token = access::tokens::encode(&claims, JWT_SECRET, -1.0);
 
@@ -586,6 +587,7 @@ async fn an_upload_that_loses_a_job_id_to_another_leaves_its_file_alone() {
         content: b"another's circuits",
         key: None,
         estimated_duration: 1.0,
+        project_id: None,
         is_booking_excluded: false,
     };
     let refused = actions::enqueue(&api.jobs(), &api.db, settings, &api.device, late).await;
@@ -804,6 +806,59 @@ async fn submit_jobs_in_active_booking() {
             assert!(worker.started_at(job_id) >= end);
         }
     }
+}
+
+#[tokio::test]
+async fn members_run_in_turn_in_the_booking_of_their_project_and_others_wait() {
+    let (api, mut worker, users) = with_worker(3).await;
+    worker
+        .start_booking_for(&api, (&users[0], "p1"), 180.0)
+        .await;
+    let end = worker.bookings(&api).await[0].end_utc;
+    let mut jobs = Vec::new();
+    // a stranger, both members in turn, and the booker for another project and for none
+    for (user, project) in [
+        (2, json!("p2")),
+        (1, json!("p1")),
+        (0, json!("p1")),
+        (1, json!("p1")),
+        (0, json!("p2")),
+        (0, Value::Null),
+    ] {
+        jobs.push(submit_timed_for(&api, &users[user], project, 20.0).await);
+    }
+
+    // longer than the members leave the chip idle
+    worker.run_until_done().await;
+
+    let order = execution_order(&api).await;
+    let members = [&jobs[1], &jobs[2], &jobs[3]];
+    assert_eq!(order[..3].iter().collect::<Vec<_>>(), members);
+    for job_id in members {
+        assert!(worker.started_at(job_id) < end);
+    }
+    let last_member = worker.started_at(&jobs[3]) + TimeDelta::seconds(20);
+    for job_id in [&jobs[0], &jobs[4], &jobs[5]] {
+        let waited = worker.started_at(job_id) - last_member;
+        assert!(waited >= TimeDelta::seconds(MAX_IDLE), "{waited}");
+    }
+}
+
+#[tokio::test]
+async fn a_members_job_longer_than_what_is_left_of_the_projects_booking_fails() {
+    let (api, mut worker, users) = with_worker(2).await;
+    worker
+        .start_booking_for(&api, (&users[0], "p1"), 180.0)
+        .await;
+    let of_project = submit_timed_for(&api, &users[1], json!("p1"), 60.0).await;
+    let of_booker = submit_timed(&api, &users[0], 60.0).await;
+    worker.pass(130).await;
+
+    worker.run_one().await;
+    worker.run_one().await;
+
+    assert_eq!(job(&api, &of_project).await.status, JobStatus::Failed);
+    assert_eq!(job(&api, &of_booker).await.status, JobStatus::Pending);
 }
 
 #[tokio::test]

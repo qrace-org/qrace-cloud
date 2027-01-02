@@ -180,7 +180,7 @@ export interface paths {
         /** Lists the bookings of a device, by when they start. */
         get: operations["list_bookings"];
         put?: never;
-        /** Books a device for oneself. It needs a project that may run jobs. */
+        /** Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs. */
         post: operations["create_booking"];
         delete?: never;
         options?: never;
@@ -1426,11 +1426,14 @@ export interface components {
             /** @description The fingerprint that one was shown. */
             fingerprint: string;
         };
-        /** @description A time in which a device runs the jobs of one user. */
+        /** @description A time in which a device runs the jobs of one user or one project. */
         Booking: {
             /** Format: date-time */
             ends_at: string;
             id: string;
+            /** @description The project that it is for. Only its members and administrators are told. */
+            project_id?: string | null;
+            scope: components["schemas"]["BookingScope"];
             /** Format: date-time */
             starts_at: string;
             /** @description Whose it is. Only they and administrators are told. */
@@ -1463,6 +1466,18 @@ export interface components {
              * @description In seconds.
              */
             min_length: number;
+        };
+        /**
+         * @description Whose jobs go first in a booking.
+         * @enum {string}
+         */
+        BookingScope: "individual" | "project";
+        /** @description The times that a booking is moved to. */
+        BookingTimes: {
+            /** Format: date-time */
+            ends_at: string;
+            /** Format: date-time */
+            starts_at: string;
         };
         /** @description What became of the circuits in a bundle. */
         BundleFiles: {
@@ -2083,10 +2098,13 @@ export interface components {
             starts_at?: string | null;
             title: string;
         };
-        /** @description The times that a booking is to have. */
+        /** @description When a device is to be booked, and for whom. */
         NewBooking: {
             /** Format: date-time */
             ends_at: string;
+            /** @description The project that it is for, with the scope `project`. */
+            project_id?: string | null;
+            scope?: components["schemas"]["BookingScope"];
             /** Format: date-time */
             starts_at: string;
         };
@@ -2198,6 +2216,9 @@ export interface components {
                 /** Format: date-time */
                 ends_at: string;
                 id: string;
+                /** @description The project that it is for. Only its members and administrators are told. */
+                project_id?: string | null;
+                scope: components["schemas"]["BookingScope"];
                 /** Format: date-time */
                 starts_at: string;
                 /** @description Whose it is. Only they and administrators are told. */
@@ -3654,7 +3675,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewBooking"];
+                "application/json": components["schemas"]["BookingTimes"];
             };
         };
         responses: {

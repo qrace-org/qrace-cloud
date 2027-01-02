@@ -26,6 +26,8 @@ pub struct Claims {
     pub user_id: String,
     /// whether the job may be pulse-level, as the cloud says of its project
     pub is_pulse_allowed: bool,
+    /// the project that the job is for, if the cloud says so
+    pub project_id: Option<String>,
 }
 
 /// The token was not signed with the secret, has expired, or claims too little
@@ -43,6 +45,7 @@ pub fn encode(claims: &Claims, secret: &str, ttl: f64) -> String {
             "exp": (now + ttl) as i64,
             "sub": claims.user_id,
             "pulse": claims.is_pulse_allowed,
+            "project": claims.project_id,
         }),
     )
 }
@@ -142,6 +145,7 @@ fn read_claims(payload: &Value) -> Result<Claims, InvalidToken> {
         user_id: text("sub")?,
         job_id: text("job")?,
         is_pulse_allowed: claim("pulse") == Some(&Value::Bool(true)),
+        project_id: text("project").ok(),
     })
 }
 
@@ -167,6 +171,7 @@ mod tests {
             job_id: "a job".to_owned(),
             user_id: "a user".to_owned(),
             is_pulse_allowed: true,
+            project_id: Some("a project".to_owned()),
         }
     }
 

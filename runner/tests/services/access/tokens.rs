@@ -32,6 +32,7 @@ fn tokens_are_issued_and_read() {
         job_id: "a job é".to_owned(),
         user_id: "a user".to_owned(),
         is_pulse_allowed: true,
+        project_id: Some("a project".to_owned()),
     };
 
     let ours = tokens::encode(&claims, SECRET, 100.0);
@@ -41,6 +42,7 @@ fn tokens_are_issued_and_read() {
         tokens::decode(&python("token"), SECRET).unwrap(),
         Claims {
             is_pulse_allowed: false,
+            project_id: None,
             ..claims
         }
     );

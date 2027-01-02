@@ -10,8 +10,9 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-//! Bookings: times in which a device runs the jobs of one user. Its runner keeps them, and its rules hold.
+//! Bookings: times in which a device runs the jobs of one user or one project. Its runner keeps them, and its rules hold.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::Json;
@@ -36,21 +37,48 @@ const PAGE_LENGTH: usize = 200;
 /// How many bookings are asked of a runner at most, which could otherwise fill the memory with them.
 const MAX_OWN_BOOKINGS: usize = 100_000;
 
-/// A time in which a device runs the jobs of one user.
+/// Whose jobs go first in a booking.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BookingScope {
+    /// Those of who booked it.
+    #[default]
+    Individual,
+    /// Those that any member runs for the project, the oldest first.
+    Project,
+}
+
+/// A time in which a device runs the jobs of one user or one project.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Booking {
     id: String,
     /// Whose it is. Only they and administrators are told.
     #[serde(skip_serializing_if = "Option::is_none")]
     user_id: Option<String>,
+    scope: BookingScope,
+    /// The project that it is for. Only its members and administrators are told.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project_id: Option<String>,
     starts_at: DateTime<Utc>,
     ends_at: DateTime<Utc>,
 }
 
-/// The times that a booking is to have.
+/// When a device is to be booked, and for whom.
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NewBooking {
+    starts_at: DateTime<Utc>,
+    ends_at: DateTime<Utc>,
+    #[serde(default)]
+    scope: BookingScope,
+    /// The project that it is for, with the scope `project`.
+    project_id: Option<String>,
+}
+
+/// The times that a booking is moved to.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BookingTimes {
     starts_at: DateTime<Utc>,
     ends_at: DateTime<Utc>,
 }
@@ -88,6 +116,7 @@ pub struct Which {
 struct RunnerBooking {
     id: String,
     user_id: Option<String>,
+    project_id: Option<String>,
     start_utc: DateTime<Utc>,
     end_utc: DateTime<Utc>,
 }
@@ -107,15 +136,29 @@ struct RunnerRules {
     max_idle_time: u64,
 }
 
-impl RunnerBooking {
-    /// The booking, as one who asks for it may see it.
-    fn show_to(self, asker: &SignedIn) -> Booking {
-        let is_known = asker.acts_as_admin() || self.user_id.as_ref() == Some(&asker.user.id);
+/// One who asks for bookings, and sees of each what they may.
+struct BookingViewer<'a> {
+    asker: &'a SignedIn,
+    /// Those that they are a member of.
+    project_ids: HashSet<String>,
+}
+
+impl BookingViewer<'_> {
+    /// The booking, as they may see it.
+    fn show(&self, booking: RunnerBooking) -> Booking {
+        let is_admin = self.asker.acts_as_admin();
+        let is_own = |id: &String| is_admin || *id == self.asker.user.id;
+        let is_of_project = |id: &String| is_admin || self.project_ids.contains(id);
         Booking {
-            id: self.id,
-            user_id: self.user_id.filter(|_| is_known),
-            starts_at: self.start_utc,
-            ends_at: self.end_utc,
+            id: booking.id,
+            user_id: booking.user_id.filter(is_own),
+            scope: match booking.project_id {
+                Some(_) => BookingScope::Project,
+                None => BookingScope::Individual,
+            },
+            project_id: booking.project_id.filter(is_of_project),
+            starts_at: booking.start_utc,
+            ends_at: booking.end_utc,
         }
     }
 }
@@ -144,14 +187,13 @@ pub async fn list_bookings(
     let request = Request::new("GET", format!("/bookings?{query}"));
     let answer = shared.ask_device(&name, &signed_in, request).await?;
     let page: RunnerPage = answer.read_json().await?;
+    let viewer = shared.find_booking_viewer(&signed_in).await?;
     let bookings = page.data.into_iter();
-    let data = bookings
-        .map(|booking| booking.show_to(&signed_in))
-        .collect();
+    let data = bookings.map(|booking| viewer.show(booking)).collect();
     Ok(Json(part.hold::<Booking, Booking>(data)))
 }
 
-/// Books a device for oneself. It needs a project that may run jobs.
+/// Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs.
 #[utoipa::path(
     post,
     path = "/devices/{name}/bookings",
@@ -174,14 +216,43 @@ pub async fn create_booking(
     Path(name): Path<String>,
     Body(new): Body<NewBooking>,
 ) -> Result<(StatusCode, Json<Booking>), ApiError> {
-    check_times(&new, shared.config.limits.max_booking_days)?;
-    shared.check_has_time(&caller.user).await?;
+    let times = BookingTimes {
+        starts_at: new.starts_at,
+        ends_at: new.ends_at,
+    };
+    check_times(&times, shared.config.limits.max_booking_days)?;
+    let mut body = write_times(&times);
+    match (new.scope, new.project_id) {
+        (BookingScope::Individual, None) => shared.check_has_time(&caller.user).await?,
+        (BookingScope::Project, Some(id)) => {
+            let project = shared.projects.get_to_run(&caller.user.id, &id).await?;
+            body["scope"] = json!(BookingScope::Project);
+            body["project_id"] = json!(project.id);
+        }
+        (BookingScope::Individual, Some(_)) | (BookingScope::Project, None) => {
+            let message = "a booking has a project_id if its scope is project, and only then";
+            return Err(ApiError::Invalid(message.to_owned()));
+        }
+    }
     let signed_in = SignedIn::from(caller);
-    let request = Request::new("POST", "/bookings").with_json(&write_times(&new));
+    let request = Request::new("POST", "/bookings").with_json(&body);
     let answer = shared.ask_device(&name, &signed_in, request).await?;
     let booking: RunnerBooking = answer.read_json().await?;
+    if new.scope == BookingScope::Project && booking.project_id.is_none() {
+        // A runner from before there were such bookings has booked for the user alone.
+        let cancelled = shared.cancel(&name, &signed_in, &booking.id).await;
+        shared.watchers.tell_of_booking(&name);
+        return Err(ApiError::from(DeviceError::TooOld {
+            device: name,
+            action: match cancelled {
+                Ok(()) => "book it for a project",
+                Err(_) => "book it for a project, and has booked it for you alone",
+            },
+        }));
+    }
     shared.watchers.tell_of_booking(&name);
-    Ok((StatusCode::CREATED, Json(booking.show_to(&signed_in))))
+    let viewer = shared.find_booking_viewer(&signed_in).await?;
+    Ok((StatusCode::CREATED, Json(viewer.show(booking))))
 }
 
 /// Moves a booking of one's own that has not started to other times, or for an administrator, that of anyone. One that
@@ -191,7 +262,7 @@ pub async fn create_booking(
     path = "/devices/{name}/bookings/{id}",
     tag = "bookings",
     params(("name" = String, Path), ("id" = String, Path)),
-    request_body = NewBooking,
+    request_body = BookingTimes,
     responses(
         (status = 200, body = Booking),
         (status = 400, body = ErrorBody),
@@ -207,19 +278,22 @@ pub async fn change_booking(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path((name, id)): Path<(String, String)>,
-    Body(new): Body<NewBooking>,
+    Body(times): Body<BookingTimes>,
 ) -> Result<Json<Booking>, ApiError> {
     let id = read_id(&id, "such booking")?;
-    check_times(&new, shared.config.limits.max_booking_days)?;
-    if !caller.user.is_admin {
-        shared.check_has_time(&caller.user).await?;
-    }
+    check_times(&times, shared.config.limits.max_booking_days)?;
     let signed_in = SignedIn::from(caller);
-    let request = Request::new("PUT", format!("/bookings/{id}")).with_json(&write_times(&new));
+    if !signed_in.user.is_admin {
+        shared
+            .check_may_move(&name, &signed_in, &id.to_string())
+            .await?;
+    }
+    let request = Request::new("PUT", format!("/bookings/{id}")).with_json(&write_times(&times));
     let answer = shared.ask_device(&name, &signed_in, request).await?;
     let booking: RunnerBooking = answer.read_json().await?;
     shared.watchers.tell_of_booking(&name);
-    Ok(Json(booking.show_to(&signed_in)))
+    let viewer = shared.find_booking_viewer(&signed_in).await?;
+    Ok(Json(viewer.show(booking)))
 }
 
 /// Cancels a booking of one's own that has not started, or for an administrator, of anyone.
@@ -242,9 +316,9 @@ pub async fn cancel_booking(
     Path((name, id)): Path<(String, String)>,
 ) -> Result<StatusCode, ApiError> {
     let id = read_id(&id, "such booking")?;
-    let request = Request::new("POST", format!("/bookings/{id}/cancel"));
-    let answer = shared.ask_device(&name, &caller.into(), request).await?;
-    answer.read_success().await?;
+    shared
+        .cancel(&name, &caller.into(), &id.to_string())
+        .await?;
     shared.watchers.tell_of_booking(&name);
     Ok(StatusCode::NO_CONTENT)
 }
@@ -280,14 +354,67 @@ pub async fn get_booking_rules(
 }
 
 impl Shared {
+    /// Finds what one who asks may see of bookings.
+    async fn find_booking_viewer<'a>(
+        &self,
+        asker: &'a SignedIn,
+    ) -> Result<BookingViewer<'a>, ApiError> {
+        let mut project_ids = self.projects.list_ids(&asker.user.id).await?;
+        if let Some(id) = &asker.project_id {
+            project_ids.retain(|own| own == id);
+        }
+        Ok(BookingViewer { asker, project_ids })
+    }
+
+    /// Has the runner of a device cancel a booking.
+    async fn cancel(&self, device: &str, asker: &SignedIn, id: &str) -> Result<(), ApiError> {
+        let request = Request::new("POST", format!("/bookings/{id}/cancel"));
+        let answer = self.ask_device(device, asker, request).await?;
+        answer.read_success().await?;
+        Ok(())
+    }
+
+    /// Refuses a user who could not make their booking now: one for a project, without that project.
+    async fn check_may_move(
+        &self,
+        device: &str,
+        asker: &SignedIn,
+        id: &str,
+    ) -> Result<(), ApiError> {
+        let bookings = self.fetch_own_bookings(device, asker, Some(Utc::now()));
+        let bookings = bookings.await?;
+        let moved = bookings.into_iter().find(|booking| booking.id == id);
+        match moved.and_then(|booking| booking.project_id) {
+            Some(project_id) => {
+                let user_id = &asker.user.id;
+                self.projects.get_to_run(user_id, &project_id).await?;
+                Ok(())
+            }
+            None => self.check_has_time(&asker.user).await,
+        }
+    }
+
     /// Lists all bookings of one's own that the runner of a device has, past ones too.
     pub(super) async fn list_own_bookings(
         &self,
         device: &str,
         asker: &SignedIn,
     ) -> Result<Vec<Booking>, ApiError> {
+        let viewer = self.find_booking_viewer(asker).await?;
+        let bookings = self.fetch_own_bookings(device, asker, None).await?;
+        let bookings = bookings.into_iter();
+        Ok(bookings.map(|booking| viewer.show(booking)).collect())
+    }
+
+    /// Gets the bookings of one's own from the runner of a device, or those that end at a time or later.
+    async fn fetch_own_bookings(
+        &self,
+        device: &str,
+        asker: &SignedIn,
+        since: Option<DateTime<Utc>>,
+    ) -> Result<Vec<RunnerBooking>, ApiError> {
         let own = Which {
-            since: None,
+            since,
             until: None,
             mine: true,
         };
@@ -299,7 +426,7 @@ impl Shared {
             let answer = self.ask_device(device, asker, request).await?;
             let page: RunnerPage = answer.read_json().await?;
             let is_last = page.data.len() < PAGE_LENGTH;
-            bookings.extend(page.data.into_iter().map(|booking| booking.show_to(asker)));
+            bookings.extend(page.data);
             if is_last {
                 return Ok(bookings);
             }
@@ -319,12 +446,12 @@ impl Shared {
 }
 
 /// Refuses times that no device gives to a booking.
-fn check_times(new: &NewBooking, max_days: u32) -> Result<(), ApiError> {
-    if new.ends_at <= new.starts_at {
+fn check_times(times: &BookingTimes, max_days: u32) -> Result<(), ApiError> {
+    if times.ends_at <= times.starts_at {
         let message = "a booking ends after it starts";
         return Err(ApiError::Invalid(message.to_owned()));
     }
-    if new.starts_at > Utc::now() + TimeDelta::days(max_days.into()) {
+    if times.starts_at > Utc::now() + TimeDelta::days(max_days.into()) {
         let message = format!("a booking starts within {max_days} days");
         return Err(ApiError::Invalid(message));
     }
@@ -332,8 +459,8 @@ fn check_times(new: &NewBooking, max_days: u32) -> Result<(), ApiError> {
 }
 
 /// The times of a booking as runners read them.
-fn write_times(new: &NewBooking) -> Value {
-    json!({"start_utc": write_time(new.starts_at), "end_utc": write_time(new.ends_at)})
+fn write_times(times: &BookingTimes) -> Value {
+    json!({"start_utc": write_time(times.starts_at), "end_utc": write_time(times.ends_at)})
 }
 
 /// The query of a runner's bookings.

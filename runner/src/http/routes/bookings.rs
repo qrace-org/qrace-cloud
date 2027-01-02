@@ -23,10 +23,14 @@ use crate::http::request::Request;
 use crate::http::request::body::{self, Fields, Query};
 use crate::http::router::{Route, routes};
 use crate::libs::validation::json::Json;
-use crate::libs::validation::values::{Detail, python_time, to_datetime, to_int};
+use crate::libs::validation::values::{
+    Coerced, Detail, Refusal, python_time, to_datetime, to_int, to_str,
+};
 use crate::services::access::users;
 use crate::services::bookings;
-use crate::services::bookings::{Booking, BookingColumn, BookingQuery};
+use crate::services::bookings::{
+    Booking, BookingColumn, BookingQuery, INDIVIDUAL_SCOPE, PROJECT_SCOPE,
+};
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/bookings" => create_booking(device, request),
@@ -53,14 +57,17 @@ struct Page {
     data: Vec<Booking>,
 }
 
-/// Books the device for the cloud's user, adding the user if new, and wakes the heavy worker
+/// Books the device for the cloud's user or for their project, adding the user if new, and wakes
+/// the heavy worker
 async fn create_booking(device: &Device, request: &Request) -> Result<Reply, ApiError> {
     let body = body::read(request)?;
     check_online(device).await?;
     let user_id = verify_cloud_user(device, request).await?;
-    let (start, end) = read_booking_times(body)?;
+    let mut fields = Fields::of(body)?;
+    let project_id = read_project(&mut fields);
+    let times = read_booking_times(fields)?;
     get_or_create_user(device, &user_id).await?;
-    let booking = bookings::book(&device.db, &device.settings, user_id, start, end).await?;
+    let booking = bookings::book(&device.db, &device.settings, user_id, project_id, times).await?;
     device.wake_heavy_worker();
     model(&booking)
 }
@@ -75,7 +82,7 @@ async fn change_booking(
     let body = body::read(request)?;
     check_online(device).await?;
     let user_id = verify_cloud_user(device, request).await?;
-    let times = read_booking_times(body)?;
+    let times = read_booking_times(Fields::of(body)?)?;
     let is_admin = check_is_admin(device, request, &user_id).await?;
     let booking = bookings::change(
         &device.db,
@@ -124,9 +131,34 @@ async fn view_limits(device: &Device, request: &Request) -> Result<Reply, ApiErr
     })
 }
 
+/// The project that a booking is for, if its scope is one
+fn read_project(fields: &mut Fields) -> Option<String> {
+    if fields.given("scope", to_scope) == Some(PROJECT_SCOPE) {
+        return fields.text("project_id");
+    }
+    let project_id = fields.value("project_id");
+    if project_id != Json::Null {
+        let message = "Input should be given with the scope 'project' only";
+        let loc = ["body", "project_id"];
+        let detail = Detail::new("value_error", &loc, message, project_id);
+        fields.errors.push(detail);
+    }
+    None
+}
+
+/// The scope of a booking, which the body names
+fn to_scope(value: &Json) -> Coerced<&'static str> {
+    let scopes = [INDIVIDUAL_SCOPE, PROJECT_SCOPE];
+    let scope = to_str(value)?;
+    let found = scopes.into_iter().find(|name| *name == scope);
+    found.ok_or_else(|| {
+        let message = "Input should be 'individual' or 'project'";
+        Refusal::new("literal_error", message)
+    })
+}
+
 /// The start and end that a booking is to have
-fn read_booking_times(body: Option<Json>) -> Result<(DateTime<Utc>, DateTime<Utc>), ApiError> {
-    let mut fields = Fields::of(body)?;
+fn read_booking_times(mut fields: Fields) -> Result<(DateTime<Utc>, DateTime<Utc>), ApiError> {
     let start = fields.required("start_utc", to_datetime);
     let end = fields.required("end_utc", to_datetime);
     let start = start.map(|time| time.to_utc());

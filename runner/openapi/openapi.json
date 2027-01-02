@@ -32,6 +32,27 @@
             "title": "Id",
             "type": "string"
           },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project that it is for, if its scope is one",
+            "title": "Project Id"
+          },
+          "scope": {
+            "description": "`individual`, for its user alone, or `project`, for all members of a project",
+            "enum": [
+              "individual",
+              "project"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
           "start_utc": {
             "format": "date-time",
             "title": "Start Utc",
@@ -58,7 +79,9 @@
           "user_id",
           "start_utc",
           "end_utc",
-          "total_duration"
+          "total_duration",
+          "scope",
+          "project_id"
         ],
         "title": "Booking",
         "type": "object"
@@ -1606,6 +1629,18 @@
             "title": "Job Id",
             "type": "string"
           },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project that the job is for, in whose bookings it goes first",
+            "title": "Project Id"
+          },
           "user_id": {
             "title": "User Id",
             "type": "string"
@@ -1624,6 +1659,28 @@
           "end_utc": {
             "format": "date-time",
             "title": "End Utc",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project that it is for, needed with the scope `project` and refused without",
+            "title": "Project Id"
+          },
+          "scope": {
+            "default": "individual",
+            "description": "`individual`, for its user alone, or `project`, for all members of a project",
+            "enum": [
+              "individual",
+              "project"
+            ],
+            "title": "Scope",
             "type": "string"
           },
           "start_utc": {
@@ -3112,7 +3169,7 @@
         "summary": "View Bookings"
       },
       "post": {
-        "description": "Books the device for the user that the cloud names.",
+        "description": "Books the device for the user that the cloud names, or for a project of theirs.",
         "operationId": "create_booking_bookings_post",
         "requestBody": {
           "content": {

@@ -71,14 +71,19 @@ export function getBookingRulesQuery(name: string) {
   });
 }
 
-/** Books a chip for oneself. */
+/** Books a chip for oneself, or for a project if one is given. */
 export async function createBooking(
   name: string,
   { start, end }: Interval<true>,
+  projectId?: string,
 ): Promise<Booking> {
   const { data } = await client.POST("/devices/{name}/bookings", {
     params: { path: { name } },
-    body: { starts_at: start.toUTC().toISO(), ends_at: end.toUTC().toISO() },
+    body: {
+      starts_at: start.toUTC().toISO(),
+      ends_at: end.toUTC().toISO(),
+      ...(projectId && { scope: "project", project_id: projectId }),
+    },
   });
   return data!;
 }

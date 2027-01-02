@@ -660,7 +660,7 @@
         "tags": [
           "bookings"
         ],
-        "summary": "Books a device for oneself. It needs a project that may run jobs.",
+        "summary": "Books a device for oneself, or for a project that one is a member of. It needs a project that may run jobs.",
         "operationId": "create_booking",
         "parameters": [
           {
@@ -779,7 +779,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewBooking"
+                "$ref": "#/components/schemas/BookingTimes"
               }
             }
           },
@@ -6756,9 +6756,10 @@
       },
       "Booking": {
         "type": "object",
-        "description": "A time in which a device runs the jobs of one user.",
+        "description": "A time in which a device runs the jobs of one user or one project.",
         "required": [
           "id",
+          "scope",
           "starts_at",
           "ends_at"
         ],
@@ -6769,6 +6770,16 @@
           },
           "id": {
             "type": "string"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project that it is for. Only its members and administrators are told."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/BookingScope"
           },
           "starts_at": {
             "type": "string",
@@ -6823,6 +6834,33 @@
             "description": "In seconds."
           }
         }
+      },
+      "BookingScope": {
+        "type": "string",
+        "description": "Whose jobs go first in a booking.",
+        "enum": [
+          "individual",
+          "project"
+        ]
+      },
+      "BookingTimes": {
+        "type": "object",
+        "description": "The times that a booking is moved to.",
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "properties": {
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
       },
       "BundleFiles": {
         "type": "object",
@@ -8527,7 +8565,7 @@
       },
       "NewBooking": {
         "type": "object",
-        "description": "The times that a booking is to have.",
+        "description": "When a device is to be booked, and for whom.",
         "required": [
           "starts_at",
           "ends_at"
@@ -8536,6 +8574,16 @@
           "ends_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project that it is for, with the scope `project`."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/BookingScope"
           },
           "starts_at": {
             "type": "string",
@@ -8854,9 +8902,10 @@
             "type": "array",
             "items": {
               "type": "object",
-              "description": "A time in which a device runs the jobs of one user.",
+              "description": "A time in which a device runs the jobs of one user or one project.",
               "required": [
                 "id",
+                "scope",
                 "starts_at",
                 "ends_at"
               ],
@@ -8867,6 +8916,16 @@
                 },
                 "id": {
                   "type": "string"
+                },
+                "project_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The project that it is for. Only its members and administrators are told."
+                },
+                "scope": {
+                  "$ref": "#/components/schemas/BookingScope"
                 },
                 "starts_at": {
                   "type": "string",

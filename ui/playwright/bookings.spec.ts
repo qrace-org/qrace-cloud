@@ -15,6 +15,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DateTime } from "luxon";
 import { ADMINISTRATOR, CLOUD_URL, CONTROL_URL } from "./cloud/addresses";
 import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
 const ADDRESS = "/chips/sim_2q/bookings";
 const API = "/api/v1/devices/sim_2q/bookings";
@@ -63,6 +64,42 @@ test("books a chip, and cancels the booking, while others see that it is taken",
   await expect(getBooking(other, "Booked")).toHaveCount(0);
   await expect(getBooking(page, "You")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("books for a project, whose members see it as theirs", async ({ page, browser }) => {
+  await logIn(page, "tatiana@example.com");
+  const id = await createProject(browser, "Transmons", "tatiana@example.com");
+  const member = await openBookings(browser, "cecilia@example.com");
+  const added = await page.request.post(`/api/v1/projects/${id}/members`, {
+    headers,
+    data: { email: "cecilia@example.com" },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
+  const other = await openBookings(browser, "edith@example.com");
+  await page.goto(ADDRESS);
+
+  await page.getByRole("button", { name: "New booking" }).click();
+  await page.getByRole("combobox", { name: "For" }).click();
+  await page.getByRole("option", { name: "Transmons" }).click();
+  await page.getByLabel("Start").fill(getDay(6).set({ hour: 10 }).toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByRole("button", { name: "Book", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("ProjectTransmons");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await showNextWeek(member);
+  await getBooking(member, "Transmons").click();
+  await expect(member.getByRole("dialog")).toContainText("ProjectTransmons");
+  await expect(member.getByRole("button", { name: "Cancel booking" })).not.toBeAttached();
+  await showNextWeek(other);
+  await expect(getBooking(other, "Project")).toBeVisible();
+  await expect(other.getByText("Transmons")).not.toBeAttached();
+
+  await showNextWeek(page);
+  await getBooking(page, "Transmons").click();
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await page.getByRole("dialog", { name: "Cancel booking?" })
+    .getByRole("button", { name: "Cancel booking" }).click();
+  await expect(getBooking(other, "Project")).toHaveCount(0);
 });
 
 test("says that somebody has booked a time before one asks for it", async ({

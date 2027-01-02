@@ -656,6 +656,7 @@ impl Courier {
             "job_id": job.id,
             "user_id": user_id,
             "is_pulse_allowed": job.is_pulse_allowed,
+            "project_id": job.project_id,
         });
         let token_request = Request::new("POST", "/token").with_json(&claims);
         let answer = self.links.ask(&job.device, &asker, token_request).await?;

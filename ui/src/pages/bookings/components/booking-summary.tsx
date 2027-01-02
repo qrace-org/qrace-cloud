@@ -13,6 +13,7 @@
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { DateTime } from "luxon";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
@@ -24,15 +25,15 @@ import {
   getBookingsKey,
 } from "@/lib/api/bookings";
 import { formatDateTime } from "@/lib/time";
-import { useEmails } from "@/hooks/use-emails";
+import { useBookers } from "@/hooks/use-bookers";
 
 /** Shows a booking in the panel at the side, where the one who made it or an administrator can cancel it. */
 export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
-  const bookers = useEmails();
+  const findBooker = useBookers();
+  const { user, project } = findBooker(booking);
   const isMine = booking.user_id === me.id;
-  const name = booking.user_id && bookers.get(booking.user_id);
   const hasBegun = DateTime.fromISO(booking.starts_at) <= DateTime.now();
 
   async function handleCancel() {
@@ -51,10 +52,15 @@ export function BookingSummary({ deviceName, booking, onCancelled }: Props) {
     <div className="grid gap-6">
       <SheetTitle className="pr-6">Booking</SheetTitle>
       <dl className="grid gap-3 text-sm">
-        {(isMine || name) && (
+        {user && (
           <DetailItem label="User">
+            <span className="[overflow-wrap:anywhere]">{user}</span>
+          </DetailItem>
+        )}
+        {booking.scope === "project" && (
+          <DetailItem label="Project">
             <span className="[overflow-wrap:anywhere]">
-              {isMine ? "You" : name}
+              {project ? <ProjectName project={project} /> : "Private"}
             </span>
           </DetailItem>
         )}

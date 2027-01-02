@@ -72,6 +72,9 @@ async fn a_job_goes_to_its_device_and_what_it_measured_comes_back() {
     assert_eq!(uploaded.status, StatusCode::OK, "{}", uploaded.body);
     assert_eq!(claims.json()["job_id"], job.id);
     assert_eq!(claims.json()["is_pulse_allowed"], false);
+    let job_of_cloud = lab.get_job(&job).await;
+    assert_eq!(claims.json()["project_id"], job_of_cloud["project_id"]);
+    assert!(job_of_cloud["project_id"].is_string());
     assert_eq!(delivered.what(), "POST /loke/jobs");
     assert_eq!(
         delivered.head["headers"]["authorization"],

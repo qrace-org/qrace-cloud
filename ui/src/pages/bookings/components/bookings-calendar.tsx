@@ -15,22 +15,17 @@ import type { EventInput } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
-import {
-  keepPreviousData,
-  useQuery,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { DateTime, Interval } from "luxon";
 import { useMemo, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
 import { EventCalendar } from "@/components/ui/event-calendar";
+import { useBookers } from "@/hooks/use-bookers";
 import { useIsPhone } from "@/hooks/use-is-phone";
-import { meQuery } from "@/lib/api/auth";
 import {
   type Booking,
   getBookingsQuery,
 } from "@/lib/api/bookings";
-import { useEmails } from "@/hooks/use-emails";
 
 const PLUGINS = [timeGridPlugin, listPlugin, interactionPlugin];
 
@@ -41,8 +36,7 @@ export function BookingsCalendar({
   onChoose,
 }: Props) {
   const isPhone = useIsPhone();
-  const { data: me } = useSuspenseQuery(meQuery);
-  const bookers = useEmails();
+  const findBooker = useBookers();
   const [week, setWeek] = useState(() => getWeek(DateTime.now()));
   const { data: bookings, error } = useQuery({
     ...getBookingsQuery(deviceName, week),
@@ -51,21 +45,24 @@ export function BookingsCalendar({
   const events = useMemo(
     () =>
       bookings?.map((booking): EventInput => {
-        const isMine = booking.user_id === me.id;
-        const name = booking.user_id && bookers.get(booking.user_id);
+        const { user, project, isOwn } = findBooker(booking);
+        const title =
+          booking.scope === "project"
+            ? (project?.name ?? "Project")
+            : (user ?? "Booked");
         return {
           id: booking.id,
-          title: isMine ? "You" : (name ?? "Booked"),
+          title,
           start: booking.starts_at,
           end: booking.ends_at,
           extendedProps: { booking },
-          ...(!isMine && {
+          ...(!isOwn && {
             color: "hsl(var(--muted-foreground))",
             contrastColor: "hsl(var(--background))",
           }),
         };
       }),
-    [bookings, bookers, me.id],
+    [bookings, findBooker],
   );
 
   return (

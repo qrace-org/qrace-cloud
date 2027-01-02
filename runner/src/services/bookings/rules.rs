@@ -42,17 +42,24 @@ pub enum BookingError {
     Unexpected(String),
 }
 
-/// Books the device for the user, within its limits and where no one else has it
+/// Books the device for the user, or for the project if one is given, within the device's limits and
+/// where no one else has it
 pub async fn book(
     db: &Db,
     settings: &DeviceSettings,
     user_id: String,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
+    project_id: Option<String>,
+    (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Booking, BookingError> {
-    let device_name = settings.default_prefix.as_str();
-    let duration = check_times(settings, start, end)?;
-    let booking = get_new_booking(device_name, user_id, (start, end), duration);
+    let booking = Booking {
+        id: uuid::Uuid::new_v4().to_string(),
+        device_name: settings.default_prefix.clone(),
+        user_id: Some(user_id),
+        project_id,
+        start_utc: start,
+        end_utc: end,
+        total_duration: check_times(settings, start, end)?,
+    };
     let mut transaction = db.begin_immediate().await?;
     place(&mut transaction, settings, &booking).await?;
     transaction.commit().await?;
@@ -220,23 +227,6 @@ async fn check_daily_limit(
         )));
     }
     Ok(())
-}
-
-/// A new booking of the device for the user
-fn get_new_booking(
-    device_name: &str,
-    user_id: String,
-    (start, end): (DateTime<Utc>, DateTime<Utc>),
-    duration: f64,
-) -> Booking {
-    Booking {
-        id: uuid::Uuid::new_v4().to_string(),
-        device_name: device_name.to_owned(),
-        user_id: Some(user_id),
-        start_utc: start,
-        end_utc: end,
-        total_duration: duration,
-    }
 }
 
 /// The booking of the id that the user may cancel

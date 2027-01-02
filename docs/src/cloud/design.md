@@ -149,7 +149,11 @@ have more than `limits.max_project_bytes` gets no further job until some are del
 A runner keeps the bookings of its device, and its rules hold; the cloud passes on who asks. One that has not started can be
 moved to another time in one step, and stays where it is if the new time is taken. Only someone with a project
 that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others.
-Everyone sees when a device is booked, and only the one who booked it and administrators see by whom.
+Everyone sees when a device is booked, and whether for a project. Only the one who booked it and administrators see by whom, and
+only the project's members and administrators see for which.
+
+A booking for a project is made by a member of it, and the project must have time left. The cloud checks both, as a runner knows no
+projects: it has their ids, of the bookings and of each job.
 
 Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table `audit`.
 

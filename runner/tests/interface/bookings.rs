@@ -76,6 +76,55 @@ async fn create_booking() {
 }
 
 #[tokio::test]
+async fn a_booking_for_a_project_says_so_and_stays_for_it_when_it_is_moved() {
+    let api = TestApi::start().await;
+    let user = api.new_user().await;
+
+    let booked = api.book_for((&user, "p1"), 600.0, 600.0).await;
+    let id = booked.json()["id"].as_str().unwrap().to_owned();
+    let start = Utc::now() + seconds(3000.0);
+    let times = (start, start + seconds(600.0));
+    let moved = change(&api, (&user, false), &id, times).await;
+    let own = api.book(&api.new_user().await, 600.0, 600.0).await;
+
+    for response in [&booked, &moved] {
+        assert_eq!(response.status, 200, "{}", response.json());
+        assert_eq!(response.json()["scope"], "project");
+        assert_eq!(response.json()["project_id"], "p1");
+    }
+    assert_eq!(own.json()["scope"], "individual");
+    assert_eq!(own.json()["project_id"], Value::Null);
+}
+
+#[tokio::test]
+async fn a_scope_without_its_project_and_a_project_without_its_scope_are_refused() {
+    let api = TestApi::start().await;
+    let user = api.new_user().await;
+    let start = Utc::now() + seconds(600.0);
+    for (scope, field) in [
+        (json!({"scope": "project"}), "project_id"),
+        (json!({"scope": "everyone", "project_id": "p1"}), "scope"),
+        (json!({"project_id": "p1"}), "project_id"),
+    ] {
+        let mut body = json!({
+            "start_utc": start.to_rfc3339(), "end_utc": (start + seconds(600.0)).to_rfc3339()
+        });
+        let fields = scope.as_object().unwrap().clone();
+        body.as_object_mut().unwrap().extend(fields);
+
+        let response = api.json("/bookings", &cloud_user(&user), &body).await;
+
+        assert_eq!(response.status, 422, "{scope}");
+        let places = response.detail().to_string();
+        assert!(
+            places.contains(&format!("[\"body\",\"{field}\"]")),
+            "{places}"
+        );
+    }
+    assert!(api.stored_bookings().await.is_empty());
+}
+
+#[tokio::test]
 async fn create_invalid_booking() {
     let api = TestApi::start().await;
     let user = api.new_user().await;
