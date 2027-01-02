@@ -234,7 +234,8 @@ a user has one at a time, and the cloud four. Whoever runs the cloud and changes
 
 ### Encrypted projects
 
-Its owner [turns the encryption on and off](#turning-encryption-on-and-off), and a new project has none.
+Its owner [turns the encryption on and off](#turning-encryption-on-and-off), and a new one has it from its start if
+that was asked for.
 
 An encrypted project has a key, with which its files and the keys of [its jobs](#jobs-of-encrypted-projects) are encrypted. Each member has it in `project_members`, encrypted for them. So a
 request opens the files only if it comes from a member's browser that was given the passphrase. Any other gets the status 423,

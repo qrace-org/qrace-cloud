@@ -180,7 +180,6 @@ A step that is done is taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 5 | The switch and the locks, and the last member who can open a project | Cloud, pages | The last member who can open a project cannot leave it, also if two leave at once. A browser test finds the lock in each of the places above, and none in a project that is not encrypted. The privacy policy says what is kept about keys, and for how long |
 | 6 | What the world is told | README, documentation, the descriptions of the packages and repositories | Each promise has beside it what is not protected |
 
 **The test that it is true** is `api/tests/traces.rs`. It puts a rare word into a file, a circuit's name and a comment of a program, makes
@@ -188,9 +187,6 @@ errors that quote it, and measures a known pattern. It runs the jobs on a twin, 
 failed. Then it looks for the word and the pattern in every file and database of the cloud and the runner, on SQLite and on
 PostgreSQL, and in what the programs have logged, and finds neither. The same test without encryption finds both. Whatever
 stores more, as the calibrations do, is added to it.
-
-The switch comes last, so that nobody has a project that is encrypted in some places only. Until then nothing that a user reaches
-encrypts a project, and the tests turn it on in a way of their own.
 
 Before step 6, someone who knows cryptography and has not written it reviews it. The privacy policy changes with the steps.
 
