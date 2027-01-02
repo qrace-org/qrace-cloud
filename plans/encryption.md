@@ -166,8 +166,11 @@ The files and the jobs have this already. Each step that encrypts more has a tes
 
 - **What is lost stays lost.** Without the passphrase and the recovery code, a project with one member cannot be opened again by anybody. In
   others, a member gives the key again.
-- It is lost as well if the last member who can open it leaves, or is deleted, before another one is confirmed. Whether the cloud refuses that
-  or the pages only warn is to be decided before step 5. A deletion of oneself is never refused for it.
+- **The last member who can open a project stays** as long as it has other members. The cloud refuses that they leave, or that the owner
+  removes them, and says to confirm another member first. Of two who leave at the same moment, one stays. The owner can still
+  delete the project.
+- **A deletion of an account is never refused** for this, be it by oneself, by an administrator or as it is unused. Before one deletes one's
+  own, the page names the projects that nobody can open afterwards.
 - An administrator cannot help with a job from its contents. They see its number and when it failed, and its owner sends them the
   error.
 
@@ -177,7 +180,7 @@ A step that is done is taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 5 | The switch and the locks | Pages | A browser test finds the lock in each of the places above, and none in a project that is not encrypted. The privacy policy says what is kept about keys, and for how long |
+| 5 | The switch and the locks, and the last member who can open a project | Cloud, pages | The last member who can open a project cannot leave it, also if two leave at once. A browser test finds the lock in each of the places above, and none in a project that is not encrypted. The privacy policy says what is kept about keys, and for how long |
 | 6 | What the world is told | README, documentation, the descriptions of the packages and repositories | Each promise has beside it what is not protected |
 
 **The test that it is true** is `api/tests/traces.rs`. It puts a rare word into a file, a circuit's name and a comment of a program, makes
