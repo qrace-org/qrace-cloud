@@ -59,6 +59,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   changed last, and the versions that they had made.
 - **Cloud**: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed
   pending for up to ten minutes.
+- **Pages**: Run is disabled until the editor has the file. Before, a click on it did nothing meanwhile, and did not say so.
 
 ## [2027.1.0] - 2027-01-02
 

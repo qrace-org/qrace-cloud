@@ -152,6 +152,18 @@ it("checks a file, keeps a version of it, runs that, and opens its job", async (
   ]);
 });
 
+it("runs a file only once the editor has it", async () => {
+  let load = (_file: unknown) => {};
+  answers["GET /projects/1/files/5"] = new Promise((resolve) => (load = resolve));
+  renderPage();
+  const run = await screen.findByRole("button", { name: "Run" });
+  expect(run).toBeDisabled();
+
+  load({ ...FILE, content: "h q[0];" });
+
+  await vi.waitFor(() => expect(run).toBeEnabled());
+});
+
 it("shows a lock in place of the files of an encrypted project that is not unlocked", async () => {
   const project = { id: "1", is_personal: true, is_active: true };
   answers["GET /projects"] = { data: [{ ...project, is_encrypted: true }] };

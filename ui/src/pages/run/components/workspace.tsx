@@ -60,6 +60,7 @@ export function Workspace({ project, chips }: Props) {
   });
   const [isSavingVersion, setIsSavingVersion] = useState(false);
   const views = useRef(new Map<string, EditorView>());
+  const [loadedIds, setLoadedIds] = useState<string[]>([]);
 
   useEffect(() => () => setRun(form.getValues()), [form, setRun]);
   // also when one chooses the same job again
@@ -72,6 +73,8 @@ export function Workspace({ project, chips }: Props) {
     .filter((file): file is ProjectFile => !!file);
   const activeFile =
     openFiles.find(({ id }) => id === activeId) ?? openFiles[0];
+
+  const isLoaded = !!activeFile && loadedIds.includes(activeFile.id);
 
   const running = useMutation({
     mutationFn: async ({ file, settings }: FileRun) => {
@@ -94,14 +97,20 @@ export function Workspace({ project, chips }: Props) {
   const failure =
     error && !changed ? { fileId: running.variables!.file.id, error } : null;
   const run = form.handleSubmit((settings) => {
-    const isReady = activeFile && views.current.has(activeFile.id);
-    if (!isReady || running.isPending) return;
+    if (!activeFile || !isLoaded || running.isPending) return;
     // not in the mutation, which would lead back here from another page
     running.mutate(
       { file: activeFile, settings },
       { onSuccess: (id) => setSearchParams({ job: id }) },
     );
   });
+
+  /** Notes the editor of a file once it has what is in the file, or that it is gone. */
+  function handleView(id: string, view: EditorView | null) {
+    if (view) views.current.set(id, view);
+    else views.current.delete(id);
+    setLoadedIds([...views.current.keys()]);
+  }
 
   /** Keeps circuits as new files, and opens the first. */
   async function handleKeep(runs: Run[]) {
@@ -121,6 +130,7 @@ export function Workspace({ project, chips }: Props) {
             onRun={run}
             isRunning={running.isPending}
             isFileOpen={!!activeFile}
+            isFileLoaded={isLoaded}
             getCircuit={() => ({
               path: activeFile!.path,
               qasm:
@@ -167,9 +177,7 @@ export function Workspace({ project, chips }: Props) {
               ({ id: fileId }) =>
                 queryClient.fetchQuery(getContentQuery({ projectId, fileId })),
             )}
-            onView={(id, view) =>
-              view ? views.current.set(id, view) : views.current.delete(id)
-            }
+            onView={handleView}
             onRun={run}
             onSave={() => setIsSavingVersion(true)}
             failure={failure}
