@@ -88,7 +88,7 @@ impl Files {
         write_content(&mut transaction, project, id, &content, new).await?;
         keep_changes(&mut transaction, project, &before.file, new).await?;
         note_client(&mut transaction, id, new).await?;
-        forget_old_changes(&mut transaction, project.id()).await?;
+        forget_old_changes(&mut transaction, project).await?;
         let after = find_file(&mut transaction, project, id).await?;
         transaction.commit().await?;
         Ok(after.file)
@@ -282,19 +282,25 @@ async fn note_client(
 /// Forgets the oldest changes to the files of a project that has more of them than are kept.
 async fn forget_old_changes(
     connection: &mut AnyConnection,
-    project_id: &str,
+    project: &OpenProject,
 ) -> Result<(), FileError> {
+    // Encrypted, each three letters are four.
+    let max_letters = if project.is_encrypted() {
+        MAX_KEPT_LETTERS / 3 * 4
+    } else {
+        MAX_KEPT_LETTERS
+    };
     let rows = sqlx::query(
         "SELECT file_id, revision, CAST(LENGTH(change) AS BIGINT) AS letters FROM file_changes WHERE project_id = $1 \
          ORDER BY created_at DESC, revision DESC",
     )
-    .bind(project_id)
+    .bind(project.id())
     .fetch_all(&mut *connection)
     .await?;
     let mut letters = 0;
     for (count, row) in (1..).zip(&rows) {
         letters += row.try_get::<i64, _>("letters")?;
-        if count <= MAX_KEPT && letters <= MAX_KEPT_LETTERS {
+        if count <= MAX_KEPT && letters <= max_letters {
             continue;
         }
         sqlx::query("DELETE FROM file_changes WHERE file_id = $1 AND revision = $2")

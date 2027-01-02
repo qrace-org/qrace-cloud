@@ -371,6 +371,24 @@ async fn members_who_look_are_told_of_another_key() {
 }
 
 #[tokio::test]
+async fn a_long_change_to_an_encrypted_file_reaches_the_others() {
+    let shared = SharedCloud::start().await;
+    let ada = sign_in(&shared, "ada").await;
+    let id = create_project(&shared, &ada).await;
+    let folder = Folder::open_of(&ada, &id);
+    let file = folder.add_file("a.qasm", "").await;
+    let text = "x".repeat(900_000);
+    let changes = format!("{file}/changes");
+    let change = write_change("page", 0, &json!([[0, text]]));
+
+    let sent = folder.ask(Method::POST, &changes, change).await;
+    let told = folder.read(&format!("{changes}?since=0")).await;
+
+    assert_eq!(sent.status, 200, "{}", sent.body);
+    assert_eq!(told.as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test]
 async fn what_somebody_changes_in_the_database_is_not_taken_for_what_members_wrote() {
     let shared = SharedCloud::start().await;
     let ada = sign_in(&shared, "ada").await;
