@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f61b1501.js";
+            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -219,7 +219,9 @@ uploaded with <code>src/libs/circuits</code>, which starts no instrument or twin
 <p>A job file’s <code>params</code> (<code>CircuitJobParams</code>, in <code>src/libs/circuits/circuit.rs</code>) hold OpenQASM 3
 circuits, with <code>shots</code>, <code>meas_level</code> and <code>meas_return</code>. Each circuit has a <code>name</code>, its
 <code>qasm</code> and, optionally, <code>num_clbits</code>: if given, it must match the classical bits the OpenQASM
-declares; if not, the circuit has those.</p>
+declares; if not, the circuit has those. A circuit that includes files has them in <code>includes</code>, each text by the name in its
+<code>include</code>, as <code>{"gates.qasm": "gate flip a { x a; }"}</code>. What is wrong in one of them is told with its name and the place
+there, at the <code>line</code> of the <code>include</code>.</p>
 <p><code>meas_level</code> says how far the measurements are worked out:</p>
 <div class="table-wrapper">
 <table>

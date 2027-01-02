@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f61b1501.js";
+            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -238,7 +238,8 @@ from = "The Lab &lt;cloud@example.com&gt;"
 server at <code>127.0.0.1</code>. Without <code>[mail]</code>, people read it on the cloud’s pages only.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <p><code>[limits]</code> keeps one user from taking the cloud from the others: the requests of an address, the sizes of files, the jobs that a
-project has waiting, <code>max_project_bytes</code> for all that its jobs keep here, and <code>max_booking_days</code> for how far ahead a device
+project has waiting, <code>max_project_bytes</code> for all that its jobs keep here, <code>max_project_file_bytes</code> for the circuits that its members keep as files, and
+<code>max_booking_days</code> for how far ahead a device
 can be booked. The runner of a device has <a href="../runner/booking_and_queuing.html">rules of its own</a> for how long a booking is
 and how many a user has a day.</p>
 <h2 id="privacy"><a class="header" href="#privacy">Privacy</a></h2>

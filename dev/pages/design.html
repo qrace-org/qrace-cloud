@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f61b1501.js";
+            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -223,17 +223,44 @@ and catches up when it is shown. A new kind of query gets its place in the list 
 </ul>
 <p><code>lib/api/schema.d.ts</code> is made from <code>api/openapi/openapi.json</code> by <code>npm run generate:api</code>, and is never edited. A page that asks for
 something that the cloud lacks does not build.</p>
-<p>What is neither the cloud’s nor part of the address, such as whether the page is dark, is in the store of <code>lib/app-state.ts</code>.</p>
+<p>What is neither the cloud’s nor part of the address, such as whether the page is dark, is in the store of <code>lib/app-state.ts</code>, or in
+one of the page that alone needs it.</p>
 <h2 id="what-a-cloud-lets-its-pages-do"><a class="header" href="#what-a-cloud-lets-its-pages-do">What a cloud lets its pages do</a></h2>
-<p>A cloud tells browsers to load nothing from anywhere else (<code>Content-Security-Policy: default-src 'self'</code>). Fonts and
-pictures are therefore files of the build, and never <code>data:</code> addresses or links to other sites, and a page has no <code>&lt;script&gt;</code>
-or <code>&lt;style&gt;</code> with content in it. The development server does not say so, so look at a part in a cloud too.</p>
+<p>A cloud tells browsers to load nothing from anywhere else (<code>Content-Security-Policy: default-src 'self'</code>), and to run no code
+but its own files and WebAssembly. Fonts and pictures are therefore files of the build, and never <code>data:</code> addresses or links to
+other sites, and a page has no <code>&lt;script&gt;</code> or <code>&lt;style&gt;</code> with content in it. The development server does not say so, so look at a
+part in a cloud too.</p>
 <p>Radix keeps a page still behind a dialog or a menu with the package <code>react-style-singleton</code>, which adds a <code>&lt;style&gt;</code>. The build
 puts <code>lib/style-singleton.ts</code> in its place, which makes a style sheet from the script, as the policy allows. Its select adds
 another <code>&lt;style&gt;</code>, which <code>vite.config.ts</code> takes out. Zod would make functions from text, so schemas import it from <code>lib/zod.ts</code>,
 which has it do without.</p>
 <p><code>QasmEditor</code> is in a shadow root, where CodeMirror brings its styles from the script as well. <code>index.css</code> does not reach it there, so its
-look is in the file of the component.</p>
+look is in <code>lib/qasm/editor-theme.ts</code>.</p>
+<p><code>lib/qasm/language-server.ts</code> gives that editor <a href="https://qrace-org.github.io/qrace/sdk/reference/language-server.html">qrace’s language server</a>,
+which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
+can say, such as that it has too few qubits, comes from the cloud once the circuit is run.</p>
+<h2 id="the-editor-of-the-page-run"><a class="header" href="#the-editor-of-the-page-run">The editor of the page Run</a></h2>
+<ul>
+<li><strong><code>pages/run/components/workspace.tsx</code></strong> joins the parts: the list of files, the editors of those that are open, and the panel with
+results and jobs. <code>react-resizable-panels</code> makes them as wide as one drags them.</li>
+<li><strong><code>pages/run/run-page-state.ts</code></strong> is what the browser remembers of it, such as which files are open and where the panel is. The
+address says which job is open.</li>
+<li><strong><code>lib/shared-file/content.ts</code></strong> keeps an editor and its file in the cloud the same, a second after the last key, with
+<code>@codemirror/collab</code>. <a href="../cloud/design.html#files">The cloud</a> puts the changes of all who write in one order.
+What the cloud does not take, it sends again, also once another page is shown. The browser asks before the tab is closed meanwhile,
+and the page before the file is.</li>
+<li><strong><code>lib/shared-file/catch-up.ts</code></strong> brings an editor up to date that was away for so long that the cloud forgot what each change was. It
+compares whole lines.</li>
+<li><strong><code>lib/shared-file/cursors.ts</code></strong> shows where the others write.</li>
+<li><strong>A file that is open keeps its editor</strong> while another is in front, and so what can be undone. It is asked for once it is shown.</li>
+<li><strong>Two circuits are compared</strong> by <code>@codemirror/merge</code>, in a shadow root as well.</li>
+<li><strong><code>lib/qasm/includes.ts</code></strong> finds the files that a circuit includes, each beside the one that includes it, as <code>qrace</code> does on a disk.
+A chip gets them by name, so two files of one name in different folders cannot both be included.</li>
+<li><strong>The raw data of a job</strong> comes one measurement at a time, and only once it is asked for, as its file may be large. <code>components/charts/</code>
+has the charts that calibrations draw with too.</li>
+<li><strong>Run</strong> saves the file, has the chip’s cloud check it, keeps a version of it, and makes a job that names that version. Without room
+for one, or if another member has changed the file since it was checked, the job names none.</li>
+</ul>
 <p><code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
 <h2 id="how-it-looks"><a class="header" href="#how-it-looks">How it looks</a></h2>
 <ul>

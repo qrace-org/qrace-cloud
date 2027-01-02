@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f61b1501.js";
+            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -269,6 +269,41 @@ its members, and an administrator on its time. Each user has a project of their 
 <li>A <strong>token</strong> of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
 project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.</li>
 </ul>
+<h2 id="files"><a class="header" href="#files">Files</a></h2>
+<p>The members of a project keep circuits as files, at <code>/api/v1/projects/&lt;project&gt;/files</code>. Only members see them: an administrator
+who is none does not. A path has the folders in it, as <code>pairs/bell.qasm</code>, so a folder is there as long as a file is in it. A
+project has at most 1000 files of 1 MiB with 10 000 versions, and <code>limits.max_project_file_bytes</code> for all of them together. An
+administrator gives a project more bytes than that. The files of a disabled project can still be read and changed: only
+its jobs are refused.</p>
+<p>A file that is created with something in it has to be OpenQASM 3, as <code>qrace-control</code> reads it, which the runners use too. If not,
+the answer has the <code>line</code> and <code>column</code>. So nothing else is uploaded by another name. While someone writes, a file may be wrong, and
+that is not looked at. <code>…/files/archive?folder=&lt;path&gt;</code> gives a folder as a <code>.zip</code>, or all files without a folder.</p>
+<p>Several may write in a file at once, and the cloud puts their changes in order. A file has a <code>revision</code>, the number of changes it
+has had. Whoever changes it says to which revision:</p>
+<ol>
+<li>They send their changes to <code>POST …/files/&lt;file&gt;/changes</code>. If the file has that revision still, they are made.</li>
+<li>If not, the answer is the status 409. They get what the others changed from <code>GET …/changes?since=&lt;revision&gt;</code>, make their own fit
+that, and send them again.</li>
+</ol>
+<p>A change is written as CodeMirror, the editor of the pages, has it: <code>[3, [1, "b"], 2]</code> keeps three letters, puts <code>b</code> in place of
+one, and keeps two. The pages leave the fitting to its package <code>@codemirror/collab</code>. A program that wants to write a whole file
+puts it at <code>…/files/&lt;file&gt;/content</code>, and the cloud finds out what has changed. The changes are kept for a day at most, and of a
+project the last 2000, or fewer if they have more than 1 MiB. One who was away for longer gets the status 410. They get the file
+anew with <code>?client_id=</code>, which says in <code>client_revision</code> up to where their own changes were taken, and make the rest fit that.</p>
+<p>A <strong>version</strong> is what a file was at a time, with a message if its author gave one. <code>POST …/files/&lt;file&gt;/versions</code> makes one, and
+a job that names a <code>file_version_id</code> says later which version it ran. The job has a copy of its circuits all the same, so it
+stays as it is when the file or the version is deleted. A file takes its versions with it.</p>
+<p><strong>Git</strong> has the same history in a repository. <code>GET …/files/bundle</code> gives one in a single file, a
+<a href="https://git-scm.com/docs/git-bundle">bundle</a>, which <code>git clone files.bundle</code> reads. It has a commit for each version, and one
+more for what has changed since. A repository is soon where everyone can read it, so a commit names its author by the part of their
+email before the <code>@</code> alone. <code>POST …/files/bundle</code> takes one in, as <code>git bundle create files.bundle --all</code> makes it:</p>
+<ul>
+<li>Of its branches, only the one in use is read. Its <code>.qasm</code> files become files, and the commits that changed them versions.</li>
+<li>A file that is no OpenQASM 3, or whose path is taken, is in <code>refused</code> with the reason. Of the versions, those that are no
+OpenQASM 3 are left out.</li>
+<li>A bundle has at most 16 MiB, and 64 MiB once it is unpacked. A file whose path has more than 1024 bytes is left out.</li>
+</ul>
+<p>Where each one’s cursor is goes through <code>…/files/&lt;file&gt;/cursor</code> to the others, and is not kept.</p>
 <h2 id="devices"><a class="header" href="#devices">Devices</a></h2>
 <p>The runner of a device opens two kinds of WebSockets:</p>
 <ul>
@@ -297,7 +332,7 @@ this job, and sends it. If the device does not run such circuits, the program is
 <li>The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
 project’s, once. The last job of a project may take more than is left.</li>
 <li>The cloud fetches the file with every shot and signal from the runner, and keeps it. Whoever asks for the file meanwhile
-reads it as it comes.</li>
+reads it as it comes. A page that draws it asks for one measurement, and gets at most 2000 of its shots.</li>
 </ol>
 <p>A program can hear sooner what is wrong with its circuits: <code>POST /api/v1/devices/&lt;device&gt;/check</code> takes the <code>params</code> of a job’s
 file and answers with <code>{"faults": [...]}</code>, empty if the device would take them. Each fault has a <code>message</code> and, as far as
@@ -333,7 +368,7 @@ Everyone sees when a device is booked, and only the one who booked it and admini
 <p>Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table <code>audit</code>.</p>
 <p>All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.</p>
 <h2 id="requests-and-notices"><a class="header" href="#requests-and-notices">Requests and notices</a></h2>
-<p>Who has no right to something asks for it: a project, more time, pulses of their own, or access to a project. An
+<p>Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
@@ -356,6 +391,8 @@ only what to ask for again, so nothing is shown there that the one who listens m
 <tr><td><code>notice</code></td><td>There is a new notice, or one was read, taken back or is over</td><td>The one it is for</td></tr>
 <tr><td><code>device</code></td><td>The device <code>name</code>, or its calibration</td><td>Everyone</td></tr>
 <tr><td><code>project</code></td><td>The project <code>id</code>, such as its name, its time or who is in it. Not that a job took time from it</td><td>Its members, and one who was until now</td></tr>
+<tr><td><code>file</code></td><td>The file <code>id</code> of the project <code>project_id</code>, or several without an <code>id</code>. With a <code>revision</code> it is the content alone</td><td>The members of the project</td></tr>
+<tr><td><code>cursor</code></td><td>Where <code>email</code> writes in the file <code>file_id</code>. The event has all there is: nothing is to be asked for</td><td>The members of the project</td></tr>
 <tr><td><code>queue</code></td><td>How many jobs wait for the device <code>device</code>. The cloud looks every five seconds</td><td>Everyone</td></tr>
 <tr><td><code>booking</code></td><td>The bookings of the device <code>device</code>, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere</td><td>Everyone</td></tr>
 <tr><td><code>everything</code></td><td>So much at once that some of it is not told</td><td></td></tr>
@@ -367,10 +404,11 @@ only what to ask for again, so nothing is shown there that the one who listens m
 long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
 all of it about themselves at <code>/api/v1/me/data</code>, and deletes it with <code>DELETE /api/v1/me</code>, in a browser only. Their bookings come
 from the devices, and <code>missing_devices</code> names those that did not answer. An administrator can delete a user too.</p>
-<p>Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs, and all else that has
-their name. Each device is asked to forget them as well: it cancels their jobs that have not ended and deletes their bookings
-to come. What it has of the others stays without their name until it deletes them by its own settings, after 14 days unless
-its operators chose otherwise. A device that is offline is asked when it is back. Whatever breaks off is done again within the hour.</p>
+<p>Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
+and all else that has their name. What they wrote in the files of other projects stays, without their name. Each device is asked
+to forget them as well: it cancels their jobs that have not ended and deletes their bookings to come. What it has of the others
+stays without their name until it deletes them by its own settings, after 14 days unless its operators chose otherwise. A device
+that is offline is asked when it is back. Whatever breaks off is done again within the hour.</p>
 <p>The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
 changed and by which id stays in the table <code>audit</code> for its time, where the id leads to nobody any more.</p>
 <p>An operator chooses how long the cloud keeps things: <a href="configuration.html#privacy">accounts that nobody uses</a>, jobs, requests,
@@ -455,6 +493,7 @@ reason in the address, as <code>/login?error=expired</code>. Nothing that the pr
 <tr><td><code>src/services/jobs</code></td><td>Jobs, their files, and their way to a device and back</td></tr>
 <tr><td><code>src/services/notices</code></td><td>What people are told, and its mail</td></tr>
 <tr><td><code>src/libs/db</code></td><td>The database, in SQLite or PostgreSQL. Its tables are in <code>migrations</code></td></tr>
+<tr><td><code>src/libs/git</code></td><td>Git repositories in one file</td></tr>
 <tr><td><code>tests</code></td><td>One program. <code>tests/utils</code> has a database for each test, and a provider that signs in whom a test says</td></tr>
 <tr><td><code>pkg</code></td><td>The package for Debian and Ubuntu, with the service</td></tr>
 </tbody>

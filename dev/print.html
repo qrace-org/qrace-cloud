@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f61b1501.js";
+            window.path_to_searchindex_js = "searchindex-0298a1c8.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -263,7 +263,7 @@ from their programs. The “qrace” in the name is read <em>/kreɪs/</em>, and 
 <p>A runner connects to the cloud, and never the other way round, so a laboratory opens no port. It also works alone.</p>
 <h2 id="what-it-looks-like"><a class="header" href="#what-it-looks-like">What it looks like</a></h2>
 <p>A circuit runs on a chip, and shows what it measured:</p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is sent, waits, runs and has its result"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is sent, waits, runs and has its result"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"></span></label></p>
 <p>An administrator calibrates a chip, sees how each step goes, and opens one to see what it measured:</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/calibration.gif" alt="The page of a calibration: its steps finish one after the other, and two of them show their charts"><span class="img-wrapper"><img src="pages/pictures/calibration.gif" alt="The page of a calibration: its steps finish one after the other, and two of them show their charts"></span></label></p>
 <p>The dashboard has one’s time, chips and jobs:</p>
@@ -378,6 +378,9 @@ print(job.result().get_counts())
 <p>The two qubits agree nearly always, as they should: they are entangled, and the chip errs now and then. Bob never talked to the
 runner, and the runner does not know him. The cloud passed the circuit on, kept the result, and took the time that it ran from the
 project that is only his.</p>
+<p>The page <strong>Run</strong> does the same without a program. <strong>Example</strong> gives a circuit, and <strong>Run</strong> sends it. Circuits stay there as
+files, which the members of a project can write together:</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"></span></label></p>
 <h2 id="6-give-more-time"><a class="header" href="#6-give-more-time">6. Give more time</a></h2>
 <p>Bob has 60 seconds. For more, he asks on the page <strong>Requests</strong>. Sign in as Ada, the administrator, in another browser or a private
 window:</p>
@@ -738,7 +741,8 @@ from = "The Lab &lt;cloud@example.com&gt;"
 server at <code>127.0.0.1</code>. Without <code>[mail]</code>, people read it on the cloud’s pages only.</p>
 <h2 id="limits"><a class="header" href="#limits">Limits</a></h2>
 <p><code>[limits]</code> keeps one user from taking the cloud from the others: the requests of an address, the sizes of files, the jobs that a
-project has waiting, <code>max_project_bytes</code> for all that its jobs keep here, and <code>max_booking_days</code> for how far ahead a device
+project has waiting, <code>max_project_bytes</code> for all that its jobs keep here, <code>max_project_file_bytes</code> for the circuits that its members keep as files, and
+<code>max_booking_days</code> for how far ahead a device
 can be booked. The runner of a device has <a href="#bookings-and-the-queue">rules of its own</a> for how long a booking is
 and how many a user has a day.</p>
 <h2 id="privacy"><a class="header" href="#privacy">Privacy</a></h2>
@@ -839,12 +843,13 @@ one that waits, or stops the one that runs before its next step. The chip then k
 <ul>
 <li><strong>New project</strong> needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
 that, in the project itself.</li>
-<li><strong>Add</strong> gives it more time than it has. A negative amount takes time away.</li>
+<li><strong>Add</strong> beside <strong>Time</strong> gives it more time than it has. A negative amount takes time away.</li>
+<li><strong>Add</strong> beside <strong>Extra storage</strong> lets its members keep more files than <code>max_project_file_bytes</code>.</li>
 <li><strong>Pulses</strong> lets its jobs set the pulses themselves.</li>
 <li><strong>Disable</strong> has its members run no jobs for it until it is enabled again.</li>
 <li><strong>Delete</strong> ends its tokens too, and the time that it has left is lost.</li>
 </ul>
-<p>Requests for time, projects and pulses are under <strong>Approvals</strong>, which owners of projects have too. An administrator sees there who
+<p>Requests for time, storage, projects and pulses are under <strong>Approvals</strong>, which owners of projects have too. An administrator sees there who
 resolved each.</p>
 <h2 id="users"><a class="header" href="#users">Users</a></h2>
 <p>Someone is in the list once they have signed in.</p>
@@ -950,6 +955,41 @@ its members, and an administrator on its time. Each user has a project of their 
 <li>A <strong>token</strong> of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
 project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.</li>
 </ul>
+<h2 id="files"><a class="header" href="#files">Files</a></h2>
+<p>The members of a project keep circuits as files, at <code>/api/v1/projects/&lt;project&gt;/files</code>. Only members see them: an administrator
+who is none does not. A path has the folders in it, as <code>pairs/bell.qasm</code>, so a folder is there as long as a file is in it. A
+project has at most 1000 files of 1 MiB with 10 000 versions, and <code>limits.max_project_file_bytes</code> for all of them together. An
+administrator gives a project more bytes than that. The files of a disabled project can still be read and changed: only
+its jobs are refused.</p>
+<p>A file that is created with something in it has to be OpenQASM 3, as <code>qrace-control</code> reads it, which the runners use too. If not,
+the answer has the <code>line</code> and <code>column</code>. So nothing else is uploaded by another name. While someone writes, a file may be wrong, and
+that is not looked at. <code>…/files/archive?folder=&lt;path&gt;</code> gives a folder as a <code>.zip</code>, or all files without a folder.</p>
+<p>Several may write in a file at once, and the cloud puts their changes in order. A file has a <code>revision</code>, the number of changes it
+has had. Whoever changes it says to which revision:</p>
+<ol>
+<li>They send their changes to <code>POST …/files/&lt;file&gt;/changes</code>. If the file has that revision still, they are made.</li>
+<li>If not, the answer is the status 409. They get what the others changed from <code>GET …/changes?since=&lt;revision&gt;</code>, make their own fit
+that, and send them again.</li>
+</ol>
+<p>A change is written as CodeMirror, the editor of the pages, has it: <code>[3, [1, "b"], 2]</code> keeps three letters, puts <code>b</code> in place of
+one, and keeps two. The pages leave the fitting to its package <code>@codemirror/collab</code>. A program that wants to write a whole file
+puts it at <code>…/files/&lt;file&gt;/content</code>, and the cloud finds out what has changed. The changes are kept for a day at most, and of a
+project the last 2000, or fewer if they have more than 1 MiB. One who was away for longer gets the status 410. They get the file
+anew with <code>?client_id=</code>, which says in <code>client_revision</code> up to where their own changes were taken, and make the rest fit that.</p>
+<p>A <strong>version</strong> is what a file was at a time, with a message if its author gave one. <code>POST …/files/&lt;file&gt;/versions</code> makes one, and
+a job that names a <code>file_version_id</code> says later which version it ran. The job has a copy of its circuits all the same, so it
+stays as it is when the file or the version is deleted. A file takes its versions with it.</p>
+<p><strong>Git</strong> has the same history in a repository. <code>GET …/files/bundle</code> gives one in a single file, a
+<a href="https://git-scm.com/docs/git-bundle">bundle</a>, which <code>git clone files.bundle</code> reads. It has a commit for each version, and one
+more for what has changed since. A repository is soon where everyone can read it, so a commit names its author by the part of their
+email before the <code>@</code> alone. <code>POST …/files/bundle</code> takes one in, as <code>git bundle create files.bundle --all</code> makes it:</p>
+<ul>
+<li>Of its branches, only the one in use is read. Its <code>.qasm</code> files become files, and the commits that changed them versions.</li>
+<li>A file that is no OpenQASM 3, or whose path is taken, is in <code>refused</code> with the reason. Of the versions, those that are no
+OpenQASM 3 are left out.</li>
+<li>A bundle has at most 16 MiB, and 64 MiB once it is unpacked. A file whose path has more than 1024 bytes is left out.</li>
+</ul>
+<p>Where each one’s cursor is goes through <code>…/files/&lt;file&gt;/cursor</code> to the others, and is not kept.</p>
 <h2 id="devices-1"><a class="header" href="#devices-1">Devices</a></h2>
 <p>The runner of a device opens two kinds of WebSockets:</p>
 <ul>
@@ -978,7 +1018,7 @@ this job, and sends it. If the device does not run such circuits, the program is
 <li>The runner tells how the job goes, and at last what it measured. The seconds that the job ran are taken from the
 project’s, once. The last job of a project may take more than is left.</li>
 <li>The cloud fetches the file with every shot and signal from the runner, and keeps it. Whoever asks for the file meanwhile
-reads it as it comes.</li>
+reads it as it comes. A page that draws it asks for one measurement, and gets at most 2000 of its shots.</li>
 </ol>
 <p>A program can hear sooner what is wrong with its circuits: <code>POST /api/v1/devices/&lt;device&gt;/check</code> takes the <code>params</code> of a job’s
 file and answers with <code>{"faults": [...]}</code>, empty if the device would take them. Each fault has a <code>message</code> and, as far as
@@ -1014,7 +1054,7 @@ Everyone sees when a device is booked, and only the one who booked it and admini
 <p>Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table <code>audit</code>.</p>
 <p>All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.</p>
 <h2 id="requests-and-notices"><a class="header" href="#requests-and-notices">Requests and notices</a></h2>
-<p>Who has no right to something asks for it: a project, more time, pulses of their own, or access to a project. An
+<p>Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
@@ -1037,6 +1077,8 @@ only what to ask for again, so nothing is shown there that the one who listens m
 <tr><td><code>notice</code></td><td>There is a new notice, or one was read, taken back or is over</td><td>The one it is for</td></tr>
 <tr><td><code>device</code></td><td>The device <code>name</code>, or its calibration</td><td>Everyone</td></tr>
 <tr><td><code>project</code></td><td>The project <code>id</code>, such as its name, its time or who is in it. Not that a job took time from it</td><td>Its members, and one who was until now</td></tr>
+<tr><td><code>file</code></td><td>The file <code>id</code> of the project <code>project_id</code>, or several without an <code>id</code>. With a <code>revision</code> it is the content alone</td><td>The members of the project</td></tr>
+<tr><td><code>cursor</code></td><td>Where <code>email</code> writes in the file <code>file_id</code>. The event has all there is: nothing is to be asked for</td><td>The members of the project</td></tr>
 <tr><td><code>queue</code></td><td>How many jobs wait for the device <code>device</code>. The cloud looks every five seconds</td><td>Everyone</td></tr>
 <tr><td><code>booking</code></td><td>The bookings of the device <code>device</code>, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere</td><td>Everyone</td></tr>
 <tr><td><code>everything</code></td><td>So much at once that some of it is not told</td><td></td></tr>
@@ -1048,10 +1090,11 @@ only what to ask for again, so nothing is shown there that the one who listens m
 long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
 all of it about themselves at <code>/api/v1/me/data</code>, and deletes it with <code>DELETE /api/v1/me</code>, in a browser only. Their bookings come
 from the devices, and <code>missing_devices</code> names those that did not answer. An administrator can delete a user too.</p>
-<p>Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs, and all else that has
-their name. Each device is asked to forget them as well: it cancels their jobs that have not ended and deletes their bookings
-to come. What it has of the others stays without their name until it deletes them by its own settings, after 14 days unless
-its operators chose otherwise. A device that is offline is asked when it is back. Whatever breaks off is done again within the hour.</p>
+<p>Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
+and all else that has their name. What they wrote in the files of other projects stays, without their name. Each device is asked
+to forget them as well: it cancels their jobs that have not ended and deletes their bookings to come. What it has of the others
+stays without their name until it deletes them by its own settings, after 14 days unless its operators chose otherwise. A device
+that is offline is asked when it is back. Whatever breaks off is done again within the hour.</p>
 <p>The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
 changed and by which id stays in the table <code>audit</code> for its time, where the id leads to nobody any more.</p>
 <p>An operator chooses how long the cloud keeps things: <a href="#privacy">accounts that nobody uses</a>, jobs, requests,
@@ -1136,6 +1179,7 @@ reason in the address, as <code>/login?error=expired</code>. Nothing that the pr
 <tr><td><code>src/services/jobs</code></td><td>Jobs, their files, and their way to a device and back</td></tr>
 <tr><td><code>src/services/notices</code></td><td>What people are told, and its mail</td></tr>
 <tr><td><code>src/libs/db</code></td><td>The database, in SQLite or PostgreSQL. Its tables are in <code>migrations</code></td></tr>
+<tr><td><code>src/libs/git</code></td><td>Git repositories in one file</td></tr>
 <tr><td><code>tests</code></td><td>One program. <code>tests/utils</code> has a database for each test, and a provider that signs in whom a test says</td></tr>
 <tr><td><code>pkg</code></td><td>The package for Debian and Ubuntu, with the service</td></tr>
 </tbody>
@@ -2383,7 +2427,9 @@ uploaded with <code>src/libs/circuits</code>, which starts no instrument or twin
 <p>A job file’s <code>params</code> (<code>CircuitJobParams</code>, in <code>src/libs/circuits/circuit.rs</code>) hold OpenQASM 3
 circuits, with <code>shots</code>, <code>meas_level</code> and <code>meas_return</code>. Each circuit has a <code>name</code>, its
 <code>qasm</code> and, optionally, <code>num_clbits</code>: if given, it must match the classical bits the OpenQASM
-declares; if not, the circuit has those.</p>
+declares; if not, the circuit has those. A circuit that includes files has them in <code>includes</code>, each text by the name in its
+<code>include</code>, as <code>{"gates.qasm": "gate flip a { x a; }"}</code>. What is wrong in one of them is told with its name and the place
+there, at the <code>line</code> of the <code>include</code>.</p>
 <p><code>meas_level</code> says how far the measurements are worked out:</p>
 <div class="table-wrapper">
 <table>
@@ -3400,17 +3446,44 @@ and catches up when it is shown. A new kind of query gets its place in the list 
 </ul>
 <p><code>lib/api/schema.d.ts</code> is made from <code>api/openapi/openapi.json</code> by <code>npm run generate:api</code>, and is never edited. A page that asks for
 something that the cloud lacks does not build.</p>
-<p>What is neither the cloud’s nor part of the address, such as whether the page is dark, is in the store of <code>lib/app-state.ts</code>.</p>
+<p>What is neither the cloud’s nor part of the address, such as whether the page is dark, is in the store of <code>lib/app-state.ts</code>, or in
+one of the page that alone needs it.</p>
 <h2 id="what-a-cloud-lets-its-pages-do"><a class="header" href="#what-a-cloud-lets-its-pages-do">What a cloud lets its pages do</a></h2>
-<p>A cloud tells browsers to load nothing from anywhere else (<code>Content-Security-Policy: default-src 'self'</code>). Fonts and
-pictures are therefore files of the build, and never <code>data:</code> addresses or links to other sites, and a page has no <code>&lt;script&gt;</code>
-or <code>&lt;style&gt;</code> with content in it. The development server does not say so, so look at a part in a cloud too.</p>
+<p>A cloud tells browsers to load nothing from anywhere else (<code>Content-Security-Policy: default-src 'self'</code>), and to run no code
+but its own files and WebAssembly. Fonts and pictures are therefore files of the build, and never <code>data:</code> addresses or links to
+other sites, and a page has no <code>&lt;script&gt;</code> or <code>&lt;style&gt;</code> with content in it. The development server does not say so, so look at a
+part in a cloud too.</p>
 <p>Radix keeps a page still behind a dialog or a menu with the package <code>react-style-singleton</code>, which adds a <code>&lt;style&gt;</code>. The build
 puts <code>lib/style-singleton.ts</code> in its place, which makes a style sheet from the script, as the policy allows. Its select adds
 another <code>&lt;style&gt;</code>, which <code>vite.config.ts</code> takes out. Zod would make functions from text, so schemas import it from <code>lib/zod.ts</code>,
 which has it do without.</p>
 <p><code>QasmEditor</code> is in a shadow root, where CodeMirror brings its styles from the script as well. <code>index.css</code> does not reach it there, so its
-look is in the file of the component.</p>
+look is in <code>lib/qasm/editor-theme.ts</code>.</p>
+<p><code>lib/qasm/language-server.ts</code> gives that editor <a href="https://qrace-org.github.io/qrace/sdk/reference/language-server.html">qrace’s language server</a>,
+which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
+can say, such as that it has too few qubits, comes from the cloud once the circuit is run.</p>
+<h2 id="the-editor-of-the-page-run"><a class="header" href="#the-editor-of-the-page-run">The editor of the page Run</a></h2>
+<ul>
+<li><strong><code>pages/run/components/workspace.tsx</code></strong> joins the parts: the list of files, the editors of those that are open, and the panel with
+results and jobs. <code>react-resizable-panels</code> makes them as wide as one drags them.</li>
+<li><strong><code>pages/run/run-page-state.ts</code></strong> is what the browser remembers of it, such as which files are open and where the panel is. The
+address says which job is open.</li>
+<li><strong><code>lib/shared-file/content.ts</code></strong> keeps an editor and its file in the cloud the same, a second after the last key, with
+<code>@codemirror/collab</code>. <a href="#files">The cloud</a> puts the changes of all who write in one order.
+What the cloud does not take, it sends again, also once another page is shown. The browser asks before the tab is closed meanwhile,
+and the page before the file is.</li>
+<li><strong><code>lib/shared-file/catch-up.ts</code></strong> brings an editor up to date that was away for so long that the cloud forgot what each change was. It
+compares whole lines.</li>
+<li><strong><code>lib/shared-file/cursors.ts</code></strong> shows where the others write.</li>
+<li><strong>A file that is open keeps its editor</strong> while another is in front, and so what can be undone. It is asked for once it is shown.</li>
+<li><strong>Two circuits are compared</strong> by <code>@codemirror/merge</code>, in a shadow root as well.</li>
+<li><strong><code>lib/qasm/includes.ts</code></strong> finds the files that a circuit includes, each beside the one that includes it, as <code>qrace</code> does on a disk.
+A chip gets them by name, so two files of one name in different folders cannot both be included.</li>
+<li><strong>The raw data of a job</strong> comes one measurement at a time, and only once it is asked for, as its file may be large. <code>components/charts/</code>
+has the charts that calibrations draw with too.</li>
+<li><strong>Run</strong> saves the file, has the chip’s cloud check it, keeps a version of it, and makes a job that names that version. Without room
+for one, or if another member has changed the file since it was checked, the job names none.</li>
+</ul>
 <p><code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
 <h2 id="how-it-looks"><a class="header" href="#how-it-looks">How it looks</a></h2>
 <ul>
@@ -3470,48 +3543,26 @@ signs in with an email of its own. <code>playwright/cloud/start.ts</code> starts
 Changelog</a>, and versions are <code>{year}.{minor}.{patch}</code>, with <code>-rc.{number}</code> for a
 candidate. An entry starts with the part it is about: the cloud, the runner or the pages.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
-<h2 id="202710-rc3---2027-01-01"><a class="header" href="#202710-rc3---2027-01-01">[2027.1.0-rc.3] - 2027-01-01</a></h2>
-<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
-<ul>
-<li><strong>Runner</strong>: with qrace 2027.1.4, a recipe’s <code>cz_parametrization</code> takes half to a third of the time on a broad sweep of currents,
-and its <code>coupler_dc_spectroscopy</code> finds the curve of more couplers.</li>
-</ul>
-<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
-<ul>
-<li><strong>Cloud</strong>: the NOTICE of the packages names tergite-frontend, tergite-backend and shadcn/ui, whose code qrace-cloud has in it,
-with their authors and licences. It left them out.</li>
-</ul>
-<h2 id="202710-rc2---2027-01-01"><a class="header" href="#202710-rc2---2027-01-01">[2027.1.0-rc.2] - 2027-01-01</a></h2>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
-<ul>
-<li><strong>Cloud</strong>: each project has the number of its members, which the lists of projects show.</li>
-<li><strong>Runner</strong>: an estimate of when a waiting job starts, from the jobs and bookings before it. The job’s page shows it.</li>
-<li><strong>Runner</strong>: settings with which a laboratory keeps its cloud from administering the device, or from sending pulses.</li>
-<li><strong>Pages</strong>: the single shots of a calibration, as the share in each state or in the IQ plane.</li>
-</ul>
-<h3 id="changed-1"><a class="header" href="#changed-1">Changed</a></h3>
-<ul>
-<li><strong>Cloud</strong>: the file of what a job measured is passed on while it still comes from the runner. A large one began only
-once all of it had come.</li>
-<li><strong>Runner</strong>: a job that is cancelled while it runs stops within a second or two. It used to run to its end.</li>
-</ul>
-<h3 id="fixed-1"><a class="header" href="#fixed-1">Fixed</a></h3>
-<ul>
-<li><strong>Pages</strong>: some lists ended at the first 200 entries, which is as many as the cloud gives at once.</li>
-</ul>
-<h2 id="202710-rc1---2027-01-01"><a class="header" href="#202710-rc1---2027-01-01">[2027.1.0-rc.1] - 2027-01-01</a></h2>
-<p>The first candidate. The pages come from tergite-frontend’s dashboard, the cloud from its server MSS, and the runner
+<h2 id="202710---2027-01-02"><a class="header" href="#202710---2027-01-02">[2027.1.0] - 2027-01-02</a></h2>
+<p>The first release. The pages come from tergite-frontend’s dashboard, the cloud from its server MSS, and the runner
 from tergite-backend.</p>
-<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
 <ul>
 <li><strong>Cloud</strong>: many chips behind one address, for people who sign in with their organization. It has projects with time on
 the chips, bookings, requests, notices and a documented HTTP API. The runners connect to it, and open no port.</li>
 <li><strong>Cloud</strong>: administrators add, move and delete chips while it runs. <code>qrace-cloud new-chip</code> adds one on the server.</li>
 <li><strong>Cloud</strong>: circuits that a chip would not run are refused before there is a job of them, with the line and the reason.</li>
+<li><strong>Cloud</strong>: the members of a project keep circuits as files, in folders, up to <code>max_project_file_bytes</code> together. Several may
+write in one file at once. What is uploaded has to be OpenQASM 3, or the line and the reason are told.</li>
+<li><strong>Cloud</strong>: versions of a file, with who made each and a message. A job names the version that it ran.</li>
+<li><strong>Cloud</strong>: a folder is downloaded as a <code>.zip</code>. All files of a project and their versions go to git and come from it, as a bundle
+at <code>/projects/{id}/files/bundle</code>.</li>
+<li><strong>Cloud</strong>: a job tells its measurements one by one, at <code>/jobs/{id}/measurements</code>, with at most 2000 of the shots.</li>
 <li><strong>Cloud</strong>: jobs are taken only for chips that are online.</li>
 <li><strong>Cloud</strong>: a booking is moved to another time in one step.</li>
 <li><strong>Cloud</strong>: a request shows who decided on it, to those who may decide. An administrator can grant another time than
 was asked for.</li>
+<li><strong>Cloud</strong>: a user asks for more storage for the files of a project, which an administrator grants or gives unasked.</li>
 <li><strong>Cloud</strong>: administrators list all announcements, also those for later or over, with whom each is for.</li>
 <li><strong>Cloud</strong>: a new email at the provider is taken over at the next sign-in, unless another user has it.</li>
 <li><strong>Cloud</strong>: the data that one exports has one’s bookings, past ones too, and names the chips that were offline.</li>
@@ -3522,7 +3573,10 @@ configuration as it is.</li>
 <li><strong>Cloud</strong>: documentation of what administrators do.</li>
 <li><strong>Runner</strong>: jobs on one or more chips, with bookings, a queue, and recalibration on a schedule or by recipe. They come
 from a cloud, or from clients with registered keys.</li>
+<li><strong>Runner</strong>: settings with which a laboratory keeps its cloud from administering the device, or from sending pulses.</li>
 <li><strong>Runner</strong>: jobs at <code>meas_level</code> 0, 1 and 2, with all that a job measured in a <code>.npz</code> file for numpy.</li>
+<li><strong>Runner</strong>: a circuit includes files of its own, sent with it as <code>includes</code>.</li>
+<li><strong>Runner</strong>: an estimate of when a waiting job starts, from the jobs and bookings before it. The job’s page shows it.</li>
 <li><strong>Runner</strong>: <code>POST /jobs/check</code> says what is wrong with circuits, with the line and the column.</li>
 <li><strong>Runner</strong>: <code>qrace-runner register</code> connects it to a cloud, with a token that works once.</li>
 <li><strong>Runner</strong>: it tells the cloud its version, which the cloud’s API gives with each chip. Both log it if their minor
@@ -3535,15 +3589,26 @@ setting.</li>
 <li><strong>Cloud</strong> and <strong>Runner</strong>: an archive with the programs for macOS on Apple silicon, to try them.</li>
 <li><strong>Pages</strong>: a dashboard with the chips, one’s next bookings and one’s last jobs.</li>
 <li><strong>Pages</strong>: the chips, each with its state, waiting jobs, qubits, parameters and next bookings.</li>
-<li><strong>Pages</strong>: an editor for OpenQASM that marks what the chip would not run and shows the same in Python, and one’s jobs
-with their counts and files.</li>
+<li><strong>Pages</strong>: Run is an editor for the files of a project, with folders, tabs, and results below or beside them. Files save
+themselves, and several people see each other write.</li>
+<li><strong>Pages</strong>: that editor marks a mistake as it is typed, finishes the circuit’s own names, shows what a name is under the pointer,
+and formats with Shift+Alt+F. What only the chip can refuse is marked once the circuit is run. It shows the same in Python.</li>
+<li><strong>Pages</strong>: a file has a history. Ctrl+S saves a version, and so does each run. One is compared with the file side by side, and
+restored.</li>
+<li><strong>Pages</strong>: circuits are uploaded by a button or by dropping them on the list, and files and folders downloaded. A git repository
+is uploaded too, and all files are downloaded as one.</li>
+<li><strong>Pages</strong>: a file includes others of its project, by their path from its folder. A mistake in one is told with its name.</li>
+<li><strong>Pages</strong>: one’s jobs, with their counts and files. A job’s circuits are saved to files.</li>
+<li><strong>Pages</strong>: a job shows its raw data: the shots of each qubit in the IQ plane, coloured by their outcome, or the signal over time.</li>
 <li><strong>Pages</strong>: the bookings of a chip on a calendar, or as a list on a phone, to book and to cancel. What the chip would
 refuse is said before it is asked.</li>
 <li><strong>Pages</strong>: a calibration as a graph of its steps, while it runs and after it, with the sweep and the fitted curve of
 every qubit and coupler.</li>
+<li><strong>Pages</strong>: the single shots of a calibration, as the share in each state or in the IQ plane. An administrator sees the calibration
+of the chosen chip on the page Run too.</li>
 <li><strong>Pages</strong>: projects with the time that they have left. Owners add and remove members, and transfer or delete the
 project. Members can leave.</li>
-<li><strong>Pages</strong>: requests for time, a new project, access to a project or pulses. Owners and administrators approve or
+<li><strong>Pages</strong>: requests for time, storage, a new project, access to a project or pulses. Owners and administrators approve or
 reject them, and the menu shows how many are pending.</li>
 <li><strong>Pages</strong>: tokens for programs, each with an expiry and the lines of Python that use it.</li>
 <li><strong>Pages</strong>: administrators add, move, disable and delete chips, and calibrate them now or on a schedule. The page gives
@@ -3937,6 +4002,10 @@ none of its code.</p>
 <ul>
 <li>Implemented the Qiskit pulse simulator</li>
 <li>Hardware configuration cleanup with TOML</li>
+</ul>
+<h3 id="andreas-bengtsson"><a class="header" href="#andreas-bengtsson">Andreas Bengtsson</a></h3>
+<ul>
+<li>Contributions to tergite-backend</li>
 </ul>
 <h3 id="qpi-driver"><a class="header" href="#qpi-driver">qpi-driver</a></h3>
 <ul>
