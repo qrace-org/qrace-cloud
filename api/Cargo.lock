@@ -2394,9 +2394,9 @@ dependencies = [
 
 [[package]]
 name = "qrace-control"
-version = "2027.1.6"
+version = "2027.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28b3104489e444482b54914c15eca01265addaee5d285f99a205d0c778de6cdb"
+checksum = "fce313822d970bca709730c29483a70ace1637be09c1fcbf2bf35adb5394bab9"
 dependencies = [
  "npyz",
  "num-complex",

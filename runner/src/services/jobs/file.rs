@@ -14,6 +14,7 @@
 //! with its error as pydantic writes it
 
 use std::collections::BTreeMap;
+use std::slice;
 
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
@@ -182,7 +183,7 @@ impl Errors {
         };
         let mut includes = BTreeMap::new();
         for (name, value) in entries {
-            let text = self.read_text(&[loc, &[name.clone()]].concat(), value)?;
+            let text = self.read_text(&[loc, slice::from_ref(name)].concat(), value)?;
             includes.insert(name.clone(), text);
         }
         Some(includes)

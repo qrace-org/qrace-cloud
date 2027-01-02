@@ -26,7 +26,7 @@ use qrace_control::schedule::{
     self, Complex64, ConversionOptions, LoopStrategy, ProgramSummary, PulseOperation as Op,
     QuantumDevice, Schedule,
 };
-use qrace_control::{Detail, Position, qasm};
+use qrace_control::{Detail, ErrorKind, Position, qasm};
 use serde::{Deserialize, Serialize};
 
 use crate::libs::circuits::circuit::{
@@ -471,6 +471,9 @@ fn get_summary(circuit: &QasmCircuit) -> Result<ProgramSummary, CircuitError> {
             }
             // what is evaluated here is a register's size
             Some(Detail::UnknownValue { .. }) => CircuitError::unsupported_at(&error, NOT_A_NUMBER),
+            _ if error.kind == ErrorKind::Unsupported => {
+                CircuitError::unsupported_at(&error, get_generic_refusal(&error))
+            }
             _ => refuse_invalid_qasm(circuit, &error),
         }
     })

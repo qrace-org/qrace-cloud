@@ -30,7 +30,7 @@ lettre = { version = "0.11", default-features = false, features = ["builder", "r
 npyz = { version = "0.9", features = ["complex"] }
 num-complex = "0.4"
 openidconnect = { version = "4", default-features = false }
-qrace-control = "2027.1.5"
+qrace-control = "2027.1.8"
 # rand 0.8 is what rsa 0.9 takes.
 rand = "0.8"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }

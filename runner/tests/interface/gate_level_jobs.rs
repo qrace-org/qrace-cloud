@@ -12,6 +12,7 @@
 
 //! What an upload refuses, and what the workers make of the circuits
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use qrace_runner::libs::config;
@@ -146,6 +147,32 @@ async fn a_check_says_in_which_file_that_a_circuit_includes_a_mistake_is() {
         refusal(syntax, 1, Some(4), Some(0))["detail"].clone(),
     ];
     assert_eq!(checked.both(), (200, json!({"faults": faults})));
+}
+
+#[tokio::test]
+async fn a_check_refuses_files_that_are_included_again_and_again() {
+    let api = TestApi::of(SYSTEM).await;
+    api.publish().await;
+    let user = api.new_user().await;
+    let includes: BTreeMap<_, _> = (0..40)
+        .map(|index| {
+            let next = format!("include \"{}.qasm\";\n", index + 1);
+            (format!("{index}.qasm"), next.repeat(2))
+        })
+        .chain([("40.qasm".to_owned(), String::new())])
+        .collect();
+    let mut circuit = circuit("bomb", "include \"0.qasm\";", 1);
+    circuit["includes"] = json!(includes);
+
+    let body = json!({"params": params(&[circuit])});
+    let checked = api.json("/jobs/check", &cloud_user(&user), &body).await;
+
+    let message = checked.json()["faults"][0]["message"].to_string();
+    assert!(
+        message.contains("more than 100 times together"),
+        "{message}"
+    );
+    assert!(!message.contains("not valid"), "{message}");
 }
 
 #[tokio::test]
