@@ -18,10 +18,14 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**, **Runner**: each release has a file `SHA256SUMS`, to check its packages with. Before, one compared them by eye with what
   GitHub shows.
 - **Cloud**: a token that a member makes for an encrypted project opens it, until the token ends. Before, no token did.
+- **Cloud**, **Runner**: the circuits, results and errors of a job of an encrypted project are stored so that only its members open them,
+  at the runner too. A runner older than 2027.2 gets no such job.
 
 ### Changed
 
 - **Cloud**, **Runner**: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.
+- **Runner**: it tells the cloud a public key as it opens its link, and has the new route `PUT /jobs/{job_id}/key`. A job of an encrypted
+  project has `sealed_result` and `sealed_reason` in its events and its record.
 - **Cloud**: administrators see of another's job only whose it is, its chip, project, times, size and how it ended, and can cancel
   it. The job then says so. Before, they read and deleted its circuits, results, files and errors.
 - **Cloud**: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could

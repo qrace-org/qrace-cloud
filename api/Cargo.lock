@@ -2501,6 +2501,7 @@ dependencies = [
  "hpke",
  "http",
  "http-body-util",
+ "http-range-header",
  "lettre",
  "npyz",
  "num-complex",

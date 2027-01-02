@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 use crate::libs::calibrator::{Cancellation, Update};
 use crate::libs::circuits::CircuitJobParams;
 use crate::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
+use crate::libs::crypto::JobKey;
 use crate::libs::executor::{
     ExecutorError, QraceControlExecutor, create_experiment_folder, preprocess_circuits, run_job,
 };
@@ -33,22 +34,24 @@ pub trait Executor: Send {
     fn create_experiment_folder(&self) -> Result<(String, PathBuf), ExecutorError>;
 
     /// Compiles the job's circuits, keeping what its run needs in the folder, and gets the
-    /// seconds they would take
+    /// seconds they would take. With a key, all that it writes is encrypted with it
     fn preprocess(
         &self,
         params: &CircuitJobParams,
         job_id: &str,
         results_folder: &Path,
         tuid: String,
+        key: Option<&JobKey>,
     ) -> Result<f64, ExecutorError>;
 
     /// Runs the preprocessed job, and gets the path of its results file. One that is cancelled meanwhile
-    /// fails
+    /// fails. The key is the one it was preprocessed with, and encrypts the results too
     fn run(
         &self,
         job_id: &str,
         inputs_folder: &Path,
         cancellation: &Cancellation,
+        key: Option<&JobKey>,
     ) -> Result<PathBuf, ExecutorError>;
 
     /// Recalibrates with a recipe's nodes, or every node without one, and gets the device's
@@ -89,8 +92,10 @@ impl Executor for QraceControlExecutor {
         job_id: &str,
         results_folder: &Path,
         tuid: String,
+        key: Option<&JobKey>,
     ) -> Result<f64, ExecutorError> {
-        let (duration, _) = preprocess_circuits(self, params, job_id, results_folder, Some(tuid))?;
+        let (duration, _) =
+            preprocess_circuits(self, params, job_id, results_folder, Some(tuid), key)?;
         Ok(duration)
     }
 
@@ -99,8 +104,9 @@ impl Executor for QraceControlExecutor {
         job_id: &str,
         inputs_folder: &Path,
         cancellation: &Cancellation,
+        key: Option<&JobKey>,
     ) -> Result<PathBuf, ExecutorError> {
-        run_job(self, job_id, inputs_folder, cancellation)
+        run_job(self, job_id, inputs_folder, cancellation, key)
     }
 
     fn recalibrate(

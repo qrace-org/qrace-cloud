@@ -48,10 +48,12 @@ pub struct Agenda {
 }
 
 impl Agenda {
-    /// The agenda of the device from now on
+    /// The agenda of the device from now on. Jobs whose key is not encrypted for the runner of the public key
+    /// are not in it, as nobody knows when they get one
     pub async fn read(
         db: &Db,
         device_name: &str,
+        runner: Option<&str>,
         max_idle: TimeDelta,
         now: DateTime<Utc>,
     ) -> Result<Self, DbError> {
@@ -62,7 +64,7 @@ impl Agenda {
         };
         let mut agenda = Self {
             free_at: now,
-            jobs: fetch_waiting(db, device_name).await?,
+            jobs: fetch_waiting(db, device_name, runner).await?,
             bookings: bookings::list(db, device_name, &unended).await?,
             max_idle,
             last_runs: HashMap::new(),
@@ -151,13 +153,17 @@ impl Agenda {
 }
 
 /// The device's jobs that wait to run, compiled or not, the oldest first
-async fn fetch_waiting(db: &Db, device_name: &str) -> Result<Vec<WaitingJob>, DbError> {
+async fn fetch_waiting(
+    db: &Db,
+    device_name: &str,
+    runner: Option<&str>,
+) -> Result<Vec<WaitingJob>, DbError> {
     let sql = format!(
         "SELECT job_id, user_id, estimated_duration, is_booking_excluded FROM job \
          WHERE device_name = $1 AND stage IN ('PRE_PROC_Q', 'PRE_PROC_W', 'EXEC_Q') \
-         AND status NOT IN {ENDED} ORDER BY created_at"
+         AND status NOT IN {ENDED} AND (sealed_for IS NULL OR sealed_for = $2) ORDER BY created_at"
     );
-    let rows = db.fetch(&sql, &[device_name.into()]).await?;
+    let rows = db.fetch(&sql, &[device_name.into(), runner.into()]).await?;
     rows.iter().map(read_waiting).collect()
 }
 

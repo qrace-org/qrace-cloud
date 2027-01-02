@@ -15,6 +15,7 @@
 use tracing_subscriber::filter::{LevelFilter, Targets};
 
 use crate::cli::ServeArgs;
+use crate::cli::job_keys;
 use crate::cli::logs::{parse_level, set_up_logging};
 use crate::http::{ACCESS_LOG, CLIENTS_LOG, LINK_LOG, ServeOptions, serve};
 use crate::libs::config::Devices;
@@ -24,10 +25,12 @@ use crate::libs::config::Devices;
 pub fn run(devices: &Devices, args: &ServeArgs) -> Result<(), String> {
     let level = parse_level(&devices.default_device().log_level);
     set_up_logging(filter_logs(level));
+    let job_keys = job_keys::read_given()?;
     let options = ServeOptions {
         host: args.api.host.clone(),
         port: args.api.port,
         forwarded_allow_ips: args.api.forwarded_allow_ips.clone(),
+        job_keys,
     };
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

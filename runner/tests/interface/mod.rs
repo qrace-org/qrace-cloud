@@ -19,6 +19,7 @@ mod clients;
 mod commands;
 mod devices;
 mod dispatcher;
+mod encrypted_jobs;
 mod gate_level_jobs;
 mod jobs;
 mod link;

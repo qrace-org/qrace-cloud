@@ -12,6 +12,8 @@
 
 //! Jobs, for the people who send them.
 
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -25,14 +27,17 @@ use utoipa::{IntoParams, ToSchema};
 
 use super::body::{Body, check_length};
 use super::caller::SignedIn;
+use super::encryption::explain_locked;
 use super::page::{Page, Part};
 use super::{API_PATH, Shared};
 use crate::error::{ApiError, ErrorBody};
-use crate::services::accounts::Project;
-use crate::services::devices::{Asker, Fault, Request};
+use crate::libs::crypto::JobKey;
+use crate::services::accounts::{OpenProject, Project};
+use crate::services::devices::{Asker, Fault, Request, RunnerKey};
 use crate::services::jobs;
 use crate::services::jobs::{
-    Data, Delivery, JobFilter, JobResult, JobSource, JobStatus, NewJob, Timestamps, find_faults,
+    Data, Delivery, JobError, JobFilter, JobResult, JobSource, JobStatus, NewJob, Reason,
+    Timestamps, find_faults,
 };
 
 const MAX_TEXT: usize = 200;
@@ -63,6 +68,13 @@ pub struct Job {
     /// The file of the project that it ran. Left out if its circuits are from elsewhere, or once that is gone.
     #[serde(skip_serializing_if = "Option::is_none")]
     source: Option<JobSource>,
+    /// Whether what is in it is stored in a form that only the members of its project open.
+    is_encrypted: bool,
+    /// Why one cannot open it, so that its name, what it measured and the reasons that quote it are missing. Left out if one can.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    locked_reason: Option<String>,
+    /// Whether it waits until somebody who can open its project is there, as the runner of its device has restarted.
+    is_waiting_for_key: bool,
     status: JobStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     failure_reason: Option<String>,
@@ -144,6 +156,14 @@ pub struct Cancellation {
     reason: Option<String>,
 }
 
+/// Shows jobs to the one who asks, and opens each of their projects once.
+pub struct JobViewer<'a> {
+    shared: &'a Shared,
+    signed_in: &'a SignedIn,
+    /// The encrypted ones by their ids, or why one cannot open them.
+    projects: HashMap<String, Result<OpenProject, String>>,
+}
+
 /// Which jobs to list.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -160,12 +180,15 @@ pub struct Which {
 }
 
 impl Shared {
-    /// A job as its user sees it.
-    pub fn show(&self, job: jobs::Job) -> Job {
+    /// A job as its user sees it, with the reason if they cannot open it.
+    fn show(&self, job: jobs::Job, locked_reason: Option<String>) -> Job {
         let reason_if = |status| job.reason.clone().filter(|_| job.status == status);
         let has_data = matches!(job.data, Data::Remote | Data::Kept);
         let has_circuits = job.delivery != Delivery::Awaited;
         Job {
+            is_encrypted: job.is_encrypted(),
+            locked_reason,
+            is_waiting_for_key: self.courier.is_key_missing(&job),
             circuits_url: has_circuits.then(|| self.get_url(&format!("/jobs/{}/circuits", job.id))),
             download_url: has_data.then(|| self.get_url(&format!("/jobs/{}/data", job.id))),
             failure_reason: reason_if(JobStatus::Failed),
@@ -194,13 +217,51 @@ impl Shared {
         format!("{url}{API_PATH}{path}")
     }
 
-    /// A job as a user may see it: whole if it is their own, and for an administrator as they see that of another.
-    pub fn show_to(&self, signed_in: &SignedIn, job: jobs::Job) -> Job {
-        if is_own(signed_in, &job) {
-            self.show(job)
-        } else {
-            show_outside(job)
+    /// Opens the key of a job. None if it is not encrypted.
+    pub async fn open_job_key(
+        &self,
+        signed_in: &SignedIn,
+        job: &jobs::Job,
+    ) -> Result<Option<JobKey>, ApiError> {
+        if !job.is_encrypted() {
+            return Ok(None);
         }
+        let project_id = job.project_id.as_deref().ok_or(JobError::Gone)?;
+        let project = self.open_project_of_job(signed_in, project_id).await?;
+        Ok(job.open_key(&project)?)
+    }
+
+    /// Opens the project of a job. The user may have left it since.
+    async fn open_project_of_job(
+        &self,
+        signed_in: &SignedIn,
+        project_id: &str,
+    ) -> Result<OpenProject, ApiError> {
+        match self.open_project_of_jobs(signed_in, project_id).await {
+            Err(ApiError::NotFound(_)) => Err(ApiError::Locked(
+                "the job is encrypted, and only the members of its project can open it",
+            )),
+            opened => opened,
+        }
+    }
+
+    /// Opens the project of a job that is to be. If it is encrypted, this finds the runner that the circuits are for, and fails unless
+    /// it is the one that the members know.
+    async fn open_project_to_run(
+        &self,
+        signed_in: &SignedIn,
+        project_id: &str,
+        device: &str,
+    ) -> Result<(OpenProject, Option<RunnerKey>), ApiError> {
+        let project = self.open_project_of_jobs(signed_in, project_id).await?;
+        if !project.is_encrypted() {
+            return Ok((project, None));
+        }
+        let runner = self.courier.find_runner(device)?;
+        self.project_keys
+            .check_runner(&project, device, &runner.fingerprint)
+            .await?;
+        Ok((project, Some(runner)))
     }
 
     /// Finds a job of a user's own, with all that is in it. A token that is for a project finds only jobs of that project.
@@ -255,6 +316,58 @@ impl Shared {
     }
 }
 
+impl<'a> JobViewer<'a> {
+    pub fn new(shared: &'a Shared, signed_in: &'a SignedIn) -> Self {
+        Self {
+            shared,
+            signed_in,
+            projects: HashMap::new(),
+        }
+    }
+
+    /// A job as the one who asks may see it: whole if it is their own and opens, and for an administrator as they see that of
+    /// another.
+    pub async fn show(&mut self, mut job: jobs::Job) -> Result<Job, ApiError> {
+        if !is_own(self.signed_in, &job) {
+            return Ok(show_outside(job));
+        }
+        let locked_reason = match self.open(&mut job).await {
+            Ok(()) => None,
+            Err(error) => Some(explain_locked(error)?),
+        };
+        Ok(self.shared.show(job, locked_reason))
+    }
+
+    /// Opens what is encrypted of a job.
+    async fn open(&mut self, job: &mut jobs::Job) -> Result<(), ApiError> {
+        if !job.is_encrypted() {
+            return Ok(());
+        }
+        let project_id = job.project_id.clone().ok_or(JobError::Gone)?;
+        let project = match self.projects.entry(project_id) {
+            Entry::Occupied(known) => known.into_mut(),
+            Entry::Vacant(unknown) => {
+                let opened = self
+                    .shared
+                    .open_project_of_job(self.signed_in, unknown.key())
+                    .await;
+                let opened = match opened {
+                    Ok(project) => Ok(project),
+                    Err(error) => Err(explain_locked(error)?),
+                };
+                unknown.insert(opened)
+            }
+        };
+        match project {
+            Ok(project) => {
+                let key = job.open_key(project)?;
+                Ok(key.map_or(Ok(()), |key| job.open(&key))?)
+            }
+            Err(reason) => Err(ApiError::Gone(reason.clone())),
+        }
+    }
+}
+
 /// Lists one's jobs, the newest first, without what they measured.
 #[utoipa::path(
     get,
@@ -282,14 +395,19 @@ pub async fn list_jobs(
         status: which.status,
     };
     let jobs = shared.jobs.list(&filter, part.skip, part.limit).await?;
-    let show = |job| shared.show_to(&signed_in, job);
-    let data = jobs.into_iter().map(show).collect();
+    let mut viewer = JobViewer::new(&shared, &signed_in);
+    let mut data = Vec::with_capacity(jobs.len());
+    for job in jobs {
+        data.push(viewer.show(job).await?);
+    }
     Ok(Json(part.hold::<Job, Job>(data)))
 }
 
 /// Creates a job, whose circuits are to be sent to the address that is given for it.
 ///
-/// It takes its time from the project that the token is for, or that the body names. A device that is not online takes none.
+/// It takes its time from the project that the token is for, or that the body names. A device that is not online takes none. If the
+/// project is encrypted, one has to be able to open it, and a device with another computer than before is refused until a member has
+/// accepted it.
 #[utoipa::path(
     post,
     path = "/jobs",
@@ -301,6 +419,7 @@ pub async fn list_jobs(
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -322,9 +441,13 @@ pub async fn create_job(
         }),
         None => None,
     };
+    let (open, runner) = shared
+        .open_project_to_run(&signed_in, &project.id, &new.device)
+        .await?;
     let new = NewJob {
         device: &new.device,
-        project_id: &project.id,
+        runner: runner.as_ref(),
+        project: &open,
         user_id: &signed_in.user.id,
         calibration_date: new.calibration_date.as_deref(),
         is_pulse_allowed: project.is_pulse_allowed,
@@ -358,7 +481,9 @@ pub async fn create_job(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
         (status = 413, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 429, body = ErrorBody),
         (status = 502, body = ErrorBody),
         (status = 503, body = ErrorBody),
@@ -391,7 +516,8 @@ pub async fn get_job(
     Path(id): Path<String>,
 ) -> Result<Json<Job>, ApiError> {
     let job = shared.find_job_to_manage(&signed_in, &id).await?;
-    Ok(Json(shared.show_to(&signed_in, job)))
+    let mut viewer = JobViewer::new(&shared, &signed_in);
+    Ok(Json(viewer.show(job).await?))
 }
 
 /// Estimates when a job that waits is going to start, by asking its device.
@@ -422,6 +548,8 @@ pub async fn estimate_job(
 }
 
 /// Cancels a job that has not ended. An administrator may cancel that of another.
+///
+/// The reason is encrypted if the job is, so that only who can open the job gives one.
 #[utoipa::path(
     post,
     path = "/jobs/{id}/cancel",
@@ -433,6 +561,7 @@ pub async fn estimate_job(
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -443,8 +572,28 @@ pub async fn cancel_job(
     Body(cancellation): Body<Cancellation>,
 ) -> Result<Json<Job>, ApiError> {
     let job = shared.find_job_to_manage(&signed_in, &id).await?;
-    let job = cancel(&shared, &job, &signed_in.to_asker(), cancellation).await?;
-    Ok(Json(shared.show_to(&signed_in, job)))
+    let key = if cancellation.reason.is_some() {
+        match shared.open_job_key(&signed_in, &job).await {
+            Err(ApiError::Locked(_) | ApiError::Gone(_)) => {
+                let message =
+                    "the job is encrypted: cancel it without a reason, or open its project first";
+                return Err(ApiError::Locked(message));
+            }
+            key => key?,
+        }
+    } else {
+        None
+    };
+    let job = cancel(
+        &shared,
+        &job,
+        &signed_in.to_asker(),
+        cancellation,
+        key.as_ref(),
+    )
+    .await?;
+    let mut viewer = JobViewer::new(&shared, &signed_in);
+    Ok(Json(viewer.show(job).await?))
 }
 
 /// Deletes a job, with what it measured, here and at the device. One that the device has not begun or has ended.
@@ -472,12 +621,13 @@ pub async fn delete_job(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Cancels a job for the one who asks, and gives it as it is then.
+/// Cancels a job for the one who asks, and gives it as it is then. If it is encrypted, a reason needs its key.
 pub async fn cancel(
     shared: &Shared,
     job: &jobs::Job,
     asker: &Asker,
     cancellation: Cancellation,
+    key: Option<&JobKey>,
 ) -> Result<jobs::Job, ApiError> {
     if let Some(reason) = &cancellation.reason {
         check_length("reason", reason, MAX_TEXT)?;
@@ -487,7 +637,10 @@ pub async fn cancel(
     } else {
         "cancelled by an administrator"
     };
-    let reason = cancellation.reason.as_deref().unwrap_or(default_reason);
+    let reason = match &cancellation.reason {
+        Some(reason) => Reason::quote(reason, key),
+        None => default_reason.into(),
+    };
     shared.courier.cancel(job, asker, reason).await?;
     Ok(shared.jobs.get(&job.id).await?)
 }
@@ -506,6 +659,9 @@ fn is_own(signed_in: &SignedIn, job: &jobs::Job) -> bool {
 // Blessed is he whose disobedience is forgiven, whose sin is covered. (Psalm 32:1)
 fn show_outside(job: jobs::Job) -> Job {
     Job {
+        is_encrypted: job.is_encrypted(),
+        locked_reason: None,
+        is_waiting_for_key: false,
         job_id: job.id,
         device: job.device,
         project_id: job.project_id,
@@ -541,6 +697,10 @@ async fn check_in_turn(
         .ok_or(ApiError::TooMany(Duration::ZERO))?;
     let project = shared
         .find_project_to_run(&signed_in, check.project_id.as_deref(), &name)
+        .await?;
+    // The circuits are not stored, but go to the computer of the device all the same.
+    shared
+        .open_project_to_run(&signed_in, &project.id, &name)
         .await?;
     let asker = signed_in.to_asker();
     let is_pulse_allowed = project.is_pulse_allowed;

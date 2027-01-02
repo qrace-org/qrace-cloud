@@ -16,12 +16,12 @@
 //! them. A token gets it from the member who makes it. A list of who was given it is encrypted with it, so nobody puts another public key in place of a member's. A member
 //! notes the project's key with one that only their private key gives, and takes another one only if it follows that.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::Utc;
 use sqlx::{Any, AnyConnection, Row, Transaction};
 
-use crate::libs::crypto::{Key, KeyPair, KeyRing, PublicKey};
+use crate::libs::crypto::{JobKey, Key, KeyPair, KeyRing, PublicKey};
 use crate::libs::db::Db;
 use crate::libs::db::time::to_millis;
 use crate::services::accounts::error::AccountError;
@@ -64,6 +64,8 @@ pub struct Encryption {
     pub project_code: Option<String>,
     /// The members who wait for the project's key, if the one who asks can give it to them.
     pub waiting: Vec<WaitingMember>,
+    /// The fingerprints of the runners that the members have sent jobs to, by device, if the one who asks can open the project.
+    pub runners: BTreeMap<String, String>,
     /// Whether the project has got another key just now, whose code the others do not know yet.
     pub is_renewed: bool,
 }
@@ -97,6 +99,9 @@ pub struct Member<'a> {
 /// Who was given the key of a project, by [`Member::name`], with the public key that it was encrypted for.
 type Holders = HashMap<String, String>;
 
+/// The fingerprints of the runners that the members of a project have sent jobs to, by device.
+type Runners = BTreeMap<String, String>;
+
 /// The members of a project, by their ids, and the tokens that were made for it, by their names.
 type Members = HashMap<String, MemberKeys>;
 
@@ -113,6 +118,7 @@ struct KeptKeys {
     /// Those before the last one, each encrypted with the next, the oldest first.
     older: Vec<String>,
     sealed_holders: String,
+    sealed_runners: String,
 }
 
 /// What a member has of a project's keys.
@@ -196,6 +202,26 @@ impl OpenProject {
         String::from_utf8(content.to_vec()).map_err(|_| broken())
     }
 
+    /// Encrypts the key of one of its jobs. None if the project is not encrypted.
+    #[must_use]
+    pub fn seal_job_key(&self, key: &JobKey) -> Option<String> {
+        self.keys.as_ref().map(|keys| key.seal_with(keys))
+    }
+
+    /// Opens the key of one of its jobs.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`OpenProject::open`] does, or if the project is not encrypted, which then is not that of the job.
+    pub fn open_job_key(&self, job_id: &str, sealed: &str) -> Result<JobKey, AccountError> {
+        let broken = || AccountError::Broken(format!("the key of job {job_id}"));
+        let keys = self.keys.as_ref().ok_or_else(broken)?;
+        if keys.is_behind(sealed) {
+            return Err(changed_meanwhile());
+        }
+        JobKey::open_with(keys, job_id, sealed).map_err(|_| broken())
+    }
+
     /// Refuses to write if the project has been encrypted, or has got or needs another key, since it was opened. It holds until the
     /// transaction has ended if that keeps the row of the project.
     ///
@@ -249,7 +275,15 @@ impl ProjectKeys {
         let keys = KeyRing::new(Key::generate());
         let public = pair.public().as_str().to_owned();
         let holders = Holders::from([(member.user_id.to_owned(), public)]);
-        insert_key(&mut transaction, member.project_id, &keys, &holders).await?;
+        let runners = Runners::new();
+        insert_key(
+            &mut transaction,
+            member.project_id,
+            &keys,
+            &holders,
+            &runners,
+        )
+        .await?;
         note_key(&mut transaction, member, pair, &keys).await?;
         transaction.commit().await?;
         Ok(())
@@ -324,6 +358,9 @@ impl ProjectKeys {
         if let Some(keys) = keys {
             encryption.project_code = Some(keys.last().write_code());
             encryption.waiting = list_waiting(&mut connection, member.project_id, &keys).await?;
+            let kept = find_kept(&mut connection, member.project_id).await?;
+            let kept = kept.ok_or_else(changed_meanwhile)?;
+            encryption.runners = open_runners(&keys, &kept, member.project_id)?;
         } else if let (Some(Obstacle::Unconfirmed), Some(pair)) = (obstacle, member.pair) {
             encryption.own_code = Some(pair.public().write_code());
         } else if let (Some(Obstacle::Unaccepted), Some(pair)) = (obstacle, member.pair)
@@ -400,6 +437,78 @@ impl ProjectKeys {
             Found::Unconfirmed => Err(AccountError::Closed(Obstacle::Unconfirmed)),
             Found::Open(_) | Found::Renewed(_) => Ok(()),
         }
+    }
+
+    /// Makes sure that the runner of a device is the one that the members have sent jobs to. The first one is noted as such.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the device has another one, until a member has taken it with [`ProjectKeys::accept_runner`].
+    pub async fn check_runner(
+        &self,
+        project: &OpenProject,
+        device: &str,
+        fingerprint: &str,
+    ) -> Result<(), AccountError> {
+        let Some(keys) = &project.keys else {
+            return Ok(());
+        };
+        let mut connection = self.db.pool().acquire().await?;
+        let kept = find_kept(&mut connection, &project.id).await?;
+        drop(connection);
+        let kept = kept.ok_or_else(changed_meanwhile)?;
+        check_generation(keys, &kept)?;
+        match open_runners(keys, &kept, &project.id)?.get(device) {
+            Some(known) if known == fingerprint => Ok(()),
+            Some(_) => Err(AccountError::Conflict(format!(
+                "{device} has another computer than when the project last sent it a job: a member has to accept it in a browser"
+            ))),
+            None => self.note_runner(project, keys, device, fingerprint).await,
+        }
+    }
+
+    /// Takes the runner that a device has now as the one that the members send jobs to, whose fingerprint the one who asks has seen.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the project is not encrypted, or has changed since it was opened.
+    pub async fn accept_runner(
+        &self,
+        project: &OpenProject,
+        device: &str,
+        fingerprint: &str,
+    ) -> Result<(), AccountError> {
+        let Some(keys) = &project.keys else {
+            return Err(AccountError::Conflict(
+                "the project is not encrypted".to_owned(),
+            ));
+        };
+        self.note_runner(project, keys, device, fingerprint).await
+    }
+
+    async fn note_runner(
+        &self,
+        project: &OpenProject,
+        keys: &KeyRing,
+        device: &str,
+        fingerprint: &str,
+    ) -> Result<(), AccountError> {
+        let mut transaction = self.begin(&project.id).await?;
+        project.check_current(&mut transaction).await?;
+        let kept = find_kept(&mut transaction, &project.id).await?;
+        let kept = kept.ok_or_else(changed_meanwhile)?;
+        let mut runners = open_runners(keys, &kept, &project.id)?;
+        runners.insert(device.to_owned(), fingerprint.to_owned());
+        sqlx::query(
+            "UPDATE project_keys SET devices = $1 WHERE project_id = $2 AND generation = $3",
+        )
+        .bind(seal_runners(&project.id, keys, &runners))
+        .bind(&project.id)
+        .bind(to_number(keys.generation()))
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(())
     }
 
     /// Begins a change to the keys of a project. Another one, and who writes into the project, waits until it is done.
@@ -480,17 +589,18 @@ async fn settle(
         return Ok(keys);
     }
     holders.retain(|name, public| is_holder(name, public, &members));
+    let runners = open_runners(&keys, &kept, project_id)?;
     let generation = to_number(keys.generation());
     let sealed = keys.renew(&label_project(project_id));
     sqlx::query(
-        "UPDATE project_keys SET sealed_by_next = $1, holders = NULL WHERE project_id = $2 AND generation = $3",
+        "UPDATE project_keys SET sealed_by_next = $1, holders = NULL, devices = NULL WHERE project_id = $2 AND generation = $3",
     )
     .bind(sealed)
     .bind(project_id)
     .bind(generation)
     .execute(&mut *connection)
     .await?;
-    insert_key(connection, project_id, &keys, &holders).await?;
+    insert_key(connection, project_id, &keys, &holders, &runners).await?;
     for (name, public) in &holders {
         let public = PublicKey::from(public.clone());
         give_key(connection, project_id, name, &public, &keys).await?;
@@ -558,7 +668,7 @@ async fn find_kept(
     project_id: &str,
 ) -> Result<Option<KeptKeys>, AccountError> {
     let rows = sqlx::query(
-        "SELECT sealed_by_next, holders FROM project_keys WHERE project_id = $1 ORDER BY generation",
+        "SELECT sealed_by_next, holders, devices FROM project_keys WHERE project_id = $1 ORDER BY generation",
     )
     .bind(project_id)
     .fetch_all(connection)
@@ -574,6 +684,9 @@ async fn find_kept(
         older: older.collect::<Result<_, sqlx::Error>>()?,
         sealed_holders: last
             .try_get::<Option<String>, _>("holders")?
+            .unwrap_or_default(),
+        sealed_runners: last
+            .try_get::<Option<String>, _>("devices")?
             .unwrap_or_default(),
     }))
 }
@@ -613,6 +726,27 @@ fn open_holders(
     serde_json::from_slice(&list).map_err(|_| wrong_key(project_id))
 }
 
+/// Opens the list of the runners that the members of a project know.
+fn open_runners(
+    keys: &KeyRing,
+    kept: &KeptKeys,
+    project_id: &str,
+) -> Result<Runners, AccountError> {
+    let broken = || AccountError::Broken(format!("the runners that project {project_id} knows"));
+    let list = keys.last();
+    let list = list.open(&kept.sealed_runners, &label_runners(project_id));
+    serde_json::from_slice(&list.map_err(|_| broken())?).map_err(|_| broken())
+}
+
+/// Refuses keys that are not the ones that a project has now.
+fn check_generation(keys: &KeyRing, kept: &KeptKeys) -> Result<(), AccountError> {
+    if kept.older.len() + 1 == keys.generation() {
+        Ok(())
+    } else {
+        Err(changed_meanwhile())
+    }
+}
+
 /// Writes the list of those who were given the last key of a project.
 async fn write_holders(
     connection: &mut AnyConnection,
@@ -635,14 +769,16 @@ async fn insert_key(
     project_id: &str,
     keys: &KeyRing,
     holders: &Holders,
+    runners: &Runners,
 ) -> Result<(), AccountError> {
     sqlx::query(
-        "INSERT INTO project_keys (project_id, generation, holders, created_at) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO project_keys (project_id, generation, holders, created_at, devices) VALUES ($1, $2, $3, $4, $5)",
     )
     .bind(project_id)
     .bind(to_number(keys.generation()))
     .bind(seal_holders(project_id, keys, holders))
     .bind(to_millis(Utc::now()))
+    .bind(seal_runners(project_id, keys, runners))
     .execute(connection)
     .await?;
     Ok(())
@@ -866,6 +1002,11 @@ fn seal_holders(project_id: &str, keys: &KeyRing, holders: &Holders) -> String {
     keys.last().seal(&list, &label_holders(project_id))
 }
 
+fn seal_runners(project_id: &str, keys: &KeyRing, runners: &Runners) -> String {
+    let list = serde_json::to_vec(runners).expect("a list of texts is plain data");
+    keys.last().seal(&list, &label_runners(project_id))
+}
+
 /// The key that a member notes the keys of their projects with.
 fn derive_known(pair: &KeyPair) -> Key {
     pair.derive("the keys of projects that a user knows")
@@ -877,6 +1018,10 @@ fn label_project(id: &str) -> String {
 
 fn label_holders(project_id: &str) -> String {
     format!("who has the key of project {project_id}")
+}
+
+fn label_runners(project_id: &str) -> String {
+    format!("the runners that project {project_id} knows")
 }
 
 fn label_given(project_id: &str, name: &str, generation: usize) -> String {

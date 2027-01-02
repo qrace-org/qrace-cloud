@@ -332,7 +332,7 @@ async fn a_member_does_not_take_a_key_that_does_not_follow_the_one_they_know() {
     for statement in [
         format!("DELETE FROM project_keys WHERE project_id = '{id}'"),
         format!(
-            "INSERT INTO project_keys VALUES ('{id}', 1, '{first}', NULL, 0), ('{id}', 2, NULL, '{holders}', 0)"
+            "INSERT INTO project_keys (project_id, generation, sealed_by_next, holders, created_at) VALUES ('{id}', 1, '{first}', NULL, 0), ('{id}', 2, NULL, '{holders}', 0)"
         ),
         format!(
             "UPDATE project_members SET sealed_key = '{given}' WHERE user_id = '{user_id}' AND project_id = '{id}'"

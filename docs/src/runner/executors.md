@@ -223,6 +223,12 @@ points = results["circuit0_measurement1"]  # the second measurement of the job's
 A variable's attributes name its `circuit`, `qubit` and `clbit`, and the `frequency` in Hz and the `start` in seconds of a trace. The file's own are the job's `job_id`, `tuid`,
 `meas_level`, `meas_return` and `shots`, and its `circuits`, each with its measurements as pairs of a qubit and a bit.
 
+### Encrypted jobs
+
+For a job of an [encrypted project](cloud.md#jobs-of-encrypted-projects), the executor gets the key of the job. It encrypts with it the
+preprocessed experiments, each line of the experiment's `log.txt`, and the results file, which is made in memory and written
+encrypted from its first byte. A file is in pieces of 64 KiB, each encrypted by itself with its number (`src/libs/crypto/sealed_file.rs`).
+
 ## Simulated devices
 
 A runner config's `[simulator.chip]` section puts a simulated chip behind the device's dummy

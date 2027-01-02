@@ -433,7 +433,9 @@ export interface paths {
         put?: never;
         /**
          * Creates a job, whose circuits are to be sent to the address that is given for it.
-         * @description It takes its time from the project that the token is for, or that the body names. A device that is not online takes none.
+         * @description It takes its time from the project that the token is for, or that the body names. A device that is not online takes none. If the
+         *     project is encrypted, one has to be able to open it, and a device with another computer than before is refused until a member has
+         *     accepted it.
          */
         post: operations["create_job"];
         delete?: never;
@@ -472,7 +474,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancels a job that has not ended. An administrator may cancel that of another. */
+        /**
+         * Cancels a job that has not ended. An administrator may cancel that of another.
+         * @description The reason is encrypted if the job is, so that only who can open the job gives one.
+         */
         post: operations["cancel_job"];
         delete?: never;
         options?: never;
@@ -846,6 +851,26 @@ export interface paths {
         /** Tells how a project is encrypted, and what one still has to do to open it. */
         get: operations["get_encryption"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/encryption/devices/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Accepts that a device has another computer, so that the project sends it jobs again. One compares the fingerprint with whoever runs
+         *     the device.
+         */
+        put: operations["accept_device"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1350,6 +1375,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description The computer of a device that one accepts. */
+        AcceptedDevice: {
+            /** @description The fingerprint that one was shown. */
+            fingerprint: string;
+        };
         /** @description A time in which a device runs the jobs of one user. */
         Booking: {
             /** Format: date-time */
@@ -1504,6 +1534,13 @@ export interface components {
             /** @enum {string} */
             kind: "everything";
         };
+        /** @description A device that has another computer than the one that a project knows. */
+        ChangedDevice: {
+            /** @description The name of the device. */
+            device: string;
+            /** @description The fingerprint of the key of its runner now, which whoever runs the device can tell. */
+            fingerprint: string;
+        };
         /** @description Circuits that are to be checked. */
         CheckBody: {
             /** @description The `params` of the file that a job of them would have: `{"circuits": [{"name": "…", "qasm": "…"}], "shots": 1024}` */
@@ -1609,6 +1646,11 @@ export interface components {
         ElementKind: "qubit" | "coupler";
         /** @description How a project is encrypted, as one of its members sees it. */
         Encryption: {
+            /**
+             * @description The devices that have another computer than when the project last sent them jobs. They get none until a member accepts that.
+             *     Empty if one cannot open the project.
+             */
+            changed_devices: components["schemas"]["ChangedDevice"][];
             is_encrypted: boolean;
             obstacle?: components["schemas"]["Obstacle"] | null;
             /** @description The code of one's own key, for another member to compare it with what they see. Only while one waits for that. */
@@ -1792,7 +1834,13 @@ export interface components {
             /** @description Where the file of all that it measured is, once there is one. */
             download_url?: string | null;
             failure_reason?: string | null;
+            /** @description Whether what is in it is stored in a form that only the members of its project open. */
+            is_encrypted: boolean;
+            /** @description Whether it waits until somebody who can open its project is there, as the runner of its device has restarted. */
+            is_waiting_for_key: boolean;
             job_id: string;
+            /** @description Why one cannot open it, so that its name, what it measured and the reasons that quote it are missing. Left out if one can. */
+            locked_reason?: string | null;
             /** @description Left out once the project is gone. */
             project_id?: string | null;
             /**
@@ -2175,7 +2223,13 @@ export interface components {
                 /** @description Where the file of all that it measured is, once there is one. */
                 download_url?: string | null;
                 failure_reason?: string | null;
+                /** @description Whether what is in it is stored in a form that only the members of its project open. */
+                is_encrypted: boolean;
+                /** @description Whether it waits until somebody who can open its project is there, as the runner of its device has restarted. */
+                is_waiting_for_key: boolean;
                 job_id: string;
+                /** @description Why one cannot open it, so that its name, what it measured and the reasons that quote it are missing. Left out if one can. */
+                locked_reason?: string | null;
                 /** @description Left out once the project is gone. */
                 project_id?: string | null;
                 /**
@@ -2405,6 +2459,7 @@ export interface components {
             file_versions: components["schemas"]["OpenFileVersion"][];
             /** @description Those of their own project, and those that they changed last in others that they are in. */
             files: components["schemas"]["ProjectFile"][];
+            /** @description One that is encrypted and does not open here says why, and its name and what it measured are missing. */
             jobs: components["schemas"]["Job"][];
             /** @description Their encrypted projects that do not open here, so that their files are missing. */
             locked_projects: components["schemas"]["LockedProject"][];
@@ -3712,7 +3767,23 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4460,6 +4531,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -4614,6 +4693,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -4667,6 +4754,22 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     get_data: {
@@ -4705,6 +4808,22 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4818,6 +4937,22 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -4873,6 +5008,22 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5889,6 +6040,73 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    accept_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                /** @description The name of the device */
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptedDevice"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

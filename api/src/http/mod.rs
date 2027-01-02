@@ -144,7 +144,7 @@ struct Shared {
     links: Arc<Links>,
     jobs: Jobs,
     job_files: JobFiles,
-    courier: Courier,
+    courier: Arc<Courier>,
     requests: Requests,
     notices: Notices,
     mailer: Option<Mailer>,
@@ -259,7 +259,7 @@ impl Cloud {
             tokens: Tokens::new(db.clone()),
             devices: Devices::new(db.clone()),
             handshakes: Handshakes::default(),
-            courier: Courier::new(jobs.clone(), job_files.clone(), links.clone()),
+            courier: Arc::new(Courier::new(jobs.clone(), job_files.clone(), links.clone())),
             links,
             jobs,
             job_files,
@@ -444,6 +444,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(encryption::get_encryption))
         .routes(routes!(encryption::confirm_member))
         .routes(routes!(encryption::accept_key))
+        .routes(routes!(encryption::accept_device))
         .routes(routes!(files::get_archive))
         .routes(routes!(
             files::get_file,

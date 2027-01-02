@@ -31,7 +31,9 @@ use tokio::sync::broadcast::Receiver;
 use super::Shared;
 use crate::error::ApiError;
 use crate::libs::db::DbError;
-use crate::services::devices::{Calibration, DeviceError, Properties, make_line};
+use crate::services::devices::{
+    Calibration, DeviceError, DeviceKey, Handshakes, Properties, make_line,
+};
 use crate::services::jobs::{JobError, JobUpdate, MAX_UPDATE};
 
 /// How long a runner may say nothing: it sends a ping every 20 seconds.
@@ -92,7 +94,8 @@ pub async fn keep_link(
     upgrade: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
     let revoked = shared.devices.watch_revoked();
-    check_runner(&shared, &device, &headers).await?;
+    let key = check_runner(&shared, &device, &headers).await?;
+    let runner = Handshakes::find_runner(&device, &key, &headers);
     let version = read_version(&headers);
     check_version(&device, version.as_deref());
     let devices = &shared.devices;
@@ -107,7 +110,7 @@ pub async fn keep_link(
         let reason = tokio::select! {
             // The link first, as there is nothing to do before it is open.
             biased;
-            reason = shared.links.keep(&device, socket, until) => reason,
+            reason = shared.links.keep(&device, runner, socket, until) => reason,
             never = shared.courier.attend(&device) => match never {},
         };
         tracing::warn!("{device} lost its link: {reason}");
@@ -118,12 +121,16 @@ pub async fn keep_link(
     Ok(response)
 }
 
-/// Refuses a connection that the runner of the device has not signed.
-async fn check_runner(shared: &Shared, device: &str, headers: &HeaderMap) -> Result<(), ApiError> {
+/// Refuses a connection that the runner of the device has not signed. Gives the key that it is registered with.
+async fn check_runner(
+    shared: &Shared,
+    device: &str,
+    headers: &HeaderMap,
+) -> Result<DeviceKey, ApiError> {
     if let Some(key) = shared.devices.find_key(device).await?
         && shared.handshakes.is_from(device, &key, headers)
     {
-        return Ok(());
+        return Ok(key);
     }
     tracing::warn!("a connection for {device:?} was refused: its runner did not sign it");
     Err(ApiError::Forbidden(

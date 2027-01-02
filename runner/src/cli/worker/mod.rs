@@ -18,9 +18,11 @@ mod load;
 use std::env;
 use std::os::fd::AsFd;
 use std::os::unix::net::UnixStream;
+use std::sync::Arc;
 
 use crate::libs::circuits::CircuitPool;
 use crate::libs::config::{DeviceSettings, Devices};
+use crate::libs::crypto::KeyPair;
 use crate::libs::scheduler::{Scheduler, StopHandle, WorkerDeadline};
 use crate::libs::supervisor::{STUCK_EXIT_CODE, start_own_watchdog, systemd};
 use crate::services::devices::DeviceResources;
@@ -29,6 +31,7 @@ pub use load::load;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::filter::Targets;
 
+use crate::cli::job_keys;
 use crate::cli::logs::{parse_level, set_up_logging};
 use crate::cli::{WorkerArgs, WorkerKind};
 
@@ -39,6 +42,8 @@ pub const SUPERVISED_ENV: &str = "QRACE_RUNNER_SUPERVISED_WORKER";
 /// Runs the worker until told to stop
 pub fn run(devices: &Devices, args: &WorkerArgs) -> Result<(), String> {
     let is_heavy = args.kind == WorkerKind::Heavy;
+    // the first thing on the standard input, which the deadlines then go out on
+    let job_keys = job_keys::read_given()?.map(Arc::new);
     let is_supervised = env::var_os(SUPERVISED_ENV).is_some_and(|value| value == "1");
     let own = find_own_device(devices, args);
     let deadline = start_deadline(is_supervised, own)?;
@@ -55,7 +60,7 @@ pub fn run(devices: &Devices, args: &WorkerArgs) -> Result<(), String> {
         .enable_all()
         .build()
         .map_err(|error| error.to_string())?;
-    let is_stuck = runtime.block_on(run_worker(settings, args.kind, deadline))?;
+    let is_stuck = runtime.block_on(run_worker(settings, args.kind, deadline, job_keys))?;
     if is_stuck {
         // the stage past its time limit cannot be ended otherwise, nor its instruments freed
         std::process::exit(STUCK_EXIT_CODE.into());
@@ -101,10 +106,14 @@ async fn run_worker(
     settings: Vec<DeviceSettings>,
     kind: WorkerKind,
     deadline: Option<WorkerDeadline>,
+    job_keys: Option<Arc<KeyPair>>,
 ) -> Result<bool, String> {
     let is_heavy = kind == WorkerKind::Heavy;
     let pool = CircuitPool::new(1).map_err(|error| error.to_string())?;
-    let devices = load_worker_devices(&settings, is_heavy, &pool).await?;
+    let mut devices = load_worker_devices(&settings, is_heavy, &pool).await?;
+    for device in &mut devices {
+        device.job_keys.clone_from(&job_keys);
+    }
     let mut dispatcher = Dispatcher::new(devices, is_heavy, !is_heavy, pool);
     let mut scheduler = Scheduler::new(deadline);
     stop_on_sigterm(scheduler.stop_handle())?;

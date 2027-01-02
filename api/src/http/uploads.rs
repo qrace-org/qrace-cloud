@@ -19,8 +19,9 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{FromRequestParts, Multipart, Path, Request, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use http_range_header::parse_range_header;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use tower_http::services::ServeFile;
@@ -31,12 +32,13 @@ use super::body::Body;
 use super::caller::{SignedIn, find_token};
 use super::jobs::{Cancellation, cancel};
 use crate::error::{ApiError, ErrorBody};
+use crate::libs::crypto::{JobKey, JobPart};
 use crate::services::devices::Asker;
 use crate::services::jobs::{Data, Delivery, Download, Job, JobShape};
 
-/// The job whose token a program shows, without its result.
+/// The job whose token a program shows, without its result, and its key if it is encrypted.
 #[derive(Debug)]
-pub struct TokenJob(Job);
+pub struct TokenJob(Job, Option<JobKey>);
 
 /// That it was done, in the words of a runner.
 #[derive(Debug, Serialize, ToSchema)]
@@ -87,7 +89,9 @@ impl FromRequestParts<Arc<Shared>> for TokenJob {
     async fn from_request_parts(parts: &mut Parts, shared: &Arc<Shared>) -> Result<Self, ApiError> {
         let token = find_token(&parts.headers).ok_or(ApiError::Unknown)?;
         let job = shared.jobs.find_by_token(token).await?;
-        job.map(Self).ok_or(ApiError::Unknown)
+        let job = job.ok_or(ApiError::Unknown)?;
+        let key = job.open_key_with_token(token)?;
+        Ok(Self(job, key))
     }
 }
 
@@ -110,7 +114,7 @@ impl FromRequestParts<Arc<Shared>> for TokenJob {
 )]
 pub async fn upload_circuits(
     State(shared): State<Arc<Shared>>,
-    TokenJob(job): TokenJob,
+    TokenJob(job, key): TokenJob,
     form: Multipart,
 ) -> Result<Json<Done>, ApiError> {
     let content = read_file(form).await?;
@@ -121,7 +125,10 @@ pub async fn upload_circuits(
         return Err(ApiError::Invalid(message.to_owned()));
     }
     let shape = read_shape(file.params.as_deref());
-    shared.courier.accept(&job, &content, &shape).await?;
+    shared
+        .courier
+        .accept(&job, &content, &shape, key.as_ref())
+        .await?;
     Ok(Json(Done {
         detail: format!("the job {} is taken", job.id),
     }))
@@ -144,7 +151,7 @@ pub async fn upload_circuits(
 )]
 pub async fn cancel_upload(
     State(shared): State<Arc<Shared>>,
-    TokenJob(job): TokenJob,
+    TokenJob(job, key): TokenJob,
     Path(id): Path<String>,
     Body(cancellation): Body<Cancellation>,
 ) -> Result<Json<Done>, ApiError> {
@@ -155,7 +162,7 @@ pub async fn cancel_upload(
         user_id: job.user_id.clone().unwrap_or_default(),
         is_admin: false,
     };
-    cancel(&shared, &job, &asker, cancellation).await?;
+    cancel(&shared, &job, &asker, cancellation, key.as_ref()).await?;
     Ok(Json(Done {
         detail: format!("the job {id} is cancelled"),
     }))
@@ -172,6 +179,8 @@ pub async fn cancel_upload(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 410, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -180,17 +189,29 @@ pub async fn get_data(
     Path(id): Path<String>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let (job, request) = find_job(&shared, &id, request).await?;
+    let (job, key, request) = find_job(&shared, &id, request).await?;
     let name = format!("{}.npz", job.id);
     if job.data == Data::Remote
         && let Some(download) = shared.courier.fetch_data(&job.device, &job.id).await?
     {
-        return Ok(serve_download(download, &name));
+        let kind = "application/octet-stream";
+        return match key {
+            Some(key) => serve_sealed(download, &key, JobPart::Measurements, kind, &name, None),
+            None => Ok(serve_download(download, kind, &name)),
+        };
     }
     if shared.jobs.get(&job.id).await?.data != Data::Kept {
         return Err(ApiError::NotFound("data of this job"));
     }
     let path = shared.job_files.data_of(&job.id);
+    if let Some(key) = key {
+        let (file, kind) = (
+            Download::open_kept(&path).await?,
+            "application/octet-stream",
+        );
+        let range = request.headers().get(header::RANGE);
+        return serve_sealed(file, &key, JobPart::Measurements, kind, &name, range);
+    }
     serve_file(&path, &name, request).await
 }
 
@@ -205,6 +226,8 @@ pub async fn get_data(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 410, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn get_circuits(
@@ -212,12 +235,20 @@ pub async fn get_circuits(
     Path(id): Path<String>,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let (job, request) = find_job(&shared, &id, request).await?;
+    let (job, key, request) = find_job(&shared, &id, request).await?;
     if job.delivery == Delivery::Awaited {
         return Err(ApiError::NotFound("circuit in this job yet"));
     }
-    let path = shared.job_files.circuits_of(&job.id);
-    serve_file(&path, &format!("{}.json", job.id), request).await
+    let (path, name) = (
+        shared.job_files.circuits_of(&job.id),
+        format!("{}.json", job.id),
+    );
+    if let Some(key) = key {
+        let (file, kind) = (Download::open_kept(&path).await?, "application/json");
+        let range = request.headers().get(header::RANGE);
+        return serve_sealed(file, &key, JobPart::Circuits, kind, &name, range);
+    }
+    serve_file(&path, &name, request).await
 }
 
 /// Reads what the circuits of a job are like. Whether that makes sense is for the device to say.
@@ -240,26 +271,31 @@ fn read_shape(params: Option<&RawValue>) -> JobShape {
         .unwrap_or_default()
 }
 
-/// Finds a job for whoever shows its own token, or whose it is.
+/// Finds a job for whoever shows its own token, or whose it is, and its key if it is encrypted.
 async fn find_job(
     shared: &Arc<Shared>,
     id: &str,
     request: Request,
-) -> Result<(Job, Request), ApiError> {
+) -> Result<(Job, Option<JobKey>, Request), ApiError> {
     let (mut parts, body) = request.into_parts();
     let job = match find_token(&parts.headers) {
-        Some(token) => shared.jobs.find_by_token(token).await?,
+        Some(token) => shared.jobs.find_by_token(token).await?.zip(Some(token)),
         None => None,
     };
-    let job = match job {
-        Some(job) if job.id == id => job,
+    let (job, key) = match job {
+        Some((job, token)) if job.id == id => {
+            let key = job.open_key_with_token(token)?;
+            (job, key)
+        }
         Some(_) => return Err(ApiError::NotFound("such job")),
         None => {
             let signed_in = SignedIn::from_request_parts(&mut parts, shared).await?;
-            shared.find_job(&signed_in, id).await?
+            let job = shared.find_job(&signed_in, id).await?;
+            let key = shared.open_job_key(&signed_in, &job).await?;
+            (job, key)
         }
     };
-    Ok((job, Request::from_parts(parts, body)))
+    Ok((job, key, Request::from_parts(parts, body)))
 }
 
 /// Answers with a file, or the part of it that is asked for, which a browser is to save and not to show.
@@ -281,16 +317,52 @@ async fn serve_file(
 }
 
 /// Answers with a file that its device still sends. It is always the whole.
-fn serve_download(download: Download, name: &str) -> Response {
+fn serve_download(download: Download, kind: &'static str, name: &str) -> Response {
     let headers = [
-        (
-            header::CONTENT_TYPE,
-            HeaderValue::from_static("application/octet-stream"),
-        ),
+        (header::CONTENT_TYPE, HeaderValue::from_static(kind)),
         (header::CONTENT_LENGTH, HeaderValue::from(download.length)),
         (header::CONTENT_DISPOSITION, name_attachment(name)),
     ];
     (headers, axum::body::Body::from_stream(download.read())).into_response()
+}
+
+/// Answers with what is in an encrypted file, or the part of it that is asked for, as [`serve_file`] does.
+fn serve_sealed(
+    download: Download,
+    key: &JobKey,
+    part: JobPart,
+    kind: &'static str,
+    name: &str,
+    range: Option<&HeaderValue>,
+) -> Result<Response, ApiError> {
+    let broken = |_| ApiError::Broken(format!("the file {name}"));
+    let file = key.open_file(part, download.length).map_err(broken)?;
+    let length = file.length();
+    let asked = range.and_then(|range| parse_range_header(range.to_str().ok()?).ok());
+    let (status, bytes) = match asked.map(|asked| asked.validate(length)) {
+        Some(Err(_)) => {
+            let headers = [(header::CONTENT_RANGE, format!("bytes */{length}"))];
+            return Ok((StatusCode::RANGE_NOT_SATISFIABLE, headers).into_response());
+        }
+        // Who asks for several parts gets the whole.
+        Some(Ok(ranges)) if ranges.len() == 1 => {
+            let bytes = *ranges[0].start()..ranges[0].end() + 1;
+            (StatusCode::PARTIAL_CONTENT, bytes)
+        }
+        _ => (StatusCode::OK, 0..length),
+    };
+    let mut headers = HeaderMap::new();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(kind));
+    headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    headers.insert(header::CONTENT_DISPOSITION, name_attachment(name));
+    headers.insert(header::CONTENT_LENGTH, (bytes.end - bytes.start).into());
+    if status == StatusCode::PARTIAL_CONTENT {
+        let place = format!("bytes {}-{}/{length}", bytes.start, bytes.end - 1);
+        let place = HeaderValue::try_from(place).expect("numbers are plain letters");
+        headers.insert(header::CONTENT_RANGE, place);
+    }
+    let body = axum::body::Body::from_stream(download.read_open(file, bytes));
+    Ok((status, headers, body).into_response())
 }
 
 /// Says that a browser is to save an answer as a file of the name.

@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, Read, Seek};
 use std::path::Path;
 
 use npyz::NpyFile;
@@ -24,6 +24,7 @@ use zip::ZipArchive;
 use zip::read::ZipFile;
 
 use super::error::JobError;
+use crate::libs::crypto::{JobKey, JobPart, SealedReader};
 
 /// The file of an archive that describes the others, as `qrace-control` writes it.
 const DESCRIPTION_FILE: &str = "dataset.json";
@@ -86,13 +87,18 @@ struct Variable {
     axes: Vec<String>,
 }
 
+/// Where a file is read from: any place of it.
+trait Source: Read + Seek {}
+
+impl<T: Read + Seek> Source for T {}
+
 /// Lists the measurements in the file of a job, in the order in which they were made.
 ///
 /// # Errors
 ///
 /// Fails if the file is not one of a runner of this cloud's time.
-pub fn list_measurements(path: &Path) -> Result<Vec<Measurement>, JobError> {
-    let description = read_description(&mut open(path)?)?;
+pub fn list_measurements(path: &Path, key: Option<&JobKey>) -> Result<Vec<Measurement>, JobError> {
+    let description = read_description(&mut open(path, key)?)?;
     let circuits = description.attributes.circuits.into_iter().enumerate();
     Ok(circuits
         .flat_map(|(circuit_index, circuit)| {
@@ -117,8 +123,8 @@ pub fn list_measurements(path: &Path) -> Result<Vec<Measurement>, JobError> {
 /// # Errors
 ///
 /// Fails if there is no such measurement, or if the file cannot be read.
-pub fn read_measurement(path: &Path, name: &str) -> Result<Signal, JobError> {
-    let mut archive = open(path)?;
+pub fn read_measurement(path: &Path, key: Option<&JobKey>, name: &str) -> Result<Signal, JobError> {
+    let mut archive = open(path, key)?;
     let description = read_description(&mut archive)?;
     let variable = description.variables.get(name);
     let variable = variable.ok_or(JobError::NotFound("measurement"))?;
@@ -153,21 +159,30 @@ pub fn read_measurement(path: &Path, name: &str) -> Result<Signal, JobError> {
     Ok(signal)
 }
 
-/// Opens the file of a job.
-fn open(path: &Path) -> Result<ZipArchive<File>, JobError> {
-    ZipArchive::new(File::open(path)?).map_err(|_| get_unreadable())
+/// Opens the file of a job, which is encrypted if the job has a key.
+fn open(path: &Path, key: Option<&JobKey>) -> Result<ZipArchive<Box<dyn Source>>, JobError> {
+    let file = File::open(path)?;
+    let source: Box<dyn Source> = match key {
+        Some(key) => {
+            let sealed = key.open_file(JobPart::Measurements, file.metadata()?.len());
+            let sealed = sealed.map_err(|_| get_unreadable())?;
+            Box::new(SealedReader::new(file, sealed))
+        }
+        None => Box::new(file),
+    };
+    ZipArchive::new(source).map_err(|_| get_unreadable())
 }
 
 /// Finds one of the files that it holds.
 fn find_file<'a>(
-    archive: &'a mut ZipArchive<File>,
+    archive: &'a mut ZipArchive<Box<dyn Source>>,
     name: &str,
-) -> Result<ZipFile<'a, File>, JobError> {
+) -> Result<ZipFile<'a, Box<dyn Source>>, JobError> {
     archive.by_name(name).map_err(|_| get_unreadable())
 }
 
 /// Reads what it says of itself.
-fn read_description(archive: &mut ZipArchive<File>) -> Result<Description, JobError> {
+fn read_description(archive: &mut ZipArchive<Box<dyn Source>>) -> Result<Description, JobError> {
     let mut text = String::new();
     find_file(archive, DESCRIPTION_FILE)?
         .take(MAX_DESCRIPTION_BYTES)
@@ -176,7 +191,7 @@ fn read_description(archive: &mut ZipArchive<File>) -> Result<Description, JobEr
 }
 
 /// The seconds between the first two times of an axis.
-fn read_step(archive: &mut ZipArchive<File>, axis: &str) -> Result<f64, JobError> {
+fn read_step(archive: &mut ZipArchive<Box<dyn Source>>, axis: &str) -> Result<f64, JobError> {
     let times = NpyFile::new(find_file(archive, &format!("{axis}.npy"))?)?;
     let times = times.data::<f64>().map_err(io::Error::other)?;
     let times = times.take(2).collect::<Result<Vec<_>, _>>()?;
@@ -198,7 +213,7 @@ mod tests {
     fn measurements_are_listed_as_they_were_made() {
         let (_folder, path) = write_file(3);
 
-        let measurements = list_measurements(&path).unwrap();
+        let measurements = list_measurements(&path, None).unwrap();
 
         let last = measurements.last().unwrap();
         let names: Vec<_> = measurements.iter().map(|each| each.name.as_str()).collect();
@@ -213,7 +228,7 @@ mod tests {
     fn many_shots_are_thinned_out() {
         let (_folder, path) = write_file(12_000);
 
-        let signal = read_measurement(&path, "circuit0_measurement0").unwrap();
+        let signal = read_measurement(&path, None, "circuit0_measurement0").unwrap();
 
         assert_eq!((signal.count, signal.stride), (12_000, 6));
         assert_eq!(signal.i.len(), 2_000);
@@ -225,7 +240,7 @@ mod tests {
     fn a_signal_over_time_has_its_step() {
         let (_folder, path) = write_file(3);
 
-        let signal = read_measurement(&path, "circuit1_measurement0").unwrap();
+        let signal = read_measurement(&path, None, "circuit1_measurement0").unwrap();
 
         assert_eq!((signal.count, signal.step), (2, Some(1e-9)));
     }
@@ -236,8 +251,8 @@ mod tests {
         let other = folder.path().join("other.npz");
         std::fs::write(&other, "all of it").unwrap();
 
-        let missing = read_measurement(&path, "shot").unwrap_err();
-        let unreadable = list_measurements(&other).unwrap_err();
+        let missing = read_measurement(&path, None, "shot").unwrap_err();
+        let unreadable = list_measurements(&other, None).unwrap_err();
 
         assert!(matches!(missing, JobError::NotFound(_)), "{missing}");
         assert!(matches!(unreadable, JobError::Conflict(_)), "{unreadable}");

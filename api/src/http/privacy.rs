@@ -25,8 +25,9 @@ use utoipa::ToSchema;
 use super::Shared;
 use super::bookings::Booking;
 use super::caller::{Admin, Browser, Caller, SignedIn};
+use super::encryption::explain_locked;
 use super::files::OpenFile;
-use super::jobs::Job;
+use super::jobs::{Job, JobViewer};
 use super::notices::{Notice, NoticeKind};
 use super::projects::Project;
 use super::requests::Request;
@@ -101,6 +102,7 @@ pub struct PersonalData {
     /// Their encrypted projects that do not open here, so that their files are missing.
     locked_projects: Vec<LockedProject>,
     tokens: Vec<Token>,
+    /// One that is encrypted and does not open here says why, and its name and what it measured are missing.
     jobs: Vec<Job>,
     /// Those that are over too, as long as the runner of the device keeps them.
     bookings: Vec<DeviceBookings>,
@@ -216,17 +218,22 @@ pub async fn get_my_data(
     let own = shared.collect_files(&caller).await?;
     let signed_in = SignedIn::from(caller);
     let (bookings, missing_devices) = shared.collect_bookings(&signed_in).await?;
-    let user = signed_in.user;
+    let user = signed_in.user.clone();
     let id = user.id.as_str();
     let logins = shared.users.list_logins(id).await?.into_iter();
-    let own_jobs = JobFilter {
+    let of_user = JobFilter {
         user_id: Some(id),
         ..JobFilter::default()
     };
-    let mut jobs = shared.jobs.list(&own_jobs, 0, ALL).await?;
+    let mut jobs = shared.jobs.list(&of_user, 0, ALL).await?;
     // Of these there is no file any more, only the result, which a list leaves out.
     for job in jobs.iter_mut().filter(|job| job.data == Data::Missing) {
         *job = shared.jobs.get(&job.id).await?;
+    }
+    let mut viewer = JobViewer::new(&shared, &signed_in);
+    let mut own_jobs = Vec::with_capacity(jobs.len());
+    for job in jobs {
+        own_jobs.push(viewer.show(job).await?);
     }
     let made = RequestFilter {
         is_to_decide: false,
@@ -247,7 +254,7 @@ pub async fn get_my_data(
         file_versions: convert(own.versions),
         locked_projects: own.locked_projects,
         tokens: convert(shared.tokens.list(&user, 0, ALL).await?),
-        jobs: jobs.into_iter().map(|job| shared.show(job)).collect(),
+        jobs: own_jobs,
         bookings,
         missing_devices,
         requests: convert(shared.requests.list(&user, made, 0, ALL).await?),
@@ -321,15 +328,7 @@ impl Shared {
                     own.versions.extend(versions);
                     continue;
                 }
-                Err(ApiError::Locked(reason)) => reason.to_owned(),
-                // All else that is theirs is not to be missing for it.
-                Err(ApiError::Broken(what)) => {
-                    tracing::error!(
-                        "{what} cannot be decrypted, and is missing in the data of {id}"
-                    );
-                    "it cannot be decrypted: ask an administrator to read the log".to_owned()
-                }
-                Err(error) => return Err(error),
+                Err(error) => explain_locked(error)?,
             };
             own.locked_projects.push(LockedProject {
                 project_id: project.id.clone(),

@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use chrono::TimeDelta;
 use qrace_cloud::libs::db::Db;
-use qrace_cloud::services::accounts::Projects;
+use qrace_cloud::services::accounts::{Member, OpenProject, ProjectKeys, Projects};
 use qrace_cloud::services::devices::{Asker, CloudKey, Links};
 use qrace_cloud::services::jobs::{
     Courier, Data, Delivery, Job, JobError, JobFiles, JobShape, JobStatus, JobUpdate, Jobs, NewJob,
@@ -29,8 +29,8 @@ use crate::utils::database::TestDatabase;
 const PASSED: TimeDelta = TimeDelta::days(-1);
 const DAY: TimeDelta = TimeDelta::days(1);
 
-/// The jobs of a database with a user and a project of hers, whose id is given.
-async fn start() -> (TestDatabase, Jobs, String) {
+/// The jobs of a database with a user and a project of hers, which is given opened.
+async fn start() -> (TestDatabase, Jobs, OpenProject) {
     let database = TestDatabase::create().await;
     let db = Db::connect(&database.url).await.unwrap();
     sqlx::query(
@@ -41,13 +41,21 @@ async fn start() -> (TestDatabase, Jobs, String) {
     .await
     .unwrap();
     let project = Projects::new(db.clone()).create("p", "", "ada", 60.0).await;
-    (database, Jobs::new(db), project.unwrap().id)
+    let member = Member {
+        project_id: &project.unwrap().id,
+        user_id: "ada",
+        token_id: None,
+        pair: None,
+    };
+    let project = ProjectKeys::new(db.clone()).open(member).await.unwrap();
+    (database, Jobs::new(db), project)
 }
 
-async fn create(jobs: &Jobs, project_id: &str) -> Job {
+async fn create(jobs: &Jobs, project: &OpenProject) -> Job {
     let new = NewJob {
         device: "loke",
-        project_id,
+        runner: None,
+        project,
         user_id: "ada",
         calibration_date: None,
         is_pulse_allowed: false,
@@ -92,7 +100,9 @@ async fn a_job_that_has_ended_takes_no_circuits() {
         .await
         .unwrap();
 
-    let refused = courier.accept(&job, b"{}", &JobShape::default()).await;
+    let refused = courier
+        .accept(&job, b"{}", &JobShape::default(), None)
+        .await;
 
     assert!(matches!(refused, Err(JobError::Conflict(_))), "{refused:?}");
 }

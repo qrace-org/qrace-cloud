@@ -16,13 +16,15 @@ use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use crate::libs::calibrator::Cancellation;
 use crate::libs::circuits::CircuitJobParams;
+use crate::libs::crypto::{JobKey, JobPart};
 use crate::libs::executor::{
     ExecutorError, ExperimentLogger, QraceControlExecutor, create_exp_folder, generate_tuid,
 };
-use crate::libs::results::{NativeConfig, QuantumJob, save_job};
+use crate::libs::results::{NativeConfig, QuantumJob, save_job, save_sealed_job};
 
 /// What a preprocessed job keeps for its run, in the preprocessed jobs' folder
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -47,13 +49,15 @@ pub fn create_experiment_folder(data_dir: &Path) -> Result<(String, PathBuf), Ex
 }
 
 /// Compiles a gate-level job's circuits, but does not run them yet: gets the seconds they
-/// would take and the file of the experiments' metadata
+/// would take and the file of the experiments' metadata. With a key, all that it writes is encrypted with
+/// it
 pub fn preprocess_circuits(
     executor: &QraceControlExecutor,
     params: &CircuitJobParams,
     job_id: &str,
     results_folder: &Path,
     tuid: Option<String>,
+    key: Option<&JobKey>,
 ) -> Result<(f64, PathBuf), ExecutorError> {
     let native_config = NativeConfig::from_circuit_job_params(
         params.meas_level,
@@ -62,7 +66,7 @@ pub fn preprocess_circuits(
     )?;
     let tuid = tuid.unwrap_or_else(generate_tuid);
     create_exp_folder(executor.data_dir(), &tuid)?;
-    let logger = ExperimentLogger::new(executor.data_dir(), &tuid)?;
+    let logger = ExperimentLogger::new(executor.data_dir(), &tuid)?.with_key(key);
     logger.info(&format!(
         "Preprocessing gate-level job for tuid: {tuid} (not the same as job_id)"
     ));
@@ -77,7 +81,7 @@ pub fn preprocess_circuits(
         .preprocess(params)
         .map_err(ExecutorError::from)
         .and_then(|preprocessed| {
-            let file = write_metadata(&metadata, job_id, results_folder)?;
+            let file = write_metadata(&metadata, job_id, results_folder, key)?;
             Ok((preprocessed, file))
         });
     match compiled {
@@ -98,32 +102,37 @@ fn write_metadata(
     metadata: &ExperimentMetadata,
     job_id: &str,
     results_folder: &Path,
+    key: Option<&JobKey>,
 ) -> Result<PathBuf, ExecutorError> {
     let file = get_expt_metadata_file(job_id, results_folder);
-    let text = serde_json::to_string(metadata)
-        .map_err(|error| ExecutorError::Refused(error.to_string()))?;
-    std::fs::write(&file, text).map_err(|error| ExecutorError::io(&file, error))?;
+    let mut content =
+        serde_json::to_vec(metadata).map_err(|error| ExecutorError::Refused(error.to_string()))?;
+    if let Some(key) = key {
+        content = key.seal_file(JobPart::Preprocessed, &Zeroizing::new(content));
+    }
+    std::fs::write(&file, content).map_err(|error| ExecutorError::io(&file, error))?;
     Ok(file)
 }
 
 /// Runs the preprocessed job's experiments, and gets the path of their results file. It fails if the
-/// job is cancelled meanwhile
+/// job is cancelled meanwhile. The key is the one it was preprocessed with, and encrypts the results too
 pub fn run_job(
     executor: &QraceControlExecutor,
     job_id: &str,
     inputs_folder: &Path,
     cancellation: &Cancellation,
+    key: Option<&JobKey>,
 ) -> Result<PathBuf, ExecutorError> {
     let preprocessed = get_expt_metadata_file(job_id, inputs_folder);
-    let metadata = read_metadata(&preprocessed)?;
+    let metadata = read_metadata(&preprocessed, key)?;
     let folder = create_exp_folder(executor.data_dir(), &metadata.tuid)?;
-    let logger = ExperimentLogger::new(executor.data_dir(), &metadata.tuid)?;
+    let logger = ExperimentLogger::new(executor.data_dir(), &metadata.tuid)?.with_key(key);
     logger.info(&format!("Starting job: {}", metadata.tuid));
     logger.info(&format!("Running experiments for job id: {job_id}"));
 
     let saved =
         run_experiments(executor, job_id, &metadata, &logger, cancellation).and_then(|job| {
-            let file = write_results(&job, job_id, &folder)?;
+            let file = write_results(&job, job_id, &folder, key)?;
             remove_preprocessed(&preprocessed)?;
             Ok(file)
         });
@@ -140,10 +149,19 @@ pub fn run_job(
 }
 
 /// Reads what the job's preprocessing kept for its run
-fn read_metadata(file: &Path) -> Result<ExperimentMetadata, ExecutorError> {
-    let text = std::fs::read_to_string(file).map_err(|error| ExecutorError::io(file, error))?;
-    serde_json::from_str(&text)
-        .map_err(|error| ExecutorError::Refused(format!("{}: {error}", file.display())))
+fn read_metadata(file: &Path, key: Option<&JobKey>) -> Result<ExperimentMetadata, ExecutorError> {
+    let refuse = |error: &dyn std::fmt::Display| {
+        ExecutorError::Refused(format!("{}: {error}", file.display()))
+    };
+    let content = std::fs::read(file).map_err(|error| ExecutorError::io(file, error))?;
+    let content = match key {
+        Some(key) => {
+            let opened = key.open_file(JobPart::Preprocessed, &content);
+            opened.map_err(|error| refuse(&error))?
+        }
+        None => content.into(),
+    };
+    serde_json::from_slice(&content).map_err(|error| refuse(&error))
 }
 
 /// Runs the job's experiments, compiled again, and gets the job with their results
@@ -183,9 +201,17 @@ fn run_experiments(
 }
 
 /// Writes the job's results file in the folder, and gets its path
-fn write_results(job: &QuantumJob, job_id: &str, folder: &Path) -> Result<PathBuf, ExecutorError> {
+fn write_results(
+    job: &QuantumJob,
+    job_id: &str,
+    folder: &Path,
+    key: Option<&JobKey>,
+) -> Result<PathBuf, ExecutorError> {
     let file = folder.join(format!("{job_id}.npz"));
-    save_job(job, &file)?;
+    match key {
+        Some(key) => save_sealed_job(job, &file, key)?,
+        None => save_job(job, &file)?,
+    }
     Ok(file)
 }
 

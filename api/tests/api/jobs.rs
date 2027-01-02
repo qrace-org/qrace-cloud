@@ -12,150 +12,20 @@
 
 //! Jobs, from the program that sends one to the device that runs it, and back.
 
-use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use axum::body::Body;
-use axum::http::{Method, Request, StatusCode};
+use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
-use num_complex::Complex64;
-use qrace_control::dataset::{self, Attributes, Axis, Dataset, Values, Variable};
 use serde_json::{Value, json};
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
-use crate::utils::cloud::Answer;
-use crate::utils::runner::{Asked, Socket, describe_device, encrypt};
+use crate::utils::browser::{Browser, read_change, watch};
+use crate::utils::lab::{
+    JOBS, Lab, Ticket, answer, get_project, give_token, make_data, refuse, take_job, write_file,
+};
+use crate::utils::runner::Socket;
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
-const JOBS: &str = "/api/v1/jobs";
-/// A cloud with a device that has told of itself, and a program that asks for jobs on it.
-struct Lab {
-    shared: SharedCloud,
-    address: SocketAddr,
-    /// Of Ada, for her own project.
-    token: String,
-    events: Socket,
-}
-
-/// A job as the program that asked for it knows it.
-struct Ticket {
-    id: String,
-    token: String,
-}
-
-impl Lab {
-    async fn start(more: &str) -> Self {
-        let shared = SharedCloud::start_with_devices(more, &["loke", "thor"]).await;
-        let address = shared.cloud.serve().await;
-        let ada = shared.sign_in("ada").await;
-        let project = get_project(&ada).await;
-        let token = ada.create_token(project["id"].as_str()).await;
-        let mut events = Socket::open(address, "ws", "loke").await.unwrap();
-        events.tell("initialized", describe_device("loke")).await;
-        Self {
-            shared,
-            address,
-            token,
-            events,
-        }
-    }
-
-    /// Opens the link of the device, and waits until the cloud has it.
-    async fn open_link(&self) -> Socket {
-        let link = Socket::open(self.address, "links", "loke").await.unwrap();
-        self.wait_until_online(true).await;
-        link
-    }
-
-    async fn close_link(&self, link: Socket) {
-        link.close().await;
-        self.wait_until_online(false).await;
-    }
-
-    async fn wait_until_online(&self, is_online: bool) {
-        while self.get("/api/v1/devices/loke").await["is_online"] != is_online {
-            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    }
-
-    async fn get(&self, path: &str) -> Value {
-        self.shared.cloud.get_with(&self.token, path).await.json()
-    }
-
-    async fn ask_for_job(&self) -> Answer {
-        let new = json!({"device": "loke", "calibration_date": null});
-        let path = format!("{JOBS}/");
-        self.shared
-            .cloud
-            .send_with(&self.token, POST, &path, &new)
-            .await
-    }
-
-    async fn create_job(&self) -> Ticket {
-        let answer = self.ask_for_job().await;
-        assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
-        let job = answer.json();
-        assert_eq!(job["upload_url"], "http://127.0.0.1:8012/api/v1/uploads");
-        Ticket {
-            id: job["job_id"].as_str().unwrap().to_owned(),
-            token: job["access_token"].as_str().unwrap().to_owned(),
-        }
-    }
-
-    async fn upload(&self, job: &Ticket) -> Answer {
-        self.upload_file(&job.token, &write_file(&job.id)).await
-    }
-
-    async fn upload_file(&self, token: &str, file: &str) -> Answer {
-        let form = format!(
-            "--edge\r\ncontent-disposition: form-data; name=\"upload_file\"; filename=\"job.json\"\r\n\r\n{file}\r\n--edge--\r\n"
-        );
-        let request = Request::post("/api/v1/uploads")
-            .header("authorization", format!("Bearer {token}"))
-            .header("content-type", "multipart/form-data; boundary=edge")
-            .body(Body::from(form));
-        self.shared.cloud.send(request.unwrap()).await
-    }
-
-    /// Creates a job, and has the device take it.
-    async fn deliver_job(&self, link: &mut Socket) -> Ticket {
-        let job = self.create_job().await;
-        let (uploaded, _) = tokio::join!(self.upload(&job), take_job(link, 200, b"{}"));
-        assert_eq!(uploaded.status, StatusCode::OK, "{}", uploaded.body);
-        job
-    }
-
-    /// Has the jobs be there for long, so that they can have run for long.
-    async fn grow_old(&self) {
-        let cloud = &self.shared.cloud;
-        cloud.run_sql("UPDATE jobs SET created_at = 0").await;
-    }
-
-    /// Has circuits checked that are not a job.
-    async fn check(&self, token: &str, body: &Value) -> Answer {
-        let path = "/api/v1/devices/loke/check";
-        self.shared.cloud.send_with(token, POST, path, body).await
-    }
-
-    /// Asks over HTTP for what a job measured, as the answer comes piece by piece there.
-    async fn download(&self, job: &Ticket) -> reqwest::Response {
-        let url = format!("http://{}{JOBS}/{}/data", self.address, job.id);
-        let request = reqwest::Client::new().get(url).bearer_auth(&job.token);
-        request.send().await.unwrap()
-    }
-
-    async fn get_job(&self, job: &Ticket) -> Value {
-        self.get(&format!("{JOBS}/{}", job.id)).await
-    }
-
-    async fn tell(&mut self, job: &Ticket, status: &str, more: Value) -> Value {
-        let mut update = json!({"job_id": job.id, "device": "loke", "status": status});
-        let fields = more.as_object().unwrap().clone();
-        update.as_object_mut().unwrap().extend(fields);
-        self.events.tell("job_updated", update).await
-    }
-}
 
 /// Keeps a file in someone's own project, and gives its id and that of its version.
 async fn add_version(browser: &Browser<'_>) -> (Value, Value) {
@@ -166,68 +36,6 @@ async fn add_version(browser: &Browser<'_>) -> (Value, Value) {
     let versions = format!("{files}/{}/versions", file.as_str().unwrap());
     let version = browser.change(POST, &versions, &json!({})).await;
     (file, version.json()["id"].clone())
-}
-
-/// The file of a job with one circuit, whose qubit was measured in two shots.
-fn make_data() -> Vec<u8> {
-    let circuits = json!([{"name": "bell", "num_clbits": 1, "measurements": [[2, 0]]}]);
-    let shots = Axis {
-        values: vec![0.0, 1.0],
-        attributes: Attributes::new(),
-    };
-    let points = Variable {
-        axes: vec!["shot".to_owned()],
-        values: Values::Complex(vec![Complex64::new(0.5, -1.0), Complex64::new(1.5, 1.0)]),
-        attributes: Attributes::new(),
-    };
-    let file = Dataset {
-        attributes: Attributes::from([("circuits".to_owned(), circuits)]),
-        axes: [("shot".to_owned(), shots)].into(),
-        variables: [("circuit0_measurement0".to_owned(), points)].into(),
-    };
-    dataset::to_npz(&file).unwrap()
-}
-
-/// Answers for the runner while the cloud delivers a job, and gives the request for a token and the one with the job.
-async fn take_job(link: &mut Socket, status: u16, body: &[u8]) -> (Asked, Asked) {
-    let claims = give_token(link).await;
-    let job = link.read_request().await;
-    link.answer(&job, status, body).await;
-    (claims, job)
-}
-
-/// Answers the cloud when it asks for a token, and gives what it asked.
-async fn give_token(link: &mut Socket) -> Asked {
-    let asked = link.read_request().await;
-    assert_eq!(asked.what(), "POST /loke/token");
-    let answer = json!({"access_token": encrypt("a-job-token"), "token_type": "bearer"});
-    link.answer(&asked, 200, answer.to_string().as_bytes())
-        .await;
-    asked
-}
-
-/// Answers what the cloud asks next, and gives what it was.
-async fn answer(link: &mut Socket, status: u16, body: &Value) -> Asked {
-    let asked = link.read_request().await;
-    link.answer(&asked, status, body.to_string().as_bytes())
-        .await;
-    asked
-}
-
-/// Answers the cloud that there is no such thing, and gives what it asked.
-async fn refuse(link: &mut Socket) -> String {
-    let asked = link.read_request().await;
-    link.answer(&asked, 404, b"{}").await;
-    asked.what()
-}
-
-fn write_file(job_id: &str) -> String {
-    let circuit = json!({"name": "bell", "qasm": "OPENQASM 3.0;", "num_clbits": 1});
-    json!({"job_id": job_id, "params": {"circuits": [circuit], "shots": 2}}).to_string()
-}
-
-async fn get_project(browser: &Browser<'_>) -> Value {
-    browser.get("/api/v1/projects").await.json()["data"][0].clone()
 }
 
 #[tokio::test]
@@ -621,6 +429,8 @@ async fn an_administrator_sees_of_a_job_of_another_what_running_the_cloud_takes(
         "user_id",
         "circuit_count",
         "shots",
+        "is_encrypted",
+        "is_waiting_for_key",
         "status",
         "timestamps",
         "qpu_seconds",

@@ -13,7 +13,9 @@
 //! What a job measured, which people read while its device still sends it.
 
 use std::io;
+use std::ops::Range;
 use std::os::unix::fs::FileExt;
+use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Bytes;
@@ -22,6 +24,7 @@ use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::watch;
 
+use crate::libs::crypto::SealedFile;
 use crate::services::devices::{Answer, DeviceError};
 use crate::services::jobs::error::JobError;
 
@@ -143,6 +146,60 @@ impl Download {
             let next = position + piece.len() as u64;
             Ok(Some((piece, (download, next))))
         })
+    }
+
+    /// A file that is here whole.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it cannot be opened.
+    pub async fn open_kept(path: &Path) -> Result<Self, JobError> {
+        let file = File::open(path).await?;
+        Ok(Self {
+            length: file.metadata().await?.len(),
+            file: Arc::new(file.into_std().await),
+            state: watch::channel(State::Whole).1,
+        })
+    }
+
+    /// Reads a part of what is in the file, which is encrypted, piece by piece. An error ends it if a piece does not open.
+    pub fn read_open(
+        self,
+        file: SealedFile,
+        part: Range<u64>,
+    ) -> impl Stream<Item = io::Result<Bytes>> {
+        let begun = (self, file, part);
+        stream::try_unfold(begun, async |(mut download, file, mut part)| {
+            if part.is_empty() {
+                return Ok(None);
+            }
+            let (number, place) = file.find_piece(part.start);
+            let (start, size) = file.locate_piece(number);
+            let sealed = download.read_exactly(start, size).await?;
+            let piece = file.open_piece(number, &sealed).map_err(io::Error::other)?;
+            let left = usize::try_from(part.end - part.start).unwrap_or(usize::MAX);
+            let end = piece.len().min(place.saturating_add(left));
+            let opened = Bytes::copy_from_slice(&piece[place..end]);
+            part.start += opened.len() as u64;
+            Ok(Some((opened, (download, file, part))))
+        })
+    }
+
+    /// Reads so many bytes at a position, once they are there.
+    async fn read_exactly(&mut self, position: u64, size: usize) -> io::Result<Vec<u8>> {
+        let end = position + size as u64;
+        let is_there = |state: &State| !matches!(state, State::Growing(there) if *there < end);
+        match self.state.wait_for(is_there).await.as_deref() {
+            Ok(State::Growing(_) | State::Whole) => {}
+            Ok(State::Broken) | Err(_) => return Err(io::ErrorKind::UnexpectedEof.into()),
+        }
+        let file = self.file.clone();
+        let reading = tokio::task::spawn_blocking(move || {
+            let mut piece = vec![0; size];
+            file.read_exact_at(&mut piece, position)?;
+            Ok(piece)
+        });
+        reading.await?
     }
 
     /// Reads the piece at a position, once it is there. None at the end.

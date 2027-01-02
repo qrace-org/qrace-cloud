@@ -38,6 +38,7 @@ use crate::http::router::{self, Call, Matched};
 use crate::libs::circuits::CircuitPool;
 use crate::libs::config;
 use crate::libs::config::Devices;
+use crate::libs::crypto::KeyPair;
 
 /// The target of the lines that log each request served
 pub const ACCESS_LOG: &str = "uvicorn.access";
@@ -65,6 +66,8 @@ pub struct ServeOptions {
     pub port: Option<i64>,
     /// the proxies whose `x-forwarded-proto` is believed, separated by commas, or `*`
     pub forwarded_allow_ips: Option<String>,
+    /// what opens the keys of jobs of encrypted projects
+    pub job_keys: Option<KeyPair>,
 }
 
 /// The API of the devices, the first of which is the default
@@ -100,6 +103,14 @@ impl Api {
         })
     }
 
+    /// The API, which also takes jobs of encrypted projects, whose keys are encrypted for the pair
+    pub fn with_job_keys(mut self, pair: &KeyPair) -> Self {
+        for device in self.devices.values_mut() {
+            device.job_keys = Some(pair.clone());
+        }
+        self
+    }
+
     /// The routes of the API, as a service of every path
     pub fn router(self) -> Router {
         // an `Arc`, as every request being served reads the same `Api`
@@ -114,8 +125,9 @@ impl Api {
             let client = device.cloud_client()?;
             let endpoint = device.settings.cloud_link_endpoint()?;
             let max_delay = device.settings.cloud_max_reconnection_delay.max(0.0);
+            let public_key = device.public_key().map(str::to_owned);
             Some(Link::new(
-                client.at(endpoint),
+                client.at(endpoint).with_job_key(public_key),
                 Duration::from_secs_f64(max_delay),
             ))
         });
@@ -246,6 +258,9 @@ impl Api {
 /// Starts the devices and serves their API until the process is told to stop
 pub async fn serve(devices: &Devices, options: &ServeOptions) -> Result<(), ServeError> {
     let mut api = Api::start(devices).await?;
+    if let Some(pair) = &options.job_keys {
+        api = api.with_job_keys(pair);
+    }
     if let Some(trusted) = &options.forwarded_allow_ips {
         api.forwarded_allow_ips.clone_from(trusted);
     }

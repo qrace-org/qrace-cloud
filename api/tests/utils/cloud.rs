@@ -122,6 +122,15 @@ impl TestCloud {
         kinds.map(|kind| count(kind.unwrap().path())).sum()
     }
 
+    /// What is in each file below a folder of the cloud's own.
+    pub fn read_files(&self, name: &str) -> Vec<Vec<u8>> {
+        let kinds = std::fs::read_dir(self.folder.path().join(name)).unwrap();
+        let files = kinds.flat_map(|kind| std::fs::read_dir(kind.unwrap().path()).unwrap());
+        files
+            .map(|file| std::fs::read(file.unwrap().path()).unwrap())
+            .collect()
+    }
+
     /// Adds a device whose runner is registered already.
     pub async fn add_device(&self, name: &str) {
         let db = Db::connect(&self.database.url).await.unwrap();

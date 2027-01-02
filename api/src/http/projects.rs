@@ -326,6 +326,7 @@ pub async fn delete_project(
     shared.projects.get_to_delete(&caller.user, &id).await?;
     let members = shared.projects.list_members(&id).await?;
     shared.projects.delete(&id).await?;
+    shared.empty_closed_jobs().await;
     let member_ids = members.into_iter().map(|user| user.id).collect();
     shared.watchers.tell_of_project(&id, member_ids);
     shared.note(&caller.user, "delete-project", &id).await?;

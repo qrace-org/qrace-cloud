@@ -269,6 +269,9 @@ async fn ask(browser: &Browser<'_>, method: &Method, path: &str, filled: &str) -
 
 /// What a route asks for, so that it is not the request that is refused.
 fn write_body(path: &str, method: &Method) -> Value {
+    if path.contains("/encryption/devices/") {
+        return json!({"fingerprint": "0000"});
+    }
     if path.contains("/encryption/") {
         return json!({"code": "0000"});
     }

@@ -23,6 +23,7 @@ mod error;
 mod files;
 mod job;
 mod measurements;
+mod seal;
 mod statistics;
 mod store;
 
@@ -32,9 +33,10 @@ pub use download::Download;
 pub use error::JobError;
 pub use files::JobFiles;
 pub use job::{
-    Data, Delivery, Job, JobResult, JobShape, JobSource, JobStatus, JobUpdate, ResultCircuit,
-    Stage, Timestamps,
+    Data, Delivery, Job, JobResult, JobShape, JobSource, JobStatus, JobUpdate, Reason,
+    ResultCircuit, Stage, Timestamps,
 };
 pub use measurements::{Measurement, Signal, list_measurements, read_measurement};
+pub use seal::JobSeal;
 pub use statistics::JobStatistics;
 pub use store::{JobFilter, JobNews, Jobs, NewJob};

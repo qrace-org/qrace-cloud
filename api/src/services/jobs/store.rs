@@ -18,14 +18,22 @@ use sqlx::{AnyConnection, Row};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
+use crate::libs::crypto::{JobKey, JobPart};
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
-use crate::services::accounts::{Projects, generate_secret, hash_secret};
+use crate::services::accounts::{OpenProject, Projects, generate_secret, hash_secret};
+use crate::services::devices::RunnerKey;
 use crate::services::jobs::error::JobError;
-use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobSource, JobStatus, JobUpdate};
+use crate::services::jobs::job::{
+    Data, Delivery, Job, JobShape, JobSource, JobStatus, JobUpdate, Reason,
+};
+use crate::services::jobs::seal::JobSeal;
 
 /// What the token of a job begins with, by which it is told from that of a project.
 const TOKEN_PREFIX: &str = "qrace_job_";
+/// What the token of an encrypted job begins with, so that nobody makes its program send circuits in the clear by taking the key
+/// from the database.
+const SEALED_TOKEN_PREFIX: &str = "qrace_job_sealed_";
 const MICROSECONDS: f64 = 1e6;
 /// The time that a project has for each job which has not ended, but for one: how long that one runs is not known before.
 const MIN_TIME_PER_JOB_US: i64 = 10_000_000;
@@ -33,14 +41,17 @@ const MIN_TIME_PER_JOB_US: i64 = 10_000_000;
 const MAX_UNSEEN: usize = 1024;
 /// Every column but the result, which may be long.
 const SHORT_COLUMNS: &str = "id, device, project_id, user_id, calibration_date, is_pulse_allowed, circuit_name, circuit_count, shots, \
-     meas_level, meas_return, file_id, file_version_id, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at";
+     meas_level, meas_return, file_id, file_version_id, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at, \
+     sealed_key, token_key, sealed_runner, given_to, sealed_reason";
 const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
 
 /// A job to be.
 #[derive(Debug, Clone)]
 pub struct NewJob<'a> {
     pub device: &'a str,
-    pub project_id: &'a str,
+    /// The runner of the device. A project that is encrypted needs it.
+    pub runner: Option<&'a RunnerKey>,
+    pub project: &'a OpenProject,
     pub user_id: &'a str,
     pub calibration_date: Option<&'a str>,
     pub is_pulse_allowed: bool,
@@ -112,21 +123,29 @@ impl Jobs {
         max_open: i64,
         max_bytes: i64,
     ) -> Result<(Job, String), JobError> {
-        let token = format!("{TOKEN_PREFIX}{}", generate_secret());
+        let prefix = if new.project.is_encrypted() {
+            SEALED_TOKEN_PREFIX
+        } else {
+            TOKEN_PREFIX
+        };
+        let token = format!("{prefix}{}", generate_secret());
         let id = Uuid::new_v4().to_string();
         let now = to_millis(Utc::now());
+        let project_id = new.project.id();
+        let seal = make_seal(new, &id, &token)?;
         let mut transaction = self.db.begin().await?;
         // Changes nothing, but another job of the project waits until this one is counted.
         sqlx::query("UPDATE projects SET is_active = is_active WHERE id = $1")
-            .bind(new.project_id)
+            .bind(project_id)
             .execute(&mut *transaction)
             .await?;
-        check_room(&mut transaction, new.project_id, max_bytes).await?;
+        new.project.check_current(&mut transaction).await?;
+        check_room(&mut transaction, project_id, max_bytes).await?;
         let open = format!("(SELECT COUNT(*) FROM jobs WHERE project_id = $8 AND {HAS_NOT_ENDED})");
         let statement = format!(
             "INSERT INTO jobs (id, device, project_id, user_id, token_hash, calibration_date, is_pulse_allowed, \
-             file_id, file_version_id, status, delivery, data, created_at, updated_at) \
-             SELECT $1, $2, projects.id, $3, $4, $5, $6, $10, $11, 'pending', 'awaited', 'none', $7, $7 FROM projects \
+             file_id, file_version_id, sealed_key, token_key, sealed_runner, status, delivery, data, created_at, updated_at) \
+             SELECT $1, $2, projects.id, $3, $4, $5, $6, $10, $11, $12, $13, $14, 'pending', 'awaited', 'none', $7, $7 FROM projects \
              WHERE projects.id = $8 AND {open} < $9 AND {open} <= qpu_us / {MIN_TIME_PER_JOB_US}"
         );
         let inserted = sqlx::query(sqlx::AssertSqlSafe(statement))
@@ -137,10 +156,13 @@ impl Jobs {
             .bind(new.calibration_date)
             .bind(i64::from(new.is_pulse_allowed))
             .bind(now)
-            .bind(new.project_id)
+            .bind(project_id)
             .bind(max_open)
             .bind(new.source.as_ref().map(|source| &source.file_id))
             .bind(new.source.as_ref().map(|source| &source.version_id))
+            .bind(seal.as_ref().map(|seal| &seal.by_project))
+            .bind(seal.as_ref().map(|seal| &seal.by_token))
+            .bind(seal.as_ref().map(|seal| &seal.runner))
             .execute(&mut *transaction)
             .await?;
         if inserted.rows_affected() == 0 {
@@ -197,7 +219,13 @@ impl Jobs {
             .bind(hash_secret(token))
             .fetch_optional(self.db.pool())
             .await?;
-        row.as_ref().map(read_job).transpose()
+        let job = row.as_ref().map(read_job).transpose()?;
+        match job {
+            Some(job) if token.starts_with(SEALED_TOKEN_PREFIX) != job.is_encrypted() => {
+                Err(JobError::Broken(format!("the job {}", job.id)))
+            }
+            job => Ok(job),
+        }
     }
 
     /// Lists jobs without their results, the newest first.
@@ -250,8 +278,9 @@ impl Jobs {
             .execute(&mut *transaction)
             .await?;
         let statement = format!(
-            "UPDATE jobs SET status = $1, reason = COALESCE($2, reason), result = COALESCE($3, result), \
-             timestamps = COALESCE($4, timestamps), delivery = 'delivered', \
+            "UPDATE jobs SET status = $1, reason = COALESCE($2, reason), \
+             result = COALESCE(CASE WHEN sealed_key IS NULL THEN $3 WHEN sealed_key <> '' THEN $9 END, result), \
+             sealed_reason = CASE WHEN sealed_key <> '' THEN COALESCE($10, sealed_reason) END, timestamps = COALESCE($4, timestamps), delivery = 'delivered', \
              data = CASE WHEN data = 'none' AND $5 = 1 THEN 'remote' ELSE data END, updated_at = $6 \
              WHERE id = $7 AND device = $8 AND ({HAS_NOT_ENDED} OR status = $1)"
         );
@@ -264,6 +293,8 @@ impl Jobs {
             .bind(to_millis(Utc::now()))
             .bind(&update.job_id)
             .bind(device)
+            .bind(&update.sealed_result)
+            .bind(&update.sealed_reason)
             .execute(&mut *transaction)
             .await?;
         let row = sqlx::query(
@@ -301,16 +332,24 @@ impl Jobs {
     /// # Errors
     ///
     /// Fails if the database does.
-    pub async fn end(&self, id: &str, status: JobStatus, reason: &str) -> Result<(), JobError> {
+    pub async fn end(
+        &self,
+        id: &str,
+        status: JobStatus,
+        reason: impl Into<Reason>,
+    ) -> Result<(), JobError> {
+        let reason = reason.into();
+        let (reason, sealed_reason) = reason.split();
         let statement = format!(
-            "UPDATE jobs SET status = $1, reason = $2, updated_at = $3 WHERE id = $4 AND {HAS_NOT_ENDED} \
+            "UPDATE jobs SET status = $1, reason = $2, updated_at = $3, sealed_reason = $5 WHERE id = $4 AND {HAS_NOT_ENDED} \
              RETURNING user_id"
         );
         let user_id: Option<Option<String>> = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
             .bind(status.name())
-            .bind(drop_nul(reason))
+            .bind(reason.map(drop_nul))
             .bind(to_millis(Utc::now()))
             .bind(id)
+            .bind(sealed_reason)
             .fetch_optional(self.db.pool())
             .await?;
         self.tell_of(id, user_id.flatten());
@@ -352,15 +391,18 @@ impl Jobs {
     /// # Errors
     ///
     /// Fails if the database does.
-    pub(crate) async fn refuse(&self, id: &str, reason: &str) -> Result<(), JobError> {
+    pub(crate) async fn refuse(&self, id: &str, reason: impl Into<Reason>) -> Result<(), JobError> {
+        let reason = reason.into();
+        let (reason, sealed_reason) = reason.split();
         let statement = format!(
-            "UPDATE jobs SET status = 'failed', reason = $1, delivery = 'kept', updated_at = $2 \
+            "UPDATE jobs SET status = 'failed', reason = $1, sealed_reason = $4, delivery = 'kept', updated_at = $2 \
              WHERE id = $3 AND {HAS_NOT_ENDED} RETURNING user_id"
         );
         let user_id: Option<Option<String>> = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
-            .bind(drop_nul(reason))
+            .bind(reason.map(drop_nul))
             .bind(to_millis(Utc::now()))
             .bind(id)
+            .bind(sealed_reason)
             .fetch_optional(self.db.pool())
             .await?;
         self.tell_of(id, user_id.flatten());
@@ -409,6 +451,51 @@ impl Jobs {
         .bind(shape.meas_return.as_deref().map(drop_nul))
         .bind(to_bigint(bytes))
         .bind(shape.circuit_name.as_deref().map(drop_nul))
+        .bind(id)
+        .execute(self.db.pool())
+        .await?;
+        Ok(())
+    }
+
+    /// Notes the public key for which a runner was given the key of a job.
+    pub(crate) async fn set_given(&self, id: &str, public_key: &str) -> Result<(), JobError> {
+        sqlx::query("UPDATE jobs SET given_to = $1 WHERE id = $2")
+            .bind(public_key)
+            .bind(id)
+            .execute(self.db.pool())
+            .await?;
+        Ok(())
+    }
+
+    /// The jobs of an encrypted project that their devices have and that have not ended, the oldest first, without their results.
+    pub(crate) async fn find_given(&self, project_id: &str) -> Result<Vec<Job>, JobError> {
+        let statement = format!(
+            "SELECT {SHORT_COLUMNS} FROM jobs WHERE project_id = $1 AND given_to IS NOT NULL AND {HAS_NOT_ENDED} \
+             ORDER BY created_at, id"
+        );
+        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(project_id)
+            .fetch_all(self.db.pool())
+            .await?;
+        rows.iter().map(read_job).collect()
+    }
+
+    /// The encrypted jobs whose project was deleted, and which still have something that nobody opens any more.
+    pub(crate) async fn find_closed(&self) -> Result<Vec<String>, JobError> {
+        let statement = "SELECT id FROM jobs WHERE project_id IS NULL AND sealed_key IS NOT NULL \
+             AND (sealed_key <> '' OR data NOT IN ('none', 'missing')) ORDER BY id";
+        Ok(sqlx::query_scalar(statement)
+            .fetch_all(self.db.pool())
+            .await?)
+    }
+
+    /// Drops what is encrypted of a job, with its keys.
+    pub(crate) async fn empty(&self, id: &str) -> Result<(), JobError> {
+        sqlx::query(
+            "UPDATE jobs SET sealed_key = '', token_key = '', sealed_runner = NULL, given_to = NULL, sealed_reason = NULL, \
+             circuit_name = NULL, result = NULL, kept_bytes = 0, data = CASE WHEN data = 'none' THEN 'none' ELSE 'missing' END \
+             WHERE id = $1",
+        )
         .bind(id)
         .execute(self.db.pool())
         .await?;
@@ -558,7 +645,20 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
     let delivery: String = row.try_get("delivery")?;
     let data: String = row.try_get("data")?;
     let timestamps: Option<String> = row.try_get("timestamps")?;
-    let result: Option<String> = row.try_get("result")?;
+    let mut result: Option<String> = row.try_get("result")?;
+    let mut circuit_name: Option<String> = row.try_get("circuit_name")?;
+    let seal = match row.try_get::<Option<String>, _>("sealed_key")? {
+        Some(by_project) => Some(JobSeal {
+            by_project,
+            by_token: read_text(row, "token_key")?,
+            runner: read_text(row, "sealed_runner")?,
+            given_to: row.try_get("given_to")?,
+            circuit_name: circuit_name.take(),
+            reason: row.try_get("sealed_reason")?,
+            result: result.take(),
+        }),
+        None => None,
+    };
     Ok(Job {
         id: row.try_get("id")?,
         device: row.try_get("device")?,
@@ -567,7 +667,7 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
         calibration_date: row.try_get("calibration_date")?,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
         shape: JobShape {
-            circuit_name: row.try_get("circuit_name")?,
+            circuit_name,
             circuit_count: row.try_get("circuit_count")?,
             shots: row.try_get("shots")?,
             meas_level: row.try_get("meas_level")?,
@@ -589,7 +689,37 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
         data: Data::from_name(&data).ok_or_else(|| spoiled("data"))?,
         created_at: from_millis(row.try_get("created_at")?),
         updated_at: from_millis(row.try_get("updated_at")?),
+        seal,
     })
+}
+
+/// A text of a row, which is empty if there is none.
+fn read_text(row: &AnyRow, column: &str) -> Result<String, sqlx::Error> {
+    Ok(row
+        .try_get::<Option<String>, _>(column)?
+        .unwrap_or_default())
+}
+
+/// Makes the key of a new job, encrypted for those who may open it. None if its project is not encrypted.
+fn make_seal(new: &NewJob<'_>, id: &str, token: &str) -> Result<Option<JobSeal>, JobError> {
+    let key = JobKey::generate(id);
+    let Some(by_project) = new.project.seal_job_key(&key) else {
+        return Ok(None);
+    };
+    let runner = new.runner.ok_or_else(|| refuse_encrypted(new.device))?;
+    Ok(Some(JobSeal {
+        by_project,
+        by_token: key.seal_with_token(token),
+        runner: key.seal_text(JobPart::Runner, &runner.fingerprint),
+        ..JobSeal::default()
+    }))
+}
+
+/// The error of a device whose runner has told no key for jobs, as those before 2027.2.
+pub(super) fn refuse_encrypted(device: &str) -> JobError {
+    JobError::Conflict(format!(
+        "{device} takes no job of an encrypted project: its runner is older than 2027.2, or was not started with qrace-runner start"
+    ))
 }
 
 /// The file that a job ran from its row, unless it or its version is gone.

@@ -1003,7 +1003,25 @@
               }
             }
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1954,7 +1972,7 @@
           "jobs"
         ],
         "summary": "Creates a job, whose circuits are to be sent to the address that is given for it.",
-        "description": "It takes its time from the project that the token is for, or that the body names. A device that is not online takes none.",
+        "description": "It takes its time from the project that the token is for, or that the body names. A device that is not online takes none. If the\nproject is encrypted, one has to be able to open it, and a device with another computer than before is refused until a member has\naccepted it.",
         "operationId": "create_job",
         "requestBody": {
           "content": {
@@ -2004,6 +2022,15 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2146,6 +2173,7 @@
           "jobs"
         ],
         "summary": "Cancels a job that has not ended. An administrator may cancel that of another.",
+        "description": "The reason is encrypted if the job is, so that only who can open the job gives one.",
         "operationId": "cancel_job",
         "parameters": [
           {
@@ -2196,6 +2224,15 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2269,6 +2306,24 @@
                 }
               }
             }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -2324,6 +2379,24 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2467,6 +2540,24 @@
               }
             }
           },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "503": {
             "content": {
               "application/json": {
@@ -2542,6 +2633,24 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3762,6 +3871,95 @@
             }
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/encryption/devices/{device}": {
+      "put": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Accepts that a device has another computer, so that the project sends it jobs again. One compares the fingerprint with whoever runs\nthe device.",
+        "operationId": "accept_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "path",
+            "description": "The name of the device",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptedDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6361,6 +6559,20 @@
   },
   "components": {
     "schemas": {
+      "AcceptedDevice": {
+        "type": "object",
+        "description": "The computer of a device that one accepts.",
+        "required": [
+          "fingerprint"
+        ],
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "description": "The fingerprint that one was shown."
+          }
+        },
+        "additionalProperties": false
+      },
       "Booking": {
         "type": "object",
         "description": "A time in which a device runs the jobs of one user.",
@@ -6819,6 +7031,24 @@
         ],
         "description": "Something that changed, to be asked for again."
       },
+      "ChangedDevice": {
+        "type": "object",
+        "description": "A device that has another computer than the one that a project knows.",
+        "required": [
+          "device",
+          "fingerprint"
+        ],
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "The name of the device."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "The fingerprint of the key of its runner now, which whoever runs the device can tell."
+          }
+        }
+      },
       "CheckBody": {
         "type": "object",
         "description": "Circuits that are to be checked.",
@@ -7091,9 +7321,17 @@
         "description": "How a project is encrypted, as one of its members sees it.",
         "required": [
           "is_encrypted",
-          "waiting"
+          "waiting",
+          "changed_devices"
         ],
         "properties": {
+          "changed_devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedDevice"
+            },
+            "description": "The devices that have another computer than when the project last sent them jobs. They get none until a member accepts that.\nEmpty if one cannot open the project."
+          },
           "is_encrypted": {
             "type": "boolean"
           },
@@ -7488,6 +7726,8 @@
         "required": [
           "job_id",
           "device",
+          "is_encrypted",
+          "is_waiting_for_key",
           "status",
           "created_at",
           "updated_at"
@@ -7548,8 +7788,23 @@
               "null"
             ]
           },
+          "is_encrypted": {
+            "type": "boolean",
+            "description": "Whether what is in it is stored in a form that only the members of its project open."
+          },
+          "is_waiting_for_key": {
+            "type": "boolean",
+            "description": "Whether it waits until somebody who can open its project is there, as the runner of its device has restarted."
+          },
           "job_id": {
             "type": "string"
+          },
+          "locked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why one cannot open it, so that its name, what it measured and the reasons that quote it are missing. Left out if one can."
           },
           "project_id": {
             "type": [
@@ -8564,6 +8819,8 @@
               "required": [
                 "job_id",
                 "device",
+                "is_encrypted",
+                "is_waiting_for_key",
                 "status",
                 "created_at",
                 "updated_at"
@@ -8624,8 +8881,23 @@
                     "null"
                   ]
                 },
+                "is_encrypted": {
+                  "type": "boolean",
+                  "description": "Whether what is in it is stored in a form that only the members of its project open."
+                },
+                "is_waiting_for_key": {
+                  "type": "boolean",
+                  "description": "Whether it waits until somebody who can open its project is there, as the runner of its device has restarted."
+                },
                 "job_id": {
                   "type": "string"
+                },
+                "locked_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why one cannot open it, so that its name, what it measured and the reasons that quote it are missing. Left out if one can."
                 },
                 "project_id": {
                   "type": [
@@ -9296,7 +9568,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Job"
-            }
+            },
+            "description": "One that is encrypted and does not open here says why, and its name and what it measured are missing."
           },
           "locked_projects": {
             "type": "array",

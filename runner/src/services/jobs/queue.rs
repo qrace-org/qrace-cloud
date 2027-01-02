@@ -25,7 +25,7 @@ use crate::services::jobs::job::{Job, Stage};
 /// The statuses of a job that has ended
 pub(crate) const ENDED: &str = "('failed', 'successful', 'cancelled')";
 
-const CLAIM_COLUMNS: &str = "SELECT job_id, data, results_file FROM job";
+const CLAIM_COLUMNS: &str = "SELECT job_id, data, results_file, sealed_key FROM job";
 
 /// A job a worker has claimed
 #[derive(Debug, Clone)]
@@ -33,27 +33,33 @@ pub struct ClaimedJob {
     pub job: Job,
     /// the file of the raw results, once the job has executed
     pub results_file: Option<String>,
+    /// the key of a job of an encrypted project, encrypted for this runner
+    pub sealed_key: Option<String>,
 }
 
 /// What a claim of a job to execute is made with
 #[derive(Debug, Clone, Copy)]
-pub struct ExecutionClaim {
+pub struct ExecutionClaim<'r> {
+    /// the public key of this runner, without which it claims no job of an encrypted project
+    pub runner: Option<&'r str>,
     pub now: DateTime<Utc>,
     /// how long a booker may leave their booking unused before others' jobs run in it
     pub max_idle: TimeDelta,
 }
 
 /// Claims the device's oldest job waiting at the queue's stage, moving it on to the
-/// stage's worker, in one transaction no other claim can interleave
+/// stage's worker, in one transaction no other claim can interleave. A job whose key is not
+/// encrypted for the runner of the public key waits for it, and others go first
 pub async fn claim_oldest(
     db: &Db,
     device_name: &str,
     queue: Stage,
+    runner: Option<&str>,
     now: DateTime<Utc>,
 ) -> Result<Option<ClaimedJob>, DbError> {
     let mut transaction = db.begin_immediate().await?;
-    let sql = get_waiting_query("") + db.for_update();
-    let values = [device_name.into(), queue.name().into()];
+    let sql = get_claimable_query("") + db.for_update();
+    let values = [device_name.into(), queue.name().into(), runner.into()];
     let rows = transaction.fetch(&sql, &values).await?;
     claim_first(transaction, device_name, queue, now, rows).await
 }
@@ -64,9 +70,9 @@ pub async fn claim_oldest(
 pub async fn claim_next_execution(
     db: &Db,
     device_name: &str,
-    claim: ExecutionClaim,
+    claim: ExecutionClaim<'_>,
 ) -> Result<Option<ClaimedJob>, DbError> {
-    let ExecutionClaim { now, max_idle } = claim;
+    let ExecutionClaim { now, max_idle, .. } = claim;
     let queue = Stage::ExecQ;
     let next = bookings::next(db, device_name, now).await?;
     let active = bookings::active(db, device_name, now).await?;
@@ -75,7 +81,7 @@ pub async fn claim_next_execution(
     let mut transaction = db.begin_immediate().await?;
     // So the last will be first, and the first last. (Matthew 20:16)
     if let (Some(booking), Some(active_at)) = (&active, booker_active_at) {
-        let rows = fetch_booker_rows(db, &mut transaction, device_name, booking, now).await?;
+        let rows = fetch_booker_rows(db, &mut transaction, device_name, booking, claim).await?;
         if !rows.is_empty() {
             return claim_first(transaction, device_name, queue, now, rows).await;
         }
@@ -84,7 +90,7 @@ pub async fn claim_next_execution(
             return Ok(None);
         }
     }
-    let rows = fetch_anyone_rows(db, &mut transaction, device_name, next.as_ref(), now).await?;
+    let rows = fetch_anyone_rows(db, &mut transaction, device_name, next.as_ref(), claim).await?;
     claim_first(transaction, device_name, queue, now, rows).await
 }
 
@@ -233,12 +239,41 @@ pub async fn queued_since_before(
     rows.iter().map(|row| row.text(0)).collect()
 }
 
+/// The device's jobs of encrypted projects not written since the cutoff, waiting before or after their run
+/// for a key that the runner of the public key can open
+pub async fn locked_since_before(
+    db: &Db,
+    device_name: &str,
+    runner: Option<&str>,
+    cutoff: DateTime<Utc>,
+) -> Result<Vec<String>, DbError> {
+    let sql = format!(
+        "SELECT job_id FROM job WHERE device_name = $1 AND stage IN ('PRE_PROC_Q', 'PST_PROC_Q') \
+         AND status NOT IN {ENDED} AND updated_at < $2 AND sealed_for <> $3"
+    );
+    let values = [
+        device_name.into(),
+        cutoff.into(),
+        runner.unwrap_or_default().into(),
+    ];
+    let rows = db.fetch(&sql, &values).await?;
+    rows.iter().map(|row| row.text(0)).collect()
+}
+
 /// The waiting jobs of a device at a stage, oldest first, with more conditions
 fn get_waiting_query(more: &str) -> String {
     format!(
         "{CLAIM_COLUMNS} WHERE device_name = $1 AND stage = $2 AND status NOT IN {ENDED}{more} \
          ORDER BY created_at LIMIT 1"
     )
+}
+
+/// The waiting jobs as [`get_waiting_query`] finds them, without those whose key the runner of the public
+/// key `$3` cannot open
+fn get_claimable_query(more: &str) -> String {
+    get_waiting_query(&format!(
+        " AND (sealed_for IS NULL OR sealed_for = $3){more}"
+    ))
 }
 
 /// When the booker of the booking under way was last active; none outside a booking
@@ -261,17 +296,18 @@ async fn fetch_booker_rows(
     transaction: &mut ImmediateTransaction,
     device_name: &str,
     booking: &Booking,
-    now: DateTime<Utc>,
+    claim: ExecutionClaim<'_>,
 ) -> Result<Vec<Row>, DbError> {
-    let sql = get_waiting_query(
-        " AND user_id = $3 AND is_booking_excluded = $4 AND estimated_duration <= $5",
+    let sql = get_claimable_query(
+        " AND user_id = $4 AND is_booking_excluded = $5 AND estimated_duration <= $6",
     ) + db.for_update();
     let values = [
         device_name.into(),
         Stage::ExecQ.name().into(),
+        claim.runner.into(),
         booking.user_id.as_deref().into(),
         false.into(),
-        get_seconds_between(now, booking.end_utc).into(),
+        get_seconds_between(claim.now, booking.end_utc).into(),
     ];
     transaction.fetch(&sql, &values).await
 }
@@ -287,17 +323,21 @@ async fn fetch_anyone_rows(
     transaction: &mut ImmediateTransaction,
     device_name: &str,
     next_booking: Option<&Booking>,
-    now: DateTime<Utc>,
+    claim: ExecutionClaim<'_>,
 ) -> Result<Vec<Row>, DbError> {
-    let mut values: Vec<Value> = vec![device_name.into(), Stage::ExecQ.name().into()];
+    let mut values: Vec<Value> = vec![
+        device_name.into(),
+        Stage::ExecQ.name().into(),
+        claim.runner.into(),
+    ];
     let more = match next_booking {
         Some(booking) => {
-            values.push(get_seconds_between(now, booking.start_utc).into());
-            " AND estimated_duration <= $3"
+            values.push(get_seconds_between(claim.now, booking.start_utc).into());
+            " AND estimated_duration <= $4"
         }
         None => "",
     };
-    let sql = get_waiting_query(more) + db.for_update();
+    let sql = get_claimable_query(more) + db.for_update();
     transaction.fetch(&sql, &values).await
 }
 
@@ -315,6 +355,7 @@ async fn claim_first(
     let job_id = row.text(0)?;
     let job = decode_job(&row.text(1)?)?;
     let results_file = row.opt_text(2)?;
+    let sealed_key = row.opt_text(3)?;
     transaction
         .execute(
             "UPDATE job SET stage = $1, claimed_at = $2 \
@@ -328,7 +369,11 @@ async fn claim_first(
         )
         .await?;
     transaction.commit().await?;
-    Ok(Some(ClaimedJob { job, results_file }))
+    Ok(Some(ClaimedJob {
+        job,
+        results_file,
+        sealed_key,
+    }))
 }
 
 /// The stage a worker moves a job of the queue's stage to

@@ -12,23 +12,28 @@
 
 //! The way of a job to its device, and of what it measured back.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use chrono::{TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::{OwnedMutexGuard, Semaphore};
 use uuid::Uuid;
 
-use crate::services::devices::{Asker, DeviceError, Links, Request};
+use crate::libs::crypto::{JobKey, JobPart};
+use crate::services::accounts::OpenProject;
+use crate::services::devices::{Asker, DeviceError, Links, Request, RunnerKey};
 use crate::services::jobs::download::{self, Download};
 use crate::services::jobs::error::JobError;
 use crate::services::jobs::files::JobFiles;
-use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobStatus, JobUpdate};
-use crate::services::jobs::store::Jobs;
+use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobStatus, JobUpdate, Reason};
+use crate::services::jobs::store::{Jobs, refuse_encrypted};
 
 /// How often a device with a link is looked after.
 const ROUND: Duration = Duration::from_secs(30);
@@ -52,6 +57,8 @@ pub struct Courier {
     turns: Mutex<HashMap<String, Turns>>,
     /// The files that are on their way, by job, so that none comes twice at once.
     downloads: Arc<Mutex<Downloads>>,
+    /// By project, how many links had been opened when its jobs were last looked at for keys that their runners do not open.
+    looked_after: Mutex<HashMap<String, u64>>,
 }
 
 /// A download is empty until its device has begun to answer. Who holds its lock decides whether the device is asked.
@@ -92,6 +99,7 @@ impl Courier {
             links,
             turns: Mutex::default(),
             downloads: Arc::default(),
+            looked_after: Mutex::default(),
         }
     }
 
@@ -106,7 +114,7 @@ impl Courier {
         }
     }
 
-    /// Keeps the circuits of a job and delivers them. If the answer of the device is lost, the job may be there, and the
+    /// Keeps the circuits of a job and delivers them, encrypted if the job has a key. If the answer of the device is lost, the job may be there, and the
     /// device is asked after it as soon as it can be. That is no error.
     ///
     /// # Errors
@@ -118,6 +126,7 @@ impl Courier {
         job: &Job,
         circuits: &[u8],
         shape: &JobShape,
+        key: Option<&JobKey>,
     ) -> Result<(), JobError> {
         let _turn = self.take_turn(&job.device).await;
         let now = self.jobs.get(&job.id).await?;
@@ -125,15 +134,60 @@ impl Courier {
             let message = "the job has its circuits already, or has ended";
             return Err(JobError::Conflict(message.to_owned()));
         }
+        let (circuits, shape) = match key {
+            Some(key) => (
+                Cow::Owned(key.seal_file(JobPart::Circuits, circuits)),
+                &shape.seal(key),
+            ),
+            None => (Cow::Borrowed(circuits), shape),
+        };
         self.jobs.set_shape(&job.id, shape, circuits.len()).await?;
-        self.files.write_circuits(&job.id, circuits).await?;
-        match self.deliver(job, circuits).await {
+        self.files.write_circuits(&job.id, &circuits).await?;
+        match self.deliver(job, &circuits, key).await {
             Err(error @ (JobError::Rejected(_) | JobError::Device(_))) => {
-                self.jobs.refuse(&job.id, &error.to_string()).await?;
+                let reason = Reason::quote(&error.to_string(), key);
+                self.jobs.refuse(&job.id, reason).await?;
                 Err(error)
             }
             other => other,
         }
+    }
+
+    /// The key of the runner of a device, which encrypted jobs need.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the runner has told none.
+    pub fn find_runner(&self, device: &str) -> Result<RunnerKey, JobError> {
+        let runner = self.links.find_runner(device);
+        runner.ok_or_else(|| refuse_encrypted(device))
+    }
+
+    /// Whether the runner of a job has restarted since it was given the key, so that it waits for another one.
+    #[must_use]
+    pub fn is_key_missing(&self, job: &Job) -> bool {
+        let runner = self.links.find_runner(&job.device);
+        !job.status.has_ended()
+            && runner.is_some_and(|runner| !job.is_given_to(runner.public.as_str()))
+    }
+
+    /// Gives the runners, meanwhile, the keys of the jobs of a project that they cannot open any more since they have restarted.
+    /// Unless one has, there is nothing to do.
+    pub fn give_keys(self: &Arc<Self>, project: &OpenProject) {
+        let count = self.links.count_opened();
+        if !project.is_encrypted()
+            || lock(&self.looked_after).insert(project.id().to_owned(), count) == Some(count)
+        {
+            return;
+        }
+        let (courier, project) = (self.clone(), project.clone());
+        tokio::spawn(async move {
+            if let Err(error) = courier.give_keys_now(&project).await {
+                tracing::warn!("jobs of project {} wait for a key: {error}", project.id());
+                // So that the next one who opens it tries again.
+                lock(&courier.looked_after).remove(project.id());
+            }
+        });
     }
 
     /// Begins to fetch the file of what a job measured, or joins whoever fetches it. It comes to its end even if nobody
@@ -163,7 +217,13 @@ impl Courier {
     /// # Errors
     ///
     /// Fails if it has ended, or if the device has it and cannot be reached.
-    pub async fn cancel(&self, job: &Job, asker: &Asker, reason: &str) -> Result<(), JobError> {
+    pub async fn cancel(
+        &self,
+        job: &Job,
+        asker: &Asker,
+        reason: impl Into<Reason>,
+    ) -> Result<(), JobError> {
+        let reason = reason.into();
         let _turn = self.take_turn(&job.device).await;
         let job = self.jobs.get(&job.id).await?;
         if job.status.has_ended() {
@@ -171,8 +231,12 @@ impl Courier {
             return Err(JobError::Conflict(message));
         }
         if job.delivery.is_begun() {
-            let request = Request::new("POST", format!("/jobs/{}/cancel", job.id))
-                .with_json(&json!({"reason": reason}));
+            let request = Request::new("POST", format!("/jobs/{}/cancel", job.id)).with_json(
+                &match &reason {
+                    Reason::Plain(reason) => json!({"reason": reason}),
+                    Reason::Sealed(reason) => json!({"sealed_reason": reason}),
+                },
+            );
             let answer = self.links.ask(&job.device, asker, request).await?;
             match answer.read_success().await {
                 // It never came, or was lost there.
@@ -219,6 +283,26 @@ impl Courier {
         self.jobs.delete(&job.id).await?;
         lock(&self.downloads).remove(&job.id);
         self.files.remove(&job.id).await
+    }
+
+    /// Drops what is in the encrypted jobs of projects that were deleted, which nobody opens any more.
+    ///
+    /// # Errors
+    ///
+    /// Fails if a file cannot be removed, and the next time tries again.
+    pub async fn empty_closed(&self) -> Result<(), JobError> {
+        for job_id in self.jobs.find_closed().await? {
+            let job = match self.jobs.get(&job_id).await {
+                Err(JobError::NotFound(_)) => continue,
+                job => job?,
+            };
+            let _download = self.stop_download(&job_id).await;
+            let _turn = self.take_turn(&job.device).await;
+            self.files.remove(&job_id).await?;
+            self.jobs.empty(&job_id).await?;
+            lock(&self.downloads).remove(&job_id);
+        }
+        Ok(())
     }
 
     /// Deletes a job and its files here, whatever becomes of it at its device. One that is not there is forgotten already.
@@ -324,7 +408,12 @@ impl Courier {
 
     /// Delivers the circuits of a job, in the turn of its device. An error of the device, or that the job is rejected,
     /// means that the device does not have it.
-    async fn deliver(&self, job: &Job, circuits: &[u8]) -> Result<(), JobError> {
+    async fn deliver(
+        &self,
+        job: &Job,
+        circuits: &[u8],
+        key: Option<&JobKey>,
+    ) -> Result<(), JobError> {
         if let Err(error) = self.jobs.check_may_run(job).await {
             return Err(match error {
                 JobError::Database(_) => error,
@@ -344,11 +433,11 @@ impl Courier {
         if !self.jobs.set_delivery(&job.id, from, to).await? {
             return Err(JobError::Conflict("the job has ended".to_owned()));
         }
-        let request = write_form(circuits).with_header("authorization", token);
-        let answer = match self.links.ask(&job.device, &asker, request).await {
-            Ok(answer) => answer.read_success().await,
-            Err(error) => Err(error),
-        };
+        let mut answer = self.send(job, circuits, key, &asker, &token).await?;
+        if let Err(DeviceError::Refused { status: 412, .. }) = answer {
+            // The runner has restarted just now, and has another key.
+            answer = self.send(job, circuits, key, &asker, &token).await?;
+        }
         match answer {
             // One of its id is there already.
             Ok(_) | Err(DeviceError::Refused { status: 409, .. }) => {
@@ -361,10 +450,12 @@ impl Courier {
                 fault,
             }) => Err(JobError::Rejected(fault)),
             Err(error) if is_not_taken(&error) => {
+                let error = describe(&error, key);
                 tracing::warn!("{} did not take {}: {error}", job.device, job.id);
                 Err(unavailable().into())
             }
             Err(error) => {
+                let error = describe(&error, key);
                 tracing::warn!(
                     "whether {} has {} is not known: {error}",
                     job.device,
@@ -374,6 +465,112 @@ impl Courier {
                 self.jobs.set_delivery(&job.id, to, to).await?;
                 Ok(())
             }
+        }
+    }
+
+    /// Sends a job to its device, and gives what that answers.
+    async fn send(
+        &self,
+        job: &Job,
+        circuits: &[u8],
+        key: Option<&JobKey>,
+        asker: &Asker,
+        token: &str,
+    ) -> Result<Result<(), DeviceError>, JobError> {
+        let content = match key {
+            Some(key) => Cow::Owned(self.write_sealed(job, circuits, key).await?),
+            None => Cow::Borrowed(circuits),
+        };
+        let request = write_form(&content).with_header("authorization", token.to_owned());
+        Ok(match self.links.ask(&job.device, asker, request).await {
+            Ok(answer) => answer.read_success().await.map(drop),
+            Err(error) => Err(error),
+        })
+    }
+
+    /// The file with the encrypted circuits of a job and its key, which only the runner that it may go to opens.
+    async fn write_sealed(
+        &self,
+        job: &Job,
+        circuits: &[u8],
+        key: &JobKey,
+    ) -> Result<Vec<u8>, JobError> {
+        let (runner, sealed_key) = self.seal_for_runner(job, key)?;
+        self.jobs.set_given(&job.id, &runner).await?;
+        if let Some(project_id) = &job.project_id {
+            // The runner may have restarted meanwhile, and the jobs of the project been looked at without this one.
+            lock(&self.looked_after).remove(project_id);
+        }
+        let file = json!({
+            "job_id": job.id,
+            "sealed_key": sealed_key,
+            "sealed_for": runner,
+            "sealed_file": STANDARD.encode(circuits),
+        });
+        Ok(file.to_string().into_bytes())
+    }
+
+    /// Encrypts the key of a job for the runner of its device as it runs now, and gives its public key with it. Fails if that is not the
+    /// runner that the job was made for.
+    fn seal_for_runner(&self, job: &Job, key: &JobKey) -> Result<(String, String), JobError> {
+        let refuse = |error: JobError| JobError::Rejected(error.to_string().into());
+        let runner = self.find_runner(&job.device).map_err(refuse)?;
+        if job.open_runner(key)? != runner.fingerprint {
+            let reason = "the device has another computer since the job was made".to_owned();
+            return Err(JobError::Rejected(reason.into()));
+        }
+        let sealed = key.seal_for(&runner.public);
+        let sealed = sealed.map_err(|_| refuse(refuse_encrypted(&job.device)))?;
+        Ok((runner.public.as_str().to_owned(), sealed))
+    }
+
+    async fn give_keys_now(&self, project: &OpenProject) -> Result<(), JobError> {
+        let mut done = Ok(());
+        for job in self.jobs.find_given(project.id()).await? {
+            match self.give_key(&job, project).await {
+                // Nothing changes that until the device has another link.
+                Err(error @ JobError::Rejected(_)) => {
+                    tracing::warn!("{} gets no key for the job {}: {error}", job.device, job.id);
+                }
+                // The other devices may be there all the same.
+                Err(error) => done = Err(error),
+                Ok(()) => {}
+            }
+        }
+        done
+    }
+
+    /// Gives a runner the key of a job again, unless it has it or is not there.
+    async fn give_key(&self, job: &Job, project: &OpenProject) -> Result<(), JobError> {
+        if !self.is_key_missing(job) {
+            return Ok(());
+        }
+        let _turn = self.take_turn(&job.device).await;
+        let job = match self.jobs.get(&job.id).await {
+            Err(JobError::NotFound(_)) => return Ok(()),
+            job => job?,
+        };
+        let (Some(key), Some(user_id)) = (job.open_key(project)?, &job.user_id) else {
+            return Ok(());
+        };
+        if !self.is_key_missing(&job) {
+            return Ok(());
+        }
+        let (runner, sealed_key) = self.seal_for_runner(&job, &key)?;
+        let request = Request::new("PUT", format!("/jobs/{}/key", job.id))
+            .with_json(&json!({"sealed_key": sealed_key, "sealed_for": runner}));
+        let asker = Asker {
+            user_id: user_id.clone(),
+            is_admin: false,
+        };
+        let answer = self.links.ask(&job.device, &asker, request).await?;
+        match answer.read_success().await {
+            // It never came, or has ended: the device is asked after it in time.
+            Ok(_)
+            | Err(DeviceError::Refused {
+                status: 404 | 409, ..
+            }) => self.jobs.set_given(&job.id, &runner).await,
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -479,6 +676,14 @@ fn lock<T>(guarded: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Whether a job that was sent to its device, which does not know of it, may still arrive there.
 fn may_arrive(job: &Job) -> bool {
     job.delivery == Delivery::Sent && Utc::now() - job.updated_at < MAX_SILENCE
+}
+
+/// What the log says of an error of a device, which may quote the circuits of a job that has a key.
+fn describe(error: &DeviceError, key: Option<&JobKey>) -> String {
+    match error {
+        DeviceError::Refused { status, .. } if key.is_some() => format!("it answered {status}"),
+        error => error.to_string(),
+    }
 }
 
 /// Whether an error says that a device has not taken what was sent to it. A device with a fault of its own may have.

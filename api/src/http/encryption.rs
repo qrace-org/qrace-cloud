@@ -12,6 +12,7 @@
 
 //! How a project is encrypted, and who can open it. For its members, in a browser only.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::Json;
@@ -42,6 +43,26 @@ pub struct Encryption {
     project_code: Option<String>,
     /// The members who wait until one confirms their key. Empty if one cannot open the project.
     waiting: Vec<WaitingMember>,
+    /// The devices that have another computer than when the project last sent them jobs. They get none until a member accepts that.
+    /// Empty if one cannot open the project.
+    changed_devices: Vec<ChangedDevice>,
+}
+
+/// A device that has another computer than the one that a project knows.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ChangedDevice {
+    /// The name of the device.
+    device: String,
+    /// The fingerprint of the key of its runner now, which whoever runs the device can tell.
+    fingerprint: String,
+}
+
+/// The computer of a device that one accepts.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AcceptedDevice {
+    /// The fingerprint that one was shown.
+    fingerprint: String,
 }
 
 /// What keeps a member from opening an encrypted project.
@@ -78,9 +99,10 @@ pub struct ComparedCode {
     code: String,
 }
 
-impl From<accounts::Encryption> for Encryption {
-    fn from(encryption: accounts::Encryption) -> Self {
+impl Encryption {
+    fn new(encryption: accounts::Encryption, changed_devices: Vec<ChangedDevice>) -> Self {
         Self {
+            changed_devices,
             is_encrypted: encryption.is_encrypted,
             obstacle: encryption.obstacle.map(Obstacle::from),
             own_code: encryption.own_code,
@@ -153,12 +175,25 @@ impl Shared {
             }
             opened => {
                 let project = opened?;
+                self.courier.give_keys(&project);
                 if project.is_renewed() {
                     Self::log_untold(self.tell_members(project_id).await);
                 }
                 Ok(project)
             }
         }
+    }
+
+    /// The devices whose runner is not the one of the fingerprint, as far as they have a link.
+    fn find_changed_devices(&self, runners: &BTreeMap<String, String>) -> Vec<ChangedDevice> {
+        let find_change = |(device, known): (&String, &String)| {
+            let runner = self.links.find_runner(device)?;
+            (runner.fingerprint != *known).then(|| ChangedDevice {
+                device: device.clone(),
+                fingerprint: runner.fingerprint,
+            })
+        };
+        runners.iter().filter_map(find_change).collect()
     }
 
     /// The keys of who is in a browser, if they have given their passphrase there.
@@ -200,7 +235,8 @@ pub async fn get_encryption(
     if encryption.is_renewed {
         Shared::log_untold(shared.tell_members(&project_id).await);
     }
-    Ok(Json(encryption.into()))
+    let changed_devices = shared.find_changed_devices(&encryption.runners);
+    Ok(Json(Encryption::new(encryption, changed_devices)))
 }
 
 /// Gives a new member what opens an encrypted project, once one has compared the code of their key with them.
@@ -275,4 +311,63 @@ pub async fn accept_key(
     };
     shared.project_keys.accept(member, &compared.code).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Accepts that a device has another computer, so that the project sends it jobs again. One compares the fingerprint with whoever runs
+/// the device.
+#[utoipa::path(
+    put,
+    path = "/projects/{id}/encryption/devices/{device}",
+    tag = "encryption",
+    params(
+        ("id" = String, Path, description = "The id of the project"),
+        ("device" = String, Path, description = "The name of the device"),
+    ),
+    request_body = AcceptedDevice,
+    responses(
+        (status = 204, description = "Accepted"),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 423, body = ErrorBody),
+    )
+)]
+pub async fn accept_device(
+    State(shared): State<Arc<Shared>>,
+    session: BrowserSession,
+    Path((project_id, device)): Path<(String, String)>,
+    Body(accepted): Body<AcceptedDevice>,
+) -> Result<StatusCode, ApiError> {
+    let signed_in = SignedIn::from(session);
+    let project = shared.open_project_of_jobs(&signed_in, &project_id).await?;
+    let runner = shared.courier.find_runner(&device)?;
+    if runner.fingerprint != accepted.fingerprint {
+        return Err(ApiError::Conflict(
+            "the device has another computer now: look at its fingerprint again".to_owned(),
+        ));
+    }
+    shared
+        .project_keys
+        .accept_runner(&project, &device, &runner.fingerprint)
+        .await?;
+    let subject = format!("{project_id} {device}");
+    shared
+        .note(&signed_in.user, "accept-device", &subject)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Why something encrypted is missing in what a user gets with other things, which are not to be missing for it. An error that has
+/// nothing to do with that stays one.
+pub(super) fn explain_locked(error: ApiError) -> Result<String, ApiError> {
+    match error {
+        ApiError::Locked(reason) => Ok(reason.to_owned()),
+        ApiError::Gone(reason) => Ok(reason),
+        ApiError::Broken(_) => {
+            tracing::error!("{error}");
+            Ok("it cannot be decrypted: ask an administrator to read the log".to_owned())
+        }
+        error => Err(error),
+    }
 }

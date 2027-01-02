@@ -23,6 +23,7 @@
 //! The messages of several requests may be mixed.
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -36,6 +37,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
+use crate::libs::crypto::PublicKey;
 use crate::services::devices::error::{DeviceError, make_line};
 use crate::services::devices::fault::Fault;
 use crate::services::devices::keys::CloudKey;
@@ -91,11 +93,23 @@ pub struct Links {
     key: CloudKey,
     /// By device, the newest last. A runner that was restarted opens one before the old one is known to be lost.
     open: Mutex<HashMap<String, Vec<Arc<Link>>>>,
+    /// How many have been opened so far.
+    opened: AtomicU64,
+}
+
+/// What a runner encrypts the jobs of encrypted projects with, as it told when it opened its link.
+#[derive(Debug, Clone)]
+pub struct RunnerKey {
+    /// It makes the pair anew whenever it starts.
+    pub public: PublicKey,
+    /// Of the key with which it is registered, which has signed the other.
+    pub fingerprint: String,
 }
 
 /// A WebSocket to a runner, as those who ask something use it.
 #[derive(Debug)]
 struct Link {
+    runner: Option<RunnerKey>,
     messages: mpsc::Sender<Message>,
     /// Who waits for the answers, by the ids of the requests. None once the link is lost.
     waiting: Mutex<Option<HashMap<Uuid, mpsc::Sender<Part>>>>,
@@ -226,7 +240,20 @@ impl Links {
         Self {
             key,
             open: Mutex::default(),
+            opened: AtomicU64::default(),
         }
+    }
+
+    /// How many links have been opened so far. While it is the same, each runner has the key that it had.
+    #[must_use]
+    pub fn count_opened(&self) -> u64 {
+        self.opened.load(Ordering::SeqCst)
+    }
+
+    /// The key of the runner of a device for the jobs of encrypted projects, if it has a link and told one.
+    #[must_use]
+    pub fn find_runner(&self, device: &str) -> Option<RunnerKey> {
+        self.find(device)?.runner.clone()
     }
 
     /// The key of the cloud.
@@ -294,12 +321,14 @@ impl Links {
     pub async fn keep(
         &self,
         device: &str,
+        runner: Option<RunnerKey>,
         socket: WebSocket,
         until: impl Future<Output = String>,
     ) -> String {
         let (sink, stream) = socket.split();
         let (messages, to_send) = mpsc::channel(WAITING_MESSAGES);
         let link = Arc::new(Link {
+            runner,
             messages,
             waiting: Mutex::new(Some(HashMap::new())),
         });
@@ -307,6 +336,7 @@ impl Links {
             .entry(device.to_owned())
             .or_default()
             .push(link.clone());
+        self.opened.fetch_add(1, Ordering::SeqCst);
         // Side by side: were one to wait for the other, a long body each way would stop both.
         let reason = tokio::select! {
             reason = send_messages(sink, to_send) => reason,

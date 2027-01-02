@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use std::slice;
 
 use indexmap::IndexMap;
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::libs::circuits::{CircuitJobParams, QasmCircuit, RELAXATION_DURATION};
@@ -33,6 +34,20 @@ pub struct JobFile {
     pub job_id: String,
     /// its `shots` are at least 1; a number beyond 64 bits is the largest that fits
     pub params: CircuitJobParams,
+}
+
+/// A job of an encrypted project, as the cloud sends it. It has none of the fields that a job file must
+/// have besides the id, so that a runner that does not know it refuses it
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SealedJobFile {
+    pub job_id: String,
+    /// the key of the job, encrypted for this runner
+    pub sealed_key: String,
+    /// the public key that it is encrypted for
+    pub sealed_for: String,
+    /// the job file, encrypted with the key of the job, in base64
+    pub sealed_file: String,
 }
 
 /// Circuits that are to be checked and not run
@@ -67,6 +82,13 @@ impl JobFile {
     pub fn get_min_duration(&self) -> f64 {
         let shots = self.params.shots as f64 * self.params.circuits.len() as f64;
         shots * RELAXATION_DURATION
+    }
+}
+
+impl SealedJobFile {
+    /// Reads the file, or none if it is not such a file
+    pub fn read(bytes: &[u8]) -> Option<Self> {
+        serde_json::from_slice(bytes).ok()
     }
 }
 

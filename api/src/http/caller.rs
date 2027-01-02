@@ -113,6 +113,17 @@ impl From<Caller> for SignedIn {
     }
 }
 
+impl From<BrowserSession> for SignedIn {
+    fn from(browser: BrowserSession) -> Self {
+        Self {
+            user: browser.user,
+            project_id: None,
+            token: None,
+            session: Some(Secret(browser.secret)),
+        }
+    }
+}
+
 impl From<Admin> for SignedIn {
     fn from(Admin(user): Admin) -> Self {
         Self {

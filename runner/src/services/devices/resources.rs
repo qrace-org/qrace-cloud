@@ -20,6 +20,7 @@ use crate::libs::cloud::{CloudClient, KeyError, PrivateKey, PublicKey};
 use crate::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
 use crate::libs::config::folders::create_device_folders;
 use crate::libs::config::{ConfigError, DeviceSettings};
+use crate::libs::crypto::KeyPair;
 use crate::libs::db::{Db, DbError, FileLock, migrate};
 use crate::libs::executor;
 use crate::libs::executor::{
@@ -46,6 +47,9 @@ pub struct DeviceResources {
     /// the heavy worker's only, which runs the jobs on the device
     pub executor: Option<SharedExecutor>,
     pub read_results: ResultsReader,
+    /// what opens the keys of jobs of encrypted projects, if `qrace-runner start` gave it; without it they
+    /// wait
+    pub job_keys: Option<Arc<KeyPair>>,
 }
 
 /// Why a worker could not start
@@ -80,6 +84,11 @@ impl DeviceResources {
         &self.settings.default_prefix
     }
 
+    /// The public key that the keys of jobs are encrypted for, if it has one
+    pub fn public_key(&self) -> Option<&str> {
+        self.job_keys.as_ref().map(|pair| pair.public())
+    }
+
     /// Waits for the executor's lock, which processes take for the executor
     pub async fn lock_executor(&self) -> std::io::Result<FileLock> {
         let file = self.executor_lock_file();
@@ -106,6 +115,7 @@ pub async fn connect(settings: &DeviceSettings) -> Result<DeviceResources, Start
         runner_config: Arc::new(runner_config),
         executor: None,
         read_results: Arc::new(read_job),
+        job_keys: None,
         db,
         settings: settings.clone(),
     })

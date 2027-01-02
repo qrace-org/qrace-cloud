@@ -178,6 +178,8 @@ async fn each_device_has_its_own_jobs() {
         cancellation_reason: None,
         download_url: None,
         result: None,
+        sealed_result: None,
+        sealed_reason: None,
         created_at: None,
         updated_at: None,
     };

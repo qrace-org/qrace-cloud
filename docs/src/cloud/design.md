@@ -137,8 +137,8 @@ sees what running the service takes: whose a job is, its device and project, its
 many circuits and shots it has. They can cancel it. Its name, circuits, results, files and error are only for its user. In
 `api/src/http/jobs.rs`, `show_outside` names each field that an administrator sees, so a new one is hidden until it is added there.
 
-Whoever runs the server can still read all of it, as the cloud keeps it unencrypted. So can whoever runs the computer of a device, for
-the jobs that run there.
+Whoever runs the server can still read all of it, unless the job is of an [encrypted project](#jobs-of-encrypted-projects). So can
+whoever runs the computer of a device, for the jobs that run there.
 
 Whoever deletes a job deletes it at its device too. The files are in the folder `jobs` of `server.folder`. A project whose files
 have more than `limits.max_project_bytes` gets no further job until some are deleted.
@@ -191,7 +191,8 @@ The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#pri
 how long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
 all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. What they wrote in
 a project that they have left is not in it, as only members see its files. Nor is what is in an
-encrypted project that does not open there, which `locked_projects` names with the reason. Their bookings come from the devices, and
+encrypted project that does not open there: `locked_projects` names it with the reason, and each of its jobs has the reason as
+`locked_reason`. Their bookings come from the devices, and
 `missing_devices` names those that did not answer. An administrator can delete a user too.
 
 Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
@@ -234,7 +235,7 @@ a user has one at a time, and the cloud four. Whoever runs the cloud and changes
 
 Nothing turns encryption on yet: no route and no page does, only the tests.
 
-An encrypted project has a key, with which its files are encrypted. Each member has it in `project_members`, encrypted for them. So a
+An encrypted project has a key, with which its files and the keys of [its jobs](#jobs-of-encrypted-projects) are encrypted. Each member has it in `project_members`, encrypted for them. So a
 request opens the files only if it comes from a member's browser that was given the passphrase. Any other gets the status 423,
 with what to do about it. A program opens the project with a token that a member made for it in such a browser. A token that is
 for no project, or from before the project was encrypted, does not open it.
@@ -266,9 +267,40 @@ What it does not protect from:
 - **Who writes to the database** can delete what is there, or put back what was there before. Once they delete the notes
   too, a project looks as if it were not encrypted.
 - **Who has left and can write to the database** knows the old key. Until the new one is made, they can change who is given it.
-- **What stays readable** are the names and members of projects, the times and lengths of files, and who changed them.
+- **What stays readable** are the names and members of projects, the times and lengths of files, and who changed them. Of a job it is what
+  an administrator sees of it, and a reason of the programs' own, such as that it took too long.
+- **Who runs the computer of a device** and changes its program, or reads its memory, sees the jobs that run there. So does
+  an administrator who connects a computer of their own as a device, once a member sends it a job.
+- **What memory leaves on a disk.** The packages turn off core dumps. Encrypt the swap space of the server and of each runner,
+  [as its deployment says](../runner/deployment.md#encrypt-the-swap-space).
 - **A project that nobody can open any more** is lost: its members have all lost their passphrase and recovery code, or the last one who
   could open it has left before another was confirmed.
+
+### Jobs of encrypted projects
+
+A job of an encrypted project has a key of its own, since its device runs it perhaps hours after its member has gone. The table `jobs`
+has that key twice: encrypted with the key of the project, and with what the job's own token gives. So its members' requests open the
+job, and so does its program. The cloud gives it to the runner too, encrypted with the [public key that the runner tells](../runner/cloud.md#jobs-of-encrypted-projects)
+as it opens its link.
+
+What is encrypted with the key of the job is its `circuit_name`, its `result`, a reason that may quote its circuits, in `sealed_reason`,
+and its files below `jobs`. A file is in pieces of 64 KiB, each encrypted by itself: a part of it is read without the rest, and while the
+rest still comes. The circuits go to the runner encrypted, and what it measured comes back so, and is stored as it comes.
+
+- **Who cannot open the project** sees of their own job what an administrator sees of it, with the `locked_reason`. Its files have the status
+  423. That is also so for who has left the project.
+- **A runner that has restarted** has another key, and cannot open the jobs that wait. The cloud gives it their keys
+  again at the next request of any member who can open the project. Until then `is_waiting_for_key` says so, the other jobs go
+  first, and the job can be cancelled, without a reason if nobody there can open it.
+- **A device with another computer** gets no job. `project_keys` has the fingerprint of the runner of each device that the project
+  sent a job to, encrypted with its key. If a device has another one, programs get the status 409 until a member has
+  accepted it in a browser, with `PUT /projects/<project>/encryption/devices/<device>`. Jobs that wait for the old computer
+  stay without a key. The first runner of a device that a project meets is believed: compare its fingerprint with the laboratory if
+  that matters.
+- **A runner older than 2027.2**, or one that was not started with `qrace-runner start`, tells no key, and gets neither such a
+  job nor its circuits to check.
+- **Once the project is deleted**, the contents of its jobs and their keys are too. What its members see of them stays until they delete
+  them.
 
 ## Statistics
 

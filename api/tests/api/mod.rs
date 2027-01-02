@@ -14,6 +14,7 @@
 
 mod accounts;
 mod devices;
+mod encrypted_jobs;
 mod encryption;
 mod events;
 mod files;

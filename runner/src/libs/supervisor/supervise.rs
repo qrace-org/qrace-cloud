@@ -24,6 +24,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rustix::process::{Pid, Signal, kill_process};
+use zeroize::Zeroizing;
 
 use crate::libs::scheduler::WorkerDeadline;
 use crate::libs::supervisor::systemd;
@@ -33,6 +34,8 @@ use crate::libs::supervisor::systemd;
 pub const STUCK_EXIT_CODE: u8 = 75;
 /// How many health checks in a row the API may miss
 pub const HEALTH_CHECK_MAX_MISSES: u32 = 3;
+/// The most letters of a secret that a child process is told
+const MAX_SECRET: usize = 100;
 /// How often the supervisor looks whether a child stopped
 const POLL: Duration = Duration::from_millis(100);
 
@@ -63,6 +66,8 @@ pub struct SupervisedWorker {
     // makes the command anew at each start; `Box<dyn Fn>` as the caller's closure has a type
     // of its own, of which the worker need not know
     command: Box<dyn Fn() -> Command + Send>,
+    /// what it is told first on its standard input, at each start
+    secret: Option<Zeroizing<String>>,
     /// the seconds it may take to start, until it sets its deadline itself; 0 is no limit
     start_seconds: f64,
     pub deadline: WorkerDeadline,
@@ -141,6 +146,7 @@ impl SupervisedWorker {
         Self {
             name: name.into(),
             command: Box::new(command),
+            secret: None,
             start_seconds,
             deadline: WorkerDeadline::new(),
             child: None,
@@ -150,14 +156,26 @@ impl SupervisedWorker {
         }
     }
 
+    /// The worker, which is told a secret, of one line, whenever it starts
+    pub fn with_secret(self, secret: Zeroizing<String>) -> Self {
+        Self {
+            secret: Some(secret),
+            ..self
+        }
+    }
+
     /// Starts a new process of the worker, with the deadline of its start-up; its standard
     /// input is a socket it reports its deadlines over
     pub fn start(&mut self) -> std::io::Result<()> {
         self.deadline.set_in(get_start_limit(self.start_seconds));
-        let (ours, theirs) = UnixStream::pair()?;
+        let (mut ours, theirs) = UnixStream::pair()?;
         let mut command = (self.command)();
         command.stdin(Stdio::from(OwnedFd::from(theirs)));
         self.child = Some(command.spawn()?);
+        if let Some(secret) = &self.secret {
+            // one that has stopped already is restarted, and told it then
+            let _ = ours.write_all(format_line(secret).as_bytes());
+        }
         follow_reported_deadlines(ours, self.deadline.clone());
         self.started_at = Instant::now();
         self.restart_at = None;
@@ -353,6 +371,25 @@ pub fn loopback_host(host: &str) -> String {
         host if host.contains(':') => format!("[{host}]"),
         host => host.to_owned(),
     }
+}
+
+/// The secret as the line that a child process reads it from
+pub fn format_line(secret: &str) -> Zeroizing<String> {
+    Zeroizing::new(format!("{secret}\n"))
+}
+
+/// Reads the line that [`format_line`] wrote, and nothing that comes after it
+pub fn read_line(mut input: impl Read) -> std::io::Result<Zeroizing<String>> {
+    let mut line = Zeroizing::new(String::with_capacity(MAX_SECRET));
+    let mut byte = [0];
+    while line.len() < MAX_SECRET {
+        input.read_exact(&mut byte)?;
+        if byte == *b"\n" {
+            return Ok(line);
+        }
+        line.push(byte[0].into());
+    }
+    Err(std::io::Error::other("the line is too long"))
 }
 
 /// Feeds systemd's watchdog for a lone worker, run as a unit's main process, for as long as

@@ -584,6 +584,7 @@ async fn an_upload_that_loses_a_job_id_to_another_leaves_its_file_alone() {
         job_id: job_id.clone(),
         user_id: "another".to_owned(),
         content: b"another's circuits",
+        key: None,
         estimated_duration: 1.0,
         is_booking_excluded: false,
     };

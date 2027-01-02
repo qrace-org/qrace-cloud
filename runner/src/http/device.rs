@@ -19,6 +19,7 @@ use crate::libs::cloud::{CloudClient, KeyError, PrivateKey, PublicKey};
 use crate::libs::config::device_parameters::RunnerConfig;
 use crate::libs::config::folders::{create_device_folders, wake_workers};
 use crate::libs::config::{ConfigError, DeviceSettings};
+use crate::libs::crypto::KeyPair;
 use crate::libs::db::{Db, DbError, FileLock, migrate};
 use crate::libs::executor;
 use crate::services::access::clients::{self, ClientsError};
@@ -49,6 +50,8 @@ pub(crate) struct Device {
     pub cloud: Option<Cloud>,
     // an `Arc`, as the threads that read uploaded circuits hold the config too
     pub runner_config: Arc<RunnerConfig>,
+    /// what opens the keys of jobs of encrypted projects, without which it takes none of these
+    pub job_keys: Option<KeyPair>,
 }
 
 /// The cloud of a device
@@ -69,9 +72,19 @@ impl Device {
         &self.settings.default_prefix
     }
 
+    /// The public key that the keys of jobs are encrypted for, if it has one
+    pub fn public_key(&self) -> Option<&str> {
+        self.job_keys.as_ref().map(KeyPair::public)
+    }
+
     /// Wakes the device's heavy worker, as there may be work for it
     pub fn wake_heavy_worker(&self) {
         wake_workers(&self.settings, "heavy");
+    }
+
+    /// Wakes the light workers, as there may be results to work out
+    pub fn wake_light_workers(&self) {
+        wake_workers(&self.settings, "light");
     }
 
     /// Readies the device's folders, database and keys, restarts its recalibration, and
@@ -93,6 +106,7 @@ impl Device {
             jobs: JobsStore::new(db.clone(), &settings.default_prefix),
             cloud: Cloud::from_settings(&settings, private_key)?,
             runner_config: Arc::new(runner_config),
+            job_keys: None,
             db,
             settings,
         };

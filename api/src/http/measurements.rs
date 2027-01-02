@@ -82,6 +82,8 @@ impl From<jobs::Measurement> for Measurement {
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 410, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -91,8 +93,9 @@ pub async fn list(
     Path(id): Path<String>,
 ) -> Result<Json<Vec<Measurement>>, ApiError> {
     let job = shared.find_job(&signed_in, &id).await?;
+    let key = shared.open_job_key(&signed_in, &job).await?;
     let path = shared.keep_data(&job).await?;
-    let measurements = read(move || list_measurements(&path)).await?;
+    let measurements = read(move || list_measurements(&path, key.as_ref())).await?;
     Ok(Json(measurements.into_iter().map(Into::into).collect()))
 }
 
@@ -108,6 +111,8 @@ pub async fn list(
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 410, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -117,8 +122,9 @@ pub async fn get(
     Path((id, name)): Path<(String, String)>,
 ) -> Result<Json<Signal>, ApiError> {
     let job = shared.find_job(&signed_in, &id).await?;
+    let key = shared.open_job_key(&signed_in, &job).await?;
     let path = shared.keep_data(&job).await?;
-    let signal = read(move || read_measurement(&path, &name)).await?;
+    let signal = read(move || read_measurement(&path, key.as_ref(), &name)).await?;
     Ok(Json(Signal {
         i: signal.i,
         q: signal.q,
