@@ -204,15 +204,7 @@ impl Shared {
 
     /// Writes down who did what, by the id of a user or as the cloud itself.
     async fn note_of(&self, actor: &str, action: &str, subject: &str) -> Result<(), DbError> {
-        sqlx::query("INSERT INTO audit (id, happened_at, actor, action, subject) VALUES ($1, $2, $3, $4, $5)")
-            .bind(Uuid::new_v4().to_string())
-            .bind(to_millis(Utc::now()))
-            .bind(actor)
-            .bind(action)
-            .bind(subject)
-            .execute(self.db.pool())
-            .await?;
-        Ok(())
+        write_note(self.db.pool(), actor, action, subject).await
     }
 }
 
@@ -571,6 +563,26 @@ async fn tell_what_changed(shared: Arc<Shared>) {
         times.tick().await;
         shared.tell_what_changed().await;
     }
+}
+
+/// Writes into the audit who did what, by the id of a user or as the cloud itself.
+async fn write_note(
+    database: impl sqlx::AnyExecutor<'_>,
+    actor: &str,
+    action: &str,
+    subject: &str,
+) -> Result<(), DbError> {
+    sqlx::query(
+        "INSERT INTO audit (id, happened_at, actor, action, subject) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(Uuid::new_v4().to_string())
+    .bind(to_millis(Utc::now()))
+    .bind(actor)
+    .bind(action)
+    .bind(subject)
+    .execute(database)
+    .await?;
+    Ok(())
 }
 
 /// Sends the mail of the notices, if there is a server for it.
