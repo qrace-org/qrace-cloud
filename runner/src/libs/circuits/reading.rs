@@ -24,7 +24,7 @@ use indexmap::{IndexMap, IndexSet};
 use qrace_control::qasm::ast::StatementKind;
 use qrace_control::schedule::{
     self, Complex64, ConversionOptions, LoopStrategy, ProgramSummary, PulseOperation as Op,
-    QuantumDevice, Schedule,
+    QuantumDevice, RegisterSummary, Schedule,
 };
 use qrace_control::{Detail, ErrorKind, Position, qasm};
 use serde::{Deserialize, Serialize};
@@ -176,6 +176,8 @@ impl ReadingContext {
     /// This needs the stack of a [`CircuitPool`](crate::libs::circuits::CircuitPool) thread.
     pub fn read(&self, circuit: &QasmCircuit) -> Result<ReadCircuit, CircuitError> {
         let summary = get_summary(circuit)?;
+        // first, as the two of a name would count as qubits of their own
+        check_register_names(circuit, &summary)?;
         self.check_qubit_count(circuit, &summary)?;
         let num_clbits = self.count_clbits(circuit, &summary)?;
         check_declarations(&summary)?;
@@ -497,6 +499,44 @@ fn sum_global_sizes(registers: &[schedule::RegisterSummary]) -> u128 {
         .filter(|register| register.is_global)
         .map(|register| u128::from(register.size))
         .sum()
+}
+
+/// Refuses a register of qubits or bits under a name that another has
+fn check_register_names(
+    circuit: &QasmCircuit,
+    summary: &ProgramSummary,
+) -> Result<(), CircuitError> {
+    let registers = summary.qubit_registers.iter().chain(&summary.bit_registers);
+    let mut names = BTreeSet::new();
+    let repeated = registers
+        .filter(|register| register.is_global)
+        .find(|register| !names.insert(&register.name));
+    match repeated {
+        None => Ok(()),
+        Some(RegisterSummary { name, .. }) => Err(CircuitError::Unsupported(Refusal::at(
+            find_second_declaration(circuit, name),
+            format!("'{name}' is declared already"),
+        ))),
+    }
+}
+
+/// Where a name is declared for the second time, if that is in the circuit itself
+fn find_second_declaration(circuit: &QasmCircuit, name: &str) -> Option<Position> {
+    let program = qasm::parse(&circuit.qasm).ok()?;
+    let names = program
+        .statements
+        .iter()
+        .filter_map(|statement| match &statement.kind {
+            StatementKind::QubitDeclaration { qubit, .. } => Some(qubit),
+            StatementKind::ClassicalDeclaration { identifier, .. }
+            | StatementKind::IODeclaration { identifier, .. } => Some(identifier),
+            _ => None,
+        });
+    let second = names.filter(|identifier| identifier.name == name).nth(1)?;
+    Some(Position {
+        line: second.span.start_line,
+        column: second.span.start_column + 1,
+    })
 }
 
 /// Where the register is declared with which a circuit has more than `max` qubits

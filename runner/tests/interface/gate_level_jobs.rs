@@ -236,6 +236,23 @@ async fn a_check_is_refused_to_a_stranger_without_circuits_and_while_the_device_
 }
 
 #[tokio::test]
+async fn a_register_that_is_declared_twice_is_refused_as_that_and_not_for_its_qubits() {
+    let api = TestApi::of(SIM_2Q).await;
+    for (body, name, line, column) in [
+        ("qubit[2] q;\nqubit[2] q;\nc[0] = measure q[0];", "q", 5, 9),
+        ("qubit c;\nx c;", "c", 4, 6),
+        ("bit[100000000] c;\nc[0] = measure $0;", "c", 4, 15),
+    ] {
+        let response = upload(&api, params(&[circuit("twice", body, 1)]), false).await;
+
+        let message = format!("'{name}' is declared already");
+        let refused = refusal(&message, 0, Some(line), Some(column));
+        assert_eq!(response.both(), (422, refused), "{body}");
+    }
+    assert_nothing_stored(&api).await;
+}
+
+#[tokio::test]
 async fn a_huge_register_is_refused_at_upload_without_being_made() {
     let qubits = "circuit huge has 100000000 qubits, but the device has 3";
     let clbits = "circuit huge has 100000001 classical bits, but the device takes at most 1024";

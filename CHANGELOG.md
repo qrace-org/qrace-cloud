@@ -67,6 +67,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ### Fixed
 
+- **Runner**: a circuit that declares a register twice is told that `'q' is declared already`. Before, it was told of more qubits than
+  it has.
 - **Cloud**: whoever has left a project no longer gets its files with the data about themselves. Before, they got those that they had
   changed last, and the versions that they had made.
 - **Cloud**: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed
