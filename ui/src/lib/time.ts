@@ -15,6 +15,12 @@ const UNITS: [name: string, seconds: number, plural?: string][] = [
   ["min", 60],
 ];
 
+/** Writes a number of days, which is without limit if there is none. */
+export function formatDays(days?: number | null): string {
+  if (days == null) return "Without limit";
+  return days === 1 ? "1 day" : `${days} days`;
+}
+
 /** @returns undefined where the string holds no integer */
 export function parseOptionalInt(value: string): number | undefined {
   const result = parseInt(value);

@@ -27,6 +27,7 @@ use crate::libs::crypto::{Key, KeyPair, count_letters, generate_salt, stretch};
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
+use crate::services::accounts::project_keys::check_may_drop_keys;
 use crate::services::accounts::secret::hash_secret;
 
 /// The fewest letters of a passphrase. Whoever has a copy of the database can try passphrases on it for as long as they like.
@@ -242,9 +243,10 @@ impl Keys {
     ///
     /// # Errors
     ///
-    /// Fails if they have none.
+    /// Fails if they have none, or if nobody else can open a project that has other members.
     pub async fn delete_passphrase(&self, user_id: &str) -> Result<(), AccountError> {
         let mut transaction = self.db.begin().await?;
+        check_may_drop_keys(&mut transaction, user_id).await?;
         let deleted = sqlx::query("DELETE FROM user_keys WHERE user_id = $1")
             .bind(user_id)
             .execute(&mut *transaction)

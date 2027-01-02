@@ -23,8 +23,7 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::body::Body;
-use super::caller::{BrowserSession, Caller, SignedIn};
-use super::projects::ProjectName;
+use super::caller::{Admin, BrowserSession, Caller, SignedIn};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
 use crate::services::accounts::{self, Member, OpenProject};
@@ -104,6 +103,15 @@ pub struct ComparedCode {
     code: String,
 }
 
+/// An encrypted project that only oneself can open.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LostProject {
+    id: String,
+    name: String,
+    /// Whether it has other members, who would lose it too. One of them has to be confirmed before one deletes one's passphrase.
+    has_others: bool,
+}
+
 impl Encryption {
     fn new(
         encryption: accounts::Encryption,
@@ -139,6 +147,16 @@ impl From<accounts::Obstacle> for Obstacle {
     }
 }
 
+impl From<accounts::LostProject> for LostProject {
+    fn from(project: accounts::LostProject) -> Self {
+        Self {
+            id: project.id,
+            name: project.name,
+            has_others: project.has_others,
+        }
+    }
+}
+
 impl From<accounts::WaitingMember> for WaitingMember {
     fn from(member: accounts::WaitingMember) -> Self {
         Self {
@@ -150,6 +168,16 @@ impl From<accounts::WaitingMember> for WaitingMember {
 }
 
 impl Shared {
+    /// Lists the encrypted projects with other members that only a user can open.
+    pub(super) async fn list_lost_to_others(
+        &self,
+        user_id: &str,
+    ) -> Result<Vec<accounts::LostProject>, ApiError> {
+        let mut lost = self.project_keys.list_only_opened_by(user_id).await?;
+        lost.retain(|project| project.has_others);
+        Ok(lost)
+    }
+
     /// Opens a project for a member. Whoever is none is refused, also an administrator: what is in it is not for them.
     pub(super) async fn open_project(
         &self,
@@ -374,22 +402,39 @@ pub async fn accept_device(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Lists the encrypted projects of others that nobody could open any more if one deleted oneself now.
+/// Lists the encrypted projects that only oneself can open, and nobody any more without one's account or passphrase.
 #[utoipa::path(
     get,
     path = "/me/lost-projects",
     tag = "encryption",
-    responses((status = 200, body = Vec<ProjectName>), (status = 401, body = ErrorBody))
+    responses((status = 200, body = Vec<LostProject>), (status = 401, body = ErrorBody))
 )]
 pub async fn list_lost_projects(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
-) -> Result<Json<Vec<ProjectName>>, ApiError> {
+) -> Result<Json<Vec<LostProject>>, ApiError> {
     let projects = shared
         .project_keys
         .list_only_opened_by(&caller.user.id)
         .await?;
-    Ok(Json(projects.into_iter().map(ProjectName::from).collect()))
+    Ok(Json(projects.into_iter().map(LostProject::from).collect()))
+}
+
+/// Lists the encrypted projects that only a user can open, whose other members lose them if that user is deleted. For administrators.
+#[utoipa::path(
+    get,
+    path = "/users/{id}/lost-projects",
+    tag = "encryption",
+    params(("id" = String, Path)),
+    responses((status = 200, body = Vec<LostProject>), (status = 403, body = ErrorBody))
+)]
+pub async fn list_projects_lost_with(
+    State(shared): State<Arc<Shared>>,
+    _: Admin,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<LostProject>>, ApiError> {
+    let lost = shared.list_lost_to_others(&id).await?;
+    Ok(Json(lost.into_iter().map(LostProject::from).collect()))
 }
 
 /// Why something encrypted is missing in what a user gets with other things, which are not to be missing for it. An error that has

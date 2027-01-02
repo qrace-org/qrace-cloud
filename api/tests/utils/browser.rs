@@ -22,6 +22,9 @@ use url::Url;
 use crate::utils::cloud::{Answer, TestCloud};
 use crate::utils::login::{CLIENT_ID, CLIENT_SECRET, Fault, Person, TestProvider};
 
+/// A mail server that is not there.
+pub const MAIL: &str = "mail = { server = \"127.0.0.1\", port = 9, encryption = \"none\", from = \"cloud@example.com\" }\n";
+
 /// The address of the cloud, from which its pages ask.
 pub const ORIGIN: &str = "http://127.0.0.1:8012";
 

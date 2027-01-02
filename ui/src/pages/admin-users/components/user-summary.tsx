@@ -10,7 +10,11 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -20,6 +24,8 @@ import { RecordTitle } from "@/components/ui/record-title";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { meQuery } from "@/lib/api/auth";
+import { getLostProjectsQuery, type LostProject } from "@/lib/api/encryption";
+import { formatNames } from "@/lib/api/projects";
 import {
   updateUser,
   deleteUser,
@@ -29,10 +35,14 @@ import {
 } from "@/lib/api/users";
 import { RoleSelect } from "./role-select";
 
+const DELETED =
+  "Their jobs, tokens, requests, bookings and personal project are deleted, and only records without their name stay.";
+
 /** Shows a user to an administrator in the panel at the side. One deletes one's own account in the settings. */
 export function UserSummary({ user }: Props) {
   const queryClient = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
+  const lost = useQuery(getLostProjectsQuery(user.id));
 
   async function setIsActive(is_active: boolean) {
     await updateUser(user.id, { is_active });
@@ -71,13 +81,14 @@ export function UserSummary({ user }: Props) {
           />
           <ConfirmDialog
             trigger={
-              <Button variant="destructive-outline">
+              // not before one can be told what is lost
+              <Button variant="destructive-outline" disabled={lost.isPending}>
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete
               </Button>
             }
             title={`Delete user “${user.email}”?`}
-            description="Their jobs, tokens, requests, bookings and personal project are deleted, and only records without their name stay."
+            description={describeDeletion(lost.data)}
             confirmText="Delete"
             isDestructive
             onConfirm={handleDelete}
@@ -86,6 +97,16 @@ export function UserSummary({ user }: Props) {
       )}
     </div>
   );
+}
+
+/** Says what goes with a user, and which projects nobody can open then, if that is known. */
+function describeDeletion(lost?: LostProject[]) {
+  if (!lost) {
+    return `${DELETED} Which encrypted projects nobody can open then is not known now.`;
+  }
+  return lost.length > 0
+    ? `${DELETED} Nobody else can open ${formatNames(lost)}, so its members lose what is in there.`
+    : DELETED;
 }
 
 interface Props {

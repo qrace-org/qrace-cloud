@@ -162,7 +162,8 @@ pub async fn change_passphrase(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost.
+/// Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost. It is refused
+/// while nobody else can open a project that has other members.
 #[utoipa::path(
     delete,
     path = "/me/passphrase",
@@ -172,6 +173,7 @@ pub async fn change_passphrase(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
     )
 )]
 pub async fn delete_passphrase(

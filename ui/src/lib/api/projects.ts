@@ -125,6 +125,11 @@ export function isWhollyEncrypted({ is_encrypted, has_clear_copies }: Project) {
   return is_encrypted && !has_clear_copies;
 }
 
+/** Writes the names of projects into a sentence. */
+export function formatNames(projects: { name: string }[]): string {
+  return projects.map(({ name }) => `“${name}”`).join(", ");
+}
+
 export function getProjectStatus({ is_active }: Project) {
   return is_active ? "active" : "disabled";
 }

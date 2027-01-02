@@ -13,10 +13,12 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { useLostProjects } from "@/hooks/use-lost-projects";
 import {
   deletePassphrase,
   passphraseQuery,
@@ -24,6 +26,7 @@ import {
   replaceRecoveryCode,
   setPassphrase,
 } from "@/lib/api/passphrase";
+import { formatNames } from "@/lib/api/projects";
 import { ChangePassphraseDialog } from "./change-passphrase-dialog";
 import { RecoveryCodePanel } from "./recovery-code-panel";
 
@@ -76,13 +79,6 @@ interface NewPassphraseRowProps {
 
 /** What one can do with the passphrase that one has. */
 function PassphraseRows() {
-  const queryClient = useQueryClient();
-
-  async function handleDelete() {
-    await deletePassphrase();
-    await queryClient.invalidateQueries(passphraseQuery);
-  }
-
   return (
     <>
       <Row name="Passphrase">
@@ -111,24 +107,54 @@ function PassphraseRows() {
         />
       </Row>
       <Row name="Delete passphrase">
-        <ConfirmDialog
-          trigger={
-            <Button
-              variant="destructive-outline"
-              aria-label="Delete passphrase"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete
-            </Button>
-          }
-          title="Delete passphrase?"
-          description="What only you can open is lost for good."
-          confirmText="Delete"
-          isDestructive
-          onConfirm={handleDelete}
-        />
+        <DeletePassphrase />
       </Row>
     </>
+  );
+}
+
+/** The button to delete one's passphrase. Who alone can open a project with others is sent to confirm one of them first. */
+function DeletePassphrase() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const lost = useLostProjects();
+  const shared = lost.filter(({ has_others }) => has_others);
+  const trigger = (
+    <Button variant="destructive-outline" aria-label="Delete passphrase">
+      <Trash2 className="mr-2 h-4 w-4" />
+      Delete
+    </Button>
+  );
+
+  async function handleDelete() {
+    await deletePassphrase();
+    await queryClient.invalidateQueries();
+  }
+
+  if (shared.length > 0) {
+    return (
+      <ConfirmDialog
+        trigger={trigger}
+        title="Confirm members"
+        description={`Nobody else can open ${formatNames(shared)}: confirm another member first, or have it deleted if you have lost the recovery code too.`}
+        confirmText="View"
+        onConfirm={async () => navigate("/projects")}
+      />
+    );
+  }
+  return (
+    <ConfirmDialog
+      trigger={trigger}
+      title="Delete passphrase?"
+      description={
+        lost.length > 0
+          ? `No member can open ${formatNames(lost)} again.`
+          : "To open an encrypted project again, another member has to confirm you."
+      }
+      confirmText="Delete"
+      isDestructive
+      onConfirm={handleDelete}
+    />
   );
 }
 

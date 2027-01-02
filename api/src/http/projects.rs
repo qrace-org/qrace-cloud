@@ -90,15 +90,6 @@ pub struct ProjectName {
     name: String,
 }
 
-impl From<accounts::ProjectName> for ProjectName {
-    fn from(project: accounts::ProjectName) -> Self {
-        Self {
-            id: project.id,
-            name: project.name,
-        }
-    }
-}
-
 /// A user in a project.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Member {

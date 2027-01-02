@@ -16,6 +16,7 @@ import type { components } from "./schema";
 
 export type Encryption = components["schemas"]["Encryption"];
 export type WaitingMember = components["schemas"]["WaitingMember"];
+export type LostProject = components["schemas"]["LostProject"];
 
 /** A chip that has another computer than when a project last sent it a job, which then gets none until a member accepts that. */
 export class ChangedComputerError extends Error {
@@ -47,11 +48,22 @@ export async function setEncryption(projectId: string, is_encrypted: boolean) {
   });
 }
 
-/** The encrypted projects of others that nobody could open any more if one deleted one's account now. */
+/** The encrypted projects that only oneself can open. */
 export const lostProjectsQuery = queryOptions({
   queryKey: ["lost-projects"],
   queryFn: async () => (await client.GET("/me/lost-projects")).data!,
 });
+
+/** The encrypted projects that only another user can open, whose members lose them with that user. Only administrators may ask. */
+export function getLostProjectsQuery(userId: string) {
+  return queryOptions({
+    queryKey: ["lost-projects", userId],
+    queryFn: async () => {
+      const params = { path: { id: userId } };
+      return (await client.GET("/users/{id}/lost-projects", { params })).data!;
+    },
+  });
+}
 
 /** Gives a member what opens a project, once one has compared the code of their key with them. */
 export async function confirmMember(

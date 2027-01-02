@@ -86,11 +86,13 @@ pub struct WaitingMember {
     pub code: Option<String>,
 }
 
-/// A project that one may name to somebody.
+/// An encrypted project that only one user can open.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProjectName {
+pub struct LostProject {
     pub id: String,
     pub name: String,
+    /// Whether it has other members, who would lose it.
+    pub has_others: bool,
 }
 
 /// The keys of the projects.
@@ -440,7 +442,7 @@ impl ProjectKeys {
         Ok(encryption)
     }
 
-    /// Lists the encrypted projects of others, by name, that nobody could open any more without a user.
+    /// Lists the encrypted projects, by name, that nobody could open any more without a user.
     ///
     /// # Errors
     ///
@@ -448,23 +450,9 @@ impl ProjectKeys {
     pub async fn list_only_opened_by(
         &self,
         user_id: &str,
-    ) -> Result<Vec<ProjectName>, AccountError> {
-        let statement = format!(
-            "SELECT id, name FROM projects WHERE owner_id <> $1 \
-             AND id IN (SELECT project_id FROM ({OPENERS}) AS openers WHERE user_id = $1) \
-             AND id NOT IN (SELECT project_id FROM ({OPENERS}) AS openers WHERE user_id <> $1) ORDER BY name"
-        );
-        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
-            .bind(user_id)
-            .fetch_all(self.db.pool())
-            .await?;
-        let names = rows.iter().map(|row| {
-            Ok(ProjectName {
-                id: row.try_get("id")?,
-                name: row.try_get("name")?,
-            })
-        });
-        Ok(names.collect::<Result<_, sqlx::Error>>()?)
+    ) -> Result<Vec<LostProject>, AccountError> {
+        let mut connection = self.db.pool().acquire().await?;
+        list_lost(&mut connection, user_id).await
     }
 
     /// Gives the key of a project to another member, whose key has the code that the one who asks has compared with them.
@@ -637,11 +625,40 @@ pub(crate) async fn check_may_leave(
         .fetch_one(connection)
         .await?;
     if found != 0 {
-        return Err(AccountError::Conflict(
-            "nobody else can open the encrypted project: confirm another member first".to_owned(),
-        ));
+        return Err(refuse_last("the encrypted project"));
     }
     Ok(())
+}
+
+/// Refuses that a user gives up their keys while there is a project with others in it that nobody could open any more. Of two who do so
+/// at once, the second one is refused. Where they have nobody to confirm it is not refused, or who has lost their passphrase and the
+/// recovery code could never set another one.
+///
+/// # Errors
+///
+/// Fails then, or if the database does.
+pub(crate) async fn check_may_drop_keys(
+    connection: &mut AnyConnection,
+    user_id: &str,
+) -> Result<(), AccountError> {
+    // In one order, so that two do not wait for each other.
+    let statement = "SELECT project_id FROM project_members WHERE user_id = $1 ORDER BY project_id";
+    let ids: Vec<String> = sqlx::query_scalar(statement)
+        .bind(user_id)
+        .fetch_all(&mut *connection)
+        .await?;
+    for id in ids {
+        lock_project(connection, &id).await?;
+    }
+    let lost = list_lost(connection, user_id).await?;
+    let shared = lost.iter().filter(|project| project.has_others);
+    let names: Vec<_> = shared
+        .map(|project| format!("“{}”", project.name))
+        .collect();
+    if names.is_empty() {
+        return Ok(());
+    }
+    Err(refuse_last(&names.join(", ")))
 }
 
 /// Gives the key of a project to a new token of a member, if it is encrypted. It notes the key at once, as the member knows it.
@@ -679,6 +696,37 @@ pub(crate) async fn admit_token(
     note_key(connection, token, token_pair, &keys).await
 }
 
+fn refuse_last(projects: &str) -> AccountError {
+    AccountError::Conflict(format!(
+        "nobody else can open {projects}: confirm another member first"
+    ))
+}
+
+/// Lists the encrypted projects, by name, that only one user can open. They may be disabled, as in [`check_may_leave`].
+async fn list_lost(
+    connection: &mut AnyConnection,
+    user_id: &str,
+) -> Result<Vec<LostProject>, AccountError> {
+    let statement = format!(
+        "SELECT id, name, (SELECT COUNT(*) FROM project_members WHERE project_id = projects.id AND user_id <> $1) AS other_count \
+         FROM projects WHERE id IN (SELECT project_id FROM project_members JOIN user_keys ON user_keys.user_id = project_members.user_id \
+         WHERE project_members.user_id = $1 AND (sealed_key IS NOT NULL OR known_key IS NOT NULL)) \
+         AND id NOT IN (SELECT project_id FROM ({OPENERS}) AS openers WHERE user_id <> $1) ORDER BY name"
+    );
+    let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+        .bind(user_id)
+        .fetch_all(connection)
+        .await?;
+    let projects = rows.iter().map(|row| {
+        Ok(LostProject {
+            id: row.try_get("id")?,
+            name: row.try_get("name")?,
+            has_others: row.try_get::<i64, _>("other_count")? != 0,
+        })
+    });
+    Ok(projects.collect::<Result<_, sqlx::Error>>()?)
+}
+
 /// Has others who change the keys of a project, or write into it, wait until the transaction has ended.
 async fn lock_project(
     connection: &mut AnyConnection,
@@ -712,8 +760,9 @@ async fn make_key(
 ) -> Result<KeyRing, AccountError> {
     let project_id = member.project_id;
     check_keyless(connection, member).await?;
-    let keys = KeyRing::new(Key::generate());
     let public = pair.public().as_str().to_owned();
+    check_still_theirs(connection, member.user_id, &public).await?;
+    let keys = KeyRing::new(Key::generate());
     let holders = Holders::from([(member.user_id.to_owned(), public)]);
     insert_key(connection, project_id, &keys, &holders, &Runners::new()).await?;
     note_key(connection, member, pair, &keys).await?;
@@ -890,6 +939,23 @@ async fn check_keyless(
         Ok(())
     } else {
         Err(wrong_key(member.project_id))
+    }
+}
+
+/// Fails if a user has deleted their passphrase since their keys were opened, as nobody could open what is encrypted for these.
+async fn check_still_theirs(
+    connection: &mut AnyConnection,
+    user_id: &str,
+    public_key: &str,
+) -> Result<(), AccountError> {
+    let found = sqlx::query("SELECT 1 FROM user_keys WHERE user_id = $1 AND public_key = $2")
+        .bind(user_id)
+        .bind(public_key)
+        .fetch_optional(connection)
+        .await?;
+    match found {
+        Some(_) => Ok(()),
+        None => Err(AccountError::Closed(Obstacle::NoPassphrase)),
     }
 }
 

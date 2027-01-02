@@ -619,7 +619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the encrypted projects of others that nobody could open any more if one deleted oneself now. */
+        /** Lists the encrypted projects that only oneself can open, and nobody any more without one's account or passphrase. */
         get: operations["list_lost_projects"];
         put?: never;
         post?: never;
@@ -660,7 +660,10 @@ export interface paths {
         put: operations["change_passphrase"];
         /** Sets one's first passphrase, and gives the recovery code for it. */
         post: operations["set_passphrase"];
-        /** Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost. */
+        /**
+         * Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost. It is refused
+         *     while nobody else can open a project that has other members.
+         */
         delete: operations["delete_passphrase"];
         options?: never;
         head?: never;
@@ -1397,6 +1400,23 @@ export interface paths {
         patch: operations["change_user"];
         trace?: never;
     };
+    "/users/{id}/lost-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the encrypted projects that only a user can open, whose other members lose them if that user is deleted. For administrators. */
+        get: operations["list_projects_lost_with"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2004,6 +2024,13 @@ export interface components {
             provider: string;
             /** @description Who they are for the provider. */
             subject: string;
+        };
+        /** @description An encrypted project that only oneself can open. */
+        LostProject: {
+            /** @description Whether it has other members, who would lose it too. One of them has to be confirmed before one deletes one's passphrase. */
+            has_others: boolean;
+            id: string;
+            name: string;
         };
         /** @description Which mail one gets. */
         Mail: {
@@ -5191,7 +5218,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectName"][];
+                    "application/json": components["schemas"]["LostProject"][];
                 };
             };
             401: {
@@ -5447,6 +5474,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8117,6 +8152,35 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_projects_lost_with: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LostProject"][];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

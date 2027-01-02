@@ -16,9 +16,12 @@ use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::json;
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
-use crate::utils::encryption::{PASSPHRASE, add_member, confirm_member, create_project, sign_in};
+use crate::utils::browser::{Browser, MAIL, SharedCloud, read_change, watch};
+use crate::utils::encryption::{
+    PASSPHRASE, add_member, confirm_member, create_project, set_encryption, sign_in,
+};
 use crate::utils::files::{Folder, write_change};
+use crate::utils::lab::get_project;
 
 /// A word in all that the members write, and in nothing else.
 const SECRET: &str = "bartimaeus";
@@ -367,7 +370,13 @@ async fn the_last_one_who_can_open_a_project_stays_until_another_is_confirmed() 
         assert_eq!(answer.status, StatusCode::CONFLICT, "{}", answer.body);
         assert!(answer.body.contains("confirm another member first"));
     }
-    assert_eq!(named, (json!([{"id": id, "name": "Qubits"}]), json!([])));
+    assert_eq!(
+        named,
+        (
+            json!([{"id": id, "name": "Qubits", "has_others": true}]),
+            json!([])
+        )
+    );
     assert_eq!(after, json!([]));
     assert_eq!(left.status, 204, "{}", left.body);
 }
@@ -397,6 +406,74 @@ async fn of_two_who_leave_at_once_one_stays_who_can_open_the_project_and_may_del
     statuses.sort_unstable();
     assert_eq!(statuses, [204, 409]);
     assert_eq!(deleted.status, 204, "{}", deleted.body);
+}
+
+#[tokio::test]
+async fn the_last_one_who_can_open_a_project_keeps_their_passphrase_until_another_is_confirmed() {
+    let shared = SharedCloud::start().await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    let own = get_project(&ada).await["id"].as_str().unwrap().to_owned();
+    set_encryption(&ada, &own, true).await;
+    let nothing = json!({});
+    let drop_keys =
+        async |who: &Browser<'_>| who.change(Method::DELETE, PASSPHRASE_PATH, &nothing).await;
+    let members = format!("/api/v1/projects/{id}/members");
+    let email = json!({"email": "eve@example.com"});
+    ada.change(Method::POST, &members, &email).await;
+
+    let refused = drop_keys(&ada).await;
+    let state = ada.get(PASSPHRASE_PATH).await.json();
+    let lost = ada.get("/api/v1/me/lost-projects").await.json();
+    confirm_member(&id, &ada, &eve).await;
+    let (one, other) = tokio::join!(drop_keys(&ada), drop_keys(&eve));
+
+    assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.body);
+    let message = "nobody else can open “Qubits”: confirm another member first";
+    assert_eq!(refused.json()["detail"], message);
+    assert_eq!(state["is_unlocked"], true);
+    // Nobody can be confirmed in the personal one, which is therefore no reason to refuse.
+    let others: Vec<_> = lost
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|project| (project["id"] == own, &project["has_others"]))
+        .collect();
+    assert_eq!(others.len(), 2, "{lost}");
+    assert!(others.contains(&(true, &json!(false))), "{lost}");
+    assert!(others.contains(&(false, &json!(true))), "{lost}");
+    let mut statuses = [one.status.as_u16(), other.status.as_u16()];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [204, 409]);
+}
+
+#[tokio::test]
+async fn who_deletes_the_last_one_who_can_open_a_project_is_told_so() {
+    let shared =
+        SharedCloud::start_with(&format!("retention.unused_account_days = 100\n{MAIL}")).await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    let eve_id = add_member(&id, &ada, "eve", &eve).await;
+    ada.change(Method::DELETE, PASSPHRASE_PATH, &json!({}))
+        .await;
+    let own = get_project(&eve).await["id"].as_str().unwrap().to_owned();
+    set_encryption(&eve, &own, true).await;
+    let root = shared.sign_in("root").await;
+
+    let path = format!("/api/v1/users/{eve_id}/lost-projects");
+    let for_root = root.get(&path).await.json();
+    let leave = "UPDATE users SET last_active_at = 0 WHERE email = 'eve@example.com'";
+    shared.cloud.run_sql(leave).await;
+    shared.cloud.cloud.clean_up().await;
+    let notices = eve.get("/api/v1/notices").await.json();
+
+    let qubits = json!({"id": id, "name": "Qubits", "has_others": true});
+    assert_eq!(for_root, json!([qubits]));
+    let body = notices["data"][0]["body"].as_str().unwrap();
+    assert!(
+        body.contains("Nobody else can open “Qubits”: confirm"),
+        "{body}"
+    );
 }
 
 #[tokio::test]

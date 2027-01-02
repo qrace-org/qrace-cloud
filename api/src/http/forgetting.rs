@@ -204,11 +204,20 @@ impl Shared {
     /// Tells a user that they will be forgotten unless they come. The notice ends when that is due.
     async fn warn_of_erasure(&self, user: &User, at: DateTime<Utc>) -> Result<(), ApiError> {
         let title = format!("Your account will be deleted on {}", at.format("%-d %B %Y"));
-        let body = "You have not been here for long. Sign in before then to keep your account. If you do not, it is deleted \
-                    with your jobs and what they measured.";
+        let mut body = "You have not been here for long. Sign in before then to keep your account. If you do not, it is deleted \
+                        with your jobs and what they measured."
+            .to_owned();
+        let lost = self.list_lost_to_others(&user.id).await?;
+        if !lost.is_empty() {
+            let names: Vec<_> = lost.iter().map(|lost| format!("“{}”", lost.name)).collect();
+            let names = names.join(", ");
+            body += &format!(
+                " Nobody else can open {names}: confirm another member there, or its members lose what is in there."
+            );
+        }
         let notice = NewNotice {
             ends_at: Some(at),
-            ..NewNotice::new(NoticeKind::Account, Severity::Warning, &title, body)
+            ..NewNotice::new(NoticeKind::Account, Severity::Warning, &title, &body)
         };
         self.notices.tell(&user.id, &notice).await?;
         Ok(())

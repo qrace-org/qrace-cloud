@@ -2774,7 +2774,7 @@
         "tags": [
           "encryption"
         ],
-        "summary": "Lists the encrypted projects of others that nobody could open any more if one deleted oneself now.",
+        "summary": "Lists the encrypted projects that only oneself can open, and nobody any more without one's account or passphrase.",
         "operationId": "list_lost_projects",
         "responses": {
           "200": {
@@ -2783,7 +2783,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ProjectName"
+                    "$ref": "#/components/schemas/LostProject"
                   }
                 }
               }
@@ -3039,7 +3039,7 @@
         "tags": [
           "passphrase"
         ],
-        "summary": "Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost.",
+        "summary": "Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost. It is refused\nwhile nobody else can open a project that has other members.",
         "operationId": "delete_passphrase",
         "responses": {
           "204": {
@@ -3064,6 +3064,15 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -6685,6 +6694,48 @@
           }
         }
       }
+    },
+    "/users/{id}/lost-projects": {
+      "get": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Lists the encrypted projects that only a user can open, whose other members lose them if that user is deleted. For administrators.",
+        "operationId": "list_projects_lost_with",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LostProject"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8317,6 +8368,27 @@
           "subject": {
             "type": "string",
             "description": "Who they are for the provider."
+          }
+        }
+      },
+      "LostProject": {
+        "type": "object",
+        "description": "An encrypted project that only oneself can open.",
+        "required": [
+          "id",
+          "name",
+          "has_others"
+        ],
+        "properties": {
+          "has_others": {
+            "type": "boolean",
+            "description": "Whether it has other members, who would lose it too. One of them has to be confirmed before one deletes one's passphrase."
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
