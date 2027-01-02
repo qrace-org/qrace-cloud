@@ -10,6 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -245,6 +246,26 @@ it("opens a file, and closes it", async () => {
     screen.getByRole("button", { name: "Close bell.qasm" }),
   );
   expect(screen.getByText("No file open")).toBeVisible();
+});
+
+it("asks before it closes a file that the cloud did not take", async () => {
+  refused["POST /projects/1/files/5/changes"] = 409;
+  answers["POST /projects/1/files/5/changes"] = { detail: "no room" };
+  renderPage();
+  const panel = await screen.findByRole("tabpanel", { name: FILE.path });
+  const editor = await vi.waitFor(() => findEditor(panel));
+  editor.dispatch({ changes: { from: 0, insert: "// " } });
+  expect(
+    await screen.findByText("no room", {}, { timeout: 3000 }),
+  ).toBeVisible();
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Close bell.qasm" }),
+  );
+  expect(screen.getByRole("dialog")).toHaveTextContent("is not saved");
+  await userEvent.click(screen.getByRole("button", { name: "Close anyway" }));
+
+  expect(await screen.findByText("No file open")).toBeVisible();
 });
 
 it("begins a project that has no files with an example", async () => {
@@ -502,4 +523,13 @@ function renderPage(address = "/") {
     </QueryClientProvider>,
   );
   return queryClient;
+}
+
+/** Finds the editor in an element, which is in a shadow root. */
+function findEditor(element: HTMLElement): EditorView {
+  const host = [...element.querySelectorAll("*")].find(
+    ({ shadowRoot }) => shadowRoot,
+  );
+  const dom = host!.shadowRoot!.querySelector<HTMLElement>(".cm-editor");
+  return EditorView.findFromDOM(dom!)!;
 }

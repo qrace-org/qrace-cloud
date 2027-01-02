@@ -1916,6 +1916,11 @@ export interface components {
         NoticeKind: "request" | "decision" | "membership" | "time" | "account" | "announcement";
         /** @description A file with its content. */
         OpenFile: components["schemas"]["File"] & {
+            /**
+             * Format: int64
+             * @description The revision after the last change of the page that was asked for.
+             */
+            client_revision?: number | null;
             content: string;
         };
         /** @description A version with its content. */
@@ -5511,7 +5516,10 @@ export interface operations {
     };
     get_file: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The name of an open page that changed the file, to be told how far its changes were taken. */
+                client_id?: string;
+            };
             header?: never;
             path: {
                 /** @description The id of the project */

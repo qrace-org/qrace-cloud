@@ -56,6 +56,9 @@ pub struct OpenFile {
     #[serde(flatten)]
     file: File,
     content: String,
+    /// The revision after the last change of the page that was asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    client_revision: Option<i64>,
 }
 
 /// The files of a project.
@@ -143,6 +146,13 @@ pub struct FileChange {
 /// The revision that someone has seen.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
+pub struct Client {
+    /// The name of an open page that changed the file, to be told how far its changes were taken.
+    client_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct Since {
     since: i64,
 }
@@ -184,6 +194,7 @@ impl From<files::OpenFile> for OpenFile {
         Self {
             file: open.file.into(),
             content: open.content,
+            client_revision: None,
         }
     }
 }
@@ -377,16 +388,22 @@ pub async fn delete_folder(
     get,
     path = "/projects/{id}/files/{file_id}",
     tag = "files",
-    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path), Client),
     responses((status = 200, body = OpenFile), (status = 404, body = ErrorBody))
 )]
 pub async fn get_file(
     State(shared): State<Arc<Shared>>,
     caller: Caller,
     Path((project_id, id)): Path<(String, String)>,
+    Query(Client { client_id }): Query<Client>,
 ) -> Result<Json<OpenFile>, ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
-    Ok(Json(shared.files.get(&project_id, &id).await?.into()))
+    let mut open = OpenFile::from(shared.files.get(&project_id, &id).await?);
+    if let Some(client_id) = client_id {
+        // After the content, so that it is beyond the file's revision if the content does not have the change.
+        open.client_revision = shared.files.find_client_revision(&id, &client_id).await?;
+    }
+    Ok(Json(open))
 }
 
 /// Gives a file another path.

@@ -24,6 +24,8 @@ use crate::libs::db::time::to_millis;
 
 /// How many changes may come at once.
 const MAX_CHANGES: usize = 200;
+/// How long a file may be between two changes that come together, in bytes.
+const MAX_PASSING_BYTES: usize = 2 << 20;
 /// How many of the last changes to the files of a project are kept, and how many letters they may have together.
 const MAX_KEPT: i64 = 2000;
 const MAX_KEPT_LETTERS: i64 = 1 << 20;
@@ -70,12 +72,17 @@ impl Files {
         let mut content = before.content;
         for change in new.changes {
             content = change.apply(&content)?;
+            // A later change may make it shorter again, but not before it takes the cloud long.
+            if content.len() > MAX_PASSING_BYTES {
+                check_content(&content)?;
+            }
         }
         check_content(&content)?;
         let added_bytes = count_length(&content) - before.file.bytes;
         check_room(&mut transaction, project_id, added_bytes, max_bytes).await?;
         write_content(&mut transaction, id, &content, new).await?;
         keep_changes(&mut transaction, &before.file, new).await?;
+        note_client(&mut transaction, id, new).await?;
         forget_old_changes(&mut transaction, project_id).await?;
         let after = find_file(&mut transaction, project_id, id).await?;
         transaction.commit().await?;
@@ -134,6 +141,37 @@ impl Files {
             return Err(FileError::Gone);
         }
         rows.iter().map(read_change).collect()
+    }
+
+    /// Finds the revision of a file after the last change that an open page made to it, unless that is long ago.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn find_client_revision(
+        &self,
+        file_id: &str,
+        client_id: &str,
+    ) -> Result<Option<i64>, FileError> {
+        let statement = "SELECT revision FROM file_clients WHERE file_id = $1 AND client_id = $2";
+        Ok(sqlx::query_scalar(statement)
+            .bind(file_id)
+            .bind(client_id)
+            .fetch_optional(self.db().pool())
+            .await?)
+    }
+
+    /// Forgets the pages that changed nothing since a time.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn forget_clients(&self, before: DateTime<Utc>) -> Result<(), FileError> {
+        sqlx::query("DELETE FROM file_clients WHERE changed_at < $1")
+            .bind(to_millis(before))
+            .execute(self.db().pool())
+            .await?;
+        Ok(())
     }
 
     /// Forgets the changes that were made before a time. What they made of the files stays.
@@ -200,6 +238,25 @@ async fn keep_changes(
         .execute(&mut *connection)
         .await?;
     }
+    Ok(())
+}
+
+/// Notes up to where a page's changes are in the file, as the answer may not reach it.
+async fn note_client(
+    connection: &mut AnyConnection,
+    file_id: &str,
+    new: &NewChanges<'_>,
+) -> Result<(), FileError> {
+    sqlx::query(
+        "INSERT INTO file_clients (file_id, client_id, revision, changed_at) VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (file_id, client_id) DO UPDATE SET revision = excluded.revision, changed_at = excluded.changed_at",
+    )
+    .bind(file_id)
+    .bind(new.client_id)
+    .bind(get_last_revision(new))
+    .bind(to_millis(Utc::now()))
+    .execute(connection)
+    .await?;
     Ok(())
 }
 

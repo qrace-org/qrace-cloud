@@ -25,8 +25,10 @@ use crate::services::notices::{NewNotice, NoticeKind, Severity};
 
 /// Who did it, in the audit, when nobody asked for it.
 const CLOUD: &str = "cloud";
-/// How long the changes to files are kept for those who write in them at once. Nobody is offline for longer and goes on.
+/// How long the changes to files are kept for those who write in them at once.
 const MAX_CHANGE_AGE: TimeDelta = TimeDelta::days(1);
+/// How long it is kept which changes of a page were taken, for one that is offline meanwhile.
+const MAX_CLIENT_AGE: TimeDelta = TimeDelta::days(30);
 
 impl Shared {
     /// Forgets a user here, and has their devices do so as soon as each is online. With `unused_since`, one who has been here
@@ -71,6 +73,9 @@ impl Shared {
         }
         self.files
             .forget_changes(Utc::now() - MAX_CHANGE_AGE)
+            .await?;
+        self.files
+            .forget_clients(Utc::now() - MAX_CLIENT_AGE)
             .await?;
         if let Some(before) = find_start(retention.request_days) {
             self.requests.delete_ended(before).await?;

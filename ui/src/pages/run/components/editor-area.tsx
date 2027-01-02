@@ -49,6 +49,9 @@ export function EditorArea({
         files={files}
         activeId={activeFile.id}
         unsavedIds={unsaved.map(({ id }) => id)}
+        failedIds={unsaved
+          .filter(({ id }) => states[id].error)
+          .map(({ id }) => id)}
       />
       {files.map(({ id, path }) => (
         <div

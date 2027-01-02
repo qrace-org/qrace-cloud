@@ -13,13 +13,20 @@
 import { X } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { IconButton } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ProjectFile } from "@/lib/api/files";
 import { getName } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
 
 /** A tab for each open file. One that is not saved yet has a dot. */
-export function FileTabs({ projectId, files, activeId, unsavedIds }: Props) {
+export function FileTabs({
+  projectId,
+  files,
+  activeId,
+  unsavedIds,
+  failedIds,
+}: Props) {
   const { openFile, closeFile } = useRunPageStore();
 
   function handleKey({ key, currentTarget }: KeyboardEvent) {
@@ -72,14 +79,10 @@ export function FileTabs({ projectId, files, activeId, unsavedIds }: Props) {
                 />
               )}
             </button>
-            <IconButton
-              variant="ghost"
-              className="h-6 w-6"
-              iconClassName="h-3.5 w-3.5"
-              Icon={X}
-              tooltip="Close"
-              aria-label={`Close ${name}`}
-              onClick={() => closeFile(projectId, id)}
+            <CloseButton
+              name={name}
+              isFailed={failedIds.includes(id)}
+              onClose={() => closeFile(projectId, id)}
             />
           </div>
         );
@@ -94,4 +97,38 @@ interface Props {
   activeId: string;
   /** Those with something that the cloud has not yet. */
   unsavedIds: string[];
+  /** Those of them that the cloud did not take. */
+  failedIds: string[];
+}
+
+/** Closes a file, and asks first if what was typed last would be lost. */
+function CloseButton({ name, isFailed, onClose }: CloseButtonProps) {
+  const button = (
+    <IconButton
+      variant="ghost"
+      className="h-6 w-6"
+      iconClassName="h-3.5 w-3.5"
+      Icon={X}
+      tooltip="Close"
+      aria-label={`Close ${name}`}
+      onClick={isFailed ? undefined : onClose}
+    />
+  );
+  if (!isFailed) return button;
+  return (
+    <ConfirmDialog
+      trigger={button}
+      title={`Close “${name}”?`}
+      description="What was typed last is not saved."
+      confirmText="Close anyway"
+      isDestructive
+      onConfirm={async () => onClose()}
+    />
+  );
+}
+
+interface CloseButtonProps {
+  name: string;
+  isFailed: boolean;
+  onClose: () => void;
 }

@@ -48,7 +48,7 @@ A change is written as CodeMirror, the editor of the pages, has it: `[3, [1, "b"
 one, and keeps two. The pages leave the fitting to its package `@codemirror/collab`. A program that wants to write a whole file
 puts it at `…/files/<file>/content`, and the cloud finds out what has changed. The changes are kept for a day at most, and of a
 project the last 2000, or fewer if they have more than 1 MiB. One who was away for longer gets the status 410. They get the file
-anew, and make their own changes fit that.
+anew with `?client_id=`, which says in `client_revision` up to where their own changes were taken, and make the rest fit that.
 
 A **version** is what a file was at a time, with a message if its author gave one. `POST …/files/<file>/versions` makes one, and
 a job that names a `file_version_id` says later which version it ran. The job has a copy of its circuits all the same, so it

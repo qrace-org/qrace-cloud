@@ -22,7 +22,7 @@ import {
   ChangeSet,
   EditorState,
   type Extension,
-  Text,
+  type Text,
 } from "@codemirror/state";
 import {
   type EditorView,
@@ -39,6 +39,7 @@ import {
   type OpenFile,
   sendChanges,
 } from "@/lib/api/files";
+import { makeUpdates } from "./catch-up";
 import { setUnsaved } from "./leave-warning";
 
 const SAVE_MILLISECONDS = 1000;
@@ -46,8 +47,8 @@ const RETRY_MILLISECONDS = 10_000;
 // the most that the cloud takes at once
 const MAX_CHANGES = 200;
 const MAX_LENGTH = 1024 * 1024;
-// of an answer after which the same may be taken later
-const PASSING_STATUSES = [408, 409, 429];
+// of an answer after which the same may be taken later, as when one has signed in again
+const PASSING_STATUSES = [401, 408, 429];
 
 /** How far the cloud has what is in an editor. */
 export interface SaveState {
@@ -80,6 +81,7 @@ class SharedContent implements PluginValue {
     private readonly settings: Settings,
   ) {
     this.synced = view.state.doc;
+    this.notify({ isSaved: true });
     this.stopWatching = watchFiles((event) => this.handleEvent(event));
     // what was written after the file was read and before this listened
     this.fetchSince(Infinity);
@@ -168,7 +170,7 @@ class SharedContent implements PluginValue {
         );
       } catch (error) {
         const isConflict = error instanceof CloudError && error.status === 409;
-        // others were first. If they were not, there is no room for it
+        // others were first, or these were sent before. If not, there is no room for them
         if (isConflict && (await this.fetchAll())) continue;
         throw error;
       }
@@ -197,9 +199,15 @@ class SharedContent implements PluginValue {
     } catch (error) {
       const isForgotten = error instanceof CloudError && error.status === 410;
       if (!isForgotten) throw error;
-      const { content, revision } = await getFile(address);
-      if (revision <= since) throw error;
-      return makeUpdates(this.synced, content, revision - since);
+      const { state } = this.view;
+      const file = await getFile(address, getClientID(state));
+      if (file.revision <= since) throw error;
+      // what was sent from here, but the answer never came
+      const taken = file.client_revision ?? 0;
+      const isTaken = taken > since && taken <= file.revision;
+      const own = isTaken ? sendableUpdates(state).slice(0, taken - since) : [];
+      const count = file.revision - since;
+      return makeUpdates(this.synced, file.content, count, own);
     }
   }
 
@@ -222,7 +230,8 @@ export function connectContent(
     collab({ startVersion: revision }),
     SHARED_CONTENT.of({ address, onState }),
     EditorState.changeFilter.of(({ newDoc, startState }) => {
-      if (newDoc.length <= MAX_LENGTH) return true;
+      const isShorter = newDoc.length < startState.doc.length;
+      if (newDoc.length <= MAX_LENGTH || isShorter) return true;
       const isSaved = sendableUpdates(startState).length === 0;
       onState({ isSaved, error: new Error("A file has at most 1 MiB") });
       return false;
@@ -238,35 +247,6 @@ export async function saveContent(view: EditorView) {
 /** Waits until an editor has what the cloud has told of. */
 export async function waitForContent(view: EditorView) {
   await view.plugin(SHARED_CONTENT)?.waitForOthers();
-}
-
-/** Makes as many updates of one text to another as there were, of which nobody knows any more what each was. */
-function makeUpdates(before: Text, content: string, count: number): Update[] {
-  const after = Text.of(content.split("\n"));
-  const nothing = { changes: ChangeSet.empty(after.length), clientID: "" };
-  const updates = new Array<Update>(count).fill(nothing);
-  updates[0] = { changes: findDifference(before, after), clientID: "" };
-  return updates;
-}
-
-/** Finds the part in which two texts differ. */
-function findDifference(before: Text, after: Text): ChangeSet {
-  const [old, next] = [before.toString(), after.toString()];
-  const shorter = Math.min(old.length, next.length);
-  let start = 0;
-  while (start < shorter && old[start] === next[start]) start++;
-  let end = 0;
-  while (
-    end < shorter - start &&
-    old[old.length - 1 - end] === next[next.length - 1 - end]
-  ) {
-    end++;
-  }
-  const insert = after.slice(start, after.length - end);
-  return ChangeSet.of(
-    { from: start, to: before.length - end, insert },
-    before.length,
-  );
 }
 
 /** Whether the cloud will not take the same later either, as when the file is deleted. */

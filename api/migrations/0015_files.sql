@@ -33,3 +33,13 @@ CREATE TABLE file_changes (
 );
 
 CREATE INDEX file_changes_project_id ON file_changes (project_id, created_at);
+
+-- Up to where the cloud has what each open page changed, for one that never heard so.
+CREATE TABLE file_clients (
+    file_id TEXT NOT NULL REFERENCES files (id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    -- That of the file after the last change of the page.
+    revision BIGINT NOT NULL,
+    changed_at BIGINT NOT NULL,
+    PRIMARY KEY (file_id, client_id)
+);

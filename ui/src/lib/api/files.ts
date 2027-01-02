@@ -47,10 +47,13 @@ export function getFilesQuery(projectId: string) {
   });
 }
 
-/** Gets a file with its content. */
-export async function getFile(address: FileAddress): Promise<OpenFile> {
+/** Gets a file with its content, and up to where it has the changes of an open page that names itself. */
+export async function getFile(
+  address: FileAddress,
+  clientId?: string,
+): Promise<OpenFile> {
   const { data } = await client.GET("/projects/{id}/files/{file_id}", {
-    params: { path: makePath(address) },
+    params: { path: makePath(address), query: { client_id: clientId } },
   });
   return data!;
 }

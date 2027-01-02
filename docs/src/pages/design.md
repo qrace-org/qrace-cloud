@@ -81,6 +81,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
 - **`lib/shared-file/content.ts`** keeps an editor and its file in the cloud the same, a second after the last key, with
   `@codemirror/collab`. [The cloud](../cloud/design.md#files) puts the changes of all who write in one order.
   What the cloud does not take, it sends again, also after the file is closed. The browser asks before the page is left meanwhile.
+- **`lib/shared-file/catch-up.ts`** brings an editor up to date that was away for so long that the cloud forgot what each change was.
 - **`lib/shared-file/cursors.ts`** shows where the others write.
 - **A file that is open keeps its editor** while another is in front, and so what can be undone. It is asked for once it is shown.
 - **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.

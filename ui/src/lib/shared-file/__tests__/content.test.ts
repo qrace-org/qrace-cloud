@@ -90,12 +90,7 @@ it("takes what was written after the file was read", async () => {
 
 it("does not write twice what the cloud took without an answer", async () => {
   const view = openFile();
-  api.sendChanges.mockImplementationOnce(
-    async (...call: Parameters<FakeFile["sendChanges"]>) => {
-      await file.sendChanges(...call);
-      throw new Error("the cloud does not answer");
-    },
-  );
+  loseNextAnswer();
 
   type(view, 0, "x q;\n");
   await expect(saveContent(view)).rejects.toThrow();
@@ -127,6 +122,38 @@ it("keeps what was typed while the cloud forgot what others changed", async () =
   await saveContent(ada);
 
   expect(file.content.toString()).toBe("// x q;\nh q;\nz q;\ny q;");
+  expect(ada.state.doc.toString()).toBe(file.content.toString());
+});
+
+it("keeps each change in its place when others changed the file around it meanwhile", async () => {
+  file.content = Text.of(["a;", "b;", "c;", "d;"]);
+  const [ada, eve] = [openFile(), openFile()];
+  ada.dispatch({ changes: { from: 3, to: 6 } });
+  type(ada, 3, "ada;\n");
+  type(eve, 0, "first;\n");
+  type(eve, eve.state.doc.length, "\nlast;");
+  await saveContent(eve);
+  file.forgetChanges();
+
+  await saveContent(ada);
+
+  expect(file.content.toString()).toBe("first;\na;\nada;\nc;\nd;\nlast;");
+  expect(ada.state.doc.toString()).toBe(file.content.toString());
+});
+
+it("does not write twice what the cloud took without an answer, and then forgot", async () => {
+  const [ada, eve] = [openFile(), openFile()];
+  loseNextAnswer();
+  type(ada, 0, "x q;\n");
+  await expect(saveContent(ada)).rejects.toThrow();
+  type(ada, 0, "// ");
+  type(eve, 4, "\ny q;");
+  await saveContent(eve);
+  file.forgetChanges();
+
+  await saveContent(ada);
+
+  expect(file.content.toString()).toBe("// x q;\nh q;\ny q;");
   expect(ada.state.doc.toString()).toBe(file.content.toString());
 });
 
@@ -185,6 +212,16 @@ function isAsked(): boolean {
   return !window.dispatchEvent(leave);
 }
 
+/** Has the cloud take what is sent next without an answer. */
+function loseNextAnswer() {
+  api.sendChanges.mockImplementationOnce(
+    async (...call: Parameters<FakeFile["sendChanges"]>) => {
+      await file.sendChanges(...call);
+      throw new Error("the cloud does not answer");
+    },
+  );
+}
+
 function openFile(onState = vi.fn()): EditorView {
   const content = file.content.toString();
   return openEditor({ content, revision: file.revision } as OpenFile, onState);
@@ -226,10 +263,14 @@ class FakeFile {
     this.kept = this.revision;
   }
 
-  getFile = async () => ({
-    content: this.content.toString(),
-    revision: this.revision,
-  });
+  getFile = async (_address: unknown, clientId: string) => {
+    const ids = this.changes.map(({ client_id }) => client_id);
+    return {
+      content: this.content.toString(),
+      revision: this.revision,
+      client_revision: ids.lastIndexOf(clientId) + 1 || undefined,
+    };
+  };
 
   getChanges = async (_address: unknown, since: number) => {
     if (since < this.kept) throw new CloudError(410, "too old");

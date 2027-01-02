@@ -221,6 +221,30 @@ async fn a_folder_goes_up_to_where_another_of_its_name_was() {
 }
 
 #[tokio::test]
+async fn a_page_is_told_up_to_where_its_changes_were_taken() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    for (page, revision) in [("one", 0), ("one", 1), ("two", 2)] {
+        let length = 4 + revision;
+        let body = write_change(page, revision, &json!([length, [0, "x"]]));
+        folder
+            .ask(Method::POST, &format!("{bell}/changes"), body)
+            .await;
+    }
+
+    let one = folder.read(&format!("{bell}?client_id=one")).await;
+    let other = folder.read(&format!("{bell}?client_id=three")).await;
+
+    assert_eq!(
+        (&one["client_revision"], &one["revision"]),
+        (&json!(2), &json!(3))
+    );
+    assert_eq!(other["client_revision"], Value::Null);
+}
+
+#[tokio::test]
 async fn a_change_that_does_not_fit_changes_nothing() {
     let shared = SharedCloud::start().await;
     let ada = shared.sign_in("ada").await;
