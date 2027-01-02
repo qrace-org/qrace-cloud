@@ -1072,6 +1072,26 @@ async fn a_device_is_asked_after_a_job_it_says_nothing_of() {
 }
 
 #[tokio::test]
+async fn a_device_that_comes_back_is_asked_at_once_how_its_jobs_ended() {
+    let lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    link.close().await;
+
+    let mut link = Socket::open(lab.address, "links", "loke").await.unwrap();
+    let asked = link.read_request().await;
+    let update = json!({"job_id": job.id, "status": "failed", "failure_reason": "it broke"});
+    link.answer(&asked, 200, update.to_string().as_bytes())
+        .await;
+    while lab.get_job(&job).await["status"] == "pending" {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+
+    assert_eq!(asked.what(), format!("GET /loke/jobs/{}", job.id));
+    assert_eq!(lab.get_job(&job).await["failure_reason"], "it broke");
+}
+
+#[tokio::test]
 async fn the_statistics_tell_what_was_done_and_not_by_whom() {
     let mut lab = Lab::start("").await;
     let mut link = lab.open_link().await;

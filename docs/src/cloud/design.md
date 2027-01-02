@@ -128,7 +128,8 @@ job. Any step may break off, and no job is sent twice:
   there is a link. If the device does not have it ten minutes after it was sent, the job has failed. If the device is not back
   within a week, the job has failed too, and what the device tells of it later still takes its time from the project,
   unless its owner has deleted it by then.
-- **The device goes away while it has a job**: the job goes on, and the runner tells of it when there is a link again.
+- **The device goes away while it has a job**: the job goes on, and the runner tells of it when there is a link again. The cloud asks
+  then too, as a runner whose power failed has forgotten what it had yet to tell.
 - **A runner says nothing of a job for ten minutes**: the cloud asks after it.
 - **A job has ended**: it stays as it ended, whatever its device tells later.
 

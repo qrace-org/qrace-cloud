@@ -544,13 +544,13 @@ impl Jobs {
             .await
     }
 
-    /// The jobs that a device has, and has said nothing of for this long.
+    /// The jobs that a device has, and has said nothing of since a time.
     pub(crate) async fn find_silent(
         &self,
         device: &str,
-        silence: TimeDelta,
+        since: DateTime<Utc>,
     ) -> Result<Vec<String>, JobError> {
-        self.find_ids(device, "delivery = 'delivered'", true, Utc::now() - silence)
+        self.find_ids(device, "delivery = 'delivered'", true, since)
             .await
     }
 

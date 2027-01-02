@@ -58,11 +58,14 @@ async fn deliver(lab: &Lab, link: &mut Socket, keys: &JobKeys) -> (Ticket, JobKe
     (job, key)
 }
 
-/// Has the runner restart, which then has a link and keys anew.
-async fn restart(lab: &Lab, link: Socket) -> (Socket, JobKeys) {
+/// Has the runner restart, which then has a link and keys anew, and is asked after a job that still waits.
+async fn restart(lab: &Lab, link: Socket, job: &Ticket) -> (Socket, JobKeys) {
     lab.close_link(link).await;
     let keys = JobKeys::make();
-    (lab.open_sealed_link(&keys).await, keys)
+    let mut link = lab.open_sealed_link(&keys).await;
+    let update = json!({"job_id": job.id, "status": "pending"});
+    answer(&mut link, 200, &update).await;
+    (link, keys)
 }
 
 /// Signs Ada in once more, and gives her passphrase there.
@@ -321,7 +324,7 @@ async fn a_runner_that_has_restarted_gets_the_keys_again_once_a_member_is_back()
     let path = format!("{JOBS}/{}", job.id);
 
     let before = locked.get(&path).await.json();
-    let (mut link, keys) = restart(&lab, link).await;
+    let (mut link, keys) = restart(&lab, link, &job).await;
     let waiting = locked.get(&path).await.json();
     let is_asked = link.read_waiting_request().await.is_some();
     let (_, given) = tokio::join!(lab.get(JOBS), finish(&mut link));
@@ -377,6 +380,8 @@ async fn a_device_with_another_computer_gets_nothing_until_a_member_accepts_it()
     lab.shared.cloud.run_sql(MOVE_DEVICE).await;
     let moved = JobKeys::make();
     let mut link = Socket::open_link_with(lab.address, &moved, "cloud").await;
+    let update = json!({"job_id": waiting.id, "status": "pending"});
+    answer(&mut link, 200, &update).await;
     lab.wait_until_online(true).await;
 
     let refused = lab.ask_for_job().await;

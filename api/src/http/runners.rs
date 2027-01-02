@@ -23,6 +23,7 @@ use axum::extract::ws::{Message, WebSocket};
 use axum::extract::{Path, State, WebSocketUpgrade};
 use axum::http::{HeaderMap, HeaderValue};
 use axum::response::Response;
+use chrono::Utc;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
@@ -107,11 +108,12 @@ pub async fn keep_link(
         tracing::info!("{device} has a link");
         note_online(&shared, &device).await;
         let until = wait_for_revocation(revoked, &device);
+        let opened_at = Utc::now();
         let reason = tokio::select! {
             // The link first, as there is nothing to do before it is open.
             biased;
             reason = shared.links.keep(&device, runner, socket, until) => reason,
-            never = shared.courier.attend(&device) => match never {},
+            never = shared.courier.attend(&device, opened_at) => match never {},
         };
         tracing::warn!("{device} lost its link: {reason}");
         note_online(&shared, &device).await;

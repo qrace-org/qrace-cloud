@@ -20,7 +20,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use chrono::{TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::{OwnedMutexGuard, Semaphore};
@@ -103,13 +103,20 @@ impl Courier {
         }
     }
 
-    /// Looks after a device for as long as this is awaited: while it has a link.
-    pub async fn attend(&self, device: &str) -> Infallible {
+    /// Looks after a device for as long as this is awaited: while it has a link, which was opened at a time.
+    pub async fn attend(&self, device: &str, opened_at: DateTime<Utc>) -> Infallible {
         let mut rounds = tokio::time::interval(ROUND);
+        // What the device had yet to tell when its last link broke off may be lost, if its computer was stopped.
+        let mut is_asked = false;
         loop {
             rounds.tick().await;
-            if let Err(error) = self.do_round(device).await {
-                tracing::warn!("the jobs of {device} wait: {error}");
+            let silent_since = match is_asked {
+                true => Utc::now() - MAX_SILENCE,
+                false => opened_at,
+            };
+            match self.do_round(device, silent_since).await {
+                Ok(()) => is_asked = true,
+                Err(error) => tracing::warn!("the jobs of {device} wait: {error}"),
             }
         }
     }
@@ -324,10 +331,10 @@ impl Courier {
         Ok(())
     }
 
-    /// Asks a device after what it is silent about, and fetches what it measured.
-    async fn do_round(&self, device: &str) -> Result<(), JobError> {
+    /// Asks a device after what it has been silent about since a time, and fetches what it measured.
+    async fn do_round(&self, device: &str, silent_since: DateTime<Utc>) -> Result<(), JobError> {
         let sent = self.jobs.find_sent(device).await?;
-        let silent = self.jobs.find_silent(device, MAX_SILENCE).await?;
+        let silent = self.jobs.find_silent(device, silent_since).await?;
         for job_id in sent.into_iter().chain(silent) {
             pass_over_refusal(&job_id, self.ask_after(device, &job_id).await)?;
         }
