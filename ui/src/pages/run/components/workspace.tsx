@@ -32,6 +32,7 @@ import {
   getFilesQuery,
   type ProjectFile,
 } from "@/lib/api/files";
+import type { Project } from "@/lib/api/projects";
 import type { Run } from "@/lib/api/jobs";
 import { useOpenFiles, useRunPageStore } from "../run-page-state";
 import { EditorArea } from "./editor-area";
@@ -44,7 +45,8 @@ import { WorkspaceLayout } from "./workspace-layout";
 import { WorkspacePanel } from "./workspace-panel";
 
 /** The files of a project, those that are open, and the jobs that they were run in. */
-export function Workspace({ projectId, isEncrypted, chips }: Props) {
+export function Workspace({ project, chips }: Props) {
+  const { id: projectId, is_encrypted } = project;
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(getFilesQuery(projectId));
   const { openFile, setRun, showInPanel } = useRunPageStore();
@@ -73,7 +75,7 @@ export function Workspace({ projectId, isEncrypted, chips }: Props) {
 
   const running = useMutation({
     mutationFn: async ({ file, settings }: FileRun) => {
-      if (isEncrypted) await checkComputer(projectId, settings.chip);
+      if (is_encrypted) await checkComputer(projectId, settings.chip);
       return runFile(
         { id: projectId, files: data.files, views: views.current },
         file,
@@ -130,7 +132,7 @@ export function Workspace({ projectId, isEncrypted, chips }: Props) {
           <div className="flex h-full flex-col">
             <div className="min-h-0 grow">
               <FileList
-                projectId={projectId}
+                project={project}
                 list={data}
                 activeId={activeFile?.id}
               />
@@ -199,8 +201,7 @@ export function Workspace({ projectId, isEncrypted, chips }: Props) {
 }
 
 interface Props {
-  projectId: string;
-  isEncrypted: boolean;
+  project: Project;
   chips: Device[];
 }
 

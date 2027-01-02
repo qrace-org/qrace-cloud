@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 import {
   Select,
   SelectContent,
@@ -45,7 +45,7 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  options: { value: string; text: string }[];
+  options: { value: string; text: ReactNode }[];
   /** What to show while nothing is chosen. */
   placeholder?: string;
 }

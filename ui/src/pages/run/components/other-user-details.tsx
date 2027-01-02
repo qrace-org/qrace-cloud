@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useQuery } from "@tanstack/react-query";
+import { ProjectName } from "@/components/project-name";
 import { DetailItem } from "@/components/ui/detail-item";
 import { useEmails } from "@/hooks/use-emails";
 import type { Job } from "@/lib/api/jobs";
@@ -26,7 +27,11 @@ export function OtherUserDetails({ job }: { job: Job }) {
   return (
     <>
       {email && <DetailItem label="User">{email}</DetailItem>}
-      {project && <DetailItem label="Project">{project.name}</DetailItem>}
+      {project && (
+        <DetailItem label="Project">
+          <ProjectName project={project} />
+        </DetailItem>
+      )}
       {job.circuit_count != null && (
         <DetailItem label="Circuits">{job.circuit_count}</DetailItem>
       )}

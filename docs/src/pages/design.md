@@ -137,6 +137,8 @@ a script.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
 - **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.
   `projectsQuery` and `useNamedRequests` see to it.
+- **What is encrypted** has a lock behind its name, which `ProjectName` and `JobLock` show. Nothing of a project has one while
+  something of it is still in the clear somewhere. `ProjectLock` stands in place of what one cannot open yet, and says what to do.
 - **A word that not everyone knows**, such as T1, has an `InfoTooltip` beside it. The words that several pages explain are in
   `lib/explanations.ts`.
 - **An icon that stands alone** is an `IconButton`, whose `aria-label` is also its tooltip.

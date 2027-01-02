@@ -15,6 +15,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { DateTime } from "luxon";
 import { useForm } from "react-hook-form";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
@@ -50,7 +51,10 @@ export function NewTokenForm({ onSubmit, isPending, error }: Props) {
       expiry: DateTime.now().plus({ days: DEFAULT_DAYS }).toISODate(),
     },
   });
-  const options = projects.map(({ id, name }) => ({ value: id, text: name }));
+  const options = projects.map((project) => ({
+    value: project.id,
+    text: <ProjectName project={project} />,
+  }));
 
   function handleSubmit({ title, project, expiry }: z.output<typeof schema>) {
     const project_id = project === NO_PROJECT ? null : project;

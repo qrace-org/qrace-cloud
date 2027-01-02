@@ -29,6 +29,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**, **Pages**: whoever asks for a new project can have it encrypted from its start. Nothing is stored in it before its owner has
   opened it.
 - **Pages**: the owner of a project switches its encryption on and off on the page Projects, which says for which chips it waits.
+- **Pages**: a lock is beside the name of each encrypted project and job, and above the files in Run.
 - **Pages**: Run asks before it sends a job of an encrypted project to a chip that has another computer, and says why a job does not open
   or for what it waits.
 - **Cloud**, **Pages**: the last member who can open an encrypted project cannot leave it before another one is confirmed. Who deletes

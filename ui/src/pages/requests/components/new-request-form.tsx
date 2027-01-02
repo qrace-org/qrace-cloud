@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
@@ -135,9 +136,9 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
                 <SelectInput
                   {...field}
                   placeholder="Select…"
-                  options={projects.map(({ id, name }) => ({
-                    value: id,
-                    text: name,
+                  options={projects.map((project) => ({
+                    value: project.id,
+                    text: <ProjectName project={project} />,
                   }))}
                 />
               )}

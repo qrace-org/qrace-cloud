@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 
+import { ProjectName } from "@/components/project-name";
 import {
   Select,
   SelectContent,
@@ -33,9 +34,9 @@ export function ProjectSelect() {
         <SelectValue placeholder="No project" />
       </SelectTrigger>
       <SelectContent>
-        {projects.map(({ id, name }) => (
-          <SelectItem key={id} value={id}>
-            {name}
+        {projects.map((project) => (
+          <SelectItem key={project.id} value={project.id}>
+            <ProjectName project={project} />
           </SelectItem>
         ))}
       </SelectContent>

@@ -120,6 +120,11 @@ export async function deleteProject(id: string) {
   await client.DELETE("/projects/{id}", { params: { path: { id } } });
 }
 
+/** Whether only its members can open all that is in a project, also what was there before it was encrypted. */
+export function isWhollyEncrypted({ is_encrypted, has_clear_copies }: Project) {
+  return is_encrypted && !has_clear_copies;
+}
+
 export function getProjectStatus({ is_active }: Project) {
   return is_active ? "active" : "disabled";
 }

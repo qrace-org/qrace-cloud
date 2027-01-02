@@ -26,8 +26,7 @@ export function TokensPage() {
   const { data: projects } = useSuspenseQuery(projectsQuery);
   const rows = tokens.map((token) => ({
     ...token,
-    project:
-      projects.find(({ id }) => id === token.project_id)?.name ?? "None",
+    project: projects.find(({ id }) => id === token.project_id),
   }));
 
   return (

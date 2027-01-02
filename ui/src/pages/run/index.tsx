@@ -27,8 +27,7 @@ export function RunPage() {
       {project ? (
         <ProjectLock key={project.id} project={project}>
           <Workspace
-            projectId={project.id}
-            isEncrypted={project.is_encrypted}
+            project={project}
             chips={chips}
           />
         </ProjectLock>

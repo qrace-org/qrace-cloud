@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, SquarePen, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
@@ -61,7 +62,7 @@ export function ProjectSummary({ project, myId }: Props) {
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
-        <RecordTitle kind="Project" name={project.name} />
+        <RecordTitle kind="Project" name={<ProjectName project={project} />} />
         {project.description && (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {project.description}

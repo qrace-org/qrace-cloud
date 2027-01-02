@@ -15,6 +15,7 @@ import { FilePlus2, X } from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { Question } from "@/components/ui/confirm-dialog";
+import { EncryptedIcon } from "@/components/ui/encrypted-icon";
 import { ErrorText } from "@/components/ui/error-text";
 import {
   createFile,
@@ -27,6 +28,7 @@ import {
   renameFile,
   renameFolder,
 } from "@/lib/api/files";
+import { isWhollyEncrypted, type Project } from "@/lib/api/projects";
 import { saveAddress, saveText } from "@/lib/download";
 import { addEnding, getName, makeTree } from "@/lib/paths";
 import { formatBytes } from "@/lib/units";
@@ -40,7 +42,8 @@ import { UploadButton } from "./upload-button";
 import { type Refusal, useUpload } from "./use-upload";
 
 /** The files of a project in their folders, with what can be done to them, and how much room is left. */
-export function FileList({ projectId, list, activeId }: Props) {
+export function FileList({ project, list, activeId }: Props) {
+  const projectId = project.id;
   const queryClient = useQueryClient();
   const openFile = useRunPageStore(({ openFile }) => openFile);
   const [asked, setAsked] = useState<Asked>();
@@ -116,7 +119,10 @@ export function FileList({ projectId, list, activeId }: Props) {
       onDrop={handleDrop}
     >
       <div className="flex items-center gap-1 border-b py-1 pl-3 pr-1">
-        <h2 className="mr-auto font-medium">Files</h2>
+        <h2 className="mr-auto font-medium">
+          Files
+          {isWhollyEncrypted(project) && <EncryptedIcon />}
+        </h2>
         <IconButton
           variant="ghost"
           className="h-7 w-7"
@@ -201,7 +207,7 @@ export function FileList({ projectId, list, activeId }: Props) {
 }
 
 interface Props {
-  projectId: string;
+  project: Project;
   list: List;
   activeId?: string;
 }
