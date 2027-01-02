@@ -100,13 +100,16 @@ function Policy({ info }: { info: PrivacyInfo }) {
         </p>
         <p>
           Whoever runs the server of this service can read everything that is
-          kept on it.
+          kept on it, but not the files and jobs of encrypted projects. To read
+          those too, they would have to change its program or read its memory
+          while a member uses them.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with
           your user ID, but not your email. Whoever runs such a computer can
-          read the jobs that run there. Administrators can tell you which
-          computers those are.
+          read the jobs that run there. For those of encrypted projects, they
+          would have to change its program or read its memory. Administrators
+          can tell you which computers those are.
         </p>
         {recipients && <p>{recipients}</p>}
       </Section>
@@ -164,14 +167,13 @@ function Collected() {
         </li>
         <li>
           <b>Files:</b> the circuits that you keep in projects, their earlier
-          versions with your messages, and who made or changed each last. Those
-          of an encrypted project are stored so that only its members can open
-          them.
+          versions with your messages, and who made or changed each last.
         </li>
         <li>
-          <b>Passphrase:</b> if you set one, when you chose it, and the keys
-          that it opens, encrypted. We store neither the passphrase nor the
-          recovery code.
+          <b>Keys:</b> if you set a passphrase, when you chose it, your public
+          key, and your private key, encrypted. For each encrypted project that
+          you are in, the key that opens it, encrypted for you and for your
+          tokens. We store neither the passphrase nor the recovery code.
         </li>
         <li>
           <b>Notifications:</b> what we told you, what you have read of it, and
@@ -186,6 +188,11 @@ function Collected() {
           IDs of users and jobs that had a fault.
         </li>
       </ul>
+      <p>
+        The files and jobs of an encrypted project are stored so that only its
+        members can open them. Its name and members, and the times and sizes of
+        its files and jobs, are not encrypted.
+      </p>
     </Section>
   );
 }
@@ -227,6 +234,7 @@ function Retention({ info }: { info: PrivacyInfo }) {
       formatEnd("you delete it", unused_account_days, "you were last active"),
     ],
     ["Projects, files and tokens", "Until they are deleted"],
+    ["Keys", "Until you delete your passphrase or your account"],
     [
       "Bookings",
       formatEnd(
@@ -266,6 +274,13 @@ function Retention({ info }: { info: PrivacyInfo }) {
           personal one.
         </p>
       )}
+      <p>
+        Your browser opens encrypted projects until you sign out there, or
+        change or recover your passphrase in another one. If you leave such a
+        project, your key to it is deleted at once. Who was given the key is in
+        an encrypted list, which has your user ID and your public key until a
+        member next opens the project.
+      </p>
       <p>
         If you delete your account, your personal project with its files, your
         tokens, jobs, requests and notifications go with it. What you wrote in

@@ -72,6 +72,17 @@ it("says who can read the circuits and results of a job", async () => {
   expect(screen.getByText(/Whoever runs such a computer can read the jobs/)).toBeVisible();
 });
 
+it("says what is kept about keys, and for how long", async () => {
+  await renderPage({ legal_basis: {}, retention: RETENTION });
+
+  expect(screen.getByText("Keys:").closest("li")).toHaveTextContent(
+    /your private key, encrypted.*neither the passphrase nor the recovery code/,
+  );
+  expect(getCell("Keys")).toHaveTextContent("Until you delete your passphrase or your account");
+  expect(screen.getByText(/^Your browser opens encrypted projects until you sign out/)).toBeVisible();
+  expect(screen.getByText(/not the files and jobs of encrypted projects/)).toBeVisible();
+});
+
 it("leaves out what the operator did not set, with its headings", async () => {
   await renderPage({ legal_basis: {}, retention: RETENTION });
 
