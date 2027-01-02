@@ -4,7 +4,9 @@ Users calibrate a chip as they run circuits on it: with the nodes of the tuner o
 What they find is theirs. Whoever takes a step from here reads this page, [CONTRIBUTING.md](../CONTRIBUTING.md) and the design of
 the part that the step changes.
 
-It is meant for version 2027.2.0, as the cloud and the runner tell each other more than in 2027.1.
+It is meant for version 2027.2.0, as the cloud and the runner tell each other more than in 2027.1. It is built as candidates of
+that version: a step, or a few that belong together, ends in `v2027.2.0-rc.<number>`, which is installed, tried and shown before the
+next begins. What is learnt from it may change the steps that follow.
 
 ## What is decided
 
@@ -44,7 +46,8 @@ A calibration can only be as private as a job, and a job is less private than it
 After this step:
 
 - An administrator sees of another's job only what running the service takes: whose it is, the chip, the project, the times, how it
-  ended and how long it ran. They can cancel it. They get neither its name, circuits, counts, files nor error.
+  ended, how long it ran, and how many circuits and shots it has. They can cancel it. They get neither its name, circuits, counts,
+  files nor error.
 - Only the owner of a project lets people in, whether by adding them or by granting their request for membership. Today `decide` in
   `requests.rs` lets any administrator do that too. Only the owner makes someone else the owner, or renames it.
 - A project whose owner is disabled or is being deleted gets a new one from an administrator, who can choose only among its members. So
@@ -91,7 +94,8 @@ Who runs during a booking:
 
 ## 3. Leave to calibrate
 
-- A request of the kind `calibration` names a chip, not a project. Once granted, the user may calibrate that chip.
+- A request of the kind `calibration` names a chip, not a project. Once granted, the user may calibrate that chip. On the pages its
+  type is **Calibration access**, beside **Pulse access**.
 - Administrators see it with the user, grant it without a request, and take it back.
 - Once it is taken back, the cloud has the runner cancel the user's bookings for calibration on that chip, also one that is under way, and
   their jobs that need leave, whether they wait or run. A runner that is offline is asked when it is back, as when a user is deleted.
@@ -190,8 +194,9 @@ A section `[calibration_limits]` in `runner_config.toml` says what the calibrati
 
 ## 6. Nodes as data
 
-In qrace, before step 7: [nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data). A node becomes two texts, one with its data and one
-with its program, for the tuner's own 36 as for a user's. That page has an example and each field. What matters here:
+In qrace, before step 7: [nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data). A node
+becomes two texts, one with its data and one with its program, for the tuner's own 36 as for a user's. That page has an example
+and each field. What matters here:
 
 - **`element` is one kind, `qubit` or `coupler`, and not a list.** It says how the program is written. Which qubits it runs on is another
   question, and a list: `elements` of the run.
@@ -202,7 +207,8 @@ with its program, for the tuner's own 36 as for a user's. That page has an examp
 ## 7. Own nodes in the editor
 
 - A project's files may also be `.toml` and `.js`, beside `.qasm`. A `.toml` has to be a node or a copy of a configuration, and the
-  line and the reason are told if it is not. A `.js` is only text to the cloud: it never runs it, and gives it back as plain text.
+  line and the reason are told if it is not. The cloud reads it with the reader of `qrace-tuner`, as it reads a circuit with the
+  parser of `qrace-control`. A `.js` is only text to the cloud: it never runs it, and gives it back as plain text.
 - The editor has an example for a node, completes its fields, and marks what the runner refuses.
 - **Run** of a node runs it as a calibration on the chosen chip. What it needs of other nodes comes from `start` or from the chip.
 - `params.calibration` gets `own_nodes`, with the texts. The runner reads them with the tuner and holds them to the limits.
@@ -252,9 +258,29 @@ Each step is useful by itself, and is reviewed, documented and in the changelog 
 | 7 | Own nodes in the editor | Runner, cloud, pages | `my_rabi`, the example of step 6, finds the pi pulse of the twin |
 | 8 | Analyses in the browser | Runner, cloud, pages | The script finds the same as the fit, and the tests of the sandbox pass |
 
-Step 2b comes with step 3: before there is leave, nobody can book for calibration. Steps 5a and 6 can go on beside the others, as
-they are in another repository. [Encryption](encryption.md) comes after step 1 and before step 5b, so that calibrations are encrypted from
-their first day.
+### Order
+
+The steps of this plan and of [encryption](encryption.md) are built in one order. A step begins once what it needs is merged:
+
+| Step | Needs |
+| --- | --- |
+| 1 | Nothing |
+| 2a, and 4 | Nothing |
+| 2b with 3 | 2a. Before there is leave, nobody can book for calibration |
+| Encryption 2 to 5, one after the other | 1 |
+| 5a | Nothing: it is in qrace |
+| 5b | 2b with 3, step 4 of encryption, and a release of qrace with 5a |
+| 5c | 5b |
+| 6 | 5a: it is in qrace too |
+| 7 | 5b, and a release of qrace with 6 |
+| 8 | 7 |
+| Encryption 6 | All the others, and the review that its plan names |
+
+- **A release of qrace** is one that is on crates.io. A candidate of qrace-cloud takes the toolkit from there, and a candidate of the
+  toolkit is not put there.
+- **Steps 5b, 5c, 7 and 8 store contents:** what a calibration is asked to run, what it measures and finds, the nodes and scripts of
+  users, and the data that waits for an analysis. For an encrypted project each is encrypted from the commit that adds it, and
+  [the test of encryption](encryption.md#steps) looks for it too.
 
 ## Later
 
@@ -271,3 +297,4 @@ The table at the top is settled. These are not, and whoever builds a step can ta
 - Any member can book for a project, and not its owner only.
 - In a booking for a project the oldest job is next, so one member with many jobs can keep the others waiting.
 - A calibration takes the time of a project that the user chooses, like a job.
+- The cloud reads a user's node itself. It could ask the runner instead, as it does for a circuit that a chip would not run.

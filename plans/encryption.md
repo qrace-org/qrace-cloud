@@ -3,7 +3,8 @@
 The owner of a project can have it encrypted. All that its members make and measure is then stored in a form that only they can open: files,
 circuits, calibrations and results, at the cloud and at the runner. It is for every project, whether it calibrates or not.
 
-It is meant for version 2027.2.0, with [calibration by users](calibration.md). Whoever takes a step from here reads this page,
+It is meant for version 2027.2.0, with [calibration by users](calibration.md), and is built with it: in
+[one order](calibration.md#order), and as candidates of that version. Whoever takes a step from here reads this page,
 [CONTRIBUTING.md](../CONTRIBUTING.md) and the design of the part that the step changes.
 
 ## What is decided
@@ -91,6 +92,9 @@ Only ciphers of well-known libraries are used, and each content carries what it 
 - The audit has the path of a file or a folder that is deleted (`api/src/http/files.rs`). For an encrypted project it has the numbers of the
   files instead.
 - The cloud's log, its notices and its mails have no contents.
+- What [calibration by users](calibration.md) adds to a job is a content as well: the settings, nodes and start of a calibration, the
+  values of one's own calibration, and the data that waits for an analysis. The step that adds one encrypts it, at the cloud and at the
+  runner, and widens the test below.
 
 ## The runner
 
@@ -168,7 +172,8 @@ measures a known pattern. It runs the jobs on a twin, and stops the programs at 
 looks for the word and the pattern in every file and database of the cloud and the runner, on SQLite and on PostgreSQL, and finds
 neither. It looks into what the programs have logged as well. The same test without encryption finds both.
 
-The switch comes last, so that nobody has a project that is encrypted in some places only. Step 4 comes before calibrations become jobs,
+The switch comes last, so that nobody has a project that is encrypted in some places only. Until then nothing that a user reaches
+encrypts a project, and the tests of steps 3 and 4 turn it on in a way of their own. Step 4 comes before calibrations become jobs,
 step 5b of the other plan, so that these are encrypted from their first day.
 
 Before step 6, someone who knows cryptography and has not written it reviews it. The privacy policy changes with the steps.
