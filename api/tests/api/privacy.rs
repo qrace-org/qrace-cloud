@@ -32,7 +32,7 @@ async fn start(more: &str) -> (SharedCloud, Socket, Socket) {
     let address = shared.cloud.serve().await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
     events.tell("initialized", describe_device("loke")).await;
-    let link = Socket::open(address, "links", "loke").await.unwrap();
+    let link = Socket::open_link(address, "loke").await;
     (shared, events, link)
 }
 

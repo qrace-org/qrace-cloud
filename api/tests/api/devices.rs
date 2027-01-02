@@ -58,7 +58,7 @@ async fn a_device_that_is_switched_off_is_offline_whatever_comes_first() {
     let shared = SharedCloud::start_with_devices("", &["loke"]).await;
     let address = shared.cloud.serve().await;
     let ada = shared.sign_in("ada").await;
-    let _link = Socket::open(address, "links", "loke").await.unwrap();
+    let _link = Socket::open_link(address, "loke").await;
     let mut events = Socket::open(address, "ws", "loke").await.unwrap();
 
     let date = json!({"date": "2027-01-01T00:00:00Z"});

@@ -30,7 +30,7 @@ const BOOKINGS: &str = "/api/v1/devices/loke/bookings";
 async fn start() -> (SharedCloud, Socket) {
     let shared = SharedCloud::start_with_devices("", &["loke", "thor"]).await;
     let address = shared.cloud.serve().await;
-    let link = Socket::open(address, "links", "loke").await.unwrap();
+    let link = Socket::open_link(address, "loke").await;
     (shared, link)
 }
 

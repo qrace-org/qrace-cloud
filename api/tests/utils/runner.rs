@@ -57,6 +57,17 @@ impl Socket {
         (Self(socket), version.to_owned())
     }
 
+    /// Opens the link of a device that the cloud has nothing to ask of yet, and waits until the cloud holds it.
+    ///
+    /// The handshake ends before that, and a request sent in between finds the device offline.
+    pub async fn open_link(cloud: SocketAddr, device: &str) -> Self {
+        let mut link = Self::open(cloud, "links", device).await.unwrap();
+        link.0.send(Message::Ping(Vec::new().into())).await.unwrap();
+        let answer = link.0.next().await.unwrap().unwrap();
+        assert!(matches!(answer, Message::Pong(_)), "{answer:?}");
+        link
+    }
+
     /// Opens the link of a runner that tells its public key for encrypted jobs. It is registered with the key of a name.
     pub async fn open_link_with(cloud: SocketAddr, keys: &JobKeys, signer: &str) -> Self {
         Self::open_link_signing(cloud, keys, keys, signer).await
