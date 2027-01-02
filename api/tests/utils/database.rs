@@ -13,8 +13,8 @@
 //! A database for each test: a file, or one of the server that `QRACE_CLOUD_TEST_POSTGRES` names, as
 //! `scripts/test-postgres.sh` does.
 
-use sqlx::Executor;
 use sqlx::postgres::{PgConnectOptions, PgPool};
+use sqlx::{Executor, SqlitePool};
 use tempfile::TempDir;
 
 const SERVER_VARIABLE: &str = "QRACE_CLOUD_TEST_POSTGRES";
@@ -46,6 +46,18 @@ impl TestDatabase {
             Err(_) => format!("sqlite://{}/cloud.db", folder.path().display()),
         };
         Self { url, folder }
+    }
+
+    /// Has SQLite drop what was deleted and not yet written over, once no program uses it. What is read of a server has none of that.
+    pub async fn compact(&self) {
+        if self.url.starts_with("postgres") {
+            return;
+        }
+        let pool = SqlitePool::connect(&self.url).await.expect("the database");
+        for statement in ["VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)"] {
+            pool.execute(statement).await.expect("a smaller database");
+        }
+        pool.close().await;
     }
 
     /// All that it has: the bytes of its files, with what is deleted and not yet written over, or the rows of each table of a server.

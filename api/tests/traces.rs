@@ -36,6 +36,11 @@ const SHOTS: u32 = 50;
 /// So many that one sees the job run.
 const MANY_SHOTS: u32 = 20_000;
 const POST: Method = Method::POST;
+/// What the runner has logged of a job from before its project was encrypted.
+const OLD_LOGS: [&str; 2] = [
+    "runner.log",
+    "sim_2q/data/storage/sim_2q/job_supervisor.log",
+];
 
 /// A browser in which Ada is signed in, and a token of hers for her project.
 struct Member {
@@ -67,8 +72,6 @@ impl Member {
         let projects = member.get("projects").await;
         member.project_id = read(&projects["data"][0], "id");
         if should_encrypt {
-            let passphrase = json!({"passphrase": PASSPHRASE});
-            member.change("me/passphrase", &passphrase).await;
             member.encrypt().await;
         }
         let new = json!({"title": "Laptop", "project_id": member.project_id, "days": 1});
@@ -85,11 +88,18 @@ impl Member {
         receive(self.ask(POST, path, body)).await
     }
 
+    /// Sets a passphrase, and turns on the encryption of the project.
     async fn encrypt(&self) {
+        let passphrase = json!({"passphrase": PASSPHRASE});
+        self.change("me/passphrase", &passphrase).await;
         let path = format!("projects/{}/encryption", self.project_id);
-        let change = self.ask(Method::PUT, &path, &json!({"is_encrypted": true}));
-        let answer = change.send().await.unwrap();
-        assert!(answer.status().is_success(), "{answer:?}");
+        let change = json!({"is_encrypted": true});
+        // It is refused until the cloud has fetched what the last job measured.
+        wait_for("the encryption", async || {
+            let answer = self.ask(Method::PUT, &path, &change).send().await;
+            answer.unwrap().status().is_success()
+        })
+        .await;
     }
 
     fn ask(&self, method: Method, path: &str, body: &Value) -> RequestBuilder {
@@ -101,13 +111,15 @@ impl Member {
         request.body(body.to_string())
     }
 
-    /// Writes a circuit into a file, and keeps a version of it.
-    async fn write_file(&self) {
+    /// Writes a circuit into a file, and keeps a version of it. Gives the path of the file in the API.
+    async fn write_file(&self) -> String {
         let files = format!("projects/{}/files", self.project_id);
         let new = json!({"path": format!("{WORD}.qasm"), "content": write_circuit(FLIP)});
         let file = self.change(&files, &new).await;
-        let versions = format!("{files}/{}/versions", read(&file, "id"));
+        let path = format!("{files}/{}", read(&file, "id"));
+        let versions = format!("{path}/versions");
         self.change(&versions, &json!({"message": WORD})).await;
+        path
     }
 
     /// Creates a job, and begins to send it a circuit. Gives its id.
@@ -161,6 +173,45 @@ async fn nothing_of_an_encrypted_project_can_be_read_where_it_is_stored_or_logge
 
     for (stage, text, places) in traces {
         assert!(places.is_empty(), "{stage}: {text} is in {places:#?}");
+    }
+}
+
+/// But for the logs of the runner and the freed pages of a database, which the design of the cloud names.
+#[tokio::test]
+#[ignore = "needs the programs, and a minute"]
+async fn nothing_from_before_a_project_was_encrypted_can_be_read_where_it_is_stored() {
+    let mut programs = Programs::start().await;
+    let member = Member::sign_in(&programs, false).await;
+    wait_until_online(&member).await;
+    let deleted = member.write_file().await;
+    receive(member.ask(Method::DELETE, &deleted, &json!({}))).await;
+    member.write_file().await;
+    let job = member.deliver(SHOTS).await;
+    assert_eq!(member.wait_for_end(&job).await["status"], "successful");
+    let (job, upload) = member.send("x q[0];", SHOTS).await;
+    upload.send().await.unwrap();
+    assert_eq!(member.wait_for_end(&job).await["status"], "failed");
+    let mut traces = Traces::new();
+    look(&programs, "before", &mut traces).await;
+    assert!(traces.iter().all(|(_, _, places)| !places.is_empty()));
+    traces.clear();
+
+    member.encrypt().await;
+
+    wait_for("the last copy in the clear", async || {
+        let projects = member.get("projects").await;
+        projects["data"][0]["has_clear_copies"] == false
+    })
+    .await;
+    programs.kill_runner();
+    programs.kill_cloud();
+    programs.cloud_database.compact().await;
+    programs.runner_database.compact().await;
+    look(&programs, "encrypted", &mut traces).await;
+    for (_, text, places) in traces {
+        let is_old_log = |place: &String| OLD_LOGS.contains(&place.as_str());
+        let others: Vec<_> = places.iter().filter(|place| !is_old_log(place)).collect();
+        assert!(others.is_empty(), "{text} is in {others:#?}");
     }
 }
 
