@@ -625,12 +625,18 @@ pub(crate) async fn check_may_leave(
     project_id: &str,
     user_id: &str,
 ) -> Result<(), AccountError> {
-    let statement = format!("SELECT user_id FROM ({OPENERS}) AS openers WHERE project_id = $1");
-    let openers: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
+    // Who is disabled counts if they leave, as they may be the only one and be enabled again, but not if they are who would stay.
+    let statement = format!(
+        "SELECT COUNT(*) FROM project_members JOIN user_keys ON user_keys.user_id = project_members.user_id \
+         WHERE project_id = $1 AND project_members.user_id = $2 AND (sealed_key IS NOT NULL OR known_key IS NOT NULL) \
+         AND NOT EXISTS (SELECT 1 FROM ({OPENERS}) AS openers WHERE project_id = $1 AND user_id <> $2)"
+    );
+    let found: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(statement))
         .bind(project_id)
-        .fetch_all(connection)
+        .bind(user_id)
+        .fetch_one(connection)
         .await?;
-    if openers == [user_id] {
+    if found != 0 {
         return Err(AccountError::Conflict(
             "nobody else can open the encrypted project: confirm another member first".to_owned(),
         ));

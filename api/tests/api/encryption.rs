@@ -17,7 +17,7 @@ use futures_util::StreamExt;
 use serde_json::json;
 
 use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
-use crate::utils::encryption::{add_member, confirm_member, create_project, sign_in};
+use crate::utils::encryption::{PASSPHRASE, add_member, confirm_member, create_project, sign_in};
 use crate::utils::files::{Folder, write_change};
 
 /// A word in all that the members write, and in nothing else.
@@ -346,11 +346,24 @@ async fn the_last_one_who_can_open_a_project_stays_until_another_is_confirmed() 
         ada.change(Method::DELETE, &member, &json!({})).await,
     ];
     let named = (lost(&eve).await, lost(&ada).await);
+    let (root, user) = (
+        shared.sign_in("root").await,
+        format!("/api/v1/users/{eve_id}"),
+    );
+    let disable = json!({"is_active": false});
+    root.change(Method::PATCH, &user, &disable).await;
+    let while_disabled = ada.change(Method::DELETE, &member, &json!({})).await;
+    root.change(Method::PATCH, &user, &json!({"is_active": true}))
+        .await;
+    let eve = shared.sign_in("eve").await;
+    let passphrase = json!({"passphrase": PASSPHRASE});
+    let unlock = format!("{PASSPHRASE_PATH}/unlock");
+    eve.change(Method::POST, &unlock, &passphrase).await;
     confirm_member(&id, &eve, &ada).await;
     let after = lost(&eve).await;
     let left = eve.change(Method::DELETE, &member, &json!({})).await;
 
-    for answer in refused {
+    for answer in refused.into_iter().chain([while_disabled]) {
         assert_eq!(answer.status, StatusCode::CONFLICT, "{}", answer.body);
         assert!(answer.body.contains("confirm another member first"));
     }
