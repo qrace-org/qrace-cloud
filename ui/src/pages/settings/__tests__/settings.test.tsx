@@ -12,10 +12,10 @@
 
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { SettingsPage } from "..";
 
@@ -33,19 +33,28 @@ const JOINED = { ...OWNED, id: "3", name: "Physics", owner_id: "hedy" };
 let projects: object[];
 let sent: unknown[];
 let isMailSent: boolean;
+let isPassphraseSet: boolean;
 
 beforeEach(() => {
   projects = [PERSONAL, JOINED];
   sent = [];
   isMailSent = true;
+  isPassphraseSet = false;
   fetch.mockImplementation(async (request) => {
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     if (request.method === "PUT") sent.push(await request.json());
+    if (request.method === "POST") {
+      sent.push(await request.json());
+      isPassphraseSet = true;
+      const answer = { recovery_code: "0123-4567" };
+      return new Response(JSON.stringify(answer), { status: 201 });
+    }
     if (request.method === "DELETE") sent.push(`delete ${path}`);
     const answers: Record<string, unknown> = {
       "/me": { id: "grace", email: "grace@example.com", is_in_statistics: true },
       "/me/mail": { is_sent: isMailSent, refused: ["time"] },
       "/projects": { data: projects },
+      "/me/passphrase": { is_set: isPassphraseSet, is_unlocked: false },
     };
     return new Response(JSON.stringify(answers[path]));
   });
@@ -71,6 +80,64 @@ it("offers no choice of mail where the cloud sends none", async () => {
 
   expect(await screen.findByRole("heading", { name: "Settings" })).toBeVisible();
   expect(screen.queryByText("Notifications")).not.toBeInTheDocument();
+});
+
+it("sets a passphrase that one types twice, and shows the recovery code once", async () => {
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Set passphrase" }));
+  await userEvent.type(screen.getByLabelText("New passphrase"), "too short");
+  await userEvent.click(screen.getByRole("button", { name: "Set" }));
+  expect(await screen.findByText("Min 15 characters")).toBeVisible();
+  expect(screen.getByText("Not the same")).toBeVisible();
+  for (const label of ["New passphrase", "Repeat"]) {
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), "correct horse battery");
+  }
+  await userEvent.click(screen.getByRole("button", { name: "Set" }));
+
+  expect(await screen.findByText("0123-4567")).toBeVisible();
+  expect(sent).toEqual([{ passphrase: "correct horse battery" }]);
+  await userEvent.keyboard("{Escape}");
+  expect(await screen.findByText("Close without copying?")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(await screen.findByRole("button", { name: "Change passphrase" })).toBeVisible();
+  expect(screen.queryByText("0123-4567")).not.toBeInTheDocument();
+});
+
+it("replaces a lost passphrase with the recovery code", async () => {
+  isPassphraseSet = true;
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Recover passphrase" }));
+  await userEvent.type(screen.getByLabelText("Recovery code"), "89ab-cdef");
+  for (const label of ["New passphrase", "Repeat"]) {
+    await userEvent.type(screen.getByLabelText(label), "correct horse battery");
+  }
+  await userEvent.click(screen.getByRole("button", { name: "Recover" }));
+
+  expect(await screen.findByText("0123-4567")).toBeVisible();
+  expect(sent).toEqual([{ recovery_code: "89ab-cdef", passphrase: "correct horse battery" }]);
+});
+
+it("asks before one leaves the page without a recovery code that is not copied", async () => {
+  isPassphraseSet = true;
+  const router = renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "Renew recovery code" }));
+  await userEvent.type(screen.getByLabelText("Passphrase"), "correct horse battery");
+  await userEvent.click(screen.getByRole("button", { name: "Renew" }));
+  expect(await screen.findByText("0123-4567")).toBeVisible();
+
+  act(() => void router.navigate("/projects"));
+  expect(await screen.findByText("Close without copying?")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText("0123-4567")).toBeVisible();
+  act(() => void router.navigate("/projects"));
+  const question = await screen.findByRole("dialog", { name: "Close without copying?" });
+  await userEvent.click(within(question).getByText("Close", { selector: "button" }));
+
+  expect(await screen.findByText("the projects")).toBeVisible();
 });
 
 it("deletes the account once one confirms", async () => {
@@ -99,16 +166,19 @@ it("sends an owner to give their projects away first", async () => {
 });
 
 function renderPage() {
+  const router = createMemoryRouter(
+    [
+      { path: "/settings", element: <SettingsPage /> },
+      { path: "/projects", element: <p>the projects</p> },
+    ],
+    { initialEntries: ["/settings"] },
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/settings"]}>
-        <Suspense>
-          <Routes>
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/projects" element={<p>the projects</p>} />
-          </Routes>
-        </Suspense>
-      </MemoryRouter>
+      <Suspense>
+        <RouterProvider router={router} />
+      </Suspense>
     </QueryClientProvider>,
   );
+  return router;
 }

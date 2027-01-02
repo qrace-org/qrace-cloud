@@ -15,8 +15,10 @@ name = "tests"
 path = "tests/main.rs"
 
 [dependencies]
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
 axum = { version = "0.8", default-features = false, features = ["form", "http1", "http2", "json", "multipart", "query", "tokio", "ws"] }
 base64 = "0.22"
+chacha20poly1305 = "0.11"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 clap = { version = "4", features = ["derive", "env"] }
 clap_complete = "4"
@@ -25,6 +27,9 @@ clap_mangen = "0.3"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 getrandom = "0.3"
+# As sha2 0.10 takes it.
+hkdf = "0.12"
+hpke = { version = "0.15", default-features = false, features = ["alloc", "chacha", "getrandom", "x25519"] }
 http = "1"
 lettre = { version = "0.11", default-features = false, features = ["builder", "ring", "rustls", "rustls-native-certs", "smtp-transport", "tokio1", "tokio1-rustls"] }
 npyz = { version = "0.9", features = ["complex"] }
@@ -48,10 +53,12 @@ toml = "1"
 tower-http = { version = "0.7", features = ["catch-panic", "fs", "limit", "normalize-path", "set-header", "timeout"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "env-filter", "fmt"] }
+unicode-normalization = "0.1"
 url = { version = "2", features = ["serde"] }
 utoipa = { version = "6", features = ["chrono"] }
 utoipa-axum = "0.3"
 uuid = { version = "1", features = ["serde", "v4"] }
+zeroize = "1"
 zip = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
@@ -68,6 +75,13 @@ strip = "symbols"
 
 # Without it, a test that makes a key takes most of a minute.
 [profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+# Without them, a test that gives a passphrase takes seconds.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
 opt-level = 3
 
 [lints.rust]

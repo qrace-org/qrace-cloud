@@ -17,6 +17,7 @@
 
 mod erasures;
 mod error;
+mod keys;
 pub mod login;
 mod projects;
 mod requests;
@@ -27,6 +28,7 @@ mod users;
 
 pub use erasures::Erasures;
 pub use error::AccountError;
+pub use keys::{Keys, PassphraseState};
 pub use projects::{Project, ProjectChange, Projects};
 pub use requests::{Decision, Request, RequestFilter, RequestStatus, Requests, Wish};
 pub use secret::{generate_secret, hash_secret};

@@ -27,6 +27,7 @@ mod jobs;
 mod measurements;
 mod notices;
 mod page;
+mod passphrases;
 mod privacy;
 mod projects;
 mod registrations;
@@ -75,7 +76,7 @@ use crate::libs::db::{Db, DbError};
 use crate::limiter::{Limiter, Turns};
 use crate::services::accounts::login::Logins;
 use crate::services::accounts::{
-    AccountError, Erasures, Projects, Requests, Sessions, Tokens, User, Users,
+    AccountError, Erasures, Keys, Projects, Requests, Sessions, Tokens, User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
 use crate::services::files::Files;
@@ -125,10 +126,13 @@ struct Shared {
     limiter: Limiter<IpAddr>,
     /// Of the users who have circuits checked.
     checks: Turns,
+    /// Of the users whose passphrase is looked at.
+    passphrases: Turns,
     cookies: Cookies,
     logins: Logins,
     sessions: Sessions,
     users: Users,
+    keys: Keys,
     erasures: Erasures,
     projects: Projects,
     files: Files,
@@ -237,6 +241,7 @@ impl Cloud {
         let shared = Shared {
             limiter: Limiter::new(config.limits.requests_per_minute),
             checks: Turns::default(),
+            passphrases: Turns::default(),
             cookies: Cookies::new(&config.server.url),
             logins,
             sessions: Sessions::new(
@@ -244,6 +249,7 @@ impl Cloud {
                 TimeDelta::hours(config.accounts.session_hours.into()),
             ),
             users,
+            keys: Keys::new(db.clone()),
             erasures: Erasures::new(db.clone()),
             projects: Projects::new(db.clone()),
             files: Files::new(db.clone()),
@@ -408,6 +414,15 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(auth::sign_in))
         .routes(routes!(auth::log_out))
         .routes(routes!(users::get_me, privacy::delete_me))
+        .routes(routes!(
+            passphrases::get_passphrase,
+            passphrases::set_passphrase,
+            passphrases::change_passphrase,
+            passphrases::delete_passphrase
+        ))
+        .routes(routes!(passphrases::unlock))
+        .routes(routes!(passphrases::recover))
+        .routes(routes!(passphrases::renew_recovery_code))
         .routes(routes!(users::list_users))
         .routes(routes!(users::change_user, privacy::delete_user))
         .routes(routes!(privacy::get_privacy))

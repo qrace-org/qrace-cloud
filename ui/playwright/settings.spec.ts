@@ -12,7 +12,7 @@
 
 
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 import { logIn } from "./utils/login";
 import { createProject } from "./utils/projects";
 
@@ -53,6 +53,33 @@ test("exports what the cloud holds about one", async ({ page }, testInfo) => {
   expect(data.missing_devices).toEqual([]);
 });
 
+test("comes back with the recovery code after one has lost one's passphrase", async ({
+  page,
+}) => {
+  await logIn(page, "mileva@example.com");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Set passphrase" }).click();
+  await choosePassphrase(page, "correct horse battery");
+  await page.getByRole("button", { name: "Set", exact: true }).click();
+  const code = await page.getByText(/^([0-9a-f]{4}-){7}[0-9a-f]{4}$/).innerText();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  await page.getByRole("button", { name: "Recover passphrase" }).click();
+  await page.getByRole("textbox", { name: "Recovery code" }).fill(code);
+  await choosePassphrase(page, "staple battery horse");
+  await page.getByRole("button", { name: "Recover", exact: true }).click();
+  const next = page.getByText(/^([0-9a-f]{4}-){7}[0-9a-f]{4}$/);
+  await expect(next).not.toHaveText(code);
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // the one from after the loss is the one that holds
+  await page.getByRole("button", { name: "Change passphrase" }).click();
+  await page.getByRole("textbox", { name: "Current passphrase" }).fill("staple battery horse");
+  await choosePassphrase(page, "battery staple horse");
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("deletes one's account, once nobody needs its projects", async ({
   page,
   browser,
@@ -75,3 +102,8 @@ test("deletes one's account, once nobody needs its projects", async ({
   await expect(page).toHaveURL("/login");
   expect((await page.request.get("/api/v1/me")).status()).toBe(401);
 });
+
+async function choosePassphrase(page: Page, passphrase: string) {
+  await page.getByRole("textbox", { name: "New passphrase" }).fill(passphrase);
+  await page.getByRole("textbox", { name: "Repeat" }).fill(passphrase);
+}

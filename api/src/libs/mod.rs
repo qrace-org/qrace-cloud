@@ -12,5 +12,6 @@
 
 //! What the services use but are not about.
 
+pub mod crypto;
 pub mod db;
 pub mod git;

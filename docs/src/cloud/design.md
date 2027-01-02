@@ -203,6 +203,28 @@ changed and by which id stays in the table `audit` for its time, where the id le
 An operator chooses how long the cloud keeps things: [accounts that nobody uses](configuration.md#privacy), jobs, requests,
 notices and the audit.
 
+## Keys
+
+A user can set a passphrase, in a browser only. It gives them a pair of keys, for what will be encrypted for them. Nothing is
+encrypted with it yet. The public key is stored as it is, and the private one encrypted only, each time in another way:
+
+| With | Where | Until |
+| --- | --- | --- |
+| The passphrase, through Argon2id | `user_keys` | It is changed or recovered |
+| The recovery code, which is shown once | `user_keys` | It is renewed, or used to recover |
+| The secret in the cookie of a browser where the passphrase was given | `sessions` | One signs out there, or the passphrase is changed, recovered or deleted in another browser |
+
+The cloud stores neither the passphrase nor the code, so nobody can look them up. Who has lost both deletes the passphrase and sets
+another. The keys are new ones then, and what only the old ones opened is lost.
+
+A token that is for a project has a pair of its own in `tokens`, whose private key is encrypted with the token.
+
+The database has the SHA-256 of each cookie and token, to know them again. What encrypts is derived from them with HKDF, so that
+hash opens no key. Each encrypted key carries whose it is, and one that is put in place of another is not opened.
+
+A passphrase has at least 15 characters, as who has a copy of the database can try as many as they like. Each try takes 64 MiB, so
+a user has one at a time, and the cloud four. Whoever runs the cloud and changes its program can read a passphrase as it is given.
+
 ## Statistics
 
 `/api/v1/statistics/jobs` tells an administrator, or a program with the token of one, what the jobs did: on which device,
@@ -243,7 +265,8 @@ says who they are.
 - **Whom a request is from** is believed of the proxies in `server.trusted_proxies` only.
 - **The log** has each request's address, method and path, but not what follows the `?`, which may be a secret. An address is
   personal data: keep the log no longer than you need it.
-- **A stolen database opens nothing.** Of tokens and sessions it has only hashes, and the cloud's key is a file beside it.
+- **A stolen database opens nothing.** Of tokens and sessions it has only hashes, the cloud's key is a file beside it, and the
+  [keys of users](#keys) are encrypted.
 - **A laboratory that is taken over speaks for its own devices only.** Each has a key of its own.
 - **Other sites cannot act for a user.** A change that a browser asks for has to come from the cloud's own address, and a login
   has to end in the browser where it began.

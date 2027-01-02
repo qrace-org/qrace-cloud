@@ -53,6 +53,13 @@ pub struct Admin(pub User);
 #[derive(Debug, Clone)]
 pub struct Browser(pub User);
 
+/// Someone in a browser, and not a program, with the secret that the browser shows.
+#[derive(Clone)]
+pub struct BrowserSession {
+    pub user: User,
+    pub secret: String,
+}
+
 impl SignedIn {
     /// Whether they are an administrator, and not a program with the token of a project, which does not act as one.
     pub fn acts_as_admin(&self) -> bool {
@@ -162,6 +169,17 @@ impl FromRequestParts<Arc<Shared>> for Browser {
             ));
         }
         Ok(Self(caller.user))
+    }
+}
+
+impl FromRequestParts<Arc<Shared>> for BrowserSession {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, shared: &Arc<Shared>) -> Result<Self, ApiError> {
+        let Browser(user) = Browser::from_request_parts(parts, shared).await?;
+        let secret =
+            find_cookie(&parts.headers, &shared.cookies.name(SESSION)).ok_or(ApiError::Unknown)?;
+        Ok(Self { user, secret })
     }
 }
 
