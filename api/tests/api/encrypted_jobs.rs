@@ -268,6 +268,7 @@ async fn a_reason_to_cancel_an_encrypted_job_is_encrypted_for_who_can_open_it() 
     let reason = json!({"reason": "bell was wrong"});
     let cloud = &lab.shared.cloud;
     let (job, key) = deliver(&lab, &mut link, &keys).await;
+    let (silent, _) = deliver(&lab, &mut link, &keys).await;
     let (waiting, other) = (lab.create_job().await, lab.create_job().await);
     let root = lab.shared.sign_in("root").await;
     let path = |job: &Ticket| format!("{JOBS}/{}/cancel", job.id);
@@ -275,6 +276,12 @@ async fn a_reason_to_cancel_an_encrypted_job_is_encrypted_for_who_can_open_it() 
     let job_path = path(&job);
     let (there, asked) = tokio::join!(
         cloud.send_with(&lab.token, POST, &job_path, &reason),
+        finish(&mut link)
+    );
+    let silent_path = path(&silent);
+    let nothing = json!({});
+    let (unexplained, told) = tokio::join!(
+        cloud.send_with(&lab.token, POST, &silent_path, &nothing),
         finish(&mut link)
     );
     let upload = format!("/api/v1/uploads/{}/cancel", waiting.id);
@@ -287,6 +294,9 @@ async fn a_reason_to_cancel_an_encrypted_job_is_encrypted_for_who_can_open_it() 
     let sealed = asked.json()["sealed_reason"].as_str().unwrap().to_owned();
     let opened = key.open_text(JobPart::Reason, &sealed).unwrap();
     assert_eq!(opened, "bell was wrong");
+    assert_eq!(unexplained.status, StatusCode::OK, "{}", unexplained.body);
+    // The runner knows this one, which quotes nothing.
+    assert_eq!(told.json(), json!({"reason": "cancelled by its user"}));
     assert_eq!(here.status, StatusCode::OK, "{}", here.body);
     let shown = lab.get_job(&waiting).await;
     assert_eq!(shown["cancellation_reason"], "bell was wrong");
@@ -467,10 +477,12 @@ async fn jobs_open_after_their_project_has_another_key_and_not_for_who_has_left(
         assert_eq!(lab.get_job(job).await["circuit_name"], SECRET);
     }
     drop(key);
-    // With its own token, as her program has it, it is still hers.
-    let circuits = format!("{path}/circuits");
-    let own = lab.shared.cloud.get_with(&of_eve.token, &circuits).await;
-    assert_eq!(own.body, write_file(&of_eve.id));
+    // Nor does the token that her program has of the job.
+    for part in ["circuits", "data"] {
+        let path = format!("{path}/{part}");
+        let own = lab.shared.cloud.get_with(&of_eve.token, &path).await;
+        assert_eq!(own.status, StatusCode::LOCKED, "{}", own.body);
+    }
 }
 
 #[tokio::test]

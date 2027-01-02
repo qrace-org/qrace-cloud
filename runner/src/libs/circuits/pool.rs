@@ -94,7 +94,7 @@ impl CircuitPool {
         }
         set_quiet_hook();
         let outcome = self.run(move || catch_quietly(task)).await?;
-        outcome.ok_or_else(|| PoolError::Panicked("on an encrypted job".to_owned()))
+        outcome.ok_or_else(|| PoolError::Panicked("its circuits are not to be quoted".to_owned()))
     }
 
     /// Waits until a thread of the pool is free, running nothing
@@ -138,7 +138,9 @@ fn set_quiet_hook() {
                 return tell(panic);
             }
             if let Some(place) = panic.location() {
-                eprintln!("circuit work on an encrypted job panicked at {place}");
+                eprintln!(
+                    "circuit work panicked at {place}, on circuits that are not to be quoted"
+                );
             }
         }));
     });

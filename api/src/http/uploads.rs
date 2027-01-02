@@ -90,7 +90,7 @@ impl FromRequestParts<Arc<Shared>> for TokenJob {
         let token = find_token(&parts.headers).ok_or(ApiError::Unknown)?;
         let job = shared.jobs.find_by_token(token).await?;
         let job = job.ok_or(ApiError::Unknown)?;
-        let key = job.open_key_with_token(token)?;
+        let key = shared.open_job_key_with_token(&job, token).await?;
         Ok(Self(job, key))
     }
 }
@@ -284,7 +284,7 @@ async fn find_job(
     };
     let (job, key) = match job {
         Some((job, token)) if job.id == id => {
-            let key = job.open_key_with_token(token)?;
+            let key = shared.open_job_key_with_token(&job, token).await?;
             (job, key)
         }
         Some(_) => return Err(ApiError::NotFound("such job")),

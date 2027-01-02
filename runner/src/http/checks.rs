@@ -52,7 +52,8 @@ impl Checks {
         };
         let waiting = Arc::new(());
         let waiter = Arc::downgrade(&waiting);
-        let made = self.pool.run(move || {
+        // they may be of an encrypted project, which a check does not tell
+        let made = self.pool.run_quietly_if(true, move || {
             let _place = place;
             let began = Instant::now();
             check(&|| waiter.strong_count() > 0 && began.elapsed() < MAX_CHECK_TIME)
@@ -92,6 +93,15 @@ mod tests {
         assert!(first.iter().all(|one| *one == Ok(Some(true))), "{first:?}");
         assert_eq!(last, Ok(None));
         assert_eq!(after, Ok(Some(())));
+    }
+
+    #[tokio::test]
+    async fn what_a_check_panics_with_is_not_told() {
+        let checks = Checks::start().unwrap();
+
+        let error = checks.run(|_| panic!("bartimaeus")).await.unwrap_err();
+
+        assert!(!error.to_string().contains("bartimaeus"), "{error}");
     }
 
     #[tokio::test]

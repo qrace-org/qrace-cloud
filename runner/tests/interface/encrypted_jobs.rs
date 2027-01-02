@@ -355,3 +355,45 @@ async fn nothing_stays_of_an_encrypted_job_that_is_deleted() {
         assert_eq!(files.count(), 0, "{}", pool.display());
     }
 }
+
+#[tokio::test]
+async fn an_encrypted_job_is_cancelled_with_what_the_cloud_says_where_nobody_gave_a_reason() {
+    for reason in ["cancelled by its user", "cancelled by an administrator"] {
+        let encrypted = Encrypted::start().await;
+        encrypted.upload().await;
+        let path = format!("/jobs/{}/cancel", encrypted.job_id);
+        let from = cloud_user(&encrypted.user);
+
+        let cancelled = encrypted
+            .api
+            .json(&path, &from, &json!({"reason": reason}))
+            .await;
+
+        assert_eq!(cancelled.status, 200, "{}", cancelled.json());
+        let job = encrypted.get().await;
+        assert_eq!(job.status, JobStatus::Cancelled);
+        assert_eq!(job.cancellation_reason.as_deref(), Some(reason));
+    }
+}
+
+#[tokio::test]
+async fn a_worker_that_was_started_by_hand_leaves_encrypted_jobs_to_the_others() {
+    let mut encrypted = Encrypted::start().await;
+    encrypted
+        .worker
+        .set(|settings| settings.max_execution_queue_time = 60);
+    encrypted.upload().await;
+    set_updated_long_ago(&encrypted.api, &encrypted.job_id, 90).await;
+    let pair = encrypted.worker.dispatcher.devices[0].job_keys.take();
+
+    encrypted.worker.run().await;
+    let left = encrypted.get().await;
+    encrypted.worker.dispatcher.devices[0].job_keys = pair;
+    encrypted.worker.run().await;
+
+    assert_eq!(
+        (left.status, left.stage),
+        (JobStatus::Pending, Stage::PreProcQ)
+    );
+    assert_eq!(encrypted.get().await.status, JobStatus::Successful);
+}

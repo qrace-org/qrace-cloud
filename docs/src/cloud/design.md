@@ -289,7 +289,7 @@ and its files below `jobs`. A file is in pieces of 64 KiB, each encrypted by its
 rest still comes. The circuits go to the runner encrypted, and what it measured comes back so, and is stored as it comes.
 
 - **Who cannot open the project** sees of their own job what an administrator sees of it, with the `locked_reason`. Its files have the status
-  423. That is also so for who has left the project.
+  423. That is also so for who has left the project, also with the token of the job.
 - **A runner that has restarted** has another key, and cannot open the jobs that wait. The cloud gives it their keys
   again at the next request of any member who can open the project. Until then `is_waiting_for_key` says so, the other jobs go
   first, and the job can be cancelled, without a reason if nobody there can open it.

@@ -41,6 +41,7 @@ use crate::services::jobs::{
 };
 
 const MAX_TEXT: usize = 200;
+const NOT_A_MEMBER: &str = "the job is encrypted, and only the members of its project can open it";
 
 /// Circuits to run on a device, and what they measured.
 #[derive(Debug, Serialize, ToSchema)]
@@ -238,10 +239,27 @@ impl Shared {
         project_id: &str,
     ) -> Result<OpenProject, ApiError> {
         match self.open_project_of_jobs(signed_in, project_id).await {
-            Err(ApiError::NotFound(_)) => Err(ApiError::Locked(
-                "the job is encrypted, and only the members of its project can open it",
-            )),
+            Err(ApiError::NotFound(_)) => Err(ApiError::Locked(NOT_A_MEMBER)),
             opened => opened,
+        }
+    }
+
+    /// Opens the key of a job for whoever shows the job's own token, as long as its user is a member of the project. None if it
+    /// is not encrypted.
+    pub async fn open_job_key_with_token(
+        &self,
+        job: &jobs::Job,
+        token: &str,
+    ) -> Result<Option<JobKey>, ApiError> {
+        let Some(key) = job.open_key_with_token(token)? else {
+            return Ok(None);
+        };
+        let (Some(project_id), Some(user_id)) = (&job.project_id, &job.user_id) else {
+            return Err(ApiError::Locked(NOT_A_MEMBER));
+        };
+        match self.projects.is_member(project_id, user_id).await? {
+            true => Ok(Some(key)),
+            false => Err(ApiError::Locked(NOT_A_MEMBER)),
         }
     }
 
@@ -632,6 +650,7 @@ pub async fn cancel(
     if let Some(reason) = &cancellation.reason {
         check_length("reason", reason, MAX_TEXT)?;
     }
+    // The runner takes these two in the clear also for an encrypted job.
     let default_reason = if job.user_id.as_ref() == Some(&asker.user_id) {
         "cancelled by its user"
     } else {

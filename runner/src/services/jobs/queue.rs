@@ -244,18 +244,14 @@ pub async fn queued_since_before(
 pub async fn locked_since_before(
     db: &Db,
     device_name: &str,
-    runner: Option<&str>,
+    runner: &str,
     cutoff: DateTime<Utc>,
 ) -> Result<Vec<String>, DbError> {
     let sql = format!(
         "SELECT job_id FROM job WHERE device_name = $1 AND stage IN ('PRE_PROC_Q', 'PST_PROC_Q') \
          AND status NOT IN {ENDED} AND updated_at < $2 AND sealed_for <> $3"
     );
-    let values = [
-        device_name.into(),
-        cutoff.into(),
-        runner.unwrap_or_default().into(),
-    ];
+    let values = [device_name.into(), cutoff.into(), runner.into()];
     let rows = db.fetch(&sql, &values).await?;
     rows.iter().map(|row| row.text(0)).collect()
 }

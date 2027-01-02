@@ -59,7 +59,10 @@ pub async fn fail_queued_too_long(device: &DeviceResources) -> Result<(), JobErr
         let reason = format!("waited longer than {seconds} s to execute");
         fail_if_there(device, &job_id, &reason).await?;
     }
-    let runner = device.public_key();
+    // a worker that was started by hand has no key, and does not know which jobs another one can open
+    let Some(runner) = device.public_key() else {
+        return Ok(());
+    };
     for job_id in queue::locked_since_before(&device.db, device.name(), runner, cutoff).await? {
         let reason = format!("waited longer than {seconds} s for its key");
         fail_if_there(device, &job_id, &reason).await?;

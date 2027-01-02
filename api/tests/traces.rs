@@ -272,6 +272,13 @@ async fn run_jobs(is_encrypted: bool) -> Traces {
         let reason = failed["failure_reason"].to_string();
         assert!(reason.contains(&error), "{failed}");
     }
+    programs.hold(RunnerProcess::HeavyWorker);
+    let job = member.deliver(SHOTS).await;
+    member
+        .change(&format!("jobs/{job}/cancel"), &json!({}))
+        .await;
+    let cancelled = member.wait_for_end(&job).await;
+    assert_eq!(cancelled["cancellation_reason"], "cancelled by its user");
     end(&mut programs, "failed", &mut traces).await;
     traces
 }

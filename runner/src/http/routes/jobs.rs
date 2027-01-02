@@ -49,6 +49,9 @@ use crate::services::jobs::{
 };
 use crate::services::recalibration;
 
+/// What the cloud says itself where nobody gave a reason to cancel a job, which quotes nothing of an encrypted one
+const CLOUD_REASONS: [&str; 2] = ["cancelled by its user", "cancelled by an administrator"];
+
 pub(super) const ROUTES: &[Route] = routes![
     POST "/jobs" => submit_job(api, device, request),
     POST "/jobs/check" => check_job(api, device, request),
@@ -163,10 +166,11 @@ async fn check_job(api: &Api, device: &Device, request: &Request) -> Result<Repl
         .map_err(|error| ApiError::Internal(error.to_string()))?;
     let errors = checked.ok_or_else(|| {
         too_many_requests("the device has too many circuits to check now: try again soon")
-    })??;
+    })?;
+    let errors = errors.map_err(|error| hide_from_log(error.into()))?;
     let faults = errors.into_iter().map(Fault::from_error);
     model(&Faults {
-        faults: faults.collect::<Result<_, _>>()?,
+        faults: faults.collect::<Result<_, _>>().map_err(hide_from_log)?,
     })
 }
 
@@ -238,8 +242,11 @@ async fn cancel_job(device: &Device, request: &Request, job_id: &str) -> Result<
             ..
         } => Reason::Sealed(reason),
         Cancellation {
-            reason: Some(_), ..
-        } if device.jobs.is_encrypted(job_id).await? => {
+            reason: Some(reason),
+            ..
+        } if !CLOUD_REASONS.contains(&reason.as_str())
+            && device.jobs.is_encrypted(job_id).await? =>
+        {
             return Err(bad_request(
                 "the job is encrypted: encrypt the reason as sealed_reason, or give none",
             ));
