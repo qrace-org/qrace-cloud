@@ -14,6 +14,7 @@ contact@quantum.chalmersnextlabs.se.
 | `runner` | The runner, `qrace-runner`: runs jobs on a chip and calibrates it. In Rust |
 | `docs` | The documentation, one [mdBook](https://rust-lang.github.io/mdBook/) for all three |
 | `tools` | The packages, the version, the notices and the drawings |
+| `plans` | What is planned in detail, for items of the roadmap that are too long for it |
 
 How each is built is in its design: [the pages](./docs/src/pages/design.md), [the cloud](./docs/src/cloud/design.md) and
 [the runner](./docs/src/runner/design.md). The three meet over the network only: the pages ask the cloud's API, and a runner
@@ -184,7 +185,7 @@ first.
   `Added`, `Changed` or `Fixed`, with the others of its part: cloud, runner, pages. It says in one or two sentences what changed
   and what one would have hit before. The reasoning goes in the commit's body.
 - [ROADMAP.md](./ROADMAP.md) lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
-  or leaves a gap adds it.
+  or leaves a gap adds it. A long item has a page in `plans`, which goes with it.
 - Branches are merged, and never squashed. [CREDITS.md](./CREDITS.md) keeps every name in it, also when what they wrote is
   written anew.
 
