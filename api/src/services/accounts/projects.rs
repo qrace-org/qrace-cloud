@@ -23,6 +23,7 @@ use crate::services::accounts::error::AccountError;
 use crate::services::accounts::users::{User, read_user};
 
 const MICROSECONDS: f64 = 1e6;
+const FOR_OWNER: &str = "only the owner of the project may do that";
 
 /// Begins what reads projects with [`read_project`].
 const SELECT: &str = "SELECT projects.*, (SELECT COUNT(*) FROM project_members WHERE project_id = projects.id) \
@@ -55,7 +56,7 @@ pub struct Project {
 pub struct ProjectChange {
     pub name: Option<String>,
     pub description: Option<String>,
-    /// The user who becomes the owner, and a member if they are none.
+    /// The user who becomes the owner, and a member if they are none and the owner chooses them.
     pub owner_id: Option<String>,
     pub is_active: Option<bool>,
     pub is_pulse_allowed: Option<bool>,
@@ -177,17 +178,28 @@ impl Projects {
             .ok_or(AccountError::NotFound("project"))
     }
 
-    /// Gets a project that a user may change: the owner, or an administrator.
+    /// Gets a project that a user may delete: the owner, or an administrator.
     ///
     /// # Errors
     ///
     /// Fails if there is none that they may see, and refuses a member who is not its owner.
-    pub async fn get_to_change(&self, user: &User, id: &str) -> Result<Project, AccountError> {
+    pub async fn get_to_delete(&self, user: &User, id: &str) -> Result<Project, AccountError> {
+        if user.is_admin {
+            self.get(id).await
+        } else {
+            self.get_owned(user, id).await
+        }
+    }
+
+    /// Gets a project that a user is the owner of.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is none that they may see, and refuses whoever is not its owner, an administrator too.
+    pub async fn get_owned(&self, user: &User, id: &str) -> Result<Project, AccountError> {
         let project = self.get_for(user, id).await?;
-        if !user.is_admin && project.owner_id != user.id {
-            return Err(AccountError::Refused(
-                "only the owner of the project may do that".to_owned(),
-            ));
+        if project.owner_id != user.id {
+            return Err(AccountError::Refused(FOR_OWNER.to_owned()));
         }
         Ok(project)
     }
@@ -309,29 +321,36 @@ impl Projects {
         Ok(rows.iter().map(read_project).collect::<Result<_, _>>()?)
     }
 
-    /// Changes a project.
+    /// Changes a project for a user. Only its owner renames and transfers it, but an administrator makes another of its members
+    /// the owner if the one it has is disabled. That the rest is for administrators is for the caller to check.
     ///
     /// # Errors
     ///
-    /// Fails if there is no such project or new owner, if another project has the new name, or if a personal project would
-    /// get another name or owner.
-    pub async fn change(&self, id: &str, change: &ProjectChange) -> Result<Project, AccountError> {
-        let project = self.get(id).await?;
-        let is_new =
-            |new: &Option<String>, old: &String| new.as_ref().is_some_and(|new| new != old);
-        if project.is_personal
-            && (is_new(&change.owner_id, &project.owner_id) || is_new(&change.name, &project.name))
-        {
+    /// Fails if there is no such project or new owner that they may see, refuses what they may not change, and fails if another
+    /// project has the new name, or if a personal project would get another name or owner.
+    pub async fn change(
+        &self,
+        user: &User,
+        id: &str,
+        change: &ProjectChange,
+    ) -> Result<Project, AccountError> {
+        let project = self.get_for(user, id).await?;
+        let is_new = |new: &Option<String>, old: &str| new.as_ref().is_some_and(|new| new != old);
+        let is_renamed = is_new(&change.name, &project.name);
+        let is_described = is_new(&change.description, &project.description);
+        let owner_id = change.owner_id.as_ref();
+        let new_owner_id = owner_id.filter(|new| **new != project.owner_id);
+        if (is_renamed || is_described || !user.is_admin) && project.owner_id != user.id {
+            return Err(AccountError::Refused(FOR_OWNER.to_owned()));
+        }
+        if project.is_personal && (is_renamed || new_owner_id.is_some()) {
             return Err(AccountError::Conflict(
                 "a personal project keeps its name and its owner".to_owned(),
             ));
         }
         let mut transaction = self.db.begin().await?;
-        if let Some(owner_id) = change
-            .owner_id
-            .as_ref()
-            .filter(|new| **new != project.owner_id)
-        {
+        if let Some(owner_id) = new_owner_id {
+            check_may_transfer(&mut transaction, user, id, owner_id).await?;
             check_may_own(&mut transaction, owner_id).await?;
             insert_member(&mut *transaction, id, owner_id).await?;
         }
@@ -343,7 +362,7 @@ impl Projects {
         )
         .bind(change.name.as_deref())
         .bind(change.description.as_deref())
-        .bind(change.owner_id.as_deref())
+        .bind(new_owner_id)
         .bind(change.is_active.map(i64::from))
         .bind(change.is_pulse_allowed.map(i64::from))
         .bind(to_microseconds(change.added_qpu_seconds.unwrap_or_default()))
@@ -426,12 +445,12 @@ impl Projects {
     ///
     /// Fails if they are its owner.
     pub async fn remove_member(&self, id: &str, user_id: &str) -> Result<(), AccountError> {
-        if self.get(id).await?.owner_id == user_id {
+        let mut transaction = self.db.begin().await?;
+        if lock_owner(&mut transaction, id).await? == user_id {
             return Err(AccountError::Conflict(
                 "the owner of a project is a member of it".to_owned(),
             ));
         }
-        let mut transaction = self.db.begin().await?;
         for statement in [
             "DELETE FROM tokens WHERE project_id = $1 AND user_id = $2",
             "DELETE FROM project_members WHERE project_id = $1 AND user_id = $2",
@@ -500,6 +519,60 @@ pub(crate) async fn insert_project(
     .map_err(name_conflict)?;
     insert_member(&mut **transaction, &id, owner_id).await?;
     Ok(id)
+}
+
+/// Refuses a new owner whom a user may not choose: an administrator only gives a project whose owner is disabled to a member.
+async fn check_may_transfer(
+    transaction: &mut Transaction<'static, Any>,
+    user: &User,
+    project_id: &str,
+    new_owner_id: &str,
+) -> Result<(), AccountError> {
+    let owner_id = lock_owner(transaction, project_id).await?;
+    if owner_id == user.id {
+        return Ok(());
+    }
+    if !user.is_admin || is_active_member(transaction, project_id, &owner_id).await? {
+        return Err(AccountError::Refused(
+            "only the owner of the project may transfer it, unless they are disabled".to_owned(),
+        ));
+    }
+    if !is_active_member(transaction, project_id, new_owner_id).await? {
+        return Err(AccountError::Conflict(
+            "the new owner has to be a member of the project who is not disabled".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+/// Gets the owner of a project, who stays the same until the transaction has ended.
+async fn lock_owner(
+    transaction: &mut Transaction<'static, Any>,
+    project_id: &str,
+) -> Result<String, AccountError> {
+    // Whoever transfers it, or leaves it, changes this row too, and waits.
+    sqlx::query_scalar("UPDATE projects SET owner_id = owner_id WHERE id = $1 RETURNING owner_id")
+        .bind(project_id)
+        .fetch_optional(&mut **transaction)
+        .await?
+        .ok_or(AccountError::NotFound("project"))
+}
+
+/// Whether a user is a member of a project, and not disabled.
+async fn is_active_member(
+    transaction: &mut Transaction<'static, Any>,
+    project_id: &str,
+    user_id: &str,
+) -> Result<bool, AccountError> {
+    let count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM project_members JOIN users ON users.id = user_id \
+         WHERE project_id = $1 AND user_id = $2 AND is_active = 1",
+    )
+    .bind(project_id)
+    .bind(user_id)
+    .fetch_one(&mut **transaction)
+    .await?;
+    Ok(count > 0)
 }
 
 /// Refuses to give a project to a user who is being forgotten, as it would keep them from being so.

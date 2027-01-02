@@ -44,7 +44,7 @@ test("a project goes from its owner to somebody else", async ({
   await expect(member.getByRole("button", { name: "More" })).toBeFocused();
   await member.getByRole("button", { name: "More" }).click();
   await owner.getByRole("menuitem", { name: "Transfer" }).click();
-  await expect(owner.getByText(/only they or an administrator can transfer it back/)).toBeVisible();
+  await expect(owner.getByText(/only they can transfer it back/)).toBeVisible();
   await owner.getByRole("button", { name: "Transfer" }).click();
 
   await expect(member).toContainText("Owner");

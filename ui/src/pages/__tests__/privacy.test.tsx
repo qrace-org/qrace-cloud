@@ -64,6 +64,14 @@ it("says what the operator set, and how long things are kept", async () => {
   expect(getCell("Logs")).toHaveTextContent("30 days");
 });
 
+it("says who can read the circuits and results of a job", async () => {
+  await renderPage({ legal_basis: {}, retention: RETENTION });
+
+  expect(screen.getByText(/but not its circuits, results or errors/)).toBeVisible();
+  expect(screen.getByText(/^Whoever runs the server of this service can read/)).toBeVisible();
+  expect(screen.getByText(/Whoever runs such a computer can read the jobs/)).toBeVisible();
+});
+
 it("leaves out what the operator did not set, with its headings", async () => {
   await renderPage({ legal_basis: {}, retention: RETENTION });
 

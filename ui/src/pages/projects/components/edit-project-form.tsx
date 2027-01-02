@@ -20,9 +20,14 @@ import { FormRow } from "@/components/ui/form-row";
 import { Input } from "@/components/ui/input";
 import { RecordTitle } from "@/components/ui/record-title";
 import { Textarea } from "@/components/ui/textarea";
-import { updateProject, type Project, projectsQuery } from "@/lib/api/projects";
+import {
+  MAX_DESCRIPTION,
+  MAX_NAME,
+  updateProject,
+  type Project,
+  projectsQuery,
+} from "@/lib/api/projects";
 import { z } from "@/lib/zod";
-import { MAX_DESCRIPTION, MAX_NAME } from "./limits";
 
 const SCHEMA = z.object({
   name: z.string().trim().min(1, "Required"),

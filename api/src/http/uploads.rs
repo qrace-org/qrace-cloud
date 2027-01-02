@@ -161,7 +161,7 @@ pub async fn cancel_upload(
     }))
 }
 
-/// Gets the file of all that a job measured, which numpy opens. With the job's own token, or as someone who may see the job.
+/// Gets the file of all that a job measured, which numpy opens. With the job's own token, or as the one whose job it is.
 #[utoipa::path(
     get,
     path = "/jobs/{id}/data",
@@ -170,6 +170,7 @@ pub async fn cancel_upload(
     responses(
         (status = 200, body = Vec<u8>, content_type = "application/octet-stream"),
         (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
@@ -193,7 +194,7 @@ pub async fn get_data(
     serve_file(&path, &name, request).await
 }
 
-/// Gets the circuits of a job, as its program sent them. With the job's own token, or as someone who may see the job.
+/// Gets the circuits of a job, as its program sent them. With the job's own token, or as the one whose job it is.
 #[utoipa::path(
     get,
     path = "/jobs/{id}/circuits",
@@ -202,6 +203,7 @@ pub async fn get_data(
     responses(
         (status = 200, body = Object, content_type = "application/json"),
         (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
     )
 )]
@@ -238,7 +240,7 @@ fn read_shape(params: Option<&RawValue>) -> JobShape {
         .unwrap_or_default()
 }
 
-/// Finds a job for whoever shows its own token, or may see it.
+/// Finds a job for whoever shows its own token, or whose it is.
 async fn find_job(
     shared: &Arc<Shared>,
     id: &str,

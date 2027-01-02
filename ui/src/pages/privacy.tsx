@@ -89,15 +89,24 @@ function Policy({ info }: { info: PrivacyInfo }) {
       <Retention info={info} />
       <Section title="Recipients">
         <p>
-          Administrators see your email, projects, jobs and bookings. Members of
-          your projects see your email, and so does whoever may decide on your
-          requests, or on those that you decide on. Members also see the files
-          of the project, and where you write in them. A git repository that a
-          member downloads names you by the part of your email before the @.
+          Administrators see your email, projects and bookings. Of a job they
+          see who ran it, for which project and on which chip, when, for how
+          long, how it ended, and how many circuits and shots it had, but not
+          its circuits, results or errors. Members of your projects see your
+          email, and so does whoever may decide on your requests, or on those
+          that you decide on. Members also see the files of the project, and
+          where you write in them. A git repository that a member downloads
+          names you by the part of your email before the @.
+        </p>
+        <p>
+          Whoever runs the server of this service can read everything that is
+          kept on it.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with
-          your user ID, but not your email.
+          your user ID, but not your email. Whoever runs such a computer can
+          read the jobs that run there. Administrators can tell you which
+          computers those are.
         </p>
         {recipients && <p>{recipients}</p>}
       </Section>
@@ -253,9 +262,10 @@ function Retention({ info }: { info: PrivacyInfo }) {
         If you delete your account, your personal project with its files, your
         tokens, jobs, requests and notifications go with it. What you wrote in
         the files of other projects stays, without your name. Other projects
-        that you own need another owner first, or have to be deleted. The record
-        of changes and the logs keep your user ID for their time, without your
-        email.
+        that you own need another owner first, or have to be deleted. If your
+        account is disabled, an administrator can make another member the owner.
+        The record of changes and the logs keep your user ID for their time,
+        without your email.
       </p>
       <p>
         The computers that run the chips keep copies of your jobs{" "}

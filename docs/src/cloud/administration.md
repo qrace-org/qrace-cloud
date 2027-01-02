@@ -31,16 +31,18 @@ The page of a chip is where it is switched off and calibrated.
 
 ## Projects
 
-- **New project** needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
-  that, in the project itself.
+- **New project** needs the email of its owner, who must have signed in once. Only the owner lets others into it. Its leave to use
+  pulses comes after that, in the project itself.
 - **Add** beside **Time** gives it more time than it has. A negative amount takes time away.
 - **Add** beside **Extra storage** lets its members keep more files than `max_project_file_bytes`.
 - **Pulses** lets its jobs set the pulses themselves.
 - **Disable** has its members run no jobs for it until it is enabled again.
 - **Delete** ends its tokens too, and the time that it has left is lost.
+- **Transfer**, in the menu of a member, makes them the owner. It is there only if the owner is disabled, and only for members
+  who are not. Otherwise the owner does it, and only they change the name, the description and the members.
 
-Requests for time, storage, projects and pulses are under **Approvals**, which owners of projects have too. An administrator sees there who
-resolved each.
+Requests for time, storage, projects and pulses are under **Approvals**. Owners of projects have that page too, for those who want to join. An
+administrator sees there who resolved each, and no request to join somebody else's project.
 
 ## Users
 
@@ -48,8 +50,23 @@ Someone is in the list once they have signed in.
 
 - **Role** makes them an administrator, or takes that back.
 - **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
-- **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
-  others are in need another owner first.
+- **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
+  that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.
+
+## What administrators can read
+
+| | They see | They do not see |
+| --- | --- | --- |
+| A job | Whose it is, its chip, project and times, how it ended, how long it ran, and how many circuits and shots it has | Its name, circuits, results, files and error |
+| A project | Its name, description, members, time and storage | Its files, unless they are a member |
+
+They can cancel the job of somebody else, on its page `/run?job=<id>`, but not delete it. Someone who needs help with a job sends them
+its error.
+
+Two others can read more, whatever the pages show:
+
+- Whoever runs the server of the cloud can read all that is on it.
+- Whoever runs the computer of a chip can read the jobs that run there. Tell your users which computers those are.
 
 ## Announcements
 

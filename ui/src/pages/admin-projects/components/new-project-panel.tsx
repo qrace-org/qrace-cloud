@@ -29,9 +29,13 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UserEmailInput } from "@/components/ui/user-email-input";
-import { createProject, projectsQuery } from "@/lib/api/projects";
+import {
+  createProject,
+  MAX_DESCRIPTION,
+  MAX_NAME,
+  projectsQuery,
+} from "@/lib/api/projects";
 import { z } from "@/lib/zod";
-import { MAX_DESCRIPTION, MAX_NAME } from "./limits";
 
 const REQUIRED_TEXT = z.string().trim().min(1, "Required");
 const SCHEMA = z.object({

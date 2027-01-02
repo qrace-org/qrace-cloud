@@ -19,9 +19,11 @@ no port and its network stays closed. Circuits and results pass through the clou
 
 ## People, projects and tokens
 
-- A **user** is someone who has signed in. An **administrator** may do everything, and makes others administrators.
-- A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Its owner decides on
-  its members, and an administrator on its time. Each user has a project of their own as well.
+- A **user** is someone who has signed in. An **administrator** runs the service and makes others administrators. What is another's own, they
+  neither read nor change: [jobs](#jobs), files, and who is in a project.
+- A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Only its owner lets
+  others into it, renames it or makes another the owner. An administrator gives it time and storage, and can disable or delete it. If
+  its owner is disabled, an administrator makes another of its members the owner. Each user has a project of their own as well.
 - A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
   project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
 
@@ -127,7 +129,14 @@ job. Any step may break off, and no job is sent twice:
 - **A runner says nothing of a job for ten minutes**: the cloud asks after it.
 - **A job has ended**: it stays as it ended, whatever its device tells later.
 
-People see their own jobs, and an administrator sees all. The token of a project shows its user's jobs of that project.
+People see their own jobs. The token of a project shows its user's jobs of that project. Of the jobs of others, an administrator
+sees what running the service takes: whose a job is, its device and project, its times, how it ended, how long it ran, and how
+many circuits and shots it has. They can cancel it. Its name, circuits, results, files and error are only for its user. In
+`api/src/http/jobs.rs`, `show_outside` names each field that an administrator sees, so a new one is hidden until it is added there.
+
+Whoever runs the server can still read all of it, as the cloud keeps it unencrypted. So can whoever runs the computer of a device, for
+the jobs that run there.
+
 Whoever deletes a job deletes it at its device too. The files are in the folder `jobs` of `server.folder`. A project whose files
 have more than `limits.max_project_bytes` gets no further job until some are deleted.
 
@@ -145,7 +154,7 @@ All of this needs the device to have a link: what cannot be asked now is refused
 ## Requests and notices
 
 Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
-administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
+administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into one. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
 asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
@@ -186,7 +195,8 @@ to forget them as well: it cancels their jobs that have not ended and deletes th
 stays without their name until it deletes them by its own settings, after 14 days unless its operators chose otherwise. A device
 that is offline is asked when it is back. Whatever breaks off is done again within the hour.
 
-The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
+The owner of a project that others may need gives it to another member first. If they do not, an administrator disables them, and then
+gives it to a member who is not, or deletes it if there is none. The last administrator stays. What was
 changed and by which id stays in the table `audit` for its time, where the id leads to nobody any more.
 
 An operator chooses how long the cloud keeps things: [accounts that nobody uses](configuration.md#privacy), jobs, requests,

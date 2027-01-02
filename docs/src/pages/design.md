@@ -89,6 +89,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
 - **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.
 - **`lib/qasm/includes.ts`** finds the files that a circuit includes, each beside the one that includes it, as `qrace` does on a disk.
   A chip gets them by name, so two files of one name in different folders cannot both be included.
+- **The job of somebody else** shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.
 - **The raw data of a job** comes one measurement at a time, and only once it is asked for, as its file may be large. `components/charts/`
   has the charts that calibrations draw with too.
 - **Run** saves the file, has the chip's cloud check it, keeps a version of it, and makes a job that names that version. Without room
@@ -118,6 +119,8 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
   row opens the panel at the side with more of it.
 - **A list may be longer than the cloud gives at once**, which is 200 entries. `getWholeList` reads it whole. Jobs and calibrations
   only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.
+- **Who is in a project** is in `ProjectMembers`, for its members and for administrators. Only the owner can change it there, and an
+  administrator can transfer the project if its owner is disabled.
 - **What only administrators see** is below `/admin`, where `AdminOnly` keeps others out, and in the group "Administration" of the menu.
 - **A page** begins with a `PageHeader`, which has the one main button at its right.
 - **One's own personal project** is called "Personal" everywhere, and that of somebody else by their email, as in the cloud.

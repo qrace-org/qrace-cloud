@@ -92,6 +92,20 @@ impl Shared {
             .await
     }
 
+    /// Tells the new owner of a project that it is theirs and who asks to join it, and the one before them of that no more.
+    pub async fn tell_of_transfer(&self, project: &Project) -> Result<(), ApiError> {
+        self.tell_of_owning(project).await?;
+        for request in self.requests.list_to_join(&project.id).await? {
+            self.notices.delete_of_request(&request.id).await?;
+            // The one before them may have added somebody without an answer to their request.
+            let user_id = &request.user_id;
+            if !self.projects.is_member(&project.id, user_id).await? {
+                self.tell_of_request(&request).await?;
+            }
+        }
+        Ok(())
+    }
+
     /// Tells the owners of the projects that run out of time.
     pub async fn tell_of_time(&self) -> Result<(), ApiError> {
         let low = self.config.accounts.low_qpu_seconds;

@@ -23,7 +23,7 @@ async fn a_stranger_is_not_told_that_a_project_exists() {
 
     for answer in [
         accounts.projects.get_for(&eve, &project.id).await,
-        accounts.projects.get_to_change(&eve, &project.id).await,
+        accounts.projects.get_owned(&eve, &project.id).await,
         accounts.projects.get_for(&eve, "no-such-id").await,
     ] {
         assert!(
@@ -75,15 +75,9 @@ async fn a_member_sees_a_project_and_only_its_owner_changes_it() {
             ..project.clone()
         }
     );
-    let refused = accounts.projects.get_to_change(&ben, &project.id).await;
+    let refused = accounts.projects.get_owned(&ben, &project.id).await;
     assert!(matches!(refused, Err(AccountError::Refused(_))));
-    assert!(
-        accounts
-            .projects
-            .get_to_change(&ada, &project.id)
-            .await
-            .is_ok()
-    );
+    assert!(accounts.projects.get_owned(&ada, &project.id).await.is_ok());
 }
 
 #[tokio::test]
@@ -101,7 +95,7 @@ async fn a_change_leaves_what_it_does_not_name() {
 
     let changed = accounts
         .projects
-        .change(&project.id, &change)
+        .change(&ada, &project.id, &change)
         .await
         .unwrap();
 
@@ -130,7 +124,7 @@ async fn two_projects_do_not_share_a_name() {
         name: Some("Notes".to_owned()),
         ..Default::default()
     };
-    let renamed = accounts.projects.change(&other.id, &change).await;
+    let renamed = accounts.projects.change(&ada, &other.id, &change).await;
 
     assert!(matches!(second, Err(AccountError::Conflict(_))));
     assert!(matches!(renamed, Err(AccountError::Conflict(_))));
@@ -157,7 +151,7 @@ async fn a_personal_project_stays_with_its_user() {
     assert_eq!(own.len(), 1);
     for change in [to_ben, renamed] {
         assert!(matches!(
-            accounts.projects.change(&own[0].id, &change).await,
+            accounts.projects.change(&ada, &own[0].id, &change).await,
             Err(AccountError::Conflict(_))
         ));
     }
@@ -199,7 +193,7 @@ async fn a_project_that_runs_out_of_time_is_found_once_each_time() {
             ..Default::default()
         };
         let projects = &accounts.projects;
-        projects.change(&project.id, &change).await.unwrap();
+        projects.change(&ada, &project.id, &change).await.unwrap();
         projects.find_running_out(20.0).await.unwrap().len()
     };
 

@@ -594,6 +594,69 @@ async fn a_job_is_seen_by_its_user_and_administrators_only() {
 }
 
 #[tokio::test]
+async fn an_administrator_sees_of_a_job_of_another_what_running_the_cloud_takes() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    let job = lab.deliver_job(&mut link).await;
+    lab.grow_old().await;
+    let done = json!({
+        "result": {"memory": [["0x1", "0x0"]], "shots": 2, "meas_level": 2},
+        "timestamps": {"execution": {"started": "2027-01-01T00:00:00Z", "finished": "2027-01-01T00:00:02Z"}},
+        "actual_duration": 2.0,
+    });
+    lab.tell(&job, "successful", done).await;
+    let path = format!("{JOBS}/{}", job.id);
+    let whole = lab.get_job(&job).await;
+    let root = lab.shared.sign_in("root").await;
+
+    let seen = root.get(&path).await.json();
+    let listed = root.get(&format!("{JOBS}?all=true")).await.json();
+    let deleted = root.change(DELETE, &path, &json!({})).await;
+
+    let mut outside = json!({});
+    for field in [
+        "job_id",
+        "device",
+        "project_id",
+        "user_id",
+        "circuit_count",
+        "shots",
+        "status",
+        "timestamps",
+        "qpu_seconds",
+        "created_at",
+        "updated_at",
+    ] {
+        assert!(!whole[field].is_null(), "{field}: {whole}");
+        outside[field] = whole[field].clone();
+    }
+    assert_eq!(seen, outside);
+    assert_eq!(listed["data"], json!([outside]));
+    assert_eq!(deleted.status, StatusCode::FORBIDDEN, "{}", deleted.body);
+    assert_eq!(whole["circuit_name"], "bell");
+    assert_eq!(whole["result"]["shots"], 2);
+}
+
+#[tokio::test]
+async fn an_administrator_cancels_the_job_of_another() {
+    let lab = Lab::start("").await;
+    let _link = lab.open_link().await;
+    let job = lab.create_job().await;
+    let root = lab.shared.sign_in("root").await;
+    let path = format!("{JOBS}/{}/cancel", job.id);
+
+    let cancelled = root.change(POST, &path, &json!({})).await;
+
+    assert_eq!(cancelled.status, StatusCode::OK, "{}", cancelled.body);
+    assert_eq!(cancelled.json()["status"], "cancelled");
+    assert_eq!(cancelled.json()["cancellation_reason"], Value::Null);
+    assert_eq!(
+        lab.get_job(&job).await["cancellation_reason"],
+        "cancelled by an administrator"
+    );
+}
+
+#[tokio::test]
 async fn a_device_says_how_many_jobs_wait_for_it() {
     let mut lab = Lab::start("").await;
     let mut link = lab.open_link().await;

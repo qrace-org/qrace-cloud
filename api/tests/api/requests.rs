@@ -250,6 +250,70 @@ async fn the_owner_of_a_project_decides_who_joins() {
 }
 
 #[tokio::test]
+async fn an_administrator_lets_nobody_into_the_project_of_another() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let eve = shared.sign_in("eve").await;
+    let new = json!({"name": "Notes", "owner_email": "ada@example.com"});
+    let project = root.change(POST, "/api/v1/projects", &new).await.json();
+    let members = format!("/api/v1/projects/{}/members", read(&project["id"]));
+    let wish = json!({"kind": "membership", "project_id": project["id"]});
+    let own = ask_for(&root, wish.clone()).await;
+    let of_eve = ask_for(&eve, wish).await;
+
+    // Their own request is there, and that of another is no concern of theirs.
+    assert_eq!(decide(&root, &own, true).await, StatusCode::FORBIDDEN);
+    assert_eq!(decide(&root, &of_eve, true).await, StatusCode::NOT_FOUND);
+    let waiting = root.get("/api/v1/requests?to_decide=true").await.json();
+    assert_eq!(waiting["data"], json!([]));
+    let invited = json!({"email": "root@example.com"});
+    let added = root.change(POST, &members, &invited).await;
+    assert_eq!(added.status, StatusCode::FORBIDDEN, "{}", added.body);
+    assert_eq!(
+        root.get(&members).await.json(),
+        ada.get(&members).await.json()
+    );
+
+    assert_eq!(decide(&ada, &own, true).await, StatusCode::OK);
+    assert_eq!(decide(&ada, &of_eve, true).await, StatusCode::OK);
+    let member = format!("{members}/{}", read(&of_eve["user_id"]));
+    let removed = root.change(DELETE, &member, &json!({})).await;
+    assert_eq!(removed.status, StatusCode::FORBIDDEN, "{}", removed.body);
+    assert_eq!(list_projects(&eve).await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_new_owner_hears_who_waits_to_join() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let ben = shared.sign_in("ben").await;
+    let eve = shared.sign_in("eve").await;
+    let new = json!({"name": "Notes", "owner_email": "ada@example.com"});
+    let project = root.change(POST, "/api/v1/projects", &new).await.json();
+    let wish = json!({"kind": "membership", "project_id": project["id"]});
+    let request = ask_for(&eve, wish.clone()).await;
+    let path = format!("/api/v1/projects/{}", read(&project["id"]));
+    // Whoever was added without an answer to their request does not wait any more.
+    let liv = shared.sign_in("liv").await;
+    ask_for(&liv, wish).await;
+    let email = json!({"email": "liv@example.com"});
+    ada.change(POST, &format!("{path}/members"), &email).await;
+    let ben_id = ben.get("/api/v1/me").await.json()["id"].clone();
+
+    ada.change(Method::PATCH, &path, &json!({"owner_id": ben_id}))
+        .await;
+
+    assert_eq!(
+        list_unread(&ben).await,
+        ["Project access request for Notes", "You own Notes"]
+    );
+    assert_eq!(list_unread(&ada).await, ["You own Notes"]);
+    assert_eq!(decide(&ben, &request, true).await, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn a_request_that_is_taken_back_is_not_granted() {
     let shared = SharedCloud::start().await;
     let root = shared.sign_in("root").await;

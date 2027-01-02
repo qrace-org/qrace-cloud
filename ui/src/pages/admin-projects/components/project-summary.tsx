@@ -10,9 +10,12 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SquarePen, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { ProjectMembers } from "@/components/project-members";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -30,17 +33,21 @@ import {
   type ProjectPatch,
   projectsQuery,
 } from "@/lib/api/projects";
+import { usersQuery } from "@/lib/api/users";
 import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { formatBytes, MEBIBYTE } from "@/lib/units";
 import { AmountItem } from "./amount-item";
 import type { ProjectRow } from "./columns";
-import { EditProjectForm } from "./edit-project-form";
+import { ProjectOwner } from "./project-owner";
 
-/** Shows a project to an administrator in the panel at the side, where all of it can be changed. */
-export function ProjectSummary({ project }: Props) {
+/** Shows a project to an administrator in the panel at the side, where all can be changed that is not for its owner alone. */
+export function ProjectSummary({ project, myId }: Props) {
   const queryClient = useQueryClient();
-  const [isEditing, setIsEditing] = useState(false);
+  const { data: users } = useSuspenseQuery(usersQuery);
+  const isOwner = project.owner_id === myId;
+  const isActive = (userId: string) =>
+    users.some(({ id, is_active }) => id === userId && is_active);
   const { mutate, isPending, error } = useMutation({ mutationFn: update });
 
   async function update(patch: ProjectPatch) {
@@ -53,11 +60,6 @@ export function ProjectSummary({ project }: Props) {
     await queryClient.invalidateQueries();
   }
 
-  if (isEditing) {
-    return (
-      <EditProjectForm project={project} onClose={() => setIsEditing(false)} />
-    );
-  }
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
@@ -72,7 +74,12 @@ export function ProjectSummary({ project }: Props) {
         <DetailItem label="Status">
           <StatusBadge status={getProjectStatus(project)} />
         </DetailItem>
-        <DetailItem label="Owner">{project.owner}</DetailItem>
+        <DetailItem
+          label="Owner"
+          info="An administrator can choose another member if the owner is disabled"
+        >
+          <ProjectOwner project={project} />
+        </DetailItem>
         <AmountItem
           label="Time"
           text={formatSeconds(project.qpu_seconds)}
@@ -104,14 +111,16 @@ export function ProjectSummary({ project }: Props) {
         </DetailItem>
       </dl>
       <ErrorText error={error} />
-      {!project.is_personal && <ProjectMembers project={project} isEditable />}
+      {!project.is_personal && (
+        <ProjectMembers
+          project={project}
+          isEditable={isOwner}
+          isTransferableTo={({ user_id }) =>
+            isOwner || (project.isOwnerDisabled && isActive(user_id))
+          }
+        />
+      )}
       <div className="flex flex-wrap gap-3 border-t pt-6">
-        {!project.is_personal && (
-          <Button variant="outline" onClick={() => setIsEditing(true)}>
-            <SquarePen className="mr-2 h-4 w-4" />
-            Edit
-          </Button>
-        )}
         <EnableButton
           isEnabled={project.is_active}
           title={`Disable project “${project.name}”?`}
@@ -140,4 +149,5 @@ export function ProjectSummary({ project }: Props) {
 
 interface Props {
   project: ProjectRow;
+  myId: string;
 }

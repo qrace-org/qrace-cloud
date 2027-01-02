@@ -12,7 +12,8 @@
 
 
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Trash2 } from "lucide-react";
+import { LogOut, SquarePen, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -30,10 +31,12 @@ import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { makeRequestAddress } from "@/lib/wishes";
 import { ProjectMembers } from "@/components/project-members";
+import { EditProjectForm } from "./edit-project-form";
 
 /** Shows a project in the panel at the side, with its members, and what one may do with it. */
 export function ProjectSummary({ project, myId }: Props) {
   const queryClient = useQueryClient();
+  const [isEditing, setIsEditing] = useState(false);
   const isOwner = project.owner_id === myId;
 
   async function handleLeave() {
@@ -47,6 +50,11 @@ export function ProjectSummary({ project, myId }: Props) {
     await queryClient.invalidateQueries();
   }
 
+  if (isEditing) {
+    return (
+      <EditProjectForm project={project} onClose={() => setIsEditing(false)} />
+    );
+  }
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
@@ -79,8 +87,18 @@ export function ProjectSummary({ project, myId }: Props) {
       </dl>
       {!project.is_personal && (
         <>
-          <ProjectMembers project={project} isEditable={isOwner} />
-          <div className="border-t pt-6">
+          <ProjectMembers
+            project={project}
+            isEditable={isOwner}
+            isTransferableTo={() => isOwner}
+          />
+          <div className="flex flex-wrap gap-3 border-t pt-6">
+            {isOwner && (
+              <Button variant="outline" onClick={() => setIsEditing(true)}>
+                <SquarePen className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+            )}
             {isOwner ? (
               <ConfirmDialog
                 trigger={
