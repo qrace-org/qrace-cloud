@@ -91,5 +91,9 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // what is in a wide part of the page, whose class is [container-type:inline-size], and not only on a wide screen
+    ({ addVariant }) => addVariant("wide", "@container (min-width: 44rem)"),
+  ],
 }

@@ -232,13 +232,14 @@ it("takes the files of a git repository, and says which it refused", async () =>
 });
 
 it("opens a file, and closes it", async () => {
-  useRunPageStore.setState(FIRST_STATE);
+  useRunPageStore.setState({ ...FIRST_STATE, isPanelFull: true });
   renderPage();
   expect(await screen.findByText("No file open")).toBeVisible();
   expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
 
   await userEvent.click(screen.getByRole("button", { name: "bell.qasm" }));
   expect(screen.getByRole("tab", { name: "bell.qasm" })).toBeVisible();
+  expect(useRunPageStore.getState().isPanelFull).toBe(false);
 
   await userEvent.click(
     screen.getByRole("button", { name: "Close bell.qasm" }),

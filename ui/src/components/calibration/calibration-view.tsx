@@ -38,25 +38,25 @@ export function CalibrationView({ device, recalibration }: Props) {
   function handleSelect(place: number) {
     setChosen(place);
     const card = cardRef.current;
-    // on a phone the card is below the graph
+    // the card may be below the graph
     const isInSight = !card || card.getBoundingClientRect().top < innerHeight / 2;
     if (!isInSight) card.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6 [container-type:inline-size]">
       {recalibration.status === "started" && <Progress nodes={nodes} />}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 wide:grid-cols-2">
         <CalibrationGraph
           nodes={nodes}
           selected={place}
           onSelect={handleSelect}
         />
-        {/* it stays in sight while the graph is scrolled. On a phone it is as high as the screen, so that it can be scrolled
+        {/* beside the graph, it stays in sight while that is scrolled. Below it, it is as high as the screen, so that it can be scrolled
             to the top before its results have come */}
         <div
           ref={cardRef}
-          className="min-h-screen scroll-mt-20 border-t pt-6 lg:sticky lg:min-h-0 lg:top-24 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+          className="min-h-screen scroll-mt-20 border-t pt-6 wide:sticky wide:top-24 wide:min-h-0 wide:self-start wide:border-l wide:border-t-0 wide:pl-8 wide:pt-0"
         >
           <NodeCard
             device={device}

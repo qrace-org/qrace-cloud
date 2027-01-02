@@ -24,7 +24,7 @@ interface OpenFiles {
 /** How one left the Run page, which this browser remembers. */
 interface RunPageState {
   openFiles: Record<string, OpenFiles>;
-  /** Opens a file, or brings it to the front if it is open. */
+  /** Opens a file, or brings it to the front if it is open, also if the panel had the place of the editor. */
   openFile: (projectId: string, fileId: string) => void;
   /** Closes a file. If it was in front, the one beside it comes there. */
   closeFile: (projectId: string, fileId: string) => void;
@@ -62,7 +62,10 @@ export const useRunPageStore = create<RunPageState>()(
             ids: isOpen ? ids : [...ids, fileId],
             activeId: fileId,
           };
-          return { openFiles: { ...openFiles, [projectId]: opened } };
+          return {
+            openFiles: { ...openFiles, [projectId]: opened },
+            isPanelFull: false,
+          };
         }),
       closeFile: (projectId, fileId) =>
         set(({ openFiles }) => {
