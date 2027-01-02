@@ -445,12 +445,12 @@ impl Projects {
     ///
     /// Fails if they are its owner.
     pub async fn remove_member(&self, id: &str, user_id: &str) -> Result<(), AccountError> {
-        if self.get(id).await?.owner_id == user_id {
+        let mut transaction = self.db.begin().await?;
+        if lock_owner(&mut transaction, id).await? == user_id {
             return Err(AccountError::Conflict(
                 "the owner of a project is a member of it".to_owned(),
             ));
         }
-        let mut transaction = self.db.begin().await?;
         for statement in [
             "DELETE FROM tokens WHERE project_id = $1 AND user_id = $2",
             "DELETE FROM project_members WHERE project_id = $1 AND user_id = $2",
@@ -528,14 +528,7 @@ async fn check_may_transfer(
     project_id: &str,
     new_owner_id: &str,
 ) -> Result<(), AccountError> {
-    // Whoever else transfers it changes this row too, and waits.
-    let owner_id: Option<String> = sqlx::query_scalar(
-        "UPDATE projects SET owner_id = owner_id WHERE id = $1 RETURNING owner_id",
-    )
-    .bind(project_id)
-    .fetch_optional(&mut **transaction)
-    .await?;
-    let owner_id = owner_id.ok_or(AccountError::NotFound("project"))?;
+    let owner_id = lock_owner(transaction, project_id).await?;
     if owner_id == user.id {
         return Ok(());
     }
@@ -550,6 +543,19 @@ async fn check_may_transfer(
         ));
     }
     Ok(())
+}
+
+/// Gets the owner of a project, who stays the same until the transaction has ended.
+async fn lock_owner(
+    transaction: &mut Transaction<'static, Any>,
+    project_id: &str,
+) -> Result<String, AccountError> {
+    // Whoever transfers it, or leaves it, changes this row too, and waits.
+    sqlx::query_scalar("UPDATE projects SET owner_id = owner_id WHERE id = $1 RETURNING owner_id")
+        .bind(project_id)
+        .fetch_optional(&mut **transaction)
+        .await?
+        .ok_or(AccountError::NotFound("project"))
 }
 
 /// Whether a user is a member of a project, and not disabled.
