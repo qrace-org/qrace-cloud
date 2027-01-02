@@ -1008,7 +1008,7 @@ export interface paths {
         /** Lists the requests that one made, or that one decides on, the newest first. */
         get: operations["list_requests"];
         put?: never;
-        /** Asks for a project, for time or pulses, or to be in a project. Those who decide are told. */
+        /** Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told. */
         post: operations["create_request"];
         delete?: never;
         options?: never;
@@ -2051,6 +2051,11 @@ export interface components {
                 /** Format: date-time */
                 created_at: string;
                 description: string;
+                /**
+                 * Format: int64
+                 * @description What it may keep as files beyond the limit that each project has.
+                 */
+                extra_file_bytes: number;
                 id: string;
                 /** @description Whether it may run jobs. */
                 is_active: boolean;
@@ -2236,6 +2241,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             description: string;
+            /**
+             * Format: int64
+             * @description What it may keep as files beyond the limit that each project has.
+             */
+            extra_file_bytes: number;
             id: string;
             /** @description Whether it may run jobs. */
             is_active: boolean;
@@ -2268,6 +2278,11 @@ export interface components {
         };
         /** @description What to change of a project. What is left out stays. */
         ProjectPatch: {
+            /**
+             * Format: int64
+             * @description The storage to add for its files, or to take from it if negative. For administrators.
+             */
+            added_file_bytes?: number | null;
             /**
              * Format: double
              * @description The time to add to what is left, or to take from it if negative. For administrators.
@@ -2692,6 +2707,12 @@ export interface components {
             project_id: string;
             /** Format: double */
             qpu_seconds: number;
+        } | {
+            /** Format: int64 */
+            bytes: number;
+            /** @enum {string} */
+            kind: "storage";
+            project_id: string;
         } | {
             /** @enum {string} */
             kind: "pulses";

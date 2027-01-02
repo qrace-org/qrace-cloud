@@ -44,6 +44,8 @@ pub struct Project {
     pub is_pulse_allowed: bool,
     /// The time left on the devices, which its last job may have made negative.
     pub qpu_seconds: f64,
+    /// What it may keep as files beyond the limit that each project has.
+    pub extra_file_bytes: i64,
     pub member_count: i64,
     pub created_at: DateTime<Utc>,
 }
@@ -59,6 +61,8 @@ pub struct ProjectChange {
     pub is_pulse_allowed: Option<bool>,
     /// The time added to what is left, or taken from it.
     pub added_qpu_seconds: Option<f64>,
+    /// The storage added for its files, or taken from it.
+    pub added_file_bytes: Option<i64>,
 }
 
 /// The projects that a database holds.
@@ -334,7 +338,8 @@ impl Projects {
         sqlx::query(
             "UPDATE projects SET name = COALESCE($1, name), description = COALESCE($2, description), \
              owner_id = COALESCE($3, owner_id), is_active = COALESCE($4, is_active), \
-             is_pulse_allowed = COALESCE($5, is_pulse_allowed), qpu_us = qpu_us + $6 WHERE id = $7",
+             is_pulse_allowed = COALESCE($5, is_pulse_allowed), qpu_us = qpu_us + $6, \
+             extra_file_bytes = extra_file_bytes + $7 WHERE id = $8",
         )
         .bind(change.name.as_deref())
         .bind(change.description.as_deref())
@@ -342,6 +347,7 @@ impl Projects {
         .bind(change.is_active.map(i64::from))
         .bind(change.is_pulse_allowed.map(i64::from))
         .bind(to_microseconds(change.added_qpu_seconds.unwrap_or_default()))
+        .bind(change.added_file_bytes.unwrap_or_default())
         .bind(id)
         .execute(&mut *transaction)
         .await
@@ -555,6 +561,7 @@ fn read_project(row: &AnyRow) -> Result<Project, sqlx::Error> {
         is_active: row.try_get::<i64, _>("is_active")? != 0,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
         qpu_seconds: to_seconds(row.try_get("qpu_us")?),
+        extra_file_bytes: row.try_get("extra_file_bytes")?,
         member_count: row.try_get("member_count")?,
         created_at: from_millis(row.try_get("created_at")?),
     })

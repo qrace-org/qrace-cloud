@@ -29,7 +29,8 @@ no port and its network stays closed. Circuits and results pass through the clou
 
 The members of a project keep circuits as files, at `/api/v1/projects/<project>/files`. Only members see them: an administrator
 who is none does not. A path has the folders in it, as `pairs/bell.qasm`, so a folder is there as long as a file is in it. A
-project has at most 1000 files of 1 MiB, and `limits.max_project_file_bytes` for all of them with their versions.
+project has at most 1000 files of 1 MiB, and `limits.max_project_file_bytes` for all of them with their versions. An
+administrator gives a project more than that.
 
 A file that is created with something in it has to be OpenQASM 3, as `qrace-control` reads it, which the runners use too. If not,
 the answer has the `line` and `column`. So nothing else is uploaded by another name. While someone writes, a file may be wrong, and
@@ -131,7 +132,7 @@ All of this needs the device to have a link: what cannot be asked now is refused
 
 ## Requests and notices
 
-Who has no right to something asks for it: a project, more time, pulses of their own, or access to a project. An
+Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
 administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who

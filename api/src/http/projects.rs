@@ -33,6 +33,8 @@ const MAX_NAME: usize = 100;
 const MAX_DESCRIPTION: usize = 2000;
 /// Some thirty years, which nobody means to give.
 const MAX_QPU_SECONDS: f64 = 1e9;
+/// A tebibyte.
+const MAX_FILE_BYTES: i64 = 1 << 40;
 
 /// A group of users with time on the devices.
 #[derive(Debug, Serialize, ToSchema)]
@@ -50,6 +52,8 @@ pub struct Project {
     is_pulse_allowed: bool,
     /// The time left on the devices, which its last job may have made negative.
     qpu_seconds: f64,
+    /// What it may keep as files beyond the limit that each project has.
+    extra_file_bytes: i64,
     /// How many users are in it, its owner too.
     member_count: i64,
     created_at: DateTime<Utc>,
@@ -66,6 +70,7 @@ impl From<accounts::Project> for Project {
             is_active: project.is_active,
             is_pulse_allowed: project.is_pulse_allowed,
             qpu_seconds: project.qpu_seconds,
+            extra_file_bytes: project.extra_file_bytes,
             member_count: project.member_count,
             created_at: project.created_at,
         }
@@ -122,6 +127,8 @@ pub struct ProjectPatch {
     is_pulse_allowed: Option<bool>,
     /// The time to add to what is left, or to take from it if negative. For administrators.
     added_qpu_seconds: Option<f64>,
+    /// The storage to add for its files, or to take from it if negative. For administrators.
+    added_file_bytes: Option<i64>,
 }
 
 /// A member to be.
@@ -264,14 +271,15 @@ pub async fn change_project(
     let before = shared.projects.get_to_change(&caller.user, &id).await?;
     let is_for_admins = patch.is_active.is_some()
         || patch.is_pulse_allowed.is_some()
-        || patch.added_qpu_seconds.is_some();
+        || patch.added_qpu_seconds.is_some()
+        || patch.added_file_bytes.is_some();
     if is_for_admins && !caller.user.is_admin {
-        let message =
-            "only an administrator may change its time, its pulses or whether it is active";
+        let message = "only an administrator may change its time, its storage, its pulses or whether it is active";
         return Err(ApiError::Forbidden(message.to_owned()));
     }
     check_texts(patch.name.as_deref(), patch.description.as_deref())?;
     check_time(patch.added_qpu_seconds.unwrap_or_default().abs())?;
+    check_storage(patch.added_file_bytes.unwrap_or_default().saturating_abs())?;
     let change = ProjectChange {
         name: patch.name.map(|name| name.trim().to_owned()),
         description: patch.description,
@@ -279,6 +287,7 @@ pub async fn change_project(
         is_active: patch.is_active,
         is_pulse_allowed: patch.is_pulse_allowed,
         added_qpu_seconds: patch.added_qpu_seconds,
+        added_file_bytes: patch.added_file_bytes,
     };
     let project = shared.projects.change(&id, &change).await?;
     shared
@@ -414,6 +423,16 @@ pub(super) fn check_texts(name: Option<&str>, description: Option<&str>) -> Resu
         description.unwrap_or_default(),
         MAX_DESCRIPTION,
     )
+}
+
+/// Refuses more storage than a project can get at once.
+pub(super) fn check_storage(bytes: i64) -> Result<(), ApiError> {
+    if (0..=MAX_FILE_BYTES).contains(&bytes) {
+        return Ok(());
+    }
+    Err(ApiError::Invalid(format!(
+        "a project gets from 0 to {MAX_FILE_BYTES} bytes at a time"
+    )))
 }
 
 /// Refuses what is no time that a project can get.

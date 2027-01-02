@@ -127,7 +127,7 @@ pub async fn create_version(
 ) -> Result<(StatusCode, Json<OpenFileVersion>), ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
     check_max_length("message", &new.message, MAX_MESSAGE)?;
-    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let message = new.message.trim();
     let version = shared
         .files

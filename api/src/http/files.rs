@@ -203,6 +203,13 @@ impl Shared {
         Err(ApiError::NotFound("project"))
     }
 
+    /// What the files of a project may have together: what all projects may, and what this one was given.
+    pub(super) async fn get_max_file_bytes(&self, project_id: &str) -> Result<i64, ApiError> {
+        let project = self.projects.get(project_id).await?;
+        let max_bytes = self.config.limits.max_project_file_bytes;
+        Ok(max_bytes.saturating_add(project.extra_file_bytes))
+    }
+
     /// Tells the members of a project who look that a file has changed, or several for `None`.
     pub(super) async fn tell_of_file(&self, project_id: &str, id: Option<&str>) {
         let change = Change::File {
@@ -242,7 +249,7 @@ pub async fn list_files(
     Ok(Json(FileList {
         files: files.into_iter().map(File::from).collect(),
         used_bytes: shared.files.count_bytes(&project_id).await?,
-        max_bytes: shared.config.limits.max_project_file_bytes,
+        max_bytes: shared.get_max_file_bytes(&project_id).await?,
     }))
 }
 
@@ -273,7 +280,7 @@ pub async fn create_file(
         path: &new.path,
         content: &new.content,
     };
-    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let file = shared.files.create(&new, max_bytes).await?;
     shared.tell_of_file(&project_id, Some(&file.id)).await;
     Ok((StatusCode::CREATED, Json(file.into())))
@@ -447,7 +454,7 @@ pub async fn replace_content(
     Body(new): Body<FileContent>,
 ) -> Result<Json<File>, ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
-    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let file = shared
         .files
         .replace(&project_id, &id, &caller.user.id, &new.content, max_bytes)
@@ -508,7 +515,7 @@ pub async fn change_file(
         revision: new.revision,
         changes: &new.changes,
     };
-    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let max_bytes = shared.get_max_file_bytes(&project_id).await?;
     let file = shared
         .files
         .change(&project_id, &id, &changes, max_bytes)

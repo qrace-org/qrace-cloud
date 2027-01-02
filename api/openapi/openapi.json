@@ -4573,7 +4573,7 @@
         "tags": [
           "requests"
         ],
-        "summary": "Asks for a project, for time or pulses, or to be in a project. Those who decide are told.",
+        "summary": "Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told.",
         "operationId": "create_request",
         "requestBody": {
           "content": {
@@ -7716,6 +7716,7 @@
                 "is_active",
                 "is_pulse_allowed",
                 "qpu_seconds",
+                "extra_file_bytes",
                 "member_count",
                 "created_at"
               ],
@@ -7726,6 +7727,11 @@
                 },
                 "description": {
                   "type": "string"
+                },
+                "extra_file_bytes": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "What it may keep as files beyond the limit that each project has."
                 },
                 "id": {
                   "type": "string"
@@ -8273,6 +8279,7 @@
           "is_active",
           "is_pulse_allowed",
           "qpu_seconds",
+          "extra_file_bytes",
           "member_count",
           "created_at"
         ],
@@ -8283,6 +8290,11 @@
           },
           "description": {
             "type": "string"
+          },
+          "extra_file_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What it may keep as files beyond the limit that each project has."
           },
           "id": {
             "type": "string"
@@ -8357,6 +8369,14 @@
         "type": "object",
         "description": "What to change of a project. What is left out stays.",
         "properties": {
+          "added_file_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The storage to add for its files, or to take from it if negative. For administrators."
+          },
           "added_qpu_seconds": {
             "type": [
               "number",
@@ -9537,6 +9557,30 @@
               "qpu_seconds": {
                 "type": "number",
                 "format": "double"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "More storage for the files of a project of theirs. Administrators decide on it.",
+            "required": [
+              "project_id",
+              "bytes",
+              "kind"
+            ],
+            "properties": {
+              "bytes": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "storage"
+                ]
+              },
+              "project_id": {
+                "type": "string"
               }
             }
           },

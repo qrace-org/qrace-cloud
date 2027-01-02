@@ -138,6 +138,7 @@ fn get_title(request: &Request) -> String {
     let kind = match &request.wish {
         Wish::NewProject { .. } => "Project creation",
         Wish::Time { .. } => "Time",
+        Wish::Storage { .. } => "Storage",
         Wish::Pulses { .. } => "Pulse access",
         Wish::Membership { .. } => "Project access",
     };

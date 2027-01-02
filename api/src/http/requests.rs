@@ -25,7 +25,7 @@ use super::Shared;
 use super::body::{Body, check_length, check_max_length};
 use super::caller::Caller;
 use super::page::{Page, Part};
-use super::projects::{check_texts, check_time};
+use super::projects::{check_storage, check_texts, check_time};
 use crate::error::{ApiError, ErrorBody};
 use crate::services::accounts;
 
@@ -47,6 +47,8 @@ pub enum Wish {
         project_id: String,
         qpu_seconds: f64,
     },
+    /// More storage for the files of a project of theirs. Administrators decide on it.
+    Storage { project_id: String, bytes: i64 },
     /// Leave for the jobs of a project of theirs to have pulses of their own. Administrators decide on it.
     Pulses { project_id: String },
     /// To be a member of a project, whose id someone in it gave them. Its owner decides on it.
@@ -148,7 +150,7 @@ pub async fn list_requests(
     Ok(Json(part.hold(requests)))
 }
 
-/// Asks for a project, for time or pulses, or to be in a project. Those who decide are told.
+/// Asks for a project, for time, storage or pulses, or to be in a project. Those who decide are told.
 #[utoipa::path(
     post,
     path = "/requests",
@@ -180,6 +182,12 @@ pub async fn create_request(
             check_time(*qpu_seconds)?;
             if *qpu_seconds == 0.0 {
                 return Err(ApiError::Invalid("ask for more than 0 seconds".to_owned()));
+            }
+        }
+        Wish::Storage { bytes, .. } => {
+            check_storage(*bytes)?;
+            if *bytes == 0 {
+                return Err(ApiError::Invalid("ask for more than 0 bytes".to_owned()));
             }
         }
         Wish::Pulses { .. } | Wish::Membership { .. } => {}
@@ -300,6 +308,7 @@ impl From<Wish> for accounts::Wish {
                 project_id,
                 qpu_seconds,
             },
+            Wish::Storage { project_id, bytes } => Self::Storage { project_id, bytes },
             Wish::Pulses { project_id } => Self::Pulses { project_id },
             Wish::Membership { project_id } => Self::Membership { project_id },
         }
@@ -326,6 +335,7 @@ impl From<accounts::Wish> for Wish {
                 project_id,
                 qpu_seconds,
             },
+            Known::Storage { project_id, bytes } => Self::Storage { project_id, bytes },
             Known::Pulses { project_id } => Self::Pulses { project_id },
             Known::Membership { project_id } => Self::Membership { project_id },
         }

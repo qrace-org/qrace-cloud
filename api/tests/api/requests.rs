@@ -132,6 +132,32 @@ async fn time_and_pulses_are_given_once_granted() {
 }
 
 #[tokio::test]
+async fn storage_is_there_for_files_once_granted() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let project_id = read(&list_projects(&ada).await[0]["id"]);
+    let files = format!("/api/v1/projects/{project_id}/files");
+    let before = ada.get(&files).await.json()["max_bytes"].as_i64().unwrap();
+
+    let storage = json!({"kind": "storage", "project_id": project_id, "bytes": 1024});
+    let request = ask_for(&ada, storage).await;
+    let title = list_unread(&root).await;
+    let status = decide(&root, &request, true).await;
+    let granted = ada.get(&files).await.json()["max_bytes"].clone();
+    let path = format!("/api/v1/projects/{project_id}");
+    let less = json!({"added_file_bytes": -24});
+    let own = ada.change(Method::PATCH, &path, &less).await;
+    let changed = root.change(Method::PATCH, &path, &less).await;
+
+    assert!(title[0].starts_with("Storage request for "), "{title:?}");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(granted, before + 1024);
+    assert_eq!(own.status, StatusCode::FORBIDDEN);
+    assert_eq!(changed.json()["extra_file_bytes"], 1000);
+}
+
+#[tokio::test]
 async fn an_administrator_grants_another_time_than_was_asked_for() {
     let shared = SharedCloud::start().await;
     let root = shared.sign_in("root").await;

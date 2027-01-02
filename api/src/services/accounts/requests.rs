@@ -47,6 +47,8 @@ pub enum Wish {
         project_id: String,
         qpu_seconds: f64,
     },
+    /// More storage for the files of a project of theirs.
+    Storage { project_id: String, bytes: i64 },
     /// Leave for the jobs of a project of theirs to have pulses of their own.
     Pulses { project_id: String },
     /// To be a member of a project.
@@ -145,6 +147,7 @@ impl Wish {
         match self {
             Self::NewProject { .. } => "new-project",
             Self::Time { .. } => "time",
+            Self::Storage { .. } => "storage",
             Self::Pulses { .. } => "pulses",
             Self::Membership { .. } => "membership",
         }
@@ -156,6 +159,7 @@ impl Wish {
         match self {
             Self::NewProject { .. } => None,
             Self::Time { project_id, .. }
+            | Self::Storage { project_id, .. }
             | Self::Pulses { project_id }
             | Self::Membership { project_id } => Some(project_id),
         }
@@ -176,7 +180,16 @@ impl Wish {
             Self::NewProject { qpu_seconds, .. } | Self::Time { qpu_seconds, .. } => {
                 Some(*qpu_seconds)
             }
-            Self::Pulses { .. } | Self::Membership { .. } => None,
+            Self::Storage { .. } | Self::Pulses { .. } | Self::Membership { .. } => None,
+        }
+    }
+
+    /// The storage that it asks for, if it does.
+    #[must_use]
+    pub fn file_bytes(&self) -> Option<i64> {
+        match self {
+            Self::Storage { bytes, .. } => Some(*bytes),
+            _ => None,
         }
     }
 }
@@ -232,8 +245,8 @@ impl Requests {
         let mut transaction = self.db.begin().await?;
         check_number(&mut transaction, user, wish, now).await?;
         sqlx::query(
-            "INSERT INTO requests (id, user_id, kind, project_id, name, description, qpu_us, reason, status, created_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9)",
+            "INSERT INTO requests (id, user_id, kind, project_id, name, description, qpu_us, file_bytes, reason, status, \
+             created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10)",
         )
         .bind(&id)
         .bind(&user.id)
@@ -242,6 +255,7 @@ impl Requests {
         .bind(name)
         .bind(description)
         .bind(wish.qpu_seconds().map(to_microseconds))
+        .bind(wish.file_bytes())
         .bind(reason)
         .bind(to_millis(now))
         .execute(&mut *transaction)
@@ -380,7 +394,9 @@ impl Requests {
     async fn check_project(&self, user: &User, wish: &Wish) -> Result<(), AccountError> {
         match wish {
             Wish::NewProject { .. } => Ok(()),
-            Wish::Time { project_id, .. } | Wish::Pulses { project_id } => {
+            Wish::Time { project_id, .. }
+            | Wish::Storage { project_id, .. }
+            | Wish::Pulses { project_id } => {
                 self.projects.get_for(user, project_id).await.map(drop)
             }
             Wish::Membership { project_id } => {
@@ -499,6 +515,15 @@ async fn grant(
                 .execute(&mut **transaction)
                 .await?;
         }
+        Wish::Storage { project_id, bytes } => {
+            sqlx::query(
+                "UPDATE projects SET extra_file_bytes = extra_file_bytes + $1 WHERE id = $2",
+            )
+            .bind(bytes)
+            .bind(project_id)
+            .execute(&mut **transaction)
+            .await?;
+        }
         Wish::Pulses { project_id } => {
             sqlx::query("UPDATE projects SET is_pulse_allowed = 1 WHERE id = $1")
                 .bind(project_id)
@@ -549,6 +574,10 @@ fn read_wish(row: &AnyRow, kind: &str) -> Result<Wish, sqlx::Error> {
         "time" => Ok(Wish::Time {
             project_id: row.try_get("project_id")?,
             qpu_seconds: get_seconds()?,
+        }),
+        "storage" => Ok(Wish::Storage {
+            project_id: row.try_get("project_id")?,
+            bytes: row.try_get("file_bytes")?,
         }),
         "pulses" => Ok(Wish::Pulses {
             project_id: row.try_get("project_id")?,
