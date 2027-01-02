@@ -54,9 +54,10 @@ What is neither the cloud's nor part of the address, such as whether the page is
 
 ## What a cloud lets its pages do
 
-A cloud tells browsers to load nothing from anywhere else (`Content-Security-Policy: default-src 'self'`). Fonts and
-pictures are therefore files of the build, and never `data:` addresses or links to other sites, and a page has no `<script>`
-or `<style>` with content in it. The development server does not say so, so look at a part in a cloud too.
+A cloud tells browsers to load nothing from anywhere else (`Content-Security-Policy: default-src 'self'`), and to run no code
+but its own files and WebAssembly. Fonts and pictures are therefore files of the build, and never `data:` addresses or links to
+other sites, and a page has no `<script>` or `<style>` with content in it. The development server does not say so, so look at a
+part in a cloud too.
 
 Radix keeps a page still behind a dialog or a menu with the package `react-style-singleton`, which adds a `<style>`. The build
 puts `lib/style-singleton.ts` in its place, which makes a style sheet from the script, as the policy allows. Its select adds
@@ -65,6 +66,11 @@ which has it do without.
 
 `QasmEditor` is in a shadow root, where CodeMirror brings its styles from the script as well. `index.css` does not reach it there, so its
 look is in the file of the component.
+
+`lib/qasm/language-server.ts` gives that editor [qrace's language server](https://qrace-org.github.io/qrace/sdk/reference/language-server.html),
+which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly, so a circuit goes
+to the cloud only when it is run. What only the chip can say, such as that it has too few qubits, comes from the cloud
+then.
 
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 

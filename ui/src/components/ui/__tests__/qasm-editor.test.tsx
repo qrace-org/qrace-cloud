@@ -1,13 +1,25 @@
-import { render } from "@testing-library/react";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { render, waitFor } from "@testing-library/react";
 import { CompletionContext } from "@codemirror/autocomplete";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { EditorState } from "@codemirror/state";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QasmEditor } from "../qasm-editor";
 import { BELL_CIRCUIT, makeQasmCompletions } from "@/lib/qasm/language";
 
+const SERVER = createRequire(import.meta.url).resolve(
+  "@qrace/language-server/server.wasm",
+);
+
 describe("QasmEditor", () => {
+  // the page fetches the language server from its cloud
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => readFile(SERVER));
+    return () => vi.unstubAllGlobals();
+  });
+
   it("reports what is typed", () => {
     const onChange = vi.fn();
     const view = renderEditor({ value: "", onChange });
@@ -35,7 +47,11 @@ describe("QasmEditor", () => {
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
     const isHandled = runScopeHandlers(
       view,
-      new KeyboardEvent("keydown", { key: "Enter", ctrlKey: !isMac, metaKey: isMac }),
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: !isMac,
+        metaKey: isMac,
+      }),
       "editor",
     );
 
@@ -43,26 +59,65 @@ describe("QasmEditor", () => {
     expect(onRun).toHaveBeenCalledOnce();
   });
 
-  it("marks an error from its line and column to the end of the line", () => {
+  it("marks an error from its line and column to the end of the line", async () => {
     const view = renderEditor({
       value: BELL_CIRCUIT,
       errors: [{ message: "missing ';' at 'cx'", line: 7, column: 3 }],
     });
 
-    const found: { from: number; to: number; message: string }[] = [];
-    forEachDiagnostic(view.state, (diagnostic, from, to) =>
-      found.push({ from, to, message: diagnostic.message }),
-    );
-
     const line = view.state.doc.line(7);
-    expect(found).toEqual([
-      { from: line.from + 2, to: line.to, message: "missing ';' at 'cx'" },
-    ]);
+    await waitFor(() =>
+      expect(findMarks(view)).toEqual([
+        { from: line.from + 2, to: line.to, message: "missing ';' at 'cx'" },
+      ]),
+    );
+  });
+
+  it("marks a name that the circuit does not declare, before it is run", async () => {
+    const view = renderEditor({ value: "qubit q;\nhadamard q;" });
+
+    await waitFor(() =>
+      expect(findMarks(view)).toEqual([
+        { from: 9, to: 17, message: "there is no gate named 'hadamard'" },
+      ]),
+    );
+  });
+
+  it("keeps what the language server marks when the errors of a run go", async () => {
+    const props = { value: "qubit q;\nhadamard q;", onChange: () => {} };
+    const { rerender, container } = render(
+      <QasmEditor {...props} errors={[{ message: "no time is left" }]} />,
+    );
+    const view = findView(container);
+    await waitFor(() => expect(findMarks(view)).toHaveLength(2));
+
+    rerender(<QasmEditor {...props} />);
+
+    await waitFor(() => expect(findMarks(view)).toHaveLength(1));
+    expect(findMarks(view)[0].message).toMatch("hadamard");
+  });
+
+  it("keeps what the cloud marks when the language server finds nothing", async () => {
+    const onChange = () => {};
+    const { rerender, container } = render(
+      <QasmEditor value="hadamard $9;" onChange={onChange} />,
+    );
+    const view = findView(container);
+    await waitFor(() => expect(findMarks(view)).toHaveLength(1));
+    view.dispatch({ changes: { from: 0, to: 8, insert: "h" } });
+
+    const errors = [{ message: "the chip has no $9", line: 1, column: 3 }];
+    rerender(<QasmEditor value="h $9;" onChange={onChange} errors={errors} />);
+
+    await waitFor(() => expect(findMarks(view)[0].message).toMatch("no $9"));
+    // it is told of a change half a second later
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(findMarks(view)).toHaveLength(1);
   });
 });
 
 describe("makeQasmCompletions", () => {
-  it("offers gates with their arity, the device's frames and its qubits", () => {
+  it("offers the device's frames and its qubits", () => {
     const source = makeQasmCompletions(5, ["q12_drive"]);
     const state = EditorState.create({ doc: "c" });
 
@@ -71,8 +126,6 @@ describe("makeQasmCompletions", () => {
     const labels = Object.fromEntries(
       (result?.options ?? []).map((option) => [option.label, option.detail]),
     );
-    expect(labels["cx"]).toBe("2 qubits");
-    expect(labels["rx"]).toBe("1 param · 1 qubit");
     expect(labels["q12_drive"]).toBe("frame");
     expect(labels["qubit[5]"]).toBe("all qubits");
   });
@@ -95,4 +148,12 @@ function renderEditor(props: Partial<Parameters<typeof QasmEditor>[0]>) {
 function findView(container: HTMLElement): EditorView {
   const { shadowRoot } = container.firstElementChild!;
   return EditorView.findFromDOM(shadowRoot!.querySelector(".cm-editor")!)!;
+}
+
+function findMarks(view: EditorView) {
+  const marks: { from: number; to: number; message: string }[] = [];
+  forEachDiagnostic(view.state, ({ message }, from, to) =>
+    marks.push({ from, to, message }),
+  );
+  return marks;
 }

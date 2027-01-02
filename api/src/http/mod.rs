@@ -104,7 +104,8 @@ const SAFE_HEADERS: [(HeaderName, &str); 4] = [
     (header::REFERRER_POLICY, "same-origin"),
     (
         header::CONTENT_SECURITY_POLICY,
-        "default-src 'self'; frame-ancestors 'none'",
+        // The editor's language server is WebAssembly, which a policy has to allow by name.
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'",
     ),
 ];
 

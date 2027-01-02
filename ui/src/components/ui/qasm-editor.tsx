@@ -1,7 +1,13 @@
 import { useEffect, useRef } from "react";
 import { autocompletion } from "@codemirror/autocomplete";
 import { syntaxHighlighting } from "@codemirror/language";
-import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
+import {
+  type Diagnostic,
+  forEachDiagnostic,
+  lintGutter,
+  setDiagnostics,
+} from "@codemirror/lint";
+import { LSPPlugin, serverCompletionSource } from "@codemirror/lsp-client";
 import { Compartment, EditorState, Prec, type Text } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
@@ -10,11 +16,14 @@ import {
   QASM_LANGUAGE,
   makeQasmCompletions,
 } from "@/lib/qasm/language";
+import { loadLanguageServer } from "@/lib/qasm/language-server";
 import { cn } from "@/lib/utils";
 
 // shared, so that an editor given none keeps the same array between renders
 const NO_FRAMES: string[] = [];
 const NO_ERRORS: QasmError[] = [];
+// tells the marks of the page from those of the language server
+const PAGE = "page";
 
 const THEME = EditorView.theme({
   "&": { height: "100%", fontSize: "13px" },
@@ -43,6 +52,17 @@ const THEME = EditorView.theme({
     backgroundColor: "hsl(var(--accent))",
     color: "hsl(var(--accent-foreground))",
   },
+  // where a text is searched for
+  ".cm-panels": {
+    borderTop: "1px solid hsl(var(--border))",
+    backgroundColor: "hsl(var(--popover))",
+    color: "hsl(var(--popover-foreground))",
+  },
+  ".cm-textfield, .cm-button": {
+    border: "1px solid hsl(var(--input))",
+    borderRadius: "4px",
+    background: "transparent",
+  },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
     { backgroundColor: "hsl(var(--primary) / 0.25)" },
   // in place of a picture in the style, which the cloud's policy refuses
@@ -58,7 +78,8 @@ const THEME = EditorView.theme({
 });
 
 /**
- * An OpenQASM 3 editor: highlighting, completion for the device, and errors at their line.
+ * An OpenQASM 3 editor: highlighting, completion for the device, errors at their line, and what
+ * the language server knows of the circuit.
  *
  * The view is built once; props reach it through refs, and what changes with the device sits
  * in a Compartment, so the cursor and undo history survive. Mod-Enter runs the circuit.
@@ -76,6 +97,8 @@ export function QasmEditor({
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const completionRef = useRef(new Compartment());
+  const serverRef = useRef(new Compartment());
+  const loadingRef = useRef(Promise.resolve());
   const onChangeRef = useRef(onChange);
   const onRunRef = useRef(onRun);
   onChangeRef.current = onChange;
@@ -106,11 +129,8 @@ export function QasmEditor({
           THEME,
           QASM_LANGUAGE,
           syntaxHighlighting(QASM_HIGHLIGHT),
-          completionRef.current.of(
-            autocompletion({
-              override: [makeQasmCompletions(numberOfQubits, frames)],
-            }),
-          ),
+          completionRef.current.of(makeCompletion(numberOfQubits, frames)),
+          serverRef.current.of([]),
           lintGutter(),
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.updateListener.of((update) => {
@@ -122,6 +142,14 @@ export function QasmEditor({
       }),
     });
     viewRef.current = view;
+    // the editor is there before the server is, and without it where it does not load
+    loadingRef.current = loadLanguageServer().then(
+      (server) => {
+        if (viewRef.current !== view) return;
+        view.dispatch({ effects: serverRef.current.reconfigure(server) });
+      },
+      (error) => console.warn("No language server:", error),
+    );
     return () => {
       view.destroy();
       viewRef.current = null;
@@ -142,21 +170,18 @@ export function QasmEditor({
   useEffect(() => {
     viewRef.current?.dispatch({
       effects: completionRef.current.reconfigure(
-        autocompletion({
-          override: [makeQasmCompletions(numberOfQubits, frames)],
-        }),
+        makeCompletion(numberOfQubits, frames),
       ),
     });
   }, [numberOfQubits, frames]);
 
   useEffect(() => {
-    const view = viewRef.current;
-    if (view) {
-      const diagnostics = errors.map((error) =>
-        convertToDiagnostic(view.state.doc, error),
-      );
-      view.dispatch(setDiagnostics(view.state, diagnostics));
-    }
+    if (errors.length === 0) return;
+    const view = viewRef.current!;
+    const mark = (errors: QasmError[]) =>
+      loadingRef.current.then(() => markErrors(view, errors));
+    void mark(errors);
+    return () => void mark([]);
   }, [errors]);
 
   return (
@@ -177,16 +202,51 @@ export interface QasmError {
   column?: number | null;
 }
 
+function makeCompletion(numberOfQubits: number, frames: string[]) {
+  return autocompletion({
+    override: [
+      makeQasmCompletions(numberOfQubits, frames),
+      serverCompletionSource,
+    ],
+  });
+}
+
+/**
+ * Marks errors in place of those marked before. What the language server marks stays, and a line that
+ * it marks is not marked twice.
+ */
+async function markErrors(view: EditorView, errors: QasmError[]) {
+  // the server marks what it is told of: told now, it does not replace these marks later
+  const client = LSPPlugin.get(view)?.client;
+  client?.sync();
+  await client?.initializing;
+  const { doc } = view.state;
+  const marks: Diagnostic[] = [];
+  forEachDiagnostic(view.state, (mark, from, to) => {
+    if (mark.source !== PAGE) marks.push({ ...mark, from, to });
+  });
+  const markedLines = new Set(marks.map(({ from }) => doc.lineAt(from).number));
+  for (const error of errors) {
+    if (!markedLines.has(error.line ?? 0))
+      marks.push(convertToDiagnostic(doc, error));
+  }
+  view.dispatch(setDiagnostics(view.state, marks));
+}
+
 function convertToDiagnostic(doc: Text, error: QasmError): Diagnostic {
   if (!error.line) {
-    return { from: 0, to: 0, severity: "error", message: error.message };
+    return makeDiagnostic(0, 0, error.message);
   }
   const line = doc.line(Math.min(Math.max(error.line, 1), doc.lines));
   const from = Math.min(
     line.from + Math.max((error.column ?? 1) - 1, 0),
     line.to,
   );
-  return { from, to: line.to, severity: "error", message: error.message };
+  return makeDiagnostic(from, line.to, error.message);
+}
+
+function makeDiagnostic(from: number, to: number, message: string): Diagnostic {
+  return { from, to, severity: "error", source: PAGE, message };
 }
 
 interface Props {

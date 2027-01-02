@@ -81,6 +81,32 @@ test("marks what the chip would not run, and makes no job of it", async ({
   expect(errors).toEqual([]);
 });
 
+test("marks a mistake as it is typed, finishes a word, says what a gate is, and formats", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()))
+      errors.push(message.text());
+  });
+  await openRunPage(page, "chien@example.com");
+  await writeCircuit(page, ["qubit[2] pair;", "hadamard   pair[0];"]);
+
+  await page.keyboard.type("cx pai");
+  await page.getByRole("option", { name: "pair" }).click();
+  await expect(page.locator(".cm-line").last()).toHaveText("cx pair");
+  await page.keyboard.type("[0], pair[1];");
+
+  await expect(page.locator(".cm-lintRange-error")).toHaveText("hadamard");
+  await page.getByText("cx", { exact: true }).hover();
+  await expect(page.locator(".cm-lsp-hover-tooltip")).toContainText(
+    "gate cx c, t",
+  );
+  await page.keyboard.press("Shift+Alt+F");
+  await expect(page.locator(".cm-line").nth(1)).toHaveText(/hadamard pair/);
+  expect(errors).toEqual([]);
+});
+
 async function openRunPage(page: Page, email: string) {
   await logIn(page, email);
   const isListening = page.waitForResponse("/api/v1/events");

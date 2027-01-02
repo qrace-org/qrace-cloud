@@ -1,8 +1,8 @@
 /**
- * OpenQASM 3 for the code editor: highlighting, and completion of what a circuit is made of.
+ * OpenQASM 3 for the code editor: highlighting, and completion of what a device has.
  *
- * Highlighting is a small stream tokenizer, enough for colour; the cloud parses the circuit for real
- * when it is run, and its errors are shown in the editor.
+ * Highlighting is a small stream tokenizer, enough for colour; the language server parses the circuit
+ * for real.
  */
 import {
   type Completion,
@@ -28,16 +28,12 @@ const TYPES = [
   "int", "uint", "float", "angle", "bool", "duration", "stretch", "complex",
   "waveform", "port", "frame", "array",
 ];
-// stdgates.inc and the runners' own gates: name -> [parameters, qubits]
-const GATES: Record<string, [number, number]> = {
-  h: [0, 1], x: [0, 1], y: [0, 1], z: [0, 1], s: [0, 1], sdg: [0, 1],
-  t: [0, 1], tdg: [0, 1], sx: [0, 1], sxdg: [0, 1], id: [0, 1],
-  rx: [1, 1], ry: [1, 1], rz: [1, 1], p: [1, 1], u1: [1, 1], phase: [1, 1],
-  u2: [2, 1], u: [3, 1], u3: [3, 1],
-  cx: [0, 2], cy: [0, 2], cz: [0, 2], ch: [0, 2], swap: [0, 2],
-  cp: [1, 2], crx: [1, 2], cry: [1, 2], crz: [1, 2], cu: [4, 2],
-  ccx: [0, 3], cswap: [0, 3],
-};
+// those of stdgates.inc
+const GATES = [
+  "U", "h", "x", "y", "z", "s", "sdg", "t", "tdg", "sx", "id", "rx", "ry",
+  "rz", "p", "phase", "u1", "u2", "u3", "cx", "CX", "cy", "cz", "ch", "swap",
+  "cp", "cphase", "crx", "cry", "crz", "cu", "ccx", "cswap",
+];
 // OpenPulse's functions, as the runners take them inside cal blocks
 const PULSE_FUNCTIONS = [
   "play", "capture_v1", "shift_phase", "set_phase", "shift_frequency",
@@ -48,7 +44,7 @@ const CONSTANTS = ["pi", "π", "tau", "τ", "euler", "ℇ", "true", "false"];
 const WORD_TYPES: Record<string, string> = Object.fromEntries([
   ...KEYWORDS.map((word) => [word, "keyword"]),
   ...TYPES.map((word) => [word, "typeName"]),
-  ...Object.keys(GATES).map((word) => [word, "function"]),
+  ...GATES.map((word) => [word, "function"]),
   ...PULSE_FUNCTIONS.map((word) => [word, "function"]),
   ...CONSTANTS.map((word) => [word, "atom"]),
 ]);
@@ -87,8 +83,8 @@ c = measure q;
 `;
 
 /**
- * Makes the completion source for a device: keywords, types, gates with their arity, the
- * device's frames inside cal blocks, and starter snippets
+ * Makes the completion source for a device: its frames, a register of all its qubits, and
+ * circuits to start from. The language server completes the rest
  *
  * @param numberOfQubits - the device's qubits, offered as a register size
  * @param frames - the device's frames, e.g. q12_drive, if any
@@ -96,14 +92,6 @@ c = measure q;
  */
 export function makeQasmCompletions(numberOfQubits: number, frames: string[]) {
   const options: Completion[] = [
-    ...KEYWORDS.map((label) => ({ label, type: "keyword" })),
-    ...TYPES.map((label) => ({ label, type: "type" })),
-    ...Object.entries(GATES).map(([label, [parameters, qubits]]) => ({
-      label,
-      type: "function",
-      detail: formatArity(parameters, qubits),
-    })),
-    ...PULSE_FUNCTIONS.map((label) => ({ label, type: "function", detail: "OpenPulse" })),
     ...frames.map((label) => ({ label, type: "variable", detail: "frame" })),
     snippetCompletion('include "stdgates.inc";', { label: "include stdgates", type: "keyword" }),
     snippetCompletion(`qubit[${numberOfQubits}] \${q};`, {
@@ -184,11 +172,6 @@ function parseBlockComment(stream: StringStream, state: QasmState): string {
     stream.skipToEnd();
   }
   return "blockComment";
-}
-
-function formatArity(parameters: number, qubits: number): string {
-  const parameterText = parameters === 0 ? "" : `${parameters} param · `;
-  return `${parameterText}${qubits} qubit${qubits === 1 ? "" : "s"}`;
 }
 
 function makeGhzCircuit(numberOfQubits: number): string {
