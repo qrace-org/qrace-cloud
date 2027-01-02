@@ -36,6 +36,7 @@ export function Toolbar({
   onRun,
   isRunning,
   isFileOpen,
+  isFileLoaded,
   getCircuit,
 }: Props) {
   const {
@@ -108,7 +109,7 @@ export function Toolbar({
         />
         <Button
           type="submit"
-          disabled={status !== "online" || !isFileOpen || isRunning}
+          disabled={status !== "online" || !isFileLoaded || isRunning}
         >
           <Play className="mr-2 h-4 w-4" />
           Run
@@ -150,8 +151,9 @@ interface Props {
   chips: Device[];
   onRun: () => void;
   isRunning: boolean;
-  /** Whether a file is open, which can be run. */
   isFileOpen: boolean;
+  /** Whether the editor has the file in front, which can then be run. */
+  isFileLoaded: boolean;
   /** Reads what is in the file in front now. */
   getCircuit: () => { path: string; qasm: string };
 }

@@ -14,7 +14,19 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: the button Circuit in Run shows the circuit of a file beside it, drawn again as one types. It is drawn in the browser.
 - **Pages**: the editor of Run completes the names of a chip's frames, such as `q12_drive`, if the chip takes pulses.
 - **Pages**: Run has tutorials beside the editor, from a first circuit to pulses of one's own. Their programs open as new files.
-- **Runner**: a new simulated chip takes pulse-level jobs. Before, it refused them until its operator set pulse limits.
+- **Runner**: a new simulated chip takes pulse-level jobs. Before, it refused them until its operator set pulse limits. One that was made
+  with 2027.1.0 still refuses them: add these lines to the end of its `runner_config.toml` and restart it.
+
+  ```toml
+  [pulse_limits]
+  max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+  max_frequency_offset = 400e6
+  max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+  max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+  max_pulse_duration = 500e-6
+  max_samples_per_waveform = 16384
+  max_capture_duration = 16e-6
+  ```
 - **Cloud**, **Pages**: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It opens one's encrypted
   projects.
 - **Cloud**, **Pages**: the files of an encrypted project are stored so that only its members can open them, and one who has left opens
@@ -59,6 +71,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   changed last, and the versions that they had made.
 - **Cloud**: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed
   pending for up to ten minutes.
+- **Pages**: Run is disabled until the editor has the file. Before, a click on it did nothing meanwhile, and did not say so.
 
 ## [2027.1.0] - 2027-01-02
 
