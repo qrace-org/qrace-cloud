@@ -21,6 +21,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ### Changed
 
+- **Cloud**, **Runner**: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.
 - **Cloud**: administrators see of another's job only whose it is, its chip, project, times, size and how it ended, and can cancel
   it. The job then says so. Before, they read and deleted its circuits, results, files and errors.
 - **Cloud**: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
