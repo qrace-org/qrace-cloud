@@ -14,7 +14,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 /** What may be beside the editor. */
-export type SplitView = "circuit";
+export type SplitView = "circuit" | "tutorials";
 export type PanelTab = "results" | "jobs" | "calibration";
 
 /** The files that are open in a project, by their ids, and which of them is in front. */
@@ -42,6 +42,9 @@ interface RunPageState {
   splitView: SplitView | null;
   /** Shows something beside the editor, also if the panel had their place, or nothing. */
   setSplitView: (view: SplitView | null) => void;
+  /** The tutorial that is open, by its folder. Without one, there is the list of them. */
+  tutorialId: string | null;
+  setTutorialId: (id: string | null) => void;
   isPanelShown: boolean;
   togglePanel: () => void;
   isPanelRight: boolean;
@@ -99,6 +102,8 @@ export const useRunPageStore = create<RunPageState>()(
           splitView,
           isPanelFull: state.isPanelFull && !splitView,
         })),
+      tutorialId: null,
+      setTutorialId: (tutorialId) => set({ tutorialId }),
       isPanelShown: true,
       togglePanel: () =>
         set((state) => ({

@@ -255,6 +255,79 @@ it("gives the focus to the button Circuit also if the circuit was there from the
   expect(screen.getByRole("button", { name: "Circuit" })).toHaveFocus();
 });
 
+it("opens a program of a tutorial as a new file, and leaves the tutorial there", async () => {
+  const taken = { ...FILE, id: "6", path: "coin.qasm" };
+  answers["GET /projects/1/files"] = { ...FILES, files: [FILE, taken] };
+  answers["POST /projects/1/files"] = { ...FILE, id: "7", path: "coin-2.qasm" };
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Tutorials" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "A coin in the air" }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Open coin.qasm" }));
+
+  await vi.waitFor(() =>
+    expect(useRunPageStore.getState().openFiles["1"].ids).toContain("7"),
+  );
+  const creation = fetch.mock.calls.find(
+    ([{ method, url }]) => method === "POST" && url.endsWith("/files"),
+  )!;
+  const created = await creation[0].json();
+  expect(created.content).toMatch("h q;");
+  expect(created.path).not.toBe("coin.qasm");
+  expect(
+    screen.getByRole("heading", { name: "A coin in the air" }),
+  ).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByRole("heading", { name: "beginner" })).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Close tutorials" }),
+  );
+  expect(screen.getByRole("button", { name: "Tutorials" })).toHaveFocus();
+});
+
+it("keeps the focus on what opens a program, and opens it once", async () => {
+  let answer = (_file: object) => {};
+  answers["POST /projects/1/files"] = new Promise((resolve) => {
+    answer = resolve;
+  });
+  useRunPageStore.setState({ splitView: "tutorials", tutorialId: "1-coin" });
+  renderPage();
+
+  const button = await screen.findByRole("button", { name: "Open coin.qasm" });
+  await userEvent.click(button);
+  await userEvent.click(button);
+  expect(button).toHaveFocus();
+  answer({ ...FILE, id: "7", path: "coin.qasm" });
+
+  expect(await screen.findByText("Opened coin.qasm")).toBeInTheDocument();
+  expect(sent).toEqual(["POST /projects/1/files"]);
+});
+
+it("leaves the focus where it is when a tutorial is there from the start", async () => {
+  useRunPageStore.setState({ splitView: "tutorials", tutorialId: "1-coin" });
+  renderPage();
+
+  await screen.findByRole("heading", { name: "A coin in the air" });
+  expect(document.body).toHaveFocus();
+});
+
+it("shows the list in place of a tutorial that is no more", async () => {
+  useRunPageStore.setState({ splitView: "tutorials", tutorialId: "0-gone" });
+  renderPage();
+
+  expect(
+    await screen.findByRole("button", { name: "A coin in the air" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Back" }),
+  ).not.toBeInTheDocument();
+});
+
 it("runs nothing on a chip that is offline", async () => {
   answers["GET /devices"] = { data: [{ ...CHIP, is_online: false }] };
   renderPage();

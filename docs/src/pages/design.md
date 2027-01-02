@@ -95,6 +95,9 @@ a script.
 - **`CircuitView`** draws the file in front in it, again after each pause in typing. The files that it includes are put in place of
   their `include` first, and it draws again once one of them changes. While there is a mistake, it keeps the last circuit, dimmed,
   and where there is no circuit it says why.
+- **`TutorialsView`** shows the tutorials in it, from the folders in `ui/tutorials`. `tutorials.ts` reads them as the pages are built.
+  A tutorial suggests: it never checks or limits what one writes, and stays open as one goes on. Its programs are opened as new files.
+- **`lib/markdown.ts`** reads the little of Markdown that they use, as elements of the page and never as HTML.
 - **`lib/qasm/includes.ts`** finds the files that a circuit includes, each beside the one that includes it, as `qrace` does on a disk.
   A chip gets them by name, so two files of one name in different folders cannot both be included.
 - **The job of somebody else** shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.

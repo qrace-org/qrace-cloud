@@ -10,19 +10,29 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { IconButton } from "@/components/ui/button";
 import { useRunPageStore } from "../run-page-state";
 
 /** What is beside the editor, with its name above it. Closed, it gives the focus to what opens it again. */
-export function SplitPane({ title, openerId, children }: Props) {
+export function SplitPane({ title, openerId, onBack, children }: Props) {
   const setSplitView = useRunPageStore(({ setSplitView }) => setSplitView);
   const titleId = useId();
 
   return (
     <section aria-labelledby={titleId} className="flex h-full flex-col">
       <div className="flex shrink-0 items-center border-b bg-muted/40 px-3 py-1">
+        {onBack && (
+          <IconButton
+            variant="ghost"
+            className="mr-1 h-7 w-7"
+            Icon={ArrowLeft}
+            tooltip="Back"
+            aria-label="Back"
+            onClick={onBack}
+          />
+        )}
         <h2 id={titleId} className="mr-auto text-sm font-medium">
           {title}
         </h2>
@@ -47,5 +57,7 @@ interface Props {
   title: string;
   /** The id of the button that shows it. */
   openerId: string;
+  /** Leads back from a part of it, if one is open. */
+  onBack?: () => void;
   children: ReactNode;
 }
