@@ -61,6 +61,7 @@ pub struct RefusedFile {
     responses(
         (status = 200, body = Vec<u8>, content_type = "application/octet-stream"),
         (status = 404, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn get_bundle(
@@ -68,10 +69,10 @@ pub async fn get_bundle(
     caller: Caller,
     Path(project_id): Path<String>,
 ) -> Result<Response, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     let turn = WORKERS.acquire().await.expect("nobody closes it");
-    let versions = shared.files.list_versions_of_project(&project_id).await?;
-    let files = shared.files.list_open(&project_id, "").await?;
+    let versions = shared.files.list_versions_of_project(&project).await?;
+    let files = shared.files.list_open(&project, "").await?;
     let bundle = work(turn, move || write_history(&files, &versions))
         .await?
         .map_err(|error| ApiError::Files(error.to_string()))?;
@@ -97,6 +98,7 @@ pub async fn get_bundle(
         (status = 404, body = ErrorBody),
         (status = 413, body = ErrorBody),
         (status = 422, body = ErrorBody),
+        (status = 423, body = ErrorBody),
     )
 )]
 pub async fn add_bundle(
@@ -105,7 +107,7 @@ pub async fn add_bundle(
     Path(project_id): Path<String>,
     body: Result<Bytes, BytesRejection>,
 ) -> Result<Json<BundleFiles>, ApiError> {
-    shared.check_member(&caller.user, &project_id).await?;
+    let project = shared.open_project(&caller, &project_id).await?;
     let bundle = body.map_err(|error| ApiError::Rejected(error.status(), error.body_text()))?;
     let turn = WORKERS.acquire().await.expect("nobody closes it");
     let past_files = work(turn, move || read_history(&bundle))
@@ -120,7 +122,7 @@ pub async fn add_bundle(
     let (mut files, mut refused) = (Vec::new(), Vec::new());
     for past in past_files {
         let new = NewFile {
-            project_id: &project_id,
+            project: &project,
             user_id: &caller.user.id,
             path: &past.path,
             content: &past.content,

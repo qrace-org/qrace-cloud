@@ -164,7 +164,9 @@ function Collected() {
         </li>
         <li>
           <b>Files:</b> the circuits that you keep in projects, their earlier
-          versions with your messages, and who made or changed each last.
+          versions with your messages, and who made or changed each last. Those
+          of an encrypted project are stored so that only its members can open
+          them.
         </li>
         <li>
           <b>Passphrase:</b> if you set one, when you chose it, and the keys

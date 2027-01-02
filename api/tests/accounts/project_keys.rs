@@ -15,6 +15,7 @@ use qrace_cloud::services::accounts::{
     AccountError, Encryption, Keys, Member, Obstacle, OpenProject, Project, ProjectKeys, Sessions,
     User,
 };
+use qrace_cloud::services::files::{FileError, Files, NewFile};
 
 use crate::utils::accounts::Accounts;
 
@@ -201,6 +202,34 @@ async fn a_member_writes_nothing_in_the_clear_once_the_keys_were_deleted_behind_
     let opened = encrypted.open(&encrypted.ada).await;
 
     assert!(matches!(opened, Err(AccountError::Broken(_))), "{opened:?}");
+}
+
+#[tokio::test]
+async fn nobody_writes_with_what_they_opened_before_the_keys_changed() {
+    let encrypted = Encrypted::create().await;
+    let (ada, db) = (&encrypted.ada, &encrypted.accounts.db);
+    let bob = encrypted.add_confirmed("bob@example.com").await;
+    let other = encrypted.accounts.add_project("Plain", &ada.user).await;
+    let plain = encrypted.keys.open(ada.as_member(&other)).await.unwrap();
+    let sealed = encrypted.open(ada).await.unwrap();
+    encrypted.keys.encrypt(ada.as_member(&other)).await.unwrap();
+    let projects = &encrypted.accounts.projects;
+    let left = projects.remove_member(&encrypted.project.id, &bob.user.id);
+    left.await.unwrap();
+
+    for project in [&plain, &sealed] {
+        let new = NewFile {
+            project,
+            user_id: &ada.user.id,
+            path: "bell.qasm",
+            content: "",
+        };
+        let created = Files::new(db.clone()).create(&new, 1000).await;
+        assert!(matches!(
+            created,
+            Err(FileError::Project(AccountError::Conflict(_)))
+        ));
+    }
 }
 
 #[tokio::test]

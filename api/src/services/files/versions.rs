@@ -22,6 +22,7 @@ use super::file::{File, OpenFile};
 use super::history::PastVersion;
 use super::store::{Files, check_room, check_version_count, count_length, find_file};
 use crate::libs::db::time::{from_millis, to_millis};
+use crate::services::accounts::OpenProject;
 
 const COLUMNS: &str = "file_versions.id, file_id, project_id, bytes, message, users.email AS author, \
      file_versions.created_at";
@@ -57,15 +58,15 @@ impl Files {
     /// Fails if the project has no such file, or if its files would have more than `max_bytes`.
     pub async fn create_version(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         file_id: &str,
         author_id: &str,
         message: &str,
         max_bytes: i64,
     ) -> Result<OpenVersion, FileError> {
-        let mut transaction = self.begin_change(project_id).await?;
-        let OpenFile { file, content } = find_file(&mut transaction, project_id, file_id).await?;
-        let last = find_last(&mut transaction, file_id).await?;
+        let mut transaction = self.begin_change(project).await?;
+        let OpenFile { file, content } = find_file(&mut transaction, project, file_id).await?;
+        let last = find_last(&mut transaction, project, file_id).await?;
         if let Some(last) = last
             && last.content == content
             && message.is_empty()
@@ -73,16 +74,16 @@ impl Files {
             return Ok(last);
         }
         let bytes = count_length(&content);
-        check_room(&mut transaction, project_id, bytes, max_bytes).await?;
-        check_version_count(&mut transaction, project_id, 1).await?;
+        check_room(&mut transaction, project.id(), bytes, max_bytes).await?;
+        check_version_count(&mut transaction, project.id(), 1).await?;
         let version = PastVersion {
             content,
             message: message.to_owned(),
             created_at: Utc::now(),
         };
-        let id = insert_version(&mut transaction, &file, author_id, &version).await?;
+        let id = insert_version(&mut transaction, project, &file, author_id, &version).await?;
         transaction.commit().await?;
-        self.get_version(project_id, file_id, &id).await
+        self.get_version(project, file_id, &id).await
     }
 
     /// Lists the versions of a file, the newest first.
@@ -92,12 +93,12 @@ impl Files {
     /// Fails if the project has no such file.
     pub async fn list_versions(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         file_id: &str,
         skip: i64,
         limit: i64,
     ) -> Result<Vec<Version>, FileError> {
-        self.check_exists(project_id, file_id).await?;
+        self.check_exists(project.id(), file_id).await?;
         let statement = format!(
             "SELECT {COLUMNS} FROM {TABLES} WHERE file_id = $1 \
              ORDER BY file_versions.created_at DESC, file_versions.id LIMIT $2 OFFSET $3"
@@ -108,7 +109,7 @@ impl Files {
             .bind(skip)
             .fetch_all(self.db().pool())
             .await?;
-        rows.iter().map(read_version).collect()
+        rows.iter().map(|row| read_version(row, project)).collect()
     }
 
     /// Lists the versions of all files of a project with what is in them, the oldest first.
@@ -118,38 +119,43 @@ impl Files {
     /// Fails if the database does.
     pub async fn list_versions_of_project(
         &self,
-        project_id: &str,
+        project: &OpenProject,
     ) -> Result<Vec<OpenVersion>, FileError> {
         let statement = format!(
             "SELECT {COLUMNS}, content FROM {TABLES} WHERE project_id = $1 \
              ORDER BY file_versions.created_at, file_versions.id DESC"
         );
         let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
-            .bind(project_id)
+            .bind(project.id())
             .fetch_all(self.db().pool())
             .await?;
-        rows.iter().map(read_open_version).collect()
+        rows.iter()
+            .map(|row| read_open_version(row, project))
+            .collect()
     }
 
-    /// Lists the versions that a user made in the projects that they are in, with what is in them.
+    /// Lists the versions that a user made of the files of a project, with what is in them.
     ///
     /// # Errors
     ///
     /// Fails if the database does.
     pub async fn list_versions_of_user(
         &self,
+        project: &OpenProject,
         user_id: &str,
     ) -> Result<Vec<OpenVersion>, FileError> {
         let statement = format!(
-            "SELECT {COLUMNS}, content FROM {TABLES} WHERE author_id = $1 \
-             AND project_id IN (SELECT project_id FROM project_members WHERE user_id = $1) \
+            "SELECT {COLUMNS}, content FROM {TABLES} WHERE project_id = $1 AND author_id = $2 \
              ORDER BY file_versions.created_at"
         );
         let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(project.id())
             .bind(user_id)
             .fetch_all(self.db().pool())
             .await?;
-        rows.iter().map(read_open_version).collect()
+        rows.iter()
+            .map(|row| read_open_version(row, project))
+            .collect()
     }
 
     /// Gets a version of a file, with its content.
@@ -159,7 +165,7 @@ impl Files {
     /// Fails if the file has no such version.
     pub async fn get_version(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         file_id: &str,
         id: &str,
     ) -> Result<OpenVersion, FileError> {
@@ -168,12 +174,12 @@ impl Files {
              WHERE project_id = $1 AND file_id = $2 AND file_versions.id = $3"
         );
         let row = sqlx::query(sqlx::AssertSqlSafe(statement))
-            .bind(project_id)
+            .bind(project.id())
             .bind(file_id)
             .bind(id)
             .fetch_optional(self.db().pool())
             .await?;
-        read_open_version(&row.ok_or(FileError::NotFound("version"))?)
+        read_open_version(&row.ok_or(FileError::NotFound("version"))?, project)
     }
 
     /// Finds the file that a version in a project is of.
@@ -202,14 +208,14 @@ impl Files {
     /// Fails if the file has no such version.
     pub async fn delete_version(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         file_id: &str,
         id: &str,
     ) -> Result<(), FileError> {
         let statement =
             "DELETE FROM file_versions WHERE project_id = $1 AND file_id = $2 AND id = $3";
         let deleted = sqlx::query(statement)
-            .bind(project_id)
+            .bind(project.id())
             .bind(file_id)
             .bind(id)
             .execute(self.db().pool())
@@ -224,6 +230,7 @@ impl Files {
 /// Keeps a version of a file, and gives its id. Whether there is room for it is for the caller to look at.
 pub(super) async fn insert_version(
     connection: &mut AnyConnection,
+    project: &OpenProject,
     file: &File,
     author_id: &str,
     version: &PastVersion,
@@ -236,9 +243,9 @@ pub(super) async fn insert_version(
     .bind(&id)
     .bind(&file.id)
     .bind(&file.project_id)
-    .bind(&version.content)
+    .bind(project.seal(&version.content, &label_content(&file.id, &id)))
     .bind(count_length(&version.content))
-    .bind(&version.message)
+    .bind(project.seal(&version.message, &label_message(&file.id, &id)))
     .bind(author_id)
     .bind(to_millis(version.created_at))
     .execute(connection)
@@ -249,6 +256,7 @@ pub(super) async fn insert_version(
 /// Finds the newest version of a file, if it has one.
 async fn find_last(
     connection: &mut AnyConnection,
+    project: &OpenProject,
     file_id: &str,
 ) -> Result<Option<OpenVersion>, FileError> {
     let statement = format!(
@@ -259,26 +267,41 @@ async fn find_last(
         .bind(file_id)
         .fetch_optional(connection)
         .await?;
-    row.as_ref().map(read_open_version).transpose()
+    row.as_ref()
+        .map(|row| read_open_version(row, project))
+        .transpose()
 }
 
 /// A version with its content from its row.
-fn read_open_version(row: &AnyRow) -> Result<OpenVersion, FileError> {
+fn read_open_version(row: &AnyRow, project: &OpenProject) -> Result<OpenVersion, FileError> {
+    let version = read_version(row, project)?;
+    let label = label_content(&version.file_id, &version.id);
     Ok(OpenVersion {
-        version: read_version(row)?,
-        content: row.try_get("content")?,
+        content: project.open(row.try_get("content")?, &label)?,
+        version,
     })
 }
 
 /// A version from its row.
-fn read_version(row: &AnyRow) -> Result<Version, FileError> {
+fn read_version(row: &AnyRow, project: &OpenProject) -> Result<Version, FileError> {
+    let (id, file_id): (String, String) = (row.try_get("id")?, row.try_get("file_id")?);
     Ok(Version {
-        id: row.try_get("id")?,
-        file_id: row.try_get("file_id")?,
         project_id: row.try_get("project_id")?,
         bytes: row.try_get("bytes")?,
-        message: row.try_get("message")?,
+        message: project.open(row.try_get("message")?, &label_message(&file_id, &id))?,
         author: row.try_get("author")?,
         created_at: from_millis(row.try_get("created_at")?),
+        id,
+        file_id,
     })
+}
+
+/// What the content of a version is, for who encrypts it.
+fn label_content(file_id: &str, id: &str) -> String {
+    format!("the content of version {id} of file {file_id}")
+}
+
+/// What the message of a version is, for who encrypts it.
+fn label_message(file_id: &str, id: &str) -> String {
+    format!("the message of version {id} of file {file_id}")
 }

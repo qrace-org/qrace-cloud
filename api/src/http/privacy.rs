@@ -37,7 +37,7 @@ use crate::config::{LegalBasis, Retention};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::db::DbError;
 use crate::libs::db::time::from_millis;
-use crate::services::accounts::RequestFilter;
+use crate::services::accounts::{self, RequestFilter};
 use crate::services::devices::{Device, Properties};
 use crate::services::files;
 use crate::services::jobs::{Data, JobFilter};
@@ -98,6 +98,8 @@ pub struct PersonalData {
     files: Vec<ProjectFile>,
     /// The versions of files that they made, in any project that they are in.
     file_versions: Vec<OpenFileVersion>,
+    /// The ids of their encrypted projects that this browser cannot open, so that their files are missing here.
+    locked_projects: Vec<String>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,
     /// Those that are over too, as long as the runner of the device keeps them.
@@ -110,6 +112,14 @@ pub struct PersonalData {
     refused_mail: Vec<NoticeKind>,
     /// What they have changed for others or in projects.
     changes: Vec<Change>,
+}
+
+/// What a user wrote in the projects that they are in.
+struct OwnFiles {
+    projects: Vec<accounts::Project>,
+    files: Vec<files::OpenFile>,
+    versions: Vec<files::OpenVersion>,
+    locked_projects: Vec<String>,
 }
 
 /// A file, and the project that it is in.
@@ -195,6 +205,7 @@ pub async fn get_my_data(
     caller: Caller,
 ) -> Result<Json<PersonalData>, ApiError> {
     const ALL: i64 = i64::MAX;
+    let own = shared.collect_files(&caller).await?;
     let signed_in = SignedIn::from(caller);
     let (bookings, missing_devices) = shared.collect_bookings(&signed_in).await?;
     let user = signed_in.user;
@@ -223,9 +234,10 @@ pub async fn get_my_data(
             .collect(),
         sessions_end_at: shared.sessions.list_ends(id).await?,
         passphrase_set_at: shared.keys.find_set_time(id).await?,
-        projects: convert(shared.projects.list(Some(id), 0, ALL).await?),
-        files: convert(shared.files.list_of_user(id).await?),
-        file_versions: convert(shared.files.list_versions_of_user(id).await?),
+        projects: convert(own.projects),
+        files: convert(own.files),
+        file_versions: convert(own.versions),
+        locked_projects: own.locked_projects,
         tokens: convert(shared.tokens.list(&user, 0, ALL).await?),
         jobs: jobs.into_iter().map(|job| shared.show(job)).collect(),
         bookings,
@@ -285,6 +297,32 @@ pub async fn delete_user(
 }
 
 impl Shared {
+    /// Collects what a user wrote in the projects that they are in, as far as they can open it here.
+    async fn collect_files(&self, caller: &Caller) -> Result<OwnFiles, ApiError> {
+        let id = &caller.user.id;
+        let mut own = OwnFiles {
+            projects: self.projects.list(Some(id), 0, i64::MAX).await?,
+            files: Vec::new(),
+            versions: Vec::new(),
+            locked_projects: Vec::new(),
+        };
+        for project in &own.projects {
+            match self.open_project(caller, &project.id).await {
+                Ok(open) => {
+                    own.files.extend(self.files.list_of_user(&open, id).await?);
+                    let versions = self.files.list_versions_of_user(&open, id).await?;
+                    own.versions.extend(versions);
+                }
+                Err(ApiError::Locked(_)) => own.locked_projects.push(project.id.clone()),
+                Err(error) => return Err(error),
+            }
+        }
+        own.files
+            .sort_by(|one, other| one.file.path.cmp(&other.file.path));
+        own.versions.sort_by_key(|open| open.version.created_at);
+        Ok(own)
+    }
+
     /// Gets the bookings of a user from each device, and the names of those that did not answer.
     async fn collect_bookings(
         &self,

@@ -13,7 +13,6 @@
 //! The files of projects.
 
 use std::io::{Cursor, Read};
-use std::net::SocketAddr;
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
@@ -21,82 +20,11 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 use zip::ZipArchive;
 
-use crate::utils::browser::{Browser, ORIGIN, SharedCloud, read_change, watch};
-use crate::utils::cloud::Answer;
+use crate::utils::browser::{SharedCloud, read_change, watch};
+use crate::utils::files::{Folder, write_change};
 use crate::utils::git::{import_commits, run_git};
 
 const BELL: &str = "OPENQASM 3.0;\nqubit[2] q;\n";
-
-/// The files of the project that someone has to themselves.
-struct Folder<'a> {
-    browser: &'a Browser<'a>,
-    path: String,
-}
-
-impl<'a> Folder<'a> {
-    async fn open(browser: &'a Browser<'a>) -> Self {
-        let projects = browser.get("/api/v1/projects").await.json();
-        let id = projects["data"][0]["id"].as_str().unwrap();
-        Self::open_of(browser, id)
-    }
-
-    fn open_of(browser: &'a Browser<'a>, project_id: &str) -> Self {
-        let path = format!("/api/v1/projects/{project_id}/files");
-        Self { browser, path }
-    }
-
-    async fn ask(&self, method: Method, rest: &str, body: Value) -> Answer {
-        let path = format!("{}{rest}", self.path);
-        self.browser.change(method, &path, &body).await
-    }
-
-    async fn add(&self, path: &str, content: &str) -> Answer {
-        let new = json!({"path": path, "content": content});
-        self.ask(Method::POST, "", new).await
-    }
-
-    /// Adds a file, and gives the part of its address after that of the folder.
-    async fn add_file(&self, path: &str, content: &str) -> String {
-        let answer = self.add(path, content).await;
-        assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
-        format!("/{}", answer.json()["id"].as_str().unwrap())
-    }
-
-    async fn read(&self, file: &str) -> Value {
-        self.browser
-            .get(&format!("{}{file}", self.path))
-            .await
-            .json()
-    }
-
-    /// Asks for the bundle of the files, or sends one.
-    async fn ask_for_bundle(&self, address: SocketAddr, bundle: Option<Vec<u8>>) -> Vec<u8> {
-        let url = format!("http://{address}{}/bundle", self.path);
-        let client = reqwest::Client::new();
-        let request = match bundle {
-            Some(bundle) => client.post(url).body(bundle),
-            None => client.get(url),
-        };
-        let request = request
-            .header("cookie", &self.browser.cookie)
-            .header("origin", ORIGIN);
-        let answer = request.send().await.unwrap();
-        answer.bytes().await.unwrap().to_vec()
-    }
-
-    async fn list_paths(&self) -> Vec<String> {
-        let list = self.read("").await;
-        let files = list["files"].as_array().unwrap().iter();
-        files
-            .map(|file| file["path"].as_str().unwrap().to_owned())
-            .collect()
-    }
-}
-
-/// A change by an open page to a revision of a file.
-fn write_change(client_id: &str, revision: i64, change: &Value) -> Value {
-    json!({"client_id": client_id, "revision": revision, "changes": [change]})
-}
 
 #[tokio::test]
 async fn a_file_is_kept_renamed_and_deleted() {

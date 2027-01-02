@@ -22,10 +22,10 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::body::Body;
-use super::caller::BrowserSession;
+use super::caller::{BrowserSession, Caller};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::crypto::KeyPair;
-use crate::services::accounts::{self, Member};
+use crate::services::accounts::{self, Member, OpenProject};
 
 /// How a project is encrypted, as one of its members sees it.
 #[derive(Debug, Serialize, ToSchema)]
@@ -117,6 +117,29 @@ impl From<accounts::WaitingMember> for WaitingMember {
 }
 
 impl Shared {
+    /// Opens a project for a member. Whoever is none is refused, also an administrator: what is in it is not for them.
+    pub(super) async fn open_project(
+        &self,
+        caller: &Caller,
+        project_id: &str,
+    ) -> Result<OpenProject, ApiError> {
+        let pair = match &caller.session {
+            Some(session) => self.keys.open_in_session(session.show()).await?,
+            None => None,
+        };
+        let member = Member {
+            project_id,
+            user_id: &caller.user.id,
+            pair: pair.as_ref(),
+        };
+        match self.project_keys.open(member).await {
+            Err(accounts::AccountError::Closed(_)) if caller.session.is_none() => {
+                Err(ApiError::Locked(accounts::Obstacle::Program.describe()))
+            }
+            opened => Ok(opened?),
+        }
+    }
+
     async fn open_own_keys(&self, session: &BrowserSession) -> Result<Option<KeyPair>, ApiError> {
         Ok(self.keys.open_in_session(&session.secret).await?)
     }

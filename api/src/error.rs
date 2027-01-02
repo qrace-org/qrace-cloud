@@ -180,6 +180,7 @@ impl From<FileError> for ApiError {
             FileError::Faulty(fault) => Self::Faulty(StatusCode::UNPROCESSABLE_ENTITY, fault),
             FileError::Conflict(reason) => Self::Conflict(reason),
             FileError::Gone => Self::Gone(error.to_string()),
+            FileError::Project(error) => error.into(),
             FileError::Database(error) => error.into(),
         }
     }

@@ -18,9 +18,12 @@ use sqlx::{AnyConnection, Row};
 
 use super::error::FileError;
 use super::file::{File, OpenFile};
-use super::store::{Files, check_content, check_room, count_length, find_file, unify_line_ends};
+use super::store::{
+    Files, check_content, check_room, count_length, find_file, label_content, unify_line_ends,
+};
 use super::text_change::TextChange;
 use crate::libs::db::time::to_millis;
+use crate::services::accounts::OpenProject;
 
 /// How many changes may come at once.
 const MAX_CHANGES: usize = 200;
@@ -58,7 +61,7 @@ impl Files {
     /// Fails if the file has changed since, if a change does not fit it, or if the project has no room.
     pub async fn change(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         id: &str,
         new: &NewChanges<'_>,
         max_bytes: i64,
@@ -68,8 +71,8 @@ impl Files {
                 "at most {MAX_CHANGES} changes may come at once"
             )));
         }
-        let mut transaction = self.begin_change(project_id).await?;
-        let before = find_file(&mut transaction, project_id, id).await?;
+        let mut transaction = self.begin_change(project).await?;
+        let before = find_file(&mut transaction, project, id).await?;
         check_revision(&before.file, new.revision)?;
         let mut content = before.content;
         for change in new.changes {
@@ -81,12 +84,12 @@ impl Files {
         }
         check_content(&content)?;
         let added_bytes = count_length(&content) - before.file.bytes;
-        check_room(&mut transaction, project_id, added_bytes, max_bytes).await?;
-        write_content(&mut transaction, id, &content, new).await?;
-        keep_changes(&mut transaction, &before.file, new).await?;
+        check_room(&mut transaction, project.id(), added_bytes, max_bytes).await?;
+        write_content(&mut transaction, project, id, &content, new).await?;
+        keep_changes(&mut transaction, project, &before.file, new).await?;
         note_client(&mut transaction, id, new).await?;
-        forget_old_changes(&mut transaction, project_id).await?;
-        let after = find_file(&mut transaction, project_id, id).await?;
+        forget_old_changes(&mut transaction, project.id()).await?;
+        let after = find_file(&mut transaction, project, id).await?;
         transaction.commit().await?;
         Ok(after.file)
     }
@@ -98,13 +101,13 @@ impl Files {
     /// Fails if the project has no such file or no room, or if the content is none of a file.
     pub async fn replace(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         id: &str,
         user_id: &str,
         content: &str,
         max_bytes: i64,
     ) -> Result<File, FileError> {
-        let before = self.get(project_id, id).await?;
+        let before = self.get(project, id).await?;
         let content = unify_line_ends(content);
         if before.content == content {
             return Ok(before.file);
@@ -115,7 +118,7 @@ impl Files {
             revision: before.file.revision,
             changes: &[TextChange::between(&before.content, &content)],
         };
-        self.change(project_id, id, &new, max_bytes).await
+        self.change(project, id, &new, max_bytes).await
     }
 
     /// Lists the changes to a file since a revision, the oldest first, with those of all who write in it.
@@ -125,13 +128,13 @@ impl Files {
     /// Fails if the project has no such file, or if the changes are too old to be kept.
     pub async fn list_changes(
         &self,
-        project_id: &str,
+        project: &OpenProject,
         id: &str,
         since: i64,
     ) -> Result<Vec<Change>, FileError> {
-        let OpenFile { file, .. } = self.get(project_id, id).await?;
+        let OpenFile { file, .. } = self.get(project, id).await?;
         let rows = sqlx::query(
-            "SELECT client_id, change FROM file_changes WHERE file_id = $1 AND revision > $2 AND revision <= $3 \
+            "SELECT client_id, revision, change FROM file_changes WHERE file_id = $1 AND revision > $2 AND revision <= $3 \
              ORDER BY revision",
         )
         .bind(id)
@@ -142,7 +145,9 @@ impl Files {
         if i64::try_from(rows.len()).ok() != file.revision.checked_sub(since) {
             return Err(FileError::Gone);
         }
-        rows.iter().map(read_change).collect()
+        rows.iter()
+            .map(|row| read_change(row, project, id))
+            .collect()
     }
 
     /// Finds the revision of a file after the last change that an open page made to it, unless that is long ago.
@@ -201,6 +206,7 @@ fn check_revision(file: &File, revision: i64) -> Result<(), FileError> {
 /// Writes what the changes made of a file.
 async fn write_content(
     connection: &mut AnyConnection,
+    project: &OpenProject,
     id: &str,
     content: &str,
     new: &NewChanges<'_>,
@@ -208,7 +214,7 @@ async fn write_content(
     sqlx::query(
         "UPDATE files SET content = $1, bytes = $2, revision = $3, writer_id = $4, updated_at = $5 WHERE id = $6",
     )
-    .bind(content)
+    .bind(project.seal(content, &label_content(id, get_last_revision(new))))
     .bind(count_length(content))
     .bind(get_last_revision(new))
     .bind(new.user_id)
@@ -222,11 +228,13 @@ async fn write_content(
 /// Keeps changes for the others who write in the file.
 async fn keep_changes(
     connection: &mut AnyConnection,
+    project: &OpenProject,
     file: &File,
     new: &NewChanges<'_>,
 ) -> Result<(), FileError> {
     let now = to_millis(Utc::now());
     for (revision, change) in (new.revision + 1..).zip(new.changes) {
+        let change = serde_json::to_string(change).expect("a change is plain data");
         sqlx::query(
             "INSERT INTO file_changes (file_id, revision, project_id, client_id, change, created_at) \
              VALUES ($1, $2, $3, $4, $5, $6)",
@@ -235,7 +243,7 @@ async fn keep_changes(
         .bind(revision)
         .bind(&file.project_id)
         .bind(new.client_id)
-        .bind(serde_json::to_string(change).expect("a change is plain data"))
+        .bind(project.seal(&change, &label_change(&file.id, revision)))
         .bind(now)
         .execute(&mut *connection)
         .await?;
@@ -304,8 +312,9 @@ fn get_last_revision(new: &NewChanges<'_>) -> i64 {
 }
 
 /// A change from its row.
-fn read_change(row: &AnyRow) -> Result<Change, FileError> {
-    let change: String = row.try_get("change")?;
+fn read_change(row: &AnyRow, project: &OpenProject, file_id: &str) -> Result<Change, FileError> {
+    let label = label_change(file_id, row.try_get("revision")?);
+    let change = project.open(row.try_get("change")?, &label)?;
     Ok(Change {
         client_id: row.try_get("client_id")?,
         change: serde_json::from_str(&change).map_err(|error| sqlx::Error::ColumnDecode {
@@ -313,4 +322,9 @@ fn read_change(row: &AnyRow) -> Result<Change, FileError> {
             source: error.into(),
         })?,
     })
+}
+
+/// What the change to a file is that made a revision of it, for who encrypts it.
+fn label_change(file_id: &str, revision: i64) -> String {
+    format!("the change to file {file_id} that made revision {revision}")
 }
