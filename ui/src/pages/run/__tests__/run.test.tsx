@@ -164,6 +164,43 @@ it("shows a lock in place of the files of an encrypted project that is not unloc
   expect(asked).not.toContain("/api/v1/projects/1/files");
 });
 
+it("sends nothing to a chip with another computer until one accepts that", async () => {
+  const project = { id: "1", is_personal: true, is_active: true };
+  answers["GET /projects"] = { data: [{ ...project, is_encrypted: true }] };
+  const changed = { device: "loke", fingerprint: "0123456789abcdef" };
+  const encryption = { is_encrypted: true, waiting: [], changed_devices: [] };
+  const path = "/projects/1/encryption";
+  answers[`GET ${path}`] = { ...encryption, changed_devices: [changed] };
+  answers[`PUT ${path}/devices/loke`] = {};
+  renderPage();
+
+  await runFile();
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("01234567 89abcdef");
+  expect(sent).toEqual([]);
+  answers[`GET ${path}`] = encryption;
+  await userEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await runFile();
+
+  await vi.waitFor(() => expect(sent).toContain("POST /uploads"));
+  expect(sent[0]).toBe(`PUT ${path}/devices/loke`);
+});
+
+it("says why a job does not open, and for what one waits", async () => {
+  const locked_reason = "the project is encrypted";
+  const locked = { ...JOB, circuit_name: undefined, result: undefined };
+  const waiting = { status: "pending", is_waiting_for_key: true };
+  answers["GET /jobs/7"] = { ...locked, ...waiting, locked_reason };
+  renderPage("/?job=7");
+
+  expect(await screen.findByText(locked_reason)).toBeVisible();
+  expect(screen.getByText("Waiting for")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Save to files" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancel job" })).toBeVisible();
+});
+
 it("makes no job of a circuit that the chip would not run", async () => {
   const fault = { message: "there is no gate foo", line: 3, column: 0 };
   answers["POST /devices/loke/check"] = { faults: [fault] };

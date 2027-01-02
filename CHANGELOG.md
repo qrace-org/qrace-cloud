@@ -20,6 +20,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a token that a member makes for an encrypted project opens it, until the token ends. Before, no token did.
 - **Cloud**, **Runner**: the circuits, results and errors of a job of an encrypted project are stored so that only its members open them,
   at the runner too. A runner older than 2027.2 gets no such job.
+- **Pages**: Run asks before it sends a job of an encrypted project to a chip that has another computer, and says why a job does not open
+  or for what it waits.
 
 ### Changed
 

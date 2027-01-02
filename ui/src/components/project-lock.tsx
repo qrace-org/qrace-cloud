@@ -105,6 +105,8 @@ function UnlockForm() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ["encryption"] }),
+        // those of encrypted projects have their names and results now
+        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
         queryClient.invalidateQueries(passphraseQuery),
       ]),
     // what one has typed is not to stay in memory

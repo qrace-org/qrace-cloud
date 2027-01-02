@@ -17,6 +17,17 @@ import type { components } from "./schema";
 export type Encryption = components["schemas"]["Encryption"];
 export type WaitingMember = components["schemas"]["WaitingMember"];
 
+/** A chip that has another computer than when a project last sent it a job, which then gets none until a member accepts that. */
+export class ChangedComputerError extends Error {
+  constructor(
+    readonly chip: string,
+    /** Of the key of its runner now. */
+    readonly fingerprint: string,
+  ) {
+    super(`${chip} has another computer`);
+  }
+}
+
 /** How a project is encrypted, and what one still has to do to open it. */
 export function getEncryptionQuery(projectId: string) {
   return queryOptions({
@@ -45,5 +56,29 @@ export async function acceptKey(projectId: string, code: string) {
   await client.PUT("/projects/{id}/encryption/key", {
     params: { path: { id: projectId } },
     body: { code },
+  });
+}
+
+/**
+ * Makes sure that a chip has the computer that the members of an encrypted project know.
+ *
+ * @throws ChangedComputerError if it has another one
+ */
+export async function checkComputer(projectId: string, chip: string) {
+  const { data } = await client.GET("/projects/{id}/encryption", {
+    params: { path: { id: projectId } },
+  });
+  const changed = data!.changed_devices.find(({ device }) => device === chip);
+  if (changed) throw new ChangedComputerError(chip, changed.fingerprint);
+}
+
+/** Has a project send its jobs to the computer that a chip has now. */
+export async function acceptComputer(
+  projectId: string,
+  { chip, fingerprint }: ChangedComputerError,
+) {
+  await client.PUT("/projects/{id}/encryption/devices/{device}", {
+    params: { path: { id: projectId, device: chip } },
+    body: { fingerprint },
   });
 }

@@ -47,7 +47,7 @@ export function JobActions({ job, isOwn, onKeep, onDeleted }: Props) {
     <div className="grid gap-3">
       <ErrorText error={keeping.error} />
       <div className="flex flex-wrap justify-end gap-2">
-        {job.circuits_url && (
+        {job.circuits_url && !job.locked_reason && (
           <Button
             variant="outline"
             onClick={() => keeping.mutate()}
@@ -57,7 +57,7 @@ export function JobActions({ job, isOwn, onKeep, onDeleted }: Props) {
             Save to files
           </Button>
         )}
-        {job.download_url && (
+        {job.download_url && !job.locked_reason && (
           <Button variant="outline" asChild>
             <a href={job.download_url} download>
               <Download className="mr-2 h-4 w-4" />
