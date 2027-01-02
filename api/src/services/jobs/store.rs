@@ -495,10 +495,11 @@ impl Jobs {
             .await?)
     }
 
-    /// Drops what is encrypted of a job, with its keys.
+    /// Drops what is in a job, with its keys. The reason of one that was encrypted stays, as it quotes nothing.
     pub(crate) async fn empty(&self, id: &str) -> Result<(), JobError> {
         sqlx::query(
             "UPDATE jobs SET sealed_key = '', token_key = '', sealed_runner = NULL, given_to = NULL, sealed_reason = NULL, \
+             reason = CASE WHEN sealed_key IS NULL THEN NULL ELSE reason END, \
              circuit_name = NULL, result = NULL, kept_bytes = 0, data = CASE WHEN data = 'none' THEN 'none' ELSE 'missing' END \
              WHERE id = $1",
         )

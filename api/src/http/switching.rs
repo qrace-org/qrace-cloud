@@ -115,6 +115,8 @@ impl Shared {
             transaction, after, ..
         } = conversion;
         transaction.commit().await.map_err(DbError::from)?;
+        // It may have been looked after when it was encrypted before.
+        self.courier.look_again(after.id());
         self.courier.look_after(&after);
         Ok(())
     }

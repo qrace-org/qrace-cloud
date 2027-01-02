@@ -12,6 +12,8 @@
 
 //! Turning the encryption of a project on and off, with files and jobs in it.
 
+use std::time::Duration;
+
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -24,6 +26,7 @@ use crate::utils::runner::Socket;
 
 const POST: Method = Method::POST;
 const PUT: Method = Method::PUT;
+const PATIENCE: Duration = Duration::from_secs(10);
 /// A word in all that is in a project, and in nothing else.
 const SECRET: &str = "bell";
 /// Whatever the database has of files and jobs that may quote them.
@@ -79,14 +82,14 @@ async fn run_job(lab: &mut Lab, link: &mut Socket) -> Ticket {
 async fn wait_for_copies(browser: &Browser<'_>, id: &str, are_there: bool) {
     let path = format!("/api/v1/projects/{id}");
     while browser.get(&path).await.json()["has_clear_copies"] != are_there {
-        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        tokio::time::sleep(Duration::from_millis(5)).await;
     }
 }
 
 /// Waits until nothing in the clear is left in the cloud, whatever the devices have.
 async fn wait_until_sealed(cloud: &TestCloud) {
     while count_secrets(cloud).await != 0 {
-        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        tokio::time::sleep(Duration::from_millis(5)).await;
     }
 }
 
@@ -180,6 +183,26 @@ async fn jobs_from_before_are_encrypted_and_deleted_at_their_device() {
     let new = json!({"device": "loke"});
     let created = lab.shared.cloud.send_with(&token, POST, JOBS, &new).await;
     assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+}
+
+#[tokio::test]
+async fn jobs_of_a_project_that_is_encrypted_for_the_second_time_are_encrypted_too() {
+    let mut lab = Lab::start("").await;
+    let mut link = lab.open_link().await;
+    run_job(&mut lab, &mut link).await;
+    lab.close_link(link).await;
+    let cloud = &lab.shared.cloud;
+    let ada = sign_in(&lab.shared, "ada").await;
+    let id = read_id(&get_project(&ada).await);
+    set_encryption(&ada, &id, true).await;
+    wait_until_sealed(cloud).await;
+    set_encryption(&ada, &id, false).await;
+    assert!(count_secrets(cloud).await > 0);
+
+    set_encryption(&ada, &id, true).await;
+
+    let sealed = tokio::time::timeout(PATIENCE, wait_until_sealed(cloud)).await;
+    assert!(sealed.is_ok(), "a job is still in the clear");
 }
 
 #[tokio::test]
@@ -319,6 +342,8 @@ async fn jobs_of_a_project_that_goes_before_they_are_encrypted_are_emptied() {
     cloud.run_sql(note).await;
     let leave = "UPDATE jobs SET project_id = NULL";
     cloud.run_sql(leave).await;
+    let fail = "UPDATE jobs SET status = 'failed', reason = 'no gate bell'";
+    cloud.run_sql(fail).await;
 
     cloud.cloud.clean_up().await;
 
