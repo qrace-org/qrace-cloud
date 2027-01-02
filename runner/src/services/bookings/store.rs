@@ -18,18 +18,91 @@ use serde::Serialize;
 use crate::libs::config;
 use crate::libs::db::sql::{Row, Value, page};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
+use crate::services::bookings::{Holder, TaskType};
 
-/// A user's booking of a device
+/// the scope of a booking for its user
+pub const INDIVIDUAL_SCOPE: &str = "individual";
+/// the scope of a booking for a project
+pub const PROJECT_SCOPE: &str = "project";
+
+/// A user's booking of a device, for themselves or for a project
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(into = "ShownBooking")]
 pub struct Booking {
     pub id: String,
     pub device_name: String,
     pub user_id: Option<String>,
-    #[serde(serialize_with = "serialize_time")]
+    /// the project that it is for; without one, it is for its user
+    pub project_id: Option<String>,
     pub start_utc: DateTime<Utc>,
-    #[serde(serialize_with = "serialize_time")]
     pub end_utc: DateTime<Utc>,
     pub total_duration: f64,
+    /// what of theirs runs in it
+    pub task_types: Vec<TaskType>,
+    /// whether an admin of the cloud has still to approve it. It holds its time until it starts
+    pub is_pending: bool,
+}
+
+impl Booking {
+    /// Whether work of the type runs in it
+    pub fn is_for(&self, task_type: TaskType) -> bool {
+        self.task_types.contains(&task_type)
+    }
+
+    /// Whose jobs run in it; none if it is for calibration alone
+    pub fn get_holder_of_jobs(&self) -> Option<Holder> {
+        self.get_holder()
+            .filter(|_| self.is_for(TaskType::Ordinary))
+    }
+
+    /// Who it is for; none once its user is deleted
+    pub fn get_holder(&self) -> Option<Holder> {
+        match &self.project_id {
+            Some(id) => Some(Holder::Project(id.clone())),
+            None => self.user_id.clone().map(Holder::User),
+        }
+    }
+}
+
+/// A booking as the API shows it
+#[derive(Serialize)]
+struct ShownBooking {
+    id: String,
+    device_name: String,
+    user_id: Option<String>,
+    scope: &'static str,
+    project_id: Option<String>,
+    #[serde(serialize_with = "serialize_time")]
+    start_utc: DateTime<Utc>,
+    #[serde(serialize_with = "serialize_time")]
+    end_utc: DateTime<Utc>,
+    total_duration: f64,
+    task_types: Vec<TaskType>,
+    status: &'static str,
+}
+
+impl From<Booking> for ShownBooking {
+    fn from(booking: Booking) -> Self {
+        Self {
+            id: booking.id,
+            device_name: booking.device_name,
+            user_id: booking.user_id,
+            scope: match booking.project_id {
+                Some(_) => PROJECT_SCOPE,
+                None => INDIVIDUAL_SCOPE,
+            },
+            project_id: booking.project_id,
+            start_utc: booking.start_utc,
+            end_utc: booking.end_utc,
+            total_duration: booking.total_duration,
+            task_types: booking.task_types,
+            status: if booking.is_pending {
+                "pending"
+            } else {
+                "approved"
+            },
+        }
+    }
 }
 
 /// A column that bookings can be sorted by
@@ -87,8 +160,8 @@ pub struct BookingQuery {
 }
 
 /// The bookings' rows
-const BOOKING: &str =
-    "SELECT id, device_name, user_id, start_utc, end_utc, total_duration FROM booking";
+const BOOKING: &str = "SELECT id, device_name, user_id, project_id, start_utc, end_utc, \
+                       total_duration, task_types, is_pending FROM booking";
 
 /// The device's booking of the id, if there is one
 pub async fn get(db: &Db, device_name: &str, id: &str) -> Result<Option<Booking>, DbError> {
@@ -123,6 +196,92 @@ pub(crate) async fn delete_ended_before(
     )
     .await?;
     Ok(())
+}
+
+/// Deletes the device's bookings that nobody has approved by the time that they start
+pub(crate) async fn delete_undecided(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND is_pending = $2 AND start_utc <= $3",
+        &[device_name.into(), true.into(), now.into()],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Deletes the device's bookings for calibration of the user that have not ended
+pub async fn delete_calibrations_of(
+    db: &Db,
+    device_name: &str,
+    user_id: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    let calibration = format!("%{}%", TaskType::Calibration.name());
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND user_id = $2 AND end_utc > $3 \
+         AND task_types LIKE $4",
+        &[
+            device_name.into(),
+            user_id.into(),
+            now.into(),
+            (&calibration).into(),
+        ],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Deletes the device's bookings for the project that have not ended
+pub async fn delete_of_project(
+    db: &Db,
+    device_name: &str,
+    project_id: &str,
+    now: DateTime<Utc>,
+) -> Result<(), DbError> {
+    db.execute(
+        "DELETE FROM booking WHERE device_name = $1 AND project_id = $2 AND end_utc > $3",
+        &[device_name.into(), project_id.into(), now.into()],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Approves the booking, if it has not started and still has these times; whether it did. One that is approved
+/// already stays so, as the cloud may ask twice
+pub(crate) async fn set_approved(
+    db: &Db,
+    booking: &Booking,
+    now: DateTime<Utc>,
+) -> Result<bool, DbError> {
+    let changed = db
+        .execute(
+            "UPDATE booking SET is_pending = $1 WHERE device_name = $2 AND id = $3 \
+             AND start_utc = $4 AND end_utc = $5 AND start_utc > $6",
+            &[
+                false.into(),
+                (&booking.device_name).into(),
+                (&booking.id).into(),
+                booking.start_utc.into(),
+                booking.end_utc.into(),
+                now.into(),
+            ],
+        )
+        .await?;
+    Ok(changed > 0)
+}
+
+/// Deletes the device's booking of the id, if it waits for approval; whether it did
+pub(crate) async fn delete_pending(db: &Db, device_name: &str, id: &str) -> Result<bool, DbError> {
+    let deleted = db
+        .execute(
+            "DELETE FROM booking WHERE device_name = $1 AND id = $2 AND is_pending = $3",
+            &[device_name.into(), id.into(), true.into()],
+        )
+        .await?;
+    Ok(deleted > 0)
 }
 
 /// The device's bookings that the query asks for
@@ -161,15 +320,18 @@ pub async fn insert(
 ) -> Result<(), DbError> {
     transaction
         .execute(
-            "INSERT INTO booking (id, device_name, user_id, start_utc, end_utc, \
-         total_duration) VALUES ($1, $2, $3, $4, $5, $6)",
+            "INSERT INTO booking (id, device_name, user_id, project_id, start_utc, end_utc, \
+             total_duration, task_types, is_pending) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
             &[
                 (&booking.id).into(),
                 (&booking.device_name).into(),
                 booking.user_id.as_deref().into(),
+                booking.project_id.as_deref().into(),
                 booking.start_utc.into(),
                 booking.end_utc.into(),
                 booking.total_duration.into(),
+                (&write_task_types(&booking.task_types)).into(),
+                booking.is_pending.into(),
             ],
         )
         .await?;
@@ -191,7 +353,7 @@ pub(crate) async fn take(
     Ok(removed > 0)
 }
 
-/// The device's booking that now is within, ends included
+/// The device's approved booking that now is within, ends included
 pub async fn active(
     db: &Db,
     device_name: &str,
@@ -200,9 +362,10 @@ pub async fn active(
     let rows = db
         .fetch(
             &format!(
-                "{BOOKING} WHERE device_name = $1 AND start_utc <= $2 AND end_utc >= $2 LIMIT 1"
+                "{BOOKING} WHERE device_name = $1 AND start_utc <= $2 AND end_utc >= $2 \
+                 AND is_pending = $3 LIMIT 1"
             ),
-            &[device_name.into(), now.into()],
+            &[device_name.into(), now.into(), false.into()],
         )
         .await?;
     rows.first().map(read_booking).transpose()
@@ -225,25 +388,45 @@ pub async fn next(
     rows.first().map(read_booking).transpose()
 }
 
-/// When the booker last had a job executing, or else when their booking started
-pub async fn booker_active_at(
+/// The device's first booking for calibration that is under way or to come
+pub async fn next_calibration(
+    db: &Db,
+    device_name: &str,
+    now: DateTime<Utc>,
+) -> Result<Option<Booking>, DbError> {
+    let calibration = format!("%{}%", TaskType::Calibration.name());
+    let sql = format!(
+        "{BOOKING} WHERE device_name = $1 AND end_utc >= $2 AND task_types LIKE $3 \
+         AND (is_pending = $4 OR start_utc > $2) ORDER BY start_utc LIMIT 1"
+    );
+    let values = [
+        device_name.into(),
+        now.into(),
+        (&calibration).into(),
+        false.into(),
+    ];
+    let rows = db.fetch(&sql, &values).await?;
+    rows.first().map(read_booking).transpose()
+}
+
+/// When a job of whose the booking is last executed, or else when the booking started
+pub async fn holder_active_at(
     db: &Db,
     device_name: &str,
     booking: &Booking,
     now: DateTime<Utc>,
 ) -> Result<DateTime<Utc>, DbError> {
-    let rows = db
-        .fetch(
-            "SELECT stage, status, executed_at, updated_at FROM job \
-             WHERE device_name = $1 AND user_id = $2 \
-             AND (stage = 'EXEC_W' OR executed_at >= $3)",
-            &[
-                device_name.into(),
-                booking.user_id.as_deref().into(),
-                booking.start_utc.into(),
-            ],
-        )
-        .await?;
+    let Some(holder) = booking.get_holder() else {
+        return Ok(booking.start_utc);
+    };
+    let (column, id) = holder.get_job_column();
+    let sql = format!(
+        "SELECT stage, status, executed_at, updated_at FROM job \
+         WHERE device_name = $1 AND {column} = $2 \
+         AND (stage = 'EXEC_W' OR executed_at >= $3)"
+    );
+    let values = [device_name.into(), id.into(), booking.start_utc.into()];
+    let rows = db.fetch(&sql, &values).await?;
     let mut active_at = booking.start_utc;
     for row in &rows {
         let status = row.text(1)?;
@@ -317,8 +500,22 @@ fn read_booking(row: &Row) -> Result<Booking, DbError> {
         id: row.text(0)?,
         device_name: row.text(1)?,
         user_id: row.opt_text(2)?,
-        start_utc: row.time(3)?,
-        end_utc: row.time(4)?,
-        total_duration: row.float(5)?,
+        project_id: row.opt_text(3)?,
+        start_utc: row.time(4)?,
+        end_utc: row.time(5)?,
+        total_duration: row.float(6)?,
+        task_types: read_task_types(&row.text(7)?),
+        is_pending: row.bool(8)?,
     })
+}
+
+/// The task types as the table has them
+fn write_task_types(task_types: &[TaskType]) -> String {
+    let names: Vec<&str> = task_types.iter().map(|kind| kind.name()).collect();
+    names.join(",")
+}
+
+/// The task types of a row
+fn read_task_types(names: &str) -> Vec<TaskType> {
+    names.split(',').filter_map(TaskType::from_name).collect()
 }

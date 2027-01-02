@@ -113,7 +113,10 @@ pub async fn keep_link(
             // The link first, as there is nothing to do before it is open.
             biased;
             reason = shared.links.keep(&device, runner, socket, until) => reason,
-            never = shared.courier.attend(&device, opened_at) => match never {},
+            never = async {
+                shared.forget_soon();
+                shared.courier.attend(&device, opened_at).await
+            } => match never {},
         };
         tracing::warn!("{device} lost its link: {reason}");
         note_online(&shared, &device).await;

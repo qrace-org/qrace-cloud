@@ -261,7 +261,7 @@ pub async fn get_my_data(
         notices: convert(shared.notices.list(id, false, 0, ALL).await?),
         refused_mail: convert(shared.notices.get_mail_refusals(id).await?),
         changes: shared.list_changes(id).await?,
-        user: user.into(),
+        user: shared.show_user(user).await?,
     };
     Ok(Json(data))
 }

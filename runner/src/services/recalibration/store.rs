@@ -211,18 +211,28 @@ pub struct Claimed {
     pub recipe: Option<String>,
 }
 
-/// Starts the device's recalibration due first, of whatever recipe, if one is due, having
-/// scheduled the next of one that repeats. A recipe not among `recipes`, those
+/// Starts the device's recalibration due first, of whatever recipe, of those that are likely to end
+/// by `free_until`, if it is given, having scheduled the next of one that repeats. A recipe not among `recipes`, those
 /// configured, gets no next one
 pub async fn claim_due(
     db: &Db,
     device_name: &str,
     next_id: &str,
     now: DateTime<Utc>,
+    free_until: Option<DateTime<Utc>>,
     recipes: &[&str],
 ) -> Result<Option<Claimed>, DbError> {
     let mut transaction = db.begin_immediate().await?;
-    let Some((claimed, interval)) = find_due(db, &mut transaction, device_name, now).await? else {
+    let due = find_due(db, &mut transaction, device_name, now).await?;
+    let mut fitting = None;
+    for (claimed, interval) in due {
+        let recipe = claimed.recipe.as_deref();
+        if fits(&mut transaction, device_name, recipe, now, free_until).await? {
+            fitting = Some((claimed, interval));
+            break;
+        }
+    }
+    let Some((claimed, interval)) = fitting else {
         return Ok(None);
     };
     transaction
@@ -414,29 +424,58 @@ async fn unschedule_full(
     Ok(())
 }
 
-/// The device's recalibration due first, if one is due, with the interval it repeats at
+/// The device's recalibrations that are due, the first first, each with the interval it repeats at
 async fn find_due(
     db: &Db,
     transaction: &mut ImmediateTransaction,
     device_name: &str,
     now: DateTime<Utc>,
-) -> Result<Option<(Claimed, Option<f64>)>, DbError> {
+) -> Result<Vec<(Claimed, Option<f64>)>, DbError> {
     let sql = format!(
         "SELECT id, recipe, interval FROM recalibration WHERE device_name = $1 \
-         AND status = 'scheduled' AND due_at <= $2 ORDER BY due_at LIMIT 1{}",
+         AND status = 'scheduled' AND due_at <= $2 ORDER BY due_at{}",
         db.for_update()
     );
     let rows = transaction
         .fetch(&sql, &[device_name.into(), now.into()])
         .await?;
+    let read = |row: &Row| {
+        let claimed = Claimed {
+            id: row.text(0)?,
+            recipe: row.opt_text(1)?,
+        };
+        Ok((claimed, row.opt_float(2)?))
+    };
+    rows.iter().map(read).collect()
+}
+
+/// Whether a recalibration of the recipe is likely to end by the time, as the last that finished took
+/// no longer than what is left. One that never finished is, as nobody knows how long it takes
+async fn fits(
+    transaction: &mut ImmediateTransaction,
+    device_name: &str,
+    recipe: Option<&str>,
+    now: DateTime<Utc>,
+    free_until: Option<DateTime<Utc>>,
+) -> Result<bool, DbError> {
+    let Some(free_until) = free_until else {
+        return Ok(true);
+    };
+    let left = free_until - now;
+    if left <= TimeDelta::zero() {
+        return Ok(false);
+    }
+    let sql = "SELECT started_at, ended_at FROM recalibration WHERE device_name = $1 \
+               AND COALESCE(recipe, '') = $2 AND status = 'finished' \
+               ORDER BY ended_at DESC LIMIT 1";
+    let values = [device_name.into(), recipe.unwrap_or_default().into()];
+    let rows = transaction.fetch(sql, &values).await?;
     let Some(row) = rows.first() else {
-        return Ok(None);
+        return Ok(true);
     };
-    let claimed = Claimed {
-        id: row.text(0)?,
-        recipe: row.opt_text(1)?,
-    };
-    Ok(Some((claimed, row.opt_float(2)?)))
+    let (started_at, ended_at) = (row.opt_time(0)?, row.opt_time(1)?);
+    let took = started_at.zip(ended_at).map(|(start, end)| end - start);
+    Ok(took.is_none_or(|took| took <= left))
 }
 
 /// The time `seconds` after or before `time`, to the millisecond

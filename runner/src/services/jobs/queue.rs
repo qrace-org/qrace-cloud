@@ -19,7 +19,7 @@ use crate::libs::config;
 use crate::libs::db::sql::{Row, Value};
 use crate::libs::db::{Db, DbError, ImmediateTransaction};
 use crate::services::bookings;
-use crate::services::bookings::Booking;
+use crate::services::bookings::{Booking, TaskType};
 use crate::services::jobs::job::{Job, Stage};
 
 /// The statuses of a job that has ended
@@ -43,7 +43,7 @@ pub struct ExecutionClaim<'r> {
     /// the public key of this runner, without which it claims no job of an encrypted project
     pub runner: Option<&'r str>,
     pub now: DateTime<Utc>,
-    /// how long a booker may leave their booking unused before others' jobs run in it
+    /// how long those who a booking is for may leave it unused before others' jobs run in it
     pub max_idle: TimeDelta,
 }
 
@@ -64,9 +64,9 @@ pub async fn claim_oldest(
     claim_first(transaction, device_name, queue, now, rows).await
 }
 
-/// Claims the device's job the bookings let execute now: the booker's oldest that fits
-/// what is left of their booking, or, once they are idle, or outside bookings, the
-/// oldest of anyone's that ends before the next booking
+/// Claims the device's job the bookings let execute now: the oldest of those who the booking is
+/// for that fits what is left of it, or, once they are idle, or outside bookings, the oldest of
+/// anyone's that ends before the next booking. In a booking for calibration no job of others runs
 pub async fn claim_next_execution(
     db: &Db,
     device_name: &str,
@@ -77,16 +77,16 @@ pub async fn claim_next_execution(
     let next = bookings::next(db, device_name, now).await?;
     let active = bookings::active(db, device_name, now).await?;
     // before the transaction, as it reads through a connection of its own
-    let booker_active_at = find_booker_active_at(db, device_name, active.as_ref(), now).await?;
+    let holder_active_at = find_holder_active_at(db, device_name, active.as_ref(), now).await?;
     let mut transaction = db.begin_immediate().await?;
     // So the last will be first, and the first last. (Matthew 20:16)
-    if let (Some(booking), Some(active_at)) = (&active, booker_active_at) {
-        let rows = fetch_booker_rows(db, &mut transaction, device_name, booking, claim).await?;
+    if let (Some(booking), Some(active_at)) = (&active, holder_active_at) {
+        let rows = fetch_holder_rows(db, &mut transaction, device_name, booking, claim).await?;
         if !rows.is_empty() {
             return claim_first(transaction, device_name, queue, now, rows).await;
         }
-        // the booking is still theirs to use
-        if now - active_at < max_idle {
+        // the booking is still theirs to use, one for calibration until its end
+        if booking.is_for(TaskType::Calibration) || now - active_at < max_idle {
             return Ok(None);
         }
     }
@@ -155,22 +155,24 @@ pub async fn move_waiting(
     Ok(true)
 }
 
-/// Whether the job, a booker's, was asked to wait for the time outside bookings
-pub async fn is_booking_excluded(
+/// Whether the job is of those who the booking is for, and was not asked to wait for the time
+/// outside bookings. No job is if the booking is for calibration alone
+pub async fn is_booked_for(
     db: &Db,
     device_name: &str,
     job_id: &str,
+    booking: &Booking,
 ) -> Result<bool, DbError> {
-    let rows = db
-        .fetch(
-            "SELECT is_booking_excluded FROM job WHERE device_name = $1 AND job_id = $2",
-            &[device_name.into(), job_id.into()],
-        )
-        .await?;
-    match rows.first() {
-        Some(row) => row.bool(0),
-        None => Ok(false),
-    }
+    let Some(holder) = booking.get_holder_of_jobs() else {
+        return Ok(false);
+    };
+    let (column, id) = holder.get_job_column();
+    let sql = format!(
+        "SELECT 1 FROM job WHERE device_name = $1 AND job_id = $2 AND is_booking_excluded = $3 \
+         AND {column} = $4"
+    );
+    let values = [device_name.into(), job_id.into(), false.into(), id.into()];
+    Ok(!db.fetch(&sql, &values).await?.is_empty())
 }
 
 /// Records when the job's execution ended and the file of its results; false if the
@@ -272,8 +274,8 @@ fn get_claimable_query(more: &str) -> String {
     ))
 }
 
-/// When the booker of the booking under way was last active; none outside a booking
-async fn find_booker_active_at(
+/// When those who the booking under way is for were last active; none outside a booking
+async fn find_holder_active_at(
     db: &Db,
     device_name: &str,
     active: Option<&Booking>,
@@ -282,26 +284,30 @@ async fn find_booker_active_at(
     let Some(booking) = active else {
         return Ok(None);
     };
-    let active_at = bookings::booker_active_at(db, device_name, booking, now).await?;
+    let active_at = bookings::holder_active_at(db, device_name, booking, now).await?;
     Ok(Some(active_at))
 }
 
-/// The booker's oldest job waiting to execute that fits what is left of their booking
-async fn fetch_booker_rows(
+/// The oldest job waiting to execute of those who the booking is for that fits what is left of it
+async fn fetch_holder_rows(
     db: &Db,
     transaction: &mut ImmediateTransaction,
     device_name: &str,
     booking: &Booking,
     claim: ExecutionClaim<'_>,
 ) -> Result<Vec<Row>, DbError> {
-    let sql = get_claimable_query(
-        " AND user_id = $4 AND is_booking_excluded = $5 AND estimated_duration <= $6",
-    ) + db.for_update();
+    let Some(holder) = booking.get_holder_of_jobs() else {
+        return Ok(Vec::new());
+    };
+    let (column, id) = holder.get_job_column();
+    let sql = get_claimable_query(&format!(
+        " AND {column} = $4 AND is_booking_excluded = $5 AND estimated_duration <= $6"
+    )) + db.for_update();
     let values = [
         device_name.into(),
         Stage::ExecQ.name().into(),
         claim.runner.into(),
-        booking.user_id.as_deref().into(),
+        id.into(),
         false.into(),
         get_seconds_between(claim.now, booking.end_utc).into(),
     ];

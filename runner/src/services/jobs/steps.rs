@@ -172,16 +172,15 @@ async fn run_within_limit<T>(
     limits.run(seconds, extra, task, || pool.until_free()).await
 }
 
-/// Leaves the preprocessed job for the bookings to let execute, or fails a booker's that is
-/// too long for what is left of their booking
+/// Leaves the preprocessed job for the bookings to let execute, or fails one that the
+/// booking under way is for, if it is too long for what is left of it
 async fn mark_preprocessed(device: &DeviceResources, job: &Job) -> Result<(), JobError> {
     let now = Utc::now();
     let booking = bookings::active(&device.db, device.name(), now).await?;
     if let Some(booking) = booking {
         let left = (booking.end_utc - now).num_microseconds().unwrap_or(0) as f64 / 1e6;
-        if booking.user_id == job.user_id
-            && !queue::is_booking_excluded(&device.db, device.name(), &job.job_id).await?
-            && job.estimated_duration.unwrap_or(0.0) > left
+        if job.estimated_duration.unwrap_or(0.0) > left
+            && queue::is_booked_for(&device.db, device.name(), &job.job_id, &booking).await?
         {
             let reason = "job too long for the time left in the booking";
             return fail_job(device, &job.job_id, reason).await;

@@ -104,6 +104,47 @@ async fn a_user_books_a_device_for_themselves() {
     assert_eq!(cancel.what(), expected);
 }
 
+/// Moves a booking of the user's, which the runner lists before it answers.
+async fn move_own(
+    browser: &Browser<'_>,
+    link: &mut Socket,
+    booking: &Value,
+    times: &Value,
+    (status, answer): (u16, Value),
+) -> (Answer, Asked) {
+    let path = format!("{LOKE}/bookings/{ID}");
+    let page = json!({"skip": 0, "limit": 200, "data": [booking]}).to_string();
+    let answer = answer.to_string();
+    tokio::join!(browser.change(Method::PUT, &path, times), async {
+        let asked = link.read_request().await;
+        link.answer(&asked, 200, page.as_bytes()).await;
+        let asked = link.read_request().await;
+        link.answer(&asked, status, answer.as_bytes()).await;
+        asked
+    })
+}
+
+#[tokio::test]
+async fn a_booking_for_a_project_is_moved_by_one_who_could_make_it() {
+    let (shared, mut link) = start().await;
+    let ada = shared.sign_in("ada").await;
+    let bob = shared.sign_in("bob").await;
+    let of_ada = ada.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let of_bob = bob.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let times = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z"});
+    let mut booking = write_booking(&get_id(&ada).await);
+    booking["project_id"] = of_ada;
+
+    let (moved, _) = move_own(&ada, &mut link, &booking, &times, (200, booking.clone())).await;
+    booking["project_id"] = of_bob;
+    let page = json!({"skip": 0, "limit": 200, "data": [booking]});
+    let path = format!("/bookings/{ID}");
+    let (refused, _) = change(&ada, &mut link, (Method::PUT, &path, times), (200, page)).await;
+
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+    assert_eq!(refused.status, StatusCode::NOT_FOUND, "{}", refused.body);
+}
+
 #[tokio::test]
 async fn a_user_moves_a_booking_by_the_rules_of_a_new_one() {
     let (shared, mut link) = start().await;
@@ -114,15 +155,17 @@ async fn a_user_moves_a_booking_by_the_rules_of_a_new_one() {
     let times = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z"});
     let backwards = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T09:00:00Z"});
     let new = (Method::PUT, &*path, times.clone());
+    let booking = write_booking(&id);
 
-    let (moved, asked) = change(&ada, &mut link, new.clone(), (200, write_booking(&id))).await;
+    let (moved, asked) = move_own(&ada, &mut link, &booking, &times, (200, booking.clone())).await;
     let full = (409, json!({"detail": "another booking is there"}));
-    let (refused, _) = change(&ada, &mut link, new.clone(), full).await;
+    let (refused, _) = move_own(&ada, &mut link, &booking, &times, full).await;
     let full_path = format!("{LOKE}{path}");
     let backwards = ada.change(Method::PUT, &full_path, &backwards).await;
     shared.cloud.run_sql("UPDATE projects SET qpu_us = 0").await;
-    let without_time = ada.change(Method::PUT, &full_path, &times).await;
-    let (by_admin, _) = change(&root, &mut link, new, (200, write_booking(&id))).await;
+    let page = json!({"skip": 0, "limit": 200, "data": [booking]});
+    let (without_time, _) = change(&ada, &mut link, new.clone(), (200, page)).await;
+    let (by_admin, _) = move_own(&root, &mut link, &booking, &times, (200, booking.clone())).await;
 
     assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
     assert_eq!(moved.json()["id"], ID);
@@ -167,8 +210,8 @@ async fn everyone_who_looks_hears_of_a_booking() {
     change(&ada, &mut link, new.clone(), refusal).await;
     change(&ada, &mut link, new, (200, write_booking("ada"))).await;
     let times = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z"});
-    let moved = (Method::PUT, &*format!("/bookings/{ID}"), times);
-    change(&ada, &mut link, moved, (200, write_booking("ada"))).await;
+    let booking = write_booking("ada");
+    move_own(&ada, &mut link, &booking, &times, (200, booking.clone())).await;
     change(&ada, &mut link, old, (200, json!({}))).await;
 
     for _ in 0..3 {
@@ -231,6 +274,94 @@ async fn whose_a_booking_is_only_they_and_administrators_see() {
             "GET /loke/bookings?sort=start_utc&skip=0&limit=50&min_end_utc=2027-01-01T00%3A00%3A00.000Z&user_id={id}"
         )
     );
+}
+
+#[tokio::test]
+async fn a_member_books_for_a_project_which_only_members_and_administrators_see() {
+    let (shared, mut link) = start().await;
+    let ada = shared.sign_in("ada").await;
+    let bob = shared.sign_in("bob").await;
+    let root = shared.sign_in("root").await;
+    let id = get_id(&ada).await;
+    let project = ada.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let mut booking = write_booking(&id);
+    booking["scope"] = json!("project");
+    booking["project_id"] = project.clone();
+    let page = json!({"skip": 0, "limit": 50, "data": [booking]});
+    let for_project = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z",
+        "scope": "project", "project_id": project});
+    let new = (Method::POST, "/bookings", for_project.clone());
+
+    let (made, asked) = change(&ada, &mut link, new, (200, booking.clone())).await;
+    let path = format!("{LOKE}/bookings");
+    let by_stranger = bob.change(Method::POST, &path, &for_project).await;
+    let mut seen = Vec::new();
+    for browser in [&ada, &bob, &root] {
+        let (answer, _) = get(browser, &mut link, "/bookings", page.clone()).await;
+        let shown = answer.json()["data"][0].clone();
+        seen.push((shown["scope"].clone(), shown["project_id"].clone()));
+    }
+
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    assert_eq!(made.json()["project_id"], project);
+    assert_eq!(asked.json()["scope"], "project");
+    assert_eq!(asked.json()["project_id"], project);
+    assert_eq!(by_stranger.status, StatusCode::NOT_FOUND);
+    let scope = json!("project");
+    let of_member = (scope.clone(), project);
+    let of_stranger = (scope, Value::Null);
+    assert_eq!(seen, [of_member.clone(), of_stranger, of_member]);
+}
+
+#[tokio::test]
+async fn a_runner_that_knows_no_projects_is_too_old_to_be_booked_for_one() {
+    let (shared, mut link) = start().await;
+    let ada = shared.sign_in("ada").await;
+    let project = ada.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let booking = write_booking(&get_id(&ada).await);
+    let new = json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z",
+        "scope": "project", "project_id": project});
+
+    let path = format!("{LOKE}/bookings");
+    for (status, is_said_to_stay) in [(200, false), (403, true)] {
+        let (answer, cancelled) = tokio::join!(ada.change(Method::POST, &path, &new), async {
+            let asked = link.read_request().await;
+            let booking = booking.to_string();
+            link.answer(&asked, 200, booking.as_bytes()).await;
+            let asked = link.read_request().await;
+            link.answer(&asked, status, b"{}").await;
+            asked
+        });
+
+        assert_eq!(answer.status, StatusCode::BAD_GATEWAY, "{}", answer.body);
+        let is_told = answer.body.contains("has booked it for you alone");
+        assert_eq!(is_told, is_said_to_stay, "{}", answer.body);
+        let expected = format!("POST /loke/bookings/{ID}/cancel");
+        assert_eq!(cancelled.what(), expected);
+    }
+}
+
+#[tokio::test]
+async fn a_booking_names_a_project_if_it_is_for_one_and_only_then() {
+    let (shared, _link) = start().await;
+    let ada = shared.sign_in("ada").await;
+    let project = ada.get("/api/v1/projects").await.json()["data"][0]["id"].clone();
+    let path = format!("{LOKE}/bookings");
+    for more in [
+        json!({"scope": "project"}),
+        json!({"scope": "individual", "project_id": project}),
+        json!({"project_id": project}),
+    ] {
+        let mut new =
+            json!({"starts_at": "2027-01-01T10:00:00Z", "ends_at": "2027-01-01T10:01:00Z"});
+        new.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+
+        let answer = ada.change(Method::POST, &path, &new).await;
+
+        assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY, "{more}");
+    }
 }
 
 #[tokio::test]

@@ -343,6 +343,7 @@ pub async fn delete_project(
     let member_ids = members.into_iter().map(|user| user.id).collect();
     shared.watchers.tell_of_project(&id, member_ids);
     shared.note(&caller.user, "delete-project", &id).await?;
+    shared.forget_soon();
     Ok(StatusCode::NO_CONTENT)
 }
 

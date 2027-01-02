@@ -12,6 +12,8 @@
 
 //! Projects, which have time on the devices.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use sqlx::any::AnyRow;
 use sqlx::{Any, Executor, Row, Transaction};
@@ -19,6 +21,7 @@ use uuid::Uuid;
 
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
+use crate::services::accounts::calibrators::{Cancellation, insert_cancellation};
 use crate::services::accounts::error::AccountError;
 use crate::services::accounts::project_keys::check_may_leave;
 use crate::services::accounts::users::{User, read_user};
@@ -393,7 +396,7 @@ impl Projects {
         self.get(id).await
     }
 
-    /// Deletes a project, with its tokens.
+    /// Deletes a project, with its tokens, and notes that each device is to cancel its bookings.
     ///
     /// # Errors
     ///
@@ -404,10 +407,14 @@ impl Projects {
                 "a personal project goes with its user".to_owned(),
             ));
         }
+        let mut transaction = self.db.begin().await?;
         sqlx::query("DELETE FROM projects WHERE id = $1")
             .bind(id)
-            .execute(self.db.pool())
+            .execute(&mut *transaction)
             .await?;
+        let bookings = Cancellation::Project(id.to_owned());
+        insert_cancellation(&mut transaction, &bookings, None).await?;
+        transaction.commit().await?;
         Ok(())
     }
 
@@ -425,6 +432,17 @@ impl Projects {
         .fetch_all(self.db.pool())
         .await?;
         Ok(rows.iter().map(read_user).collect::<Result<_, _>>()?)
+    }
+
+    /// Lists the ids of the projects that a user is a member of.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_ids(&self, user_id: &str) -> Result<HashSet<String>, AccountError> {
+        let ids = sqlx::query_scalar("SELECT project_id FROM project_members WHERE user_id = $1");
+        let ids: Vec<String> = ids.bind(user_id).fetch_all(self.db.pool()).await?;
+        Ok(ids.into_iter().collect())
     }
 
     /// Whether a user is a member of a project.

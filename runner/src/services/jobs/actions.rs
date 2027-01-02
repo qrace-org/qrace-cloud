@@ -23,7 +23,7 @@ use crate::libs::config::folders::{delete_job_files, wake_workers};
 use crate::libs::db::Db;
 use crate::services::devices::parameters;
 use crate::services::jobs::{
-    Job, JobError, JobStatus, JobsStore, Reason, SealedKey, Stage, updates,
+    Job, JobError, JobStatus, JobsStore, Queuing, Reason, SealedKey, Stage, updates,
 };
 
 /// A job file uploaded to the device
@@ -36,6 +36,8 @@ pub struct Upload<'u> {
     pub key: Option<SealedKey>,
     /// the seconds it is likely to run, as far as that is known before its circuits are compiled
     pub estimated_duration: f64,
+    /// the project that it is for, if the cloud says so
+    pub project_id: Option<String>,
     /// whether a booker's job waits for the time outside bookings
     pub is_booking_excluded: bool,
 }
@@ -63,14 +65,15 @@ pub async fn enqueue(
     let calibration_date = parameters::calibration(db, backend_name)
         .await?
         .last_calibrated;
-    let is_booking_excluded = upload.is_booking_excluded;
-    let key = upload.key.clone();
+    let queuing = Queuing {
+        project_id: upload.project_id.clone(),
+        is_booking_excluded: upload.is_booking_excluded,
+        key: upload.key.clone(),
+    };
     let job = get_queued_job(upload, backend_name, calibration_date, now);
     let received_file = keep_received(settings, content).await?;
     let place_file = || std::fs::rename(&received_file, &job_file);
-    let inserted = jobs
-        .insert_with_file(&job, is_booking_excluded, key.as_ref(), place_file)
-        .await;
+    let inserted = jobs.insert_with_file(&job, &queuing, place_file).await;
     if inserted.is_err() {
         // another upload took the id meanwhile
         let _ = tokio::fs::remove_file(&received_file).await;

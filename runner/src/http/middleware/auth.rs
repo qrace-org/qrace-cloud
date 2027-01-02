@@ -26,6 +26,8 @@ use crate::services::jobs::Job;
 
 /// What a request that nobody is shown to have sent is answered
 const UNAUTHENTICATED: &str = "user not authenticated";
+/// The header in which the cloud says that its user has leave to calibrate the device
+const CALIBRATOR_HEADER: &str = "x-qrace-is-calibrator";
 /// how much of what a client's header holds is logged, as anyone may send any
 const MAX_LOGGED_LENGTH: usize = 128;
 
@@ -198,12 +200,14 @@ pub(crate) async fn verify_cloud_user(
     let refused = || unauthorized(UNAUTHENTICATED);
     let header = |name: &str| request.header(name).ok_or_else(refused);
     let user_id = header("x-qrace-user-id")?;
+    let is_calibrator = request.header(CALIBRATOR_HEADER);
     let signed = SignedRequest {
         user_id: &user_id,
         nonce: &header("x-qrace-request-id")?,
         timestamp: &header("x-qrace-timestamp")?,
         signature: &header("x-qrace-signature")?,
         is_admin: &request.header("x-qrace-is-admin").unwrap_or_default(),
+        is_calibrator: is_calibrator.as_deref(),
         method: request.method.as_str(),
         path: request.path.split(['?', '#']).next().unwrap_or_default(),
     };
@@ -220,9 +224,32 @@ pub(crate) async fn verify_cloud_user(
 
 /// Whether the cloud's header calls the user an admin, which the signature does not have to back
 pub(crate) fn is_cloud_admin(request: &Request) -> bool {
-    request
-        .header("x-qrace-is-admin")
-        .is_some_and(|flag| flag.trim().to_lowercase() == "true")
+    is_true(request.header("x-qrace-is-admin"))
+}
+
+/// Whether a header was sent and is true
+fn is_true(flag: Option<String>) -> bool {
+    flag.is_some_and(|flag| flag.trim().to_lowercase() == "true")
+}
+
+/// Refuses a request of a user who may not calibrate the device, as the cloud or the laboratory says
+pub(crate) fn check_may_calibrate(device: &Device, request: &Request) -> Result<(), ApiError> {
+    check_calibration_allowed(device)?;
+    if !is_true(request.header(CALIBRATOR_HEADER)) {
+        let message = format!("you have no leave to calibrate {}", device.name());
+        return Err(forbidden(message));
+    }
+    Ok(())
+}
+
+/// Refuses whatever lets a user calibrate the device, if its laboratory does not allow that
+pub(crate) fn check_calibration_allowed(device: &Device) -> Result<(), ApiError> {
+    if !device.settings.is_cloud_calibration_allowed {
+        let name = device.name();
+        let message = format!("the laboratory of {name} lets no user calibrate it");
+        return Err(forbidden(message));
+    }
+    Ok(())
 }
 
 /// The cloud user that signed the request as an admin of the cloud

@@ -162,7 +162,7 @@ pub async fn cancel_upload(
     }
     let asker = Asker {
         user_id: job.user_id.clone().unwrap_or_default(),
-        is_admin: false,
+        ..Asker::default()
     };
     cancel(&shared, &job, &asker, cancellation, key.as_ref()).await?;
     Ok(Json(Done {

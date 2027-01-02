@@ -215,6 +215,9 @@ impl Shared {
         if let Err(error) = self.tell_of_queues(&mut last.queues).await {
             tracing::error!("how many jobs wait is not told: {error}");
         }
+        if let Err(error) = self.decline_undecided().await {
+            tracing::error!("bookings that nobody has approved are not declined: {error}");
+        }
     }
 
     /// Tells everyone who looks of the devices for which another number of jobs waits than `queues` says, and notes it there.

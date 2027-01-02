@@ -109,6 +109,12 @@ it("asks again how many jobs wait and what time is left when a job changes", () 
   expect(findStale()).toEqual(["projects", "devices"]);
 });
 
+it("asks again for what one may do with each notice", () => {
+  FakeEventSource.all[0].onmessage({ data: JSON.stringify({ kind: "notice" }) });
+
+  expect(findStale()).toEqual(["me", "projects"]);
+});
+
 it("goes on after a change of a kind that it does not know", () => {
   FakeEventSource.all[0].onmessage({ data: JSON.stringify({ kind: "weather" }) });
   expect(findStale()).toEqual([]);

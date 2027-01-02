@@ -12,7 +12,7 @@
 
 //! The words of what the cloud tells its users.
 
-use chrono::{TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 
 use super::Shared;
 use crate::error::ApiError;
@@ -21,6 +21,8 @@ use crate::services::notices::{NewNotice, NoticeKind, Severity};
 
 /// How often a day a user is told of projects that they are in, or are in no longer.
 const MAX_MEMBERSHIP_NOTICES: i64 = 10;
+/// Why a booking for calibration is declined that nobody has decided on.
+const UNDECIDED: &str = "Nobody approved it before it started.";
 
 impl Shared {
     /// Logs that people were not told. What they were to be told of is done all the same, and stays so.
@@ -36,6 +38,9 @@ impl Shared {
         let mut body = format!("User: {}\n", request.email);
         if let Some(seconds) = request.wish.qpu_seconds() {
             body.push_str(&format!("Time: {}\n", format_seconds(seconds)));
+        }
+        if let Some(booking) = request.wish.booking() {
+            body.push_str(&format_times(booking.starts_at, booking.ends_at));
         }
         body = format!("{body}\n{}", request.reason);
         let notice = NewNotice {
@@ -67,6 +72,52 @@ impl Shared {
             ..NewNotice::new(NoticeKind::Decision, severity, &title, &body)
         };
         self.notices.tell(&request.user_id, &notice).await?;
+        Ok(())
+    }
+
+    /// Declines the bookings for calibration that have started before anybody decided on them, and tells those who booked.
+    pub async fn decline_undecided(&self) -> Result<(), ApiError> {
+        for request in self.requests.decline_undecided(UNDECIDED).await? {
+            if let Some(device) = request.wish.device() {
+                self.watchers.tell_of_booking(device);
+            }
+            Self::log_untold(self.tell_of_decision(&request).await);
+        }
+        Ok(())
+    }
+
+    /// Tells a user that they may calibrate a device now, or no longer.
+    pub async fn tell_of_leave(
+        &self,
+        user_id: &str,
+        device: &str,
+        may_calibrate: bool,
+    ) -> Result<(), ApiError> {
+        let (title, body, severity) = if may_calibrate {
+            let body = "You can book it for calibration.";
+            (format!("You may calibrate {device}"), body, Severity::Info)
+        } else {
+            let title = format!("You may no longer calibrate {device}");
+            let body = "Your bookings for calibration are cancelled.";
+            (title, body, Severity::Warning)
+        };
+        let notice = NewNotice::new(NoticeKind::Decision, severity, &title, body);
+        self.notices.tell(user_id, &notice).await?;
+        Ok(())
+    }
+
+    /// Tells a user that an administrator has cancelled their booking.
+    pub async fn tell_of_cancelling(
+        &self,
+        user_id: &str,
+        device: &str,
+        starts_at: DateTime<Utc>,
+        ends_at: DateTime<Utc>,
+    ) -> Result<(), ApiError> {
+        let title = format!("Booking of {device} cancelled");
+        let body = format_times(starts_at, ends_at);
+        let notice = NewNotice::new(NoticeKind::Decision, Severity::Warning, &title, body.trim());
+        self.notices.tell(user_id, &notice).await?;
         Ok(())
     }
 
@@ -180,8 +231,21 @@ fn get_title(request: &Request) -> String {
         Wish::Storage { .. } => "Storage",
         Wish::Pulses { .. } => "Pulse access",
         Wish::Membership { .. } => "Project access",
+        Wish::Calibration { .. } => "Calibration access",
+        Wish::Booking(_) => "Booking",
     };
-    format!("{kind} request for {}", request.project_name)
+    let subject = request.wish.device().unwrap_or(&request.project_name);
+    format!("{kind} request for {subject}")
+}
+
+/// Writes when a booking starts and ends, each on a line.
+fn format_times(starts_at: DateTime<Utc>, ends_at: DateTime<Utc>) -> String {
+    let format = "%-d %B %Y, %H:%M UTC";
+    format!(
+        "Start: {}\nEnd: {}\n",
+        starts_at.format(format),
+        ends_at.format(format)
+    )
 }
 
 /// Writes a time in the largest unit of which there is at least one, as the pages do: "1.5 h".

@@ -19,7 +19,7 @@ use super::Shared;
 use crate::error::ApiError;
 use crate::libs::db;
 use crate::libs::db::time::to_millis;
-use crate::services::accounts::User;
+use crate::services::accounts::{Cancellation, User};
 use crate::services::devices::{Asker, DeviceError, Request};
 use crate::services::notices::{NewNotice, NoticeKind, Severity};
 
@@ -48,10 +48,15 @@ impl Shared {
         for project in projects {
             Self::log_untold(self.tell_members(&project.id).await);
         }
+        self.forget_soon();
+        Ok(())
+    }
+
+    /// Has each device that is online do at once what it has yet to forget and to cancel.
+    pub(super) fn forget_soon(self: &Arc<Self>) {
         // In a task of its own, as a device may take its time.
         let shared = self.clone();
         tokio::spawn(async move { shared.forget_at_devices().await });
-        Ok(())
     }
 
     /// Goes on with what could not be forgotten at once, and forgets what has become too old.
@@ -117,8 +122,9 @@ impl Shared {
         Ok(self.erasures.finish(user_id).await?)
     }
 
-    /// Has each device that is online forget the users that it has not forgotten yet.
+    /// Has each device that is online forget the users that it has not forgotten yet, and cancel the bookings that are to go.
     async fn forget_at_devices(&self) {
+        let _turn = self.forgetting.lock().await;
         let devices = match self.devices.list_names().await {
             Ok(devices) => devices,
             Err(error) => {
@@ -130,33 +136,61 @@ impl Shared {
             if self.links.is_open(&device)
                 && let Err(error) = self.forget_at_device(&device).await
             {
-                tracing::warn!("{device} has not forgotten all users yet: {error}");
+                tracing::warn!("{device} has yet to forget users or to cancel bookings: {error}");
             }
         }
     }
 
-    /// Has a device forget the users that it has not forgotten yet. It cancels their jobs and bookings.
+    /// Has a device forget the users that it has not forgotten yet, whose jobs and bookings it cancels, and cancel the bookings that
+    /// are to go.
     async fn forget_at_device(&self, device: &str) -> Result<(), ApiError> {
+        for user_id in self.erasures.list_at_device(device).await? {
+            // One that it does not know is forgotten.
+            if self
+                .delete_at(device, format!("/users/{user_id}"), true)
+                .await?
+            {
+                self.erasures.note_forgotten(device, &user_id).await?;
+                self.watchers.tell_of_booking(device);
+            }
+        }
+        for what in self.calibrators.list_cancellations(device).await? {
+            let path = match &what {
+                Cancellation::Calibration(user_id) => format!("/users/{user_id}/calibration"),
+                Cancellation::Project(id) => format!("/projects/{id}/bookings"),
+            };
+            // A runner that does not know the path has cancelled nothing, and does so once it is a newer one.
+            if self.delete_at(device, path, false).await? {
+                self.calibrators.note_cancelled(device, &what).await?;
+                self.watchers.tell_of_booking(device);
+            }
+        }
+        Ok(())
+    }
+
+    /// Has a device delete what is at a path, and says whether that is gone. If the device finds nothing there, `is_gone_if_missing` says it.
+    /// A device that refuses may delete something else all the same.
+    async fn delete_at(
+        &self,
+        device: &str,
+        path: String,
+        is_gone_if_missing: bool,
+    ) -> Result<bool, ApiError> {
         let asker = Asker {
             is_admin: true,
             ..Asker::default()
         };
-        for user_id in self.erasures.list_at_device(device).await? {
-            let request = Request::new("DELETE", format!("/users/{user_id}"));
-            let answer = self.links.ask(device, &asker, request).await?;
-            match answer.read_success().await {
-                Ok(_) | Err(DeviceError::Refused { status: 404, .. }) => {}
-                // It may forget the next one all the same.
-                Err(error @ DeviceError::Refused { .. }) => {
-                    tracing::warn!("{device} has not forgotten the user {user_id} yet: {error}");
-                    continue;
-                }
-                Err(error) => return Err(error.into()),
+        let request = Request::new("DELETE", path.clone());
+        let answer = self.links.ask(device, &asker, request).await?;
+        match answer.read_success().await {
+            Ok(_) => Ok(true),
+            Err(DeviceError::Refused { status: 404, .. }) if is_gone_if_missing => Ok(true),
+            Err(error @ DeviceError::Refused { .. }) => {
+                tracing::warn!("{device} has not deleted {path} yet: {error}");
+                Ok(false)
             }
-            self.erasures.note_forgotten(device, &user_id).await?;
-            self.watchers.tell_of_booking(device);
+            Err(error) => Err(error.into()),
         }
-        Ok(())
     }
 
     /// Forgets the users who have not been here for long, once they were told by mail and did not come.

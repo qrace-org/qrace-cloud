@@ -82,20 +82,21 @@ the circuits. Its own log says which job failed and at which stage. Who asks for
 ## What the cloud can do
 
 A runner believes its cloud. The cloud says who a user is, whether they are an administrator and
-whether they may send pulses. So whoever runs the cloud, or breaks into it, can
+whether they may send pulses or calibrate. So whoever runs the cloud, or breaks into it, can
 
 - run any job, with pulses too, within the limits of the device's configuration,
 - see every job and what it measured, unless it is encrypted, and cancel and delete it, also those of [clients with keys](auth.md),
-- see and cancel every booking,
+- see and cancel every booking, and approve those for calibration,
 - add and delete users,
 - switch the device off and on, and recalibrate it.
 
-Two [settings](configuration.md) of the runner say what it may not do:
+Three [settings](configuration.md) of the runner say what it may not do:
 
 | Setting | If `false` |
 | --- | --- |
 | `QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED` | Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of [clients with keys](auth.md) |
 | `QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED` | It cannot run jobs with pulses |
+| `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED`, which it is unless you set it | None of its users can book the device [for calibration](booking_and_queuing.md#bookings-for-calibration) |
 
 It still says who each of its own users is, and so can do all that they can.
 

@@ -17,13 +17,15 @@ import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getRequestStatus, type Request } from "@/lib/api/requests";
 import { EXPLANATIONS } from "@/lib/explanations";
-import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
+import { formatDateTime } from "@/lib/time";
+import { formatAmount, getChip, REQUEST_TITLES } from "@/lib/wishes";
 
 /** Shows in a panel at the side what is asked for and why, and what was answered, as each of its parties sees it. */
 export function RequestDetails({ request, isUserShown }: Props) {
   const { wish, email, reason, answer, created_at, decided_at, decided_by } =
     request;
   const amount = formatAmount(request);
+  const chip = getChip(request);
 
   return (
     <>
@@ -32,15 +34,30 @@ export function RequestDetails({ request, isUserShown }: Props) {
         <DetailItem label="Status">
           <StatusBadge status={getRequestStatus(request)} />
         </DetailItem>
-        <DetailItem label={wish.kind === "new-project" ? "Name" : "Project"}>
-          <span className="[overflow-wrap:anywhere]">
-            {request.project_name}
-          </span>
-        </DetailItem>
+        {chip && (
+          <DetailItem label="Chip">
+            <span className="[overflow-wrap:anywhere]">{chip}</span>
+          </DetailItem>
+        )}
+        {request.project_name && (
+          <DetailItem label={wish.kind === "new-project" ? "Name" : "Project"}>
+            <span className="[overflow-wrap:anywhere]">
+              {request.project_name}
+            </span>
+          </DetailItem>
+        )}
         {wish.kind === "new-project" && wish.is_encrypted && (
           <DetailItem label="Encryption" info={EXPLANATIONS.encryption}>
             Enabled
           </DetailItem>
+        )}
+        {wish.kind === "booking" && (
+          <>
+            <DetailItem label="Start">
+              {formatDateTime(wish.starts_at)}
+            </DetailItem>
+            <DetailItem label="End">{formatDateTime(wish.ends_at)}</DetailItem>
+          </>
         )}
         {amount && <DetailItem label="Amount">{amount}</DetailItem>}
         {isUserShown && (

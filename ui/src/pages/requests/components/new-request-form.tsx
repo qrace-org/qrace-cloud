@@ -29,19 +29,22 @@ import {
   createRequest,
   type NewRequest,
   requestsQuery,
-  type WishKind,
 } from "@/lib/api/requests";
 import { isMissing } from "@/lib/api/client";
+import { devicesQuery } from "@/lib/api/devices";
 import { getProjectNameQuery } from "@/lib/api/projects";
 import { MEBIBYTE } from "@/lib/units";
 import { EXPLANATIONS } from "@/lib/explanations";
-import { WISHES } from "@/lib/wishes";
+import { FORM_WISHES, type FormWishKind } from "@/lib/wishes";
 import { z } from "@/lib/zod";
 
 const MAX_NAME = 100;
 const MAX_TEXT = 2000;
 const NOT_FOUND = new Error("Project not found");
-const KINDS = Object.entries(WISHES).map(([value, text]) => ({ value, text }));
+const KINDS = Object.entries(FORM_WISHES).map(([value, text]) => ({
+  value,
+  text,
+}));
 const MINUTES = z.coerce
   .number<number>("Required")
   .positive("Must be more than 0");
@@ -50,11 +53,11 @@ const MEBIBYTES = z.coerce
   .int("Must be a whole number")
   .positive("Must be more than 0");
 const TEXT = z.string().trim().min(1, "Required");
-const PROJECT = z.string().min(1, "Required");
+const CHOICE = z.string().min(1, "Required");
 const SCHEMA = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("time"),
-    project: PROJECT,
+    project: CHOICE,
     minutes: MINUTES,
     reason: TEXT,
   }),
@@ -73,17 +76,19 @@ const SCHEMA = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("storage"),
-    project: PROJECT,
+    project: CHOICE,
     mebibytes: MEBIBYTES,
     reason: TEXT,
   }),
-  z.object({ kind: z.literal("pulses"), project: PROJECT, reason: TEXT }),
+  z.object({ kind: z.literal("pulses"), project: CHOICE, reason: TEXT }),
+  z.object({ kind: z.literal("calibration"), chip: CHOICE, reason: TEXT }),
 ]);
 
 /** Asks for one of the things that people can ask for, each with the fields that it needs. */
 export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
   const queryClient = useQueryClient();
   const { project, projects } = useCurrentProject();
+  const { data: chips = [] } = useQuery(devicesQuery);
   const isMine = projects.some(({ id }) => id === projectId);
   // another project in its place would get what was meant for this one
   const isLost = !!projectId && !isMine && firstKind !== "membership";
@@ -93,6 +98,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
     defaultValues: {
       kind: firstKind,
       project: isMine ? projectId : isLost ? "" : (project?.id ?? ""),
+      chip: "",
       projectId: isMine && !isInvited ? "" : (projectId ?? ""),
       name: "",
       description: "",
@@ -145,6 +151,17 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             </FormRow>
             {isLost && !chosen && <ErrorText error={NOT_FOUND} />}
           </div>
+        )}
+        {kind === "calibration" && (
+          <FormRow control={form.control} name="chip" label="Chip">
+            {(field) => (
+              <SelectInput
+                {...field}
+                placeholder="Select…"
+                options={chips.map(({ name }) => ({ value: name, text: name }))}
+              />
+            )}
+          </FormRow>
         )}
         {kind === "membership" && invite.data && (
           <Label className="grid gap-2">
@@ -235,7 +252,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
 
 interface Props {
   /** What to ask for at first. */
-  kind: WishKind;
+  kind: FormWishKind;
   /** The project to ask it for, or to ask for a place in. */
   projectId?: string;
   onSent: () => void;
@@ -271,5 +288,7 @@ function makeRequest(values: Values): NewRequest {
       return { reason, wish: { kind, project_id: values.projectId } };
     case "pulses":
       return { reason, wish: { kind, project_id: values.project } };
+    case "calibration":
+      return { reason, wish: { kind, device: values.chip } };
   }
 }

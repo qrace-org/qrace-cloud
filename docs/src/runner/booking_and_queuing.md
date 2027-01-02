@@ -1,7 +1,7 @@
 # Bookings and the queue
 
 A chip runs one job at a time. Jobs run in the order in which they come, until somebody books the chip: during a booking, the jobs
-of the one who booked it go first.
+of the one who booked it go first, or, if it is for a project, the jobs of that project.
 
 People book on the [pages of a cloud](../tutorial.md#4-sign-in) or [from a program](#book-from-a-program). The runner keeps the
 bookings, so its rules hold whoever asks. A program with [a key of the runner](auth.md#registered-clients) cannot book.
@@ -43,6 +43,7 @@ list, move and cancel bookings.
 ### Booking the chip
 
 - A booking has a start and an end. It starts now or later, and overlaps no other booking.
+- It is for the one who books, or for one of their projects that has time left. Any member can book for a project.
 - It can be moved or cancelled until it starts, by the one who booked it or by an administrator. If the new time is refused, it stays
   where it is.
 - Its length, and how many a user has a day, are limited by the runner's settings:
@@ -51,7 +52,7 @@ list, move and cancel bookings.
 | --- | --- | --- |
 | `QRACE_RUNNER_MIN_TIME_SLOT_LENGTH` | 120 | The shortest booking, in seconds |
 | `QRACE_RUNNER_MAX_TIME_SLOT_LENGTH` | 21600 | The longest booking, in seconds: 6 hours |
-| `QRACE_RUNNER_MAX_SLOTS_PER_DAY` | 1 | How many bookings a user has on a day, in UTC. One that runs past midnight counts on both days |
+| `QRACE_RUNNER_MAX_SLOTS_PER_DAY` | 1 | How many bookings a user has on a day, in UTC, those for projects included. One that runs past midnight counts on both days |
 | `QRACE_RUNNER_MAX_IDLE_TIME` | 900 | After how many seconds without a job of the booker's the chip runs those of others |
 | `QRACE_RUNNER_PAST_BOOKING_DAYS` | not set; 365 in the `runner.env` of `provision` | How many days after its end a booking is deleted. Without it, bookings stay |
 
@@ -68,7 +69,9 @@ A job runs if it ends before the next booking starts. One that is too long for t
 
 #### During a booking
 
-1. The booker's jobs run first, if they end before the booking does.
+Here the booker's jobs are, in a booking for a project, those that any member runs for that project, and no others of theirs.
+
+1. The booker's jobs run first, the oldest before the others, if they end before the booking does.
 2. Everybody else's wait. Once the booker has had no job running for `QRACE_RUNNER_MAX_IDLE_TIME`, they run too, one at a time, if they
    end before the next booking starts.
 3. As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.
@@ -84,18 +87,32 @@ above. It is an estimate:
 - Before a job is compiled, its length is known only roughly, from its circuits and shots.
 - There is none while the chip is calibrated. Calibrations that are due later are not counted.
 
+### Bookings for calibration
+
+A booking says what it is for with `task_types`: `ordinary` jobs, as it is unless it says otherwise, `calibration`, or both.
+
+- One for calibration needs leave to calibrate the chip, which the administrators of the cloud give, and
+  `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true` at the runner.
+- It is `pending` until an administrator approves it. It holds its time meanwhile, and is deleted if nobody has approved it by its
+  start. One that is moved has to be approved again.
+- Nothing of others runs in it, also while the booker is idle. The booker's own jobs run if it is for `ordinary` too.
+- None of the chip's [recalibrations](#recalibrations) starts in it. None starts before it either if the last of the same recipe took
+  longer than what is left until the booking.
+- An administrator can cancel it while it is under way, to recalibrate at once. It also ends if the booker's leave is taken back.
+
 ### Jobs that fail
 
 Some jobs fail instead of running:
 
-- **Too long for the booking.** A job of the booker that is compiled during their booking fails if it is longer than what is left. They
-  can book longer, or send it with `force_normal_queue=true`, and it waits like everybody else's.
+- **Too long for the booking.** A job of the booker that is compiled during their booking fails if it is longer than what is left. Send
+  it again once the booking is over.
 - **Too long in the queue.** A job that has waited longer than `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME`, a day by default, fails.
 
 ### Recalibrations
 
-[Recalibrations](configuration.md#calibrators) run when there is no job that may run. They do not look at the bookings: one can
-start during a booking, and the next job of the booker then waits for its end.
+[Recalibrations](configuration.md#calibrators) run when there is no job that may run. They look at the bookings
+[for calibration](#bookings-for-calibration) only: one can start during another booking, and the next job of the booker then waits
+for its end.
 
 ## In the API
 
@@ -109,6 +126,7 @@ call each, and how a request is signed.
 | `GET /bookings/config` | Gives the limits of a booking |
 | `PUT /bookings/{booking_id}` | Moves a booking |
 | `POST /bookings/{booking_id}/cancel` | Cancels a booking |
+| `POST /bookings/{booking_id}/approve`, `/decline` | Decides on a booking for calibration. To approve it, the body has its `start_utc` and `end_utc`, so that nobody approves others than they have seen |
 | `POST /token` | Makes the token with which a cloud sends one job |
 | `POST /jobs/check` | Checks circuits, and makes no job of them |
 | `POST /jobs` | Sends a job |
@@ -123,29 +141,42 @@ call each, and how a request is signed.
 These show what is sent and what is answered. The headers that sign a request are left out, as each request needs
 [its own signature](auth.md#how-the-runner-knows-the-cloud).
 
-**Book the chip**, with `POST /bookings`:
+**Book the chip**, with `POST /bookings`. One for the booker alone has no `scope` and no `project_id`:
 
 ```json
-{"start_utc": "2027-01-18T09:00:00Z", "end_utc": "2027-01-18T10:00:00Z"}
+{
+  "start_utc": "2027-01-18T09:00:00Z",
+  "end_utc": "2027-01-18T10:00:00Z",
+  "scope": "project",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11"
+}
 ```
 
-The answer has the booking's length in seconds too:
+The answer has the booking's length in seconds too. Its `scope` is `individual` if it is for the booker alone:
 
 ```json
 {
   "id": "68530559-b54d-4ffe-9f3b-d17bbf141c43",
   "device_name": "sim_2q",
   "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11",
+  "scope": "project",
   "start_utc": "2027-01-18T09:00:00Z",
   "end_utc": "2027-01-18T10:00:00Z",
-  "total_duration": 3600.0
+  "total_duration": 3600.0,
+  "task_types": ["ordinary"],
+  "status": "approved"
 }
 ```
 
-**Get the token of a job**, with `POST /token`. The cloud chooses the job's id:
+**Get the token of a job**, with `POST /token`. The cloud chooses the job's id, and names the project that the job is run for:
 
 ```json
-{"user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420", "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"}
+{
+  "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
+  "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11"
+}
 ```
 
 The `access_token` of the answer is encrypted, and [the cloud decrypts it](auth.md#job-tokens) with its private key:

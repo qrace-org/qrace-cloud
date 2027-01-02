@@ -136,6 +136,7 @@ async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Rep
         content: &kept,
         key,
         estimated_duration: job_file.get_min_duration(),
+        project_id: claims.project_id,
         is_booking_excluded,
     };
     let is_encrypted = upload.key.is_some();
@@ -453,6 +454,7 @@ async fn get_client_claims(
         job_id: job_id.to_owned(),
         user_id: user.id,
         is_pulse_allowed: client.is_pulse_allowed,
+        project_id: None,
     })
 }
 

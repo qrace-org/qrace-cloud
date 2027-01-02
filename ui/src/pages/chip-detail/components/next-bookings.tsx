@@ -11,9 +11,10 @@
 // that they have been altered from the originals.
 
 
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { BookingTimes } from "@/components/booking-times";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { meQuery } from "@/lib/api/auth";
+import { useBookers } from "@/hooks/use-bookers";
 import { getNextBookingsQuery } from "@/lib/api/bookings";
 import type { Device } from "@/lib/api/devices";
 
@@ -29,7 +30,7 @@ const MAX_SHOWN = 5;
 
 /** Lists when a chip is booked next. The chip keeps its bookings itself, so without it there is no telling. */
 export function NextBookings({ device }: Props) {
-  const { data: me } = useSuspenseQuery(meQuery);
+  const findBooker = useBookers();
   const { data: bookings, error } = useQuery(getNextBookingsQuery(device.name));
 
   return (
@@ -45,14 +46,19 @@ export function NextBookings({ device }: Props) {
           </p>
         )}
         <ul className="grid gap-3">
-          {bookings?.slice(0, MAX_SHOWN).map((booking) => (
-            <li key={booking.id} className="flex justify-between gap-4">
-              <BookingTimes booking={booking} />
-              {booking.user_id === me.id && (
-                <span className="font-medium text-link">You</span>
-              )}
-            </li>
-          ))}
+          {bookings?.slice(0, MAX_SHOWN).map((booking) => {
+            const { user, project, isOwn } = findBooker(booking);
+            return (
+              <li key={booking.id} className="flex justify-between gap-4">
+                <BookingTimes booking={booking} />
+                {isOwn && (
+                  <span className="font-medium text-link [overflow-wrap:anywhere]">
+                    {project ? <ProjectName project={project} /> : user}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
           <Link to="bookings">View all</Link>

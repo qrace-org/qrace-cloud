@@ -14,7 +14,9 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DateTime } from "luxon";
 import { ADMINISTRATOR, CLOUD_URL, CONTROL_URL } from "./cloud/addresses";
+import { approve } from "./utils/approve";
 import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
 const ADDRESS = "/chips/sim_2q/bookings";
 const API = "/api/v1/devices/sim_2q/bookings";
@@ -63,6 +65,94 @@ test("books a chip, and cancels the booking, while others see that it is taken",
   await expect(getBooking(other, "Booked")).toHaveCount(0);
   await expect(getBooking(page, "You")).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("books for a project, whose members see it as theirs", async ({ page, browser }) => {
+  await logIn(page, "tatiana@example.com");
+  const id = await createProject(browser, "Transmons", "tatiana@example.com");
+  const member = await openBookings(browser, "cecilia@example.com");
+  const added = await page.request.post(`/api/v1/projects/${id}/members`, {
+    headers,
+    data: { email: "cecilia@example.com" },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
+  const other = await openBookings(browser, "edith@example.com");
+  await page.goto(ADDRESS);
+
+  await page.getByRole("button", { name: "New booking" }).click();
+  await page.getByRole("combobox", { name: "For" }).click();
+  await page.getByRole("option", { name: "Transmons" }).click();
+  await page.getByLabel("Start").fill(getDay(6).set({ hour: 10 }).toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByRole("button", { name: "Book", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("ProjectTransmons");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await showNextWeek(member);
+  await getBooking(member, "Transmons").click();
+  await expect(member.getByRole("dialog")).toContainText("ProjectTransmons");
+  await expect(member.getByRole("button", { name: "Cancel booking" })).not.toBeAttached();
+  await showNextWeek(other);
+  await expect(getBooking(other, "Project")).toBeVisible();
+  await expect(other.getByText("Transmons")).not.toBeAttached();
+
+  await showNextWeek(page);
+  await getBooking(page, "Transmons").click();
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await page.getByRole("dialog", { name: "Cancel booking?" })
+    .getByRole("button", { name: "Cancel booking" }).click();
+  await expect(getBooking(other, "Project")).toHaveCount(0);
+});
+
+test("books for calibration with leave and an approval, until the leave is taken back", async ({
+  page,
+  browser,
+}) => {
+  const admin = await (await browser.newContext()).newPage();
+  await logIn(admin, ADMINISTRATOR);
+  await logIn(page, "rosalyn@example.com");
+  await page.goto("/requests?new=calibration");
+  await page.getByRole("combobox", { name: "Chip" }).click();
+  await page.getByRole("option", { name: "sim_2q" }).click();
+  await page.getByLabel("Reason").fill("A thesis on drift.");
+  await page.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByRole("row", { name: "Calibration access for sim_2q" })).toBeVisible();
+
+  await admin.goto("/approvals");
+  await admin.getByRole("row", { name: /Calibration access for sim_2q.*rosalyn/ }).click();
+  await approve(admin);
+  await expect(admin.getByRole("dialog").getByRole("status")).toHaveText("approved");
+
+  await page.goto(ADDRESS);
+  await page.getByRole("button", { name: "New booking" }).click();
+  await page.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Calibration", exact: true }).click();
+  await page.getByLabel("Start").fill(getDay(7).set({ hour: 10 }).toFormat("yyyy-MM-dd'T'HH:mm"));
+  await page.getByLabel("Reason").fill("To see it drift.");
+  await page.getByRole("button", { name: "Book", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("StatuspendingTypeCalibration");
+  await page.getByRole("button", { name: "Close" }).click();
+  await showNextWeek(page);
+  await expect(getBooking(page, "You – Calibration (pending)")).toBeVisible();
+
+  await admin.goto("/approvals");
+  await admin.getByRole("row", { name: /^Booking for sim_2q.*rosalyn/ }).click();
+  await expect(admin.getByRole("dialog")).toContainText("To see it drift.");
+  await approve(admin);
+  await expect(admin.getByRole("dialog").getByRole("status")).toHaveText("approved");
+  // they see it without a reload
+  await expect(getBooking(page, "pending")).toHaveCount(0);
+  await expect(getBooking(page, "You – Calibration")).toBeVisible();
+
+  await admin.goto("/admin/users");
+  await admin.getByRole("row", { name: "rosalyn@example.com" }).click();
+  await admin.getByRole("switch", { name: "Calibration access to sim_2q" }).click();
+  await admin.getByRole("dialog", { name: "Remove calibration access to “sim_2q”?" })
+    .getByRole("button", { name: "Remove" }).click();
+  await expect(getBooking(page, "You – Calibration")).toHaveCount(0);
+  await page.getByRole("button", { name: "New booking" }).click();
+  await expect(page.getByLabel("Start")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Type" })).toHaveCount(0);
+  await admin.context().close();
 });
 
 test("says that somebody has booked a time before one asks for it", async ({
@@ -119,6 +209,8 @@ test("shows an administrator who has booked, and lets them cancel it", async ({
   await page.getByRole("dialog", { name: "Cancel booking?" })
     .getByRole("button", { name: "Cancel booking" }).click();
 
+  // which hides the calendar until it is done
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(getBooking(page, "valentina@example.com")).toHaveCount(0);
 });
 

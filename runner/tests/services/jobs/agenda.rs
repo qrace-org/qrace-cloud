@@ -15,7 +15,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use qrace_runner::services::bookings::Booking;
+use qrace_runner::services::bookings::{Booking, Holder, TaskType};
 use qrace_runner::services::jobs::{Agenda, WaitingJob};
 
 const MAX_IDLE: i64 = 900;
@@ -29,9 +29,17 @@ fn at(seconds: i64) -> DateTime<Utc> {
 fn job(user: &str, seconds: f64) -> WaitingJob {
     WaitingJob {
         id: user.to_owned(),
-        user_id: Some(user.to_owned()),
+        holders: Holder::list_of_job(Some(user), None),
         seconds,
         is_booking_excluded: false,
+    }
+}
+
+/// A job named after its user, which is for a project and runs for so many seconds
+fn job_for(user: &str, project: &str, seconds: f64) -> WaitingJob {
+    WaitingJob {
+        holders: Holder::list_of_job(Some(user), Some(project)),
+        ..job(user, seconds)
     }
 }
 
@@ -41,9 +49,12 @@ fn booking(user: &str, start: i64, end: i64) -> Booking {
         id: format!("{user} {start}"),
         device_name: "loke".to_owned(),
         user_id: Some(user.to_owned()),
+        project_id: None,
         start_utc: at(start),
         end_utc: at(end),
         total_duration: (end - start) as f64,
+        task_types: vec![TaskType::Ordinary],
+        is_pending: false,
     }
 }
 
@@ -102,6 +113,44 @@ fn a_job_runs_in_a_booking_whose_booker_is_idle() {
     let mut agenda = agenda(&[job("ada", 10.0)], &[booking("eve", -100, 3600)]);
     assert_eq!(find_start(&agenda, "ada"), Some(MAX_IDLE - 100));
 
-    agenda.last_runs.insert("eve".to_owned(), at(-40));
+    agenda
+        .last_runs
+        .insert(Holder::User("eve".to_owned()), at(-40));
     assert_eq!(find_start(&agenda, "ada"), Some(MAX_IDLE - 40));
+}
+
+#[test]
+fn the_jobs_for_a_project_go_first_in_its_booking_until_its_members_are_idle() {
+    let jobs = [
+        job("ada", 10.0),
+        job_for("ben", "p1", 30.0),
+        job_for("eve", "p1", 20.0),
+    ];
+    let booking = Booking {
+        project_id: Some("p1".to_owned()),
+        ..booking("eve", 0, 3600)
+    };
+    let agenda = agenda(&jobs, &[booking]);
+
+    assert_eq!(find_start(&agenda, "ben"), Some(0));
+    assert_eq!(find_start(&agenda, "eve"), Some(30));
+    assert_eq!(find_start(&agenda, "ada"), Some(50 + MAX_IDLE));
+}
+
+#[test]
+fn a_booking_for_calibration_has_no_time_for_others_and_for_jobs_only_if_it_says_so() {
+    let jobs = [job("ada", 10.0), job("eve", 20.0)];
+    for (task_types, expected) in [
+        (vec![TaskType::Calibration], [3600, 3610]),
+        (vec![TaskType::Ordinary, TaskType::Calibration], [3600, 0]),
+    ] {
+        let booking = Booking {
+            task_types,
+            ..booking("eve", 0, 3600)
+        };
+        let agenda = agenda(&jobs, &[booking]);
+
+        let starts = ["ada", "eve"].map(|user| find_start(&agenda, user));
+        assert_eq!(starts, expected.map(Some));
+    }
 }

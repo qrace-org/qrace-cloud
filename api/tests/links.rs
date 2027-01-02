@@ -114,6 +114,7 @@ async fn a_request_arrives_whole_and_signed_and_its_answer_comes_back() {
     let asker = Asker {
         user_id: "ada".to_owned(),
         is_admin: true,
+        ..Asker::default()
     };
     let body = json!({"a long text": "a".repeat(200_000)});
     let request = Request::new("POST", "/bookings?a=b").with_json(&body);

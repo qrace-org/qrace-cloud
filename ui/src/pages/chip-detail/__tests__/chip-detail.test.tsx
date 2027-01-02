@@ -55,6 +55,7 @@ const ANSWERS = {
   "/devices/loke": DEVICE,
   "/calibrations/loke": CALIBRATION,
   "/devices/loke/bookings": { data: [] },
+  "/projects": { data: [{ id: "p1", name: "Team" }] },
 };
 
 beforeEach(() => {
@@ -152,13 +153,15 @@ it("lists the next bookings, and says which are one's own", async () => {
   const data = [
     makeBooking("running", -1, 1),
     { ...makeBooking("mine", 2, 3), user_id: "grace" },
+    { ...makeBooking("ours", 4, 5), scope: "project", project_id: "p1" },
   ];
   answer({ ...ANSWERS, "/devices/loke/bookings": { data } });
 
   renderPage();
 
   const mine = (await screen.findByText("You")).closest("li")!;
-  expect(within(mine.closest("ul")!).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(mine.closest("ul")!).getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getByText("Team")).toBeVisible();
 });
 
 it("shows the days of a booking above its hours", async () => {
@@ -166,6 +169,7 @@ it("shows the days of a booking above its hours", async () => {
     id: "night",
     starts_at: new Date(2099, 0, 31, 23).toISOString(),
     ends_at: new Date(2099, 1, 1, 1).toISOString(),
+    task_types: ["ordinary"],
   };
   answer({ ...ANSWERS, "/devices/loke/bookings": { data: [night] } });
 
@@ -214,6 +218,7 @@ function makeBooking(id: string, startsIn: number, endsIn: number) {
     id,
     starts_at: new Date(now + startsIn * HOUR_MILLISECONDS).toISOString(),
     ends_at: new Date(now + endsIn * HOUR_MILLISECONDS).toISOString(),
+    task_types: ["ordinary"],
   };
 }
 

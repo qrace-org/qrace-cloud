@@ -18,14 +18,15 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use crate::libs::db::sql::Row;
 use crate::libs::db::{Db, DbError};
-use crate::services::bookings::{self, Booking, BookingColumn, BookingQuery};
+use crate::services::bookings::{self, Booking, BookingColumn, BookingQuery, Holder, TaskType};
 use crate::services::jobs::queue::{ENDED, get_seconds_between};
 
 /// A job that waits for the device
 #[derive(Debug, Clone, Default)]
 pub struct WaitingJob {
     pub id: String,
-    pub user_id: Option<String>,
+    /// its user, and the project that it is for
+    pub holders: Vec<Holder>,
     /// how long it is likely to run
     pub seconds: f64,
     /// whether it waits for the time outside bookings, also in one of its user's
@@ -41,10 +42,10 @@ pub struct Agenda {
     pub jobs: Vec<WaitingJob>,
     /// those that have not ended
     pub bookings: Vec<Booking>,
-    /// how long a booker may leave their booking unused before others' jobs run in it
+    /// how long those who a booking is for may leave it unused before others' jobs run in it
     pub max_idle: TimeDelta,
-    /// by user, when they last had a job running
-    pub last_runs: HashMap<String, DateTime<Utc>>,
+    /// by user and by project, when they last had a job running
+    pub last_runs: HashMap<Holder, DateTime<Utc>>,
 }
 
 impl Agenda {
@@ -62,20 +63,23 @@ impl Agenda {
             sort: vec![(BookingColumn::StartUtc, false)],
             ..BookingQuery::default()
         };
+        let mut bookings = bookings::list(db, device_name, &unended).await?;
+        // one that nobody has approved by its start holds nothing any more
+        bookings.retain(|booking| !booking.is_pending || booking.start_utc > now);
         let mut agenda = Self {
             free_at: now,
             jobs: fetch_waiting(db, device_name, runner).await?,
-            bookings: bookings::list(db, device_name, &unended).await?,
+            bookings,
             max_idle,
             last_runs: HashMap::new(),
         };
         if let Some(booking) = bookings::active(db, device_name, now).await? {
-            let active_at = bookings::booker_active_at(db, device_name, &booking, now).await?;
-            agenda.note_run(booking.user_id, active_at);
+            let active_at = bookings::holder_active_at(db, device_name, &booking, now).await?;
+            agenda.note_run(booking.get_holder(), active_at);
         }
-        if let Some((user_id, end)) = fetch_running(db, device_name).await? {
+        if let Some((holders, end)) = fetch_running(db, device_name).await? {
             agenda.free_at = end.max(now);
-            agenda.note_run(user_id, agenda.free_at);
+            agenda.note_run(holders, agenda.free_at);
         }
         Ok(agenda)
     }
@@ -94,7 +98,7 @@ impl Agenda {
                 return Some(time);
             }
             time = add_seconds(time, job.seconds)?;
-            self.note_run(job.user_id, time);
+            self.note_run(job.holders, time);
         }
     }
 
@@ -105,9 +109,9 @@ impl Agenda {
         let active = bookings.find(|booking| booking.start_utc <= time && time < booking.end_utc);
         if let Some(booking) = active {
             let left = get_seconds_between(time, booking.end_utc);
+            let holder = booking.get_holder_of_jobs();
             let own = self.jobs.iter().position(|job| {
-                job.user_id.is_some()
-                    && job.user_id == booking.user_id
+                job.holders.iter().any(|of| Some(of) == holder.as_ref())
                     && !job.is_booking_excluded
                     && job.seconds <= left
             });
@@ -132,22 +136,24 @@ impl Agenda {
         changes.filter(|change| *change > time).min()
     }
 
-    /// From when on the jobs of others run in the booking, if its booker has none
+    /// From when on the jobs of others run in the booking, if those whom it is for have none
     fn find_idle_end(&self, booking: &Booking) -> DateTime<Utc> {
+        if booking.is_for(TaskType::Calibration) {
+            return booking.end_utc;
+        }
         let last_run = booking
-            .user_id
-            .as_ref()
-            .and_then(|user_id| self.last_runs.get(user_id))
+            .get_holder()
+            .and_then(|holder| self.last_runs.get(&holder))
             .map_or(booking.start_utc, |end| booking.start_utc.max(*end));
         last_run
             .checked_add_signed(self.max_idle)
             .unwrap_or(booking.end_utc)
     }
 
-    /// Notes until when a job of the user's ran
-    fn note_run(&mut self, user_id: Option<String>, end: DateTime<Utc>) {
-        if let Some(user_id) = user_id {
-            self.last_runs.insert(user_id, end);
+    /// Notes until when a job of these ran
+    fn note_run(&mut self, holders: impl IntoIterator<Item = Holder>, end: DateTime<Utc>) {
+        for holder in holders {
+            self.last_runs.insert(holder, end);
         }
     }
 }
@@ -159,7 +165,7 @@ async fn fetch_waiting(
     runner: Option<&str>,
 ) -> Result<Vec<WaitingJob>, DbError> {
     let sql = format!(
-        "SELECT job_id, user_id, estimated_duration, is_booking_excluded FROM job \
+        "SELECT job_id, user_id, project_id, estimated_duration, is_booking_excluded FROM job \
          WHERE device_name = $1 AND stage IN ('PRE_PROC_Q', 'PRE_PROC_W', 'EXEC_Q') \
          AND status NOT IN {ENDED} AND (sealed_for IS NULL OR sealed_for = $2) ORDER BY created_at"
     );
@@ -167,33 +173,42 @@ async fn fetch_waiting(
     rows.iter().map(read_waiting).collect()
 }
 
-/// The user of the job that the device runs, and when it is likely to end
+/// Whose the job is that the device runs, and when it is likely to end
 async fn fetch_running(
     db: &Db,
     device_name: &str,
-) -> Result<Option<(Option<String>, DateTime<Utc>)>, DbError> {
+) -> Result<Option<(Vec<Holder>, DateTime<Utc>)>, DbError> {
     let sql = format!(
-        "SELECT user_id, claimed_at, estimated_duration FROM job \
+        "SELECT user_id, project_id, claimed_at, estimated_duration FROM job \
          WHERE device_name = $1 AND stage = 'EXEC_W' AND status NOT IN {ENDED}"
     );
     let rows = db.fetch(&sql, &[device_name.into()]).await?;
     let Some(row) = rows.first() else {
         return Ok(None);
     };
-    let started_at = row.time(1)?;
-    let seconds = row.opt_float(2)?.unwrap_or(0.0);
+    let started_at = row.time(2)?;
+    let seconds = row.opt_float(3)?.unwrap_or(0.0);
     let end = add_seconds(started_at, seconds).unwrap_or(started_at);
-    Ok(Some((row.opt_text(0)?, end)))
+    Ok(Some((read_holders(row, 0)?, end)))
 }
 
 /// The waiting job of a row of [`fetch_waiting`]
 fn read_waiting(row: &Row) -> Result<WaitingJob, DbError> {
     Ok(WaitingJob {
         id: row.text(0)?,
-        user_id: row.opt_text(1)?,
-        seconds: row.opt_float(2)?.unwrap_or(0.0),
-        is_booking_excluded: row.bool(3)?,
+        holders: read_holders(row, 1)?,
+        seconds: row.opt_float(3)?.unwrap_or(0.0),
+        is_booking_excluded: row.bool(4)?,
     })
+}
+
+/// Whose a job is, by the ids of its user and its project from a column on
+fn read_holders(row: &Row, column: usize) -> Result<Vec<Holder>, DbError> {
+    let (user_id, project_id) = (row.opt_text(column)?, row.opt_text(column + 1)?);
+    Ok(Holder::list_of_job(
+        user_id.as_deref(),
+        project_id.as_deref(),
+    ))
 }
 
 /// The time that many seconds later; none if it is further away than a time can be

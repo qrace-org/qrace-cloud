@@ -28,7 +28,7 @@ use qrace_runner::libs::db::Db;
 use qrace_runner::services::access;
 use qrace_runner::services::access::User;
 use qrace_runner::services::bookings;
-use qrace_runner::services::bookings::Booking;
+use qrace_runner::services::bookings::{Booking, TaskType};
 use qrace_runner::services::devices;
 use qrace_runner::services::devices::{DeviceParameters, parameters};
 use qrace_runner::services::jobs::{Job, JobStatus, JobsStore, Stage};
@@ -88,6 +88,8 @@ impl Response {
 pub struct Cloud {
     pub user_id: String,
     pub is_admin: Option<String>,
+    /// whether the cloud says that the user has leave to calibrate the device
+    pub is_calibrator: bool,
     pub request_id: String,
     pub timestamp: String,
 }
@@ -107,8 +109,17 @@ pub fn cloud_user(user_id: &str) -> Cloud {
     Cloud {
         user_id: user_id.to_owned(),
         is_admin: None,
+        is_calibrator: false,
         request_id: uuid4(),
         timestamp: format!("{:.6}", now_seconds()),
+    }
+}
+
+/// A request of the cloud's, signed for a user who has leave to calibrate the device
+pub fn cloud_calibrator(user_id: &str) -> Cloud {
+    Cloud {
+        is_calibrator: true,
+        ..cloud_user(user_id)
     }
 }
 
@@ -132,10 +143,13 @@ impl Cloud {
     pub fn headers(&self, method: &str, path: &str) -> Vec<(String, String)> {
         let path = path.split('?').next().unwrap_or_default();
         let admin = self.is_admin.clone().unwrap_or_default();
-        let message = format!(
+        let mut message = format!(
             "{}|{}|{}|{admin}|{method}|{path}",
             self.user_id, self.request_id, self.timestamp
         );
+        if self.is_calibrator {
+            message += "|True";
+        }
         let mut headers = vec![
             ("x-qrace-user-id".to_owned(), self.user_id.clone()),
             ("x-qrace-request-id".to_owned(), self.request_id.clone()),
@@ -144,6 +158,9 @@ impl Cloud {
         ];
         if let Some(is_admin) = &self.is_admin {
             headers.push(("x-qrace-is-admin".to_owned(), is_admin.clone()));
+        }
+        if self.is_calibrator {
+            headers.push(("x-qrace-is-calibrator".to_owned(), "True".to_owned()));
         }
         headers
     }
@@ -401,6 +418,70 @@ impl TestApi {
         self.json("/bookings", &cloud_user(user_id), &body).await
     }
 
+    /// Books from `starts_in` seconds from now for `duration` seconds, for the user's project
+    pub async fn book_for(
+        &self,
+        (user_id, project_id): (&str, &str),
+        starts_in: f64,
+        duration: f64,
+    ) -> Response {
+        let start = Utc::now() + seconds(starts_in);
+        let body = json!({
+            "start_utc": start.to_rfc3339(),
+            "end_utc": (start + seconds(duration)).to_rfc3339(),
+            "scope": "project",
+            "project_id": project_id,
+        });
+        self.json("/bookings", &cloud_user(user_id), &body).await
+    }
+
+    /// Books from `starts_in` seconds from now for `duration` seconds, for the types of task, as one who
+    /// has leave to calibrate the device
+    pub async fn book_to(
+        &self,
+        user_id: &str,
+        task_types: &[&str],
+        starts_in: f64,
+        duration: f64,
+    ) -> Response {
+        let start = Utc::now() + seconds(starts_in);
+        let body = json!({
+            "start_utc": start.to_rfc3339(),
+            "end_utc": (start + seconds(duration)).to_rfc3339(),
+            "task_types": task_types,
+        });
+        self.json("/bookings", &cloud_calibrator(user_id), &body)
+            .await
+    }
+
+    /// Books as [`TestApi::book_to`] does and approves it, and gives the id of the booking
+    pub async fn book_approved(
+        &self,
+        user_id: &str,
+        task_types: &[&str],
+        starts_in: f64,
+        duration: f64,
+    ) -> String {
+        let booked = self.book_to(user_id, task_types, starts_in, duration).await;
+        assert_eq!(booked.status, 200, "{}", booked.json());
+        let id = booked.json()["id"].as_str().expect("an id").to_owned();
+        assert_eq!(self.approve(&booked.json()).await.status, 200);
+        id
+    }
+
+    /// Approves the booking at its times, as an admin of the cloud
+    pub async fn approve(&self, booking: &Value) -> Response {
+        let id = booking["id"].as_str().expect("an id");
+        let times = json!({"start_utc": booking["start_utc"], "end_utc": booking["end_utc"]});
+        self.send_json(
+            "POST",
+            &format!("/bookings/{id}/approve"),
+            &cloud_admin(),
+            &times,
+        )
+        .await
+    }
+
     /// Stores a booking past the API's checks
     pub async fn insert_booking(
         &self,
@@ -408,13 +489,37 @@ impl TestApi {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> String {
+        self.insert(user_id, (start, end), TaskType::Ordinary).await
+    }
+
+    /// Stores a booking for calibration that nobody has approved, past the API's checks
+    pub async fn insert_pending(
+        &self,
+        user_id: &str,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> String {
+        self.insert(user_id, (start, end), TaskType::Calibration)
+            .await
+    }
+
+    /// Stores a booking for tasks of the type, pending if they are calibrations
+    async fn insert(
+        &self,
+        user_id: &str,
+        (start, end): (DateTime<Utc>, DateTime<Utc>),
+        task_type: TaskType,
+    ) -> String {
         let booking = Booking {
             id: uuid4(),
             device_name: self.device.clone(),
             user_id: Some(user_id.to_owned()),
+            project_id: None,
             start_utc: start,
             end_utc: end,
             total_duration: (end - start).num_microseconds().unwrap_or(0) as f64 / 1e6,
+            task_types: vec![task_type],
+            is_pending: task_type == TaskType::Calibration,
         };
         let mut transaction = self.db.begin_immediate().await.expect("a transaction");
         bookings::insert(&mut transaction, &booking)
@@ -485,7 +590,12 @@ impl TestApi {
 
     /// The job's token, as the cloud gets it from `/token` and decrypts it
     pub async fn token(&self, user_id: &str, job_id: &str) -> String {
-        let body = json!({"user_id": user_id, "job_id": job_id});
+        self.token_for(user_id, job_id, Value::Null).await
+    }
+
+    /// The token of a job that is for a project, unless this is null
+    pub async fn token_for(&self, user_id: &str, job_id: &str, project_id: Value) -> String {
+        let body = json!({"user_id": user_id, "job_id": job_id, "project_id": project_id});
         let response = self.json("/token", &cloud_user(user_id), &body).await;
         assert_eq!(response.status, 200, "{}", response.json());
         decrypt_token(response.json()["access_token"].as_str().unwrap_or_default())

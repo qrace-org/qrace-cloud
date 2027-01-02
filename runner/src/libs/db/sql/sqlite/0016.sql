@@ -1,0 +1,2 @@
+ALTER TABLE job ADD COLUMN project_id VARCHAR;
+ALTER TABLE booking ADD COLUMN project_id VARCHAR

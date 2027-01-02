@@ -33,6 +33,20 @@ export async function updateUser(id: string, patch: UserPatch) {
   await client.PATCH("/users/{id}", { params: { path: { id } }, body: patch });
 }
 
+/** Lets a user calibrate a chip, or no more, which cancels their bookings for that. */
+export async function updateCalibrationAccess(
+  id: string,
+  device: string,
+  isAllowed: boolean,
+) {
+  const params = { path: { id, device } };
+  if (isAllowed) {
+    await client.PUT("/users/{id}/calibration/{device}", { params });
+  } else {
+    await client.DELETE("/users/{id}/calibration/{device}", { params });
+  }
+}
+
 /** Deletes a user, with all that is kept about them. */
 export async function deleteUser(id: string) {
   await client.DELETE("/users/{id}", { params: { path: { id } } });

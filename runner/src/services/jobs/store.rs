@@ -54,6 +54,17 @@ pub struct SealedKey {
     pub runner: String,
 }
 
+/// How a job waits, which it does not say itself
+#[derive(Debug, Clone, Default)]
+pub struct Queuing {
+    /// the project that it is for, in whose bookings it goes first
+    pub project_id: Option<String>,
+    /// whether it waits for the time outside bookings, also in one of its user's
+    pub is_booking_excluded: bool,
+    /// the key of a job of an encrypted project
+    pub key: Option<SealedKey>,
+}
+
 /// The jobs of one device
 #[derive(Debug, Clone)]
 pub struct JobsStore {
@@ -85,17 +96,19 @@ impl JobsStore {
     /// Inserts the job, unless the device has one of its id; ``data` is the row's
     /// JSON, as the caller writes it
     pub async fn insert(&self, job: &Job, is_booking_excluded: bool) -> Result<(), JobError> {
-        self.insert_with_file(job, is_booking_excluded, None, || Ok(()))
-            .await
+        let queuing = Queuing {
+            is_booking_excluded,
+            ..Queuing::default()
+        };
+        self.insert_with_file(job, &queuing, || Ok(())).await
     }
 
-    /// Inserts the job as [`JobsStore::insert`] does, with its key if it is encrypted, and has `place_file` put its file where
+    /// Inserts the job as [`JobsStore::insert`] does, to wait as `queuing` says, and has `place_file` put its file where
     /// the workers look for it, only once the id is the job's and before a worker sees the job
     pub async fn insert_with_file(
         &self,
         job: &Job,
-        is_booking_excluded: bool,
-        key: Option<&SealedKey>,
+        queuing: &Queuing,
         place_file: impl FnOnce() -> std::io::Result<()>,
     ) -> Result<(), JobError> {
         let mut transaction = self.db.begin_immediate().await?;
@@ -107,15 +120,17 @@ impl JobsStore {
         }
         let mut values = list_column_values(job, Utc::now())?;
         values.extend(self.get_key(&job.job_id));
-        values.push(is_booking_excluded.into());
+        let key = queuing.key.as_ref();
+        values.push(queuing.is_booking_excluded.into());
         values.push(key.map(|key| key.key.as_str()).into());
         values.push(key.map(|key| key.runner.as_str()).into());
+        values.push(queuing.project_id.as_deref().into());
         transaction
             .execute(
                 "INSERT INTO job (user_id, status, updated_at, data, stage, \
                  estimated_duration, created_at, device_name, job_id, is_booking_excluded, \
-                 sealed_key, sealed_for) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                 sealed_key, sealed_for, project_id) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
                 &values,
             )
             .await?;

@@ -13,6 +13,7 @@
 //! The API as a program or a browser uses it.
 
 mod accounts;
+mod calibrators;
 mod devices;
 mod encrypted_jobs;
 mod encryption;

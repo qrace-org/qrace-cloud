@@ -98,6 +98,7 @@ impl SignedIn {
         Asker {
             user_id: self.user.id.clone(),
             is_admin: self.acts_as_admin(),
+            is_calibrator: false,
         }
     }
 }

@@ -302,12 +302,12 @@ async fn a_start_keeps_a_run_queued_by_hand_of_a_recipe_made_manual() {
 async fn a_start_stops_a_run_under_way_of_a_removed_recipe_from_repeating() {
     let api = api_with(&[HOURLY]).await;
     let later = Utc::now() + TimeDelta::hours(2);
-    let claimed = recalibration::claim_due(&api.db, &api.device, "next", later, &[HOURLY.0])
+    let claimed = recalibration::claim_due(&api.db, &api.device, "next", later, None, &[HOURLY.0])
         .await
         .unwrap();
     // the full recalibration is due first
     assert_eq!(claimed.expect("one due").recipe, None);
-    let claimed = recalibration::claim_due(&api.db, &api.device, "after", later, &[HOURLY.0])
+    let claimed = recalibration::claim_due(&api.db, &api.device, "after", later, None, &[HOURLY.0])
         .await
         .unwrap()
         .expect("one due");

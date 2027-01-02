@@ -30,6 +30,7 @@ const BOOKING = {
   user_id: "grace",
   starts_at: "2999-01-02T10:00:00Z",
   ends_at: "2999-01-02T11:00:00Z",
+  task_types: ["ordinary"],
 };
 const JOBS = [1, 2, 3, 4, 5, 6].map((id) => ({
   job_id: `${id}`,

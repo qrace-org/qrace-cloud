@@ -37,6 +37,9 @@ use qrace_runner::services::jobs::Job;
 use crate::utils::cloud::fixture;
 use crate::utils::runner::*;
 
+/// how many seconds before a booking it is made
+pub const AHEAD: i64 = 60;
+
 /// How long a booker leaves their booking unused before others' jobs run in it, in seconds:
 /// longer than a busy machine takes over a test
 pub const MAX_IDLE: i64 = 60;
@@ -308,8 +311,14 @@ impl TestWorker {
     /// Books the device for the user for the seconds, and passes the time until the booking
     /// starts: one to start now would be refused if the request took long
     pub async fn start_booking(&self, api: &TestApi, user_id: &str, seconds: f64) {
-        const AHEAD: i64 = 60;
         let response = api.book(user_id, AHEAD as f64, seconds).await;
+        assert_eq!(response.status, 200, "{}", response.json());
+        self.pass(AHEAD).await;
+    }
+
+    /// Books the device as [`TestWorker::start_booking`] does, for the user's project
+    pub async fn start_booking_for(&self, api: &TestApi, holder: (&str, &str), seconds: f64) {
+        let response = api.book_for(holder, AHEAD as f64, seconds).await;
         assert_eq!(response.status, 200, "{}", response.json());
         self.pass(AHEAD).await;
     }
@@ -409,8 +418,18 @@ pub fn timed_job(job_id: &str, duration: f64) -> String {
 
 /// Uploads a job of the user that takes the seconds, giving its ID
 pub async fn submit_timed(api: &TestApi, user: &str, duration: f64) -> String {
+    submit_timed_for(api, user, serde_json::Value::Null, duration).await
+}
+
+/// Uploads a job as [`submit_timed`] does, for a project, unless this is null
+pub async fn submit_timed_for(
+    api: &TestApi,
+    user: &str,
+    project: serde_json::Value,
+    duration: f64,
+) -> String {
     let job_id = uuid4();
-    let token = api.token(user, &job_id).await;
+    let token = api.token_for(user, &job_id, project).await;
     let response = api.upload(&token, &timed_job(&job_id, duration), "").await;
     assert_eq!(response.status, 200, "{}", response.json());
     job_id

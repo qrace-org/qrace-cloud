@@ -1,0 +1,76 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Question } from "@/components/ui/confirm-dialog";
+import { DetailItem } from "@/components/ui/detail-item";
+import { ErrorText } from "@/components/ui/error-text";
+import { Switch } from "@/components/ui/switch";
+import { devicesQuery } from "@/lib/api/devices";
+import { type User, updateCalibrationAccess } from "@/lib/api/users";
+
+/** Shows which chips a user may calibrate, and lets them or takes it back, after a question. Without a chip, nothing. */
+export function CalibrationAccess({ user }: Props) {
+  const queryClient = useQueryClient();
+  const { data: chips = [] } = useQuery(devicesQuery);
+  const [asked, setAsked] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
+  const granting = useMutation({
+    mutationFn: (chip: string) => update(chip, true),
+  });
+
+  async function update(chip: string, isAllowed: boolean) {
+    await updateCalibrationAccess(user.id, chip, isAllowed);
+    // it may be one's own, and what waits for an approval goes with it
+    await queryClient.invalidateQueries();
+  }
+
+  function handleChange(chip: string, isAllowed: boolean) {
+    if (isAllowed) return granting.mutate(chip);
+    setAsked(chip);
+    setIsAsking(true);
+  }
+
+  if (chips.length === 0) return null;
+  return (
+    <section className="grid gap-3 text-sm">
+      <h3 className="font-medium">Calibration access</h3>
+      <dl className="grid gap-3">
+        {chips.map(({ name }) => (
+          <DetailItem key={name} label={name}>
+            <Switch
+              aria-label={`Calibration access to ${name}`}
+              checked={user.may_calibrate.includes(name)}
+              disabled={granting.isPending}
+              onCheckedChange={(isOn) => handleChange(name, isOn)}
+            />
+          </DetailItem>
+        ))}
+      </dl>
+      <ErrorText error={granting.error} />
+      <Question
+        isOpen={isAsking}
+        onOpenChange={setIsAsking}
+        title={`Remove calibration access to “${asked}”?`}
+        description="Their bookings for calibration are cancelled, also one that has begun."
+        confirmText="Remove"
+        isDestructive
+        onConfirm={() => update(asked, false)}
+      />
+    </section>
+  );
+}
+
+interface Props {
+  user: User;
+}

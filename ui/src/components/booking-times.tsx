@@ -12,9 +12,9 @@
 
 
 import { DateTime, Interval } from "luxon";
-import type { Booking } from "@/lib/api/bookings";
+import { type Booking, isForCalibration } from "@/lib/api/bookings";
 
-/** Shows the day of a booking, or its days, and the hours below, all where the reader is. */
+/** Shows the day of a booking, or its days, and the hours below, all where the reader is, and whether it is for calibration. */
 export function BookingTimes({ booking }: Props) {
   const start = DateTime.fromISO(booking.starts_at);
   const end = DateTime.fromISO(booking.ends_at);
@@ -27,6 +27,11 @@ export function BookingTimes({ booking }: Props) {
         {start.toLocaleString(DateTime.TIME_SIMPLE)} –{" "}
         {end.toLocaleString(DateTime.TIME_SIMPLE)}
       </p>
+      {isForCalibration(booking) && (
+        <p className="text-muted-foreground">
+          Calibration{booking.status === "pending" && " (pending)"}
+        </p>
+      )}
     </div>
   );
 }
