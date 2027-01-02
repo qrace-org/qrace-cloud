@@ -65,6 +65,14 @@ it("asks for the passphrase in place of what is locked, and then shows that", as
   expect(sent).toEqual([["POST /me/passphrase/unlock", body]]);
 });
 
+it("says that the owner has still to open a project", async () => {
+  encryption = { ...encryption, obstacle: "unopened" };
+  renderLock();
+
+  expect(await screen.findByText(/owner .* has to open it/)).toBeVisible();
+  expect(screen.queryByText("bell.qasm")).not.toBeInTheDocument();
+});
+
 it("says that a passphrase is wrong, and stays locked", async () => {
   encryption = { ...encryption, obstacle: "locked" };
   status = 403;

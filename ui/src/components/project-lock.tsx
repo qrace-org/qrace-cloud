@@ -76,6 +76,12 @@ function NextStep({ projectId, encryption }: NextStepProps) {
       return (
         <ProjectCode projectId={projectId} code={encryption.project_code!} />
       );
+    case "unopened":
+      return (
+        <p className="text-center text-sm text-muted-foreground">
+          The owner of the project has to open it first
+        </p>
+      );
     default:
       return (
         <CopyableCode

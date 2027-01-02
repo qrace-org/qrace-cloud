@@ -291,6 +291,9 @@ what it measured, as soon as it is online. `has_clear_copies` of the project is 
 
 Turned off, the jobs come first and the rest in one transaction after them. If that fails, the jobs are encrypted again.
 
+A new project can be asked for as encrypted. Nobody but its owner can make its key, so it has `is_encryption_awaited` until they open
+it, and answers everyone with the status 423 before that.
+
 What this does not reach:
 
 - backups from before, the logs of runners, and what a database or a disk has freed but not written over,

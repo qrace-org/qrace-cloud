@@ -2096,6 +2096,8 @@ export interface components {
         /** @description A project to be. */
         NewProject: {
             description?: string;
+            /** @description Whether it is encrypted from its start. Only for a project of one's own. */
+            is_encrypted?: boolean;
             name: string;
             /** @description The email of a user who has signed in before. */
             owner_email: string;
@@ -2148,7 +2150,7 @@ export interface components {
          * @description What keeps a member from opening an encrypted project.
          * @enum {string}
          */
-        Obstacle: "program" | "no-passphrase" | "locked" | "unconfirmed" | "unaccepted";
+        Obstacle: "program" | "no-passphrase" | "locked" | "unconfirmed" | "unaccepted" | "unopened";
         /** @description A file with its content. */
         OpenFile: components["schemas"]["File"] & {
             /**
@@ -3035,6 +3037,8 @@ export interface components {
         /** @description What a user asks for. */
         Wish: {
             description?: string;
+            /** @description Whether it is encrypted from its start. */
+            is_encrypted?: boolean;
             /** @enum {string} */
             kind: "new-project";
             name: string;

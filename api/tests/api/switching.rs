@@ -327,3 +327,70 @@ async fn jobs_of_a_project_that_goes_before_they_are_encrypted_are_emptied() {
     assert!(copies.is_empty());
     assert_eq!(get_project(&ada).await["id"], id);
 }
+
+#[tokio::test]
+async fn a_project_that_is_to_be_encrypted_takes_nothing_before_its_owner_has_opened_it() {
+    let shared = SharedCloud::start().await;
+    let (ada, bob) = (shared.sign_in("ada").await, sign_in(&shared, "bob").await);
+    let root = shared.sign_in("root").await;
+    let wish = json!({
+        "kind": "new-project", "name": "Qubits", "qpu_seconds": 1.0, "is_encrypted": true,
+    });
+    let asked = json!({"wish": wish, "reason": "Please."});
+    let asked = ada.change(POST, "/api/v1/requests", &asked).await.json();
+    let decision = format!("/api/v1/requests/{}/decision", read_id(&asked));
+    let granting = json!({"is_granted": true});
+    let granted = root.change(POST, &decision, &granting);
+    assert_eq!(granted.await.status, StatusCode::OK);
+    let projects = ada.get("/api/v1/projects").await.json();
+    let mut projects = projects["data"].as_array().unwrap().iter();
+    let project = projects
+        .find(|project| project["name"] == "Qubits")
+        .unwrap();
+    let id = read_id(project);
+    let members = format!("/api/v1/projects/{id}/members");
+    let email = json!({"email": "bob@example.com"});
+    ada.change(POST, &members, &email).await;
+
+    let of_ada = Folder::open_of(&ada, &id).add("bell.qasm", "// bell").await;
+    let of_bob = Folder::open_of(&bob, &id).add("bell.qasm", "// bell").await;
+    let token = json!({"title": "Laptop", "project_id": id, "days": 1});
+    let token = bob.change(POST, "/api/v1/tokens", &token).await;
+    let ada = sign_in(&shared, "ada").await;
+    Folder::open_of(&ada, &id)
+        .add_file("bell.qasm", "// bell")
+        .await;
+    confirm_member(&id, &ada, &bob).await;
+
+    assert_eq!(project["is_encrypted"], true);
+    for (refused, why) in [
+        (of_ada, "set a passphrase"),
+        (of_bob, "its owner has to open it"),
+        (token, "its owner has to open it"),
+    ] {
+        assert_eq!(refused.status, StatusCode::LOCKED, "{}", refused.body);
+        assert!(refused.body.contains(why), "{}", refused.body);
+    }
+    assert_eq!(count_secrets(&shared.cloud).await, 0);
+    assert_eq!(Folder::open_of(&bob, &id).list_paths().await, ["bell.qasm"]);
+}
+
+#[tokio::test]
+async fn an_administrator_has_only_a_project_of_their_own_encrypted_from_its_start() {
+    let shared = SharedCloud::start().await;
+    shared.sign_in("ada").await;
+    let root = sign_in(&shared, "root").await;
+    let create = async |owner: &str| {
+        let new = json!({"name": "Qubits", "owner_email": owner, "is_encrypted": true});
+        root.change(POST, "/api/v1/projects", &new).await
+    };
+
+    let refused = create("ada@example.com").await;
+    let own = create("root@example.com").await;
+
+    assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
+    assert_eq!(own.status, StatusCode::CREATED, "{}", own.body);
+    assert_eq!(own.json()["is_encrypted"], true);
+    let folder = format!("/api/v1/projects/{}/files", read_id(&own.json()));
+    assert_eq!(root.get(&folder).await.status, StatusCode::OK);
+}

@@ -126,6 +126,9 @@ pub struct NewProject {
     owner_email: String,
     #[serde(default)]
     qpu_seconds: f64,
+    /// Whether it is encrypted from its start. Only for a project of one's own.
+    #[serde(default)]
+    is_encrypted: bool,
 }
 
 /// What to change of a project. What is left out stays.
@@ -211,7 +214,11 @@ pub async fn create_project(
     check_texts(Some(&new.name), Some(&new.description))?;
     check_time(new.qpu_seconds)?;
     let owner = shared.users.get_by_email(&new.owner_email).await?;
-    let project = shared
+    if new.is_encrypted && owner.id != admin.id {
+        let message = "only the owner of a project turns its encryption on";
+        return Err(ApiError::Forbidden(message.to_owned()));
+    }
+    let mut project = shared
         .projects
         .create(
             new.name.trim(),
@@ -220,6 +227,9 @@ pub async fn create_project(
             new.qpu_seconds,
         )
         .await?;
+    if new.is_encrypted {
+        project = shared.projects.await_encryption(&project.id).await?;
+    }
     shared.note(&admin, "create-project", &project.id).await?;
     Shared::log_untold(shared.tell_members(&project.id).await);
     if owner.id != admin.id {

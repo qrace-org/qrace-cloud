@@ -82,6 +82,8 @@ pub enum Obstacle {
     Unconfirmed,
     /// One has not compared the code of the project's key yet.
     Unaccepted,
+    /// Its owner has not opened it since it was created, which makes its key.
+    Unopened,
 }
 
 /// A member who cannot open an encrypted project until another one confirms their key.
@@ -132,6 +134,7 @@ impl From<accounts::Obstacle> for Obstacle {
             accounts::Obstacle::Locked => Self::Locked,
             accounts::Obstacle::Unconfirmed => Self::Unconfirmed,
             accounts::Obstacle::Unaccepted => Self::Unaccepted,
+            accounts::Obstacle::Unopened => Self::Unopened,
         }
     }
 }

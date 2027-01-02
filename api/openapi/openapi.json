@@ -8572,6 +8572,10 @@
           "description": {
             "type": "string"
           },
+          "is_encrypted": {
+            "type": "boolean",
+            "description": "Whether it is encrypted from its start. Only for a project of one's own."
+          },
           "name": {
             "type": "string"
           },
@@ -8715,7 +8719,8 @@
           "no-passphrase",
           "locked",
           "unconfirmed",
-          "unaccepted"
+          "unaccepted",
+          "unopened"
         ]
       },
       "OpenFile": {
@@ -11217,6 +11222,10 @@
             "properties": {
               "description": {
                 "type": "string"
+              },
+              "is_encrypted": {
+                "type": "boolean",
+                "description": "Whether it is encrypted from its start."
               },
               "kind": {
                 "type": "string",

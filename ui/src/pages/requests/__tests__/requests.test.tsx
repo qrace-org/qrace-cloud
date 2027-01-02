@@ -110,6 +110,24 @@ it("sends nothing until it has all that a new project needs", async () => {
   expect(sent).toEqual([]);
 });
 
+it("asks for a project that is encrypted from its start", async () => {
+  renderAt("/requests?new=new-project");
+
+  await userEvent.type(await screen.findByLabelText("Name"), "Optics");
+  await userEvent.click(screen.getByRole("switch", { name: "Encryption" }));
+  await userEvent.type(screen.getByLabelText("Reason"), "A course");
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+  const wish = {
+    kind: "new-project",
+    name: "Optics",
+    description: "",
+    qpu_seconds: 3600,
+    is_encrypted: true,
+  };
+  await vi.waitFor(() => expect(sent).toEqual([{ reason: "A course", wish }]));
+});
+
 it("opens no form for an address that asks for nothing known", async () => {
   renderAt("/requests?new=toString");
 

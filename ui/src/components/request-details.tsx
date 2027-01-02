@@ -16,6 +16,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { SheetTitle } from "@/components/ui/sheet";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getRequestStatus, type Request } from "@/lib/api/requests";
+import { EXPLANATIONS } from "@/lib/explanations";
 import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
 
 /** Shows in a panel at the side what is asked for and why, and what was answered, as each of its parties sees it. */
@@ -36,6 +37,11 @@ export function RequestDetails({ request, isUserShown }: Props) {
             {request.project_name}
           </span>
         </DetailItem>
+        {wish.kind === "new-project" && wish.is_encrypted && (
+          <DetailItem label="Encryption" info={EXPLANATIONS.encryption}>
+            Enabled
+          </DetailItem>
+        )}
         {amount && <DetailItem label="Amount">{amount}</DetailItem>}
         {isUserShown && (
           <DetailItem label="User">

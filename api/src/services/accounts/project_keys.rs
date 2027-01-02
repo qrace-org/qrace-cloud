@@ -55,6 +55,8 @@ pub enum Obstacle {
     Unconfirmed,
     /// They have not compared the code of the project's key yet.
     Unaccepted,
+    /// Its owner has not opened it since it was created, which makes its key.
+    Unopened,
 }
 
 /// How a project is encrypted, as one of its members sees it.
@@ -166,6 +168,7 @@ impl Obstacle {
             Self::Locked => "the project is encrypted: give your passphrase in this browser",
             Self::Unconfirmed => "the project is encrypted: a member has to confirm your key first",
             Self::Unaccepted => "the project is encrypted: compare the code of its key first",
+            Self::Unopened => "the project is encrypted: its owner has to open it first",
         }
     }
 }
@@ -305,19 +308,7 @@ impl ProjectKeys {
                 "the project is encrypted already".to_owned(),
             ));
         }
-        let keys = KeyRing::new(Key::generate());
-        let public = pair.public().as_str().to_owned();
-        let holders = Holders::from([(member.user_id.to_owned(), public)]);
-        let runners = Runners::new();
-        insert_key(
-            &mut transaction,
-            member.project_id,
-            &keys,
-            &holders,
-            &runners,
-        )
-        .await?;
-        note_key(&mut transaction, member, pair, &keys).await?;
+        let keys = make_key(&mut transaction, member, pair).await?;
         let before = OpenProject::new(member.project_id);
         let after = OpenProject {
             keys: Some(keys),
@@ -376,19 +367,22 @@ impl ProjectKeys {
         let id = member.project_id.to_owned();
         let mut connection = self.db.pool().acquire().await?;
         check_member(&mut connection, member).await?;
-        let Some(kept) = find_kept(&mut connection, member.project_id).await? else {
+        let kept = find_kept(&mut connection, member.project_id).await?;
+        if kept.is_none() && !is_awaited(&mut connection, member.project_id).await? {
             check_keyless(&mut connection, member).await?;
             return Ok(OpenProject::new(&id));
-        };
+        }
         let Some(pair) = member.pair else {
             return Err(AccountError::Closed(
                 find_closed(&mut connection, member).await?,
             ));
         };
         // Most requests change nothing, and need not wait for each other.
-        if let Ok(Found::Open(keys)) = find_keys(&mut connection, member, pair, &kept).await {
+        if let Some(kept) = &kept
+            && let Ok(Found::Open(keys)) = find_keys(&mut connection, member, pair, kept).await
+        {
             let members = list_all(&mut connection, member.project_id).await?;
-            let holders = open_holders(&keys, &kept, member.project_id);
+            let holders = open_holders(&keys, kept, member.project_id);
             if holders.is_ok_and(|holders| !has_leaver(&holders, &members)) {
                 return Ok(OpenProject {
                     id,
@@ -403,7 +397,7 @@ impl ProjectKeys {
         transaction.commit().await?;
         Ok(OpenProject {
             id,
-            is_renewed: keys.generation() > kept.older.len() + 1,
+            is_renewed: kept.is_none_or(|kept| keys.generation() > kept.older.len() + 1),
             keys: Some(keys),
         })
     }
@@ -657,7 +651,9 @@ pub(crate) async fn admit_token(
 ) -> Result<(), AccountError> {
     let project_id = member.project_id;
     lock_project(connection, project_id).await?;
-    if find_kept(connection, project_id).await?.is_none() {
+    if find_kept(connection, project_id).await?.is_none()
+        && !is_awaited(connection, project_id).await?
+    {
         return check_keyless(connection, member).await;
     }
     let Some(pair) = member.pair else {
@@ -689,16 +685,69 @@ async fn lock_project(
     Ok(())
 }
 
-/// Opens the keys of a project for a member, and makes another one if somebody who has the last one has left.
+/// Whether a project that has no key is to get one before anything is stored in it.
+async fn is_awaited(
+    connection: &mut AnyConnection,
+    project_id: &str,
+) -> Result<bool, AccountError> {
+    let statement = "SELECT is_encryption_awaited FROM projects WHERE id = $1";
+    let is_awaited: Option<i64> = sqlx::query_scalar(statement)
+        .bind(project_id)
+        .fetch_optional(connection)
+        .await?;
+    Ok(is_awaited == Some(1))
+}
+
+/// Makes the first key of a project, which only the member who asks has then.
+async fn make_key(
+    connection: &mut AnyConnection,
+    member: Member<'_>,
+    pair: &KeyPair,
+) -> Result<KeyRing, AccountError> {
+    let project_id = member.project_id;
+    check_keyless(connection, member).await?;
+    let keys = KeyRing::new(Key::generate());
+    let public = pair.public().as_str().to_owned();
+    let holders = Holders::from([(member.user_id.to_owned(), public)]);
+    insert_key(connection, project_id, &keys, &holders, &Runners::new()).await?;
+    note_key(connection, member, pair, &keys).await?;
+    sqlx::query("UPDATE projects SET is_encryption_awaited = 0 WHERE id = $1")
+        .bind(project_id)
+        .execute(connection)
+        .await?;
+    Ok(keys)
+}
+
+/// Makes the key that a new project waits for, as only its owner can.
+async fn make_awaited_key(
+    connection: &mut AnyConnection,
+    member: Member<'_>,
+    pair: &KeyPair,
+) -> Result<KeyRing, AccountError> {
+    if !is_awaited(connection, member.project_id).await? {
+        let message = "the project is not encrypted".to_owned();
+        return Err(AccountError::Conflict(message));
+    }
+    let owner: String = sqlx::query_scalar("SELECT owner_id FROM projects WHERE id = $1")
+        .bind(member.project_id)
+        .fetch_one(&mut *connection)
+        .await?;
+    if owner != member.user_id || member.token_id.is_some() {
+        return Err(AccountError::Closed(Obstacle::Unopened));
+    }
+    make_key(connection, member, pair).await
+}
+
+/// Opens the keys of a project for a member, and makes another one if somebody who has the last one has left, or if it has yet none.
 async fn settle(
     connection: &mut AnyConnection,
     member: Member<'_>,
     pair: &KeyPair,
 ) -> Result<KeyRing, AccountError> {
     let project_id = member.project_id;
-    let kept = find_kept(connection, project_id).await?;
-    let kept =
-        kept.ok_or_else(|| AccountError::Conflict("the project is not encrypted".to_owned()))?;
+    let Some(kept) = find_kept(connection, project_id).await? else {
+        return make_awaited_key(connection, member, pair).await;
+    };
     let mut keys = match find_keys(connection, member, pair, &kept).await? {
         Found::Open(keys) => keys,
         Found::Renewed(keys) => {

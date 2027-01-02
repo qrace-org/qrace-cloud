@@ -52,7 +52,7 @@ const MEMBERS = [
   { user_id: "4", email: "rosa@example.com" },
 ];
 const ANSWERS: Record<string, unknown> = {
-  "/me": { id: "1", is_admin: true },
+  "/me": { id: "1", email: "grace@example.com", is_admin: true },
   "/users": {
     data: [
       { id: "1", email: "grace@example.com", is_active: true },
@@ -114,7 +114,33 @@ it("makes a project for an owner whose email it completes", async () => {
           description: "",
           owner_email: "hedy@example.com",
           qpu_seconds: 5400,
+          is_encrypted: false,
         },
+      ],
+    ]),
+  );
+});
+
+it("makes a project encrypted only for oneself", async () => {
+  renderPage();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "New project" }),
+  );
+  await userEvent.type(screen.getByLabelText("Name"), "Optics");
+  const owner = screen.getByLabelText("Owner");
+
+  await userEvent.type(owner, "hedy@example.com");
+  expect(screen.queryByLabelText("Encryption")).not.toBeInTheDocument();
+  await userEvent.clear(owner);
+  await userEvent.type(owner, "grace@example.com");
+  await userEvent.click(screen.getByLabelText("Encryption"));
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  await waitFor(async () =>
+    expect(await findChanges()).toMatchObject([
+      [
+        "POST /projects",
+        { owner_email: "grace@example.com", is_encrypted: true },
       ],
     ]),
   );

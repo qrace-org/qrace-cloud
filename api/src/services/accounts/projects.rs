@@ -101,6 +101,18 @@ impl Projects {
             .await
     }
 
+    /// Has a new project be encrypted before anything is stored in it, once its owner opens it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn await_encryption(&self, id: &str) -> Result<Project, AccountError> {
+        let mut transaction = self.db.begin().await?;
+        await_encryption(&mut transaction, id).await?;
+        transaction.commit().await?;
+        self.get(id).await
+    }
+
     /// Gives a user the project that is theirs alone, if they have none yet.
     ///
     /// # Errors
@@ -528,6 +540,18 @@ pub(crate) async fn insert_project(
     Ok(id)
 }
 
+/// Has a new project be encrypted before anything is stored in it.
+pub(crate) async fn await_encryption(
+    transaction: &mut Transaction<'static, Any>,
+    id: &str,
+) -> Result<(), AccountError> {
+    sqlx::query("UPDATE projects SET is_encryption_awaited = 1 WHERE id = $1")
+        .bind(id)
+        .execute(&mut **transaction)
+        .await?;
+    Ok(())
+}
+
 /// Refuses a new owner whom a user may not choose: an administrator only gives a project whose owner is disabled to a member.
 async fn check_may_transfer(
     transaction: &mut Transaction<'static, Any>,
@@ -640,7 +664,8 @@ fn read_project(row: &AnyRow) -> Result<Project, sqlx::Error> {
         is_personal: row.try_get::<i64, _>("is_personal")? != 0,
         is_active: row.try_get::<i64, _>("is_active")? != 0,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
-        is_encrypted: row.try_get::<i64, _>("key_count")? != 0,
+        is_encrypted: row.try_get::<i64, _>("key_count")? != 0
+            || row.try_get::<i64, _>("is_encryption_awaited")? != 0,
         has_clear_copies: row.try_get::<i64, _>("copy_count")? != 0,
         qpu_seconds: to_seconds(row.try_get("qpu_us")?),
         extra_file_bytes: row.try_get("extra_file_bytes")?,
