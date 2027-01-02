@@ -52,6 +52,8 @@ const VERSION = {
 };
 const JOB = {
   job_id: "7",
+  user_id: "grace",
+  project_id: "1",
   device: "loke",
   circuit_name: "flip",
   shots: 4,
@@ -437,6 +439,38 @@ it("deletes a job once that is confirmed, and closes it", async () => {
 
   expect(await screen.findByText("No job selected")).toBeVisible();
   expect(sent).toEqual(["DELETE /jobs/7"]);
+});
+
+it("shows an administrator whose the job of another is, and only lets them cancel it", async () => {
+  answers["GET /me"] = { id: "root", is_admin: true };
+  answers["GET /users"] = {
+    data: [{ id: "grace", email: "grace@example.com" }],
+  };
+  answers["GET /projects"] = {
+    data: [
+      { id: "1", name: "root@example.com", is_personal: true, is_active: true },
+      { id: "2", name: "Notes", is_personal: false, is_active: true },
+    ],
+  };
+  const { job_id, user_id, device, created_at } = JOB;
+  const overview = { job_id, user_id, project_id: "2", device, created_at };
+  answers["GET /jobs/7"] = { ...overview, circuit_count: 3, status: "pending" };
+  const queryClient = renderPage("/?job=7");
+
+  const details = (await screen.findByText("Circuits")).closest("dl")!;
+  await vi.waitFor(() =>
+    expect(details).toHaveTextContent(
+      "Usergrace@example.comProjectNotesCircuits3Chiploke",
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Cancel job" })).toBeVisible();
+
+  answers["GET /jobs/7"] = { ...overview, status: "successful" };
+  await queryClient.invalidateQueries({ queryKey: ["jobs"] });
+  await screen.findByText("successful");
+  for (const name of ["Cancel job", "Delete", "Download", "Save to files"]) {
+    expect(screen.queryByText(name)).not.toBeInTheDocument();
+  }
 });
 
 it("sends the files that a circuit includes", async () => {

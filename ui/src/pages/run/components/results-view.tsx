@@ -10,12 +10,13 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { meQuery } from "@/lib/api/auth";
 import type { ProjectFile } from "@/lib/api/files";
 import {
   getJobName,
@@ -30,11 +31,13 @@ import { useRunPageStore } from "../run-page-state";
 import { CountsView } from "./counts-view";
 import { EstimatedStart } from "./estimated-start";
 import { JobActions } from "./job-actions";
+import { OtherUserDetails } from "./other-user-details";
 import { RawView } from "./raw-view";
 
 /** Shows a job: how far it is, what it measured or why it failed, and what one can do with it. */
 export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
   const { openFile, isPanelRight } = useRunPageStore();
+  const { data: me } = useSuspenseQuery(meQuery);
   const { data: job, error } = useQuery({
     ...getJobQuery(jobId ?? ""),
     enabled: !!jobId,
@@ -44,6 +47,7 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
   }
   if (!job) return <ErrorText error={error} />;
   const file = files.find(({ id }) => id === job.source?.file_id);
+  const isOwn = job.user_id === me.id;
 
   return (
     <div className="grid grid-cols-1 gap-6 text-sm">
@@ -58,6 +62,7 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
         <JobActions
           key={job.job_id}
           job={job}
+          isOwn={isOwn}
           onKeep={onKeep}
           onDeleted={onDeleted}
         />
@@ -69,6 +74,7 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
         )}
       >
         <dl className="grid gap-3">
+          {!isOwn && <OtherUserDetails job={job} />}
           {file && job.project_id && (
             <DetailItem label="File">
               <button

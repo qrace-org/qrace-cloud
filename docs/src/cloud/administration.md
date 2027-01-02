@@ -51,6 +51,21 @@ Someone is in the list once they have signed in.
 - **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
   others are in need another owner first.
 
+## What administrators can read
+
+| | They see | They do not see |
+| --- | --- | --- |
+| A job | Whose it is, its chip, project and times, how it ended, how long it ran, and how many circuits and shots it has | Its name, circuits, results, files and error |
+| A project | Its name, description, members, time and storage | Its files, unless they are a member |
+
+They can cancel the job of somebody else, on its page `/run?job=<id>`, but not delete it. Someone who needs help with a job sends them
+its error.
+
+Two others can read more, whatever the pages show:
+
+- Whoever runs the server of the cloud can read all that is on it.
+- Whoever runs the computer of a chip can read the jobs that run there. Tell your users which computers those are.
+
 ## Announcements
 
 An announcement has a title, a message of up to 5000 characters and a severity. It is for everyone, who see it above each page, or

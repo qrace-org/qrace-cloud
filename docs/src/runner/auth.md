@@ -105,8 +105,8 @@ Take its entry out of the file. Its jobs that have not ended still run.
 
 A client may name the user a request is for, in `x-client-user`. Users of one client do not see each other's jobs. The
 runner trusts the client to name the right one, as it does the cloud. It keeps them as `client:<client>:<user>`, or
-`client:<client>` where none is named, so they never meet the cloud's users. The cloud is not told of their jobs, but its
-administrators can see and cancel a job whose id they know.
+`client:<client>` where none is named, so they never meet the cloud's users. The cloud is not told of their jobs, but whoever
+runs it can see and cancel a job whose id they know.
 
 There is no limit on how many jobs a client may submit.
 

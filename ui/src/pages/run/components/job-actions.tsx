@@ -25,8 +25,8 @@ import {
   type Run,
 } from "@/lib/api/jobs";
 
-/** The buttons of a job: to keep its circuits as files, to download all that it measured, and to cancel or delete it. */
-export function JobActions({ job, onKeep, onDeleted }: Props) {
+/** The buttons of a job: to keep its circuits as files, to download all that it measured, and to cancel or delete it. That of another is only cancelled. */
+export function JobActions({ job, isOwn, onKeep, onDeleted }: Props) {
   const queryClient = useQueryClient();
   const keeping = useMutation({
     mutationFn: async () => onKeep(await getRuns(job)),
@@ -78,15 +78,17 @@ export function JobActions({ job, onKeep, onDeleted }: Props) {
             onConfirm={() => cancelJob(job.job_id).finally(refresh)}
           />
         ) : (
-          <ConfirmDialog
-            key="delete"
-            trigger={<Button variant="destructive-outline">Delete</Button>}
-            title={`Delete job “${name}”?`}
-            description="What it measured is lost."
-            confirmText="Delete"
-            isDestructive
-            onConfirm={handleDelete}
-          />
+          isOwn && (
+            <ConfirmDialog
+              key="delete"
+              trigger={<Button variant="destructive-outline">Delete</Button>}
+              title={`Delete job “${name}”?`}
+              description="What it measured is lost."
+              confirmText="Delete"
+              isDestructive
+              onConfirm={handleDelete}
+            />
+          )
         )}
       </div>
     </div>
@@ -95,6 +97,8 @@ export function JobActions({ job, onKeep, onDeleted }: Props) {
 
 interface Props {
   job: Job;
+  /** Whether it is a job of the one who looks at it. */
+  isOwn: boolean;
   /** Called with the circuits of the job, to keep them as files. */
   onKeep: (runs: Run[]) => Promise<void>;
   onDeleted: () => void;

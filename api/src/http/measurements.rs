@@ -79,6 +79,7 @@ impl From<jobs::Measurement> for Measurement {
     responses(
         (status = 200, body = Vec<Measurement>),
         (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 503, body = ErrorBody),
@@ -104,6 +105,7 @@ pub async fn list(
     responses(
         (status = 200, body = Signal),
         (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 503, body = ErrorBody),

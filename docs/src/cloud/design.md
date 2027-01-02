@@ -127,7 +127,14 @@ job. Any step may break off, and no job is sent twice:
 - **A runner says nothing of a job for ten minutes**: the cloud asks after it.
 - **A job has ended**: it stays as it ended, whatever its device tells later.
 
-People see their own jobs, and an administrator sees all. The token of a project shows its user's jobs of that project.
+People see their own jobs. The token of a project shows its user's jobs of that project. Of the jobs of others, an administrator
+sees what running the service takes: whose a job is, its device and project, its times, how it ended, how long it ran, and how
+many circuits and shots it has. They can cancel it. Its name, circuits, results, files and error are only for its user. In
+`api/src/http/jobs.rs`, `show_outside` names each field that an administrator sees, so a new one is hidden until it is added there.
+
+Whoever runs the server can still read all of it, as the cloud keeps it unencrypted. So can whoever runs the computer of a device, for
+the jobs that run there.
+
 Whoever deletes a job deletes it at its device too. The files are in the folder `jobs` of `server.folder`. A project whose files
 have more than `limits.max_project_bytes` gets no further job until some are deleted.
 

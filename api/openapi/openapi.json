@@ -1896,7 +1896,7 @@
           {
             "name": "all",
             "in": "query",
-            "description": "The jobs of all, for administrators, and not only one's own.",
+            "description": "The jobs of all, for administrators, and not only one's own. Those of others come without what is in them.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -2030,6 +2030,7 @@
           "jobs"
         ],
         "summary": "Gets a job, with what it measured.",
+        "description": "An administrator gets the job of another too, without its name, what it ran and measured, and why it failed.",
         "operationId": "get_job",
         "parameters": [
           {
@@ -2100,6 +2101,15 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {
@@ -2135,7 +2145,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Cancels a job that has not ended.",
+        "summary": "Cancels a job that has not ended. An administrator may cancel that of another.",
         "operationId": "cancel_job",
         "parameters": [
           {
@@ -2211,7 +2221,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Gets the circuits of a job, as its program sent them. With the job's own token, or as someone who may see the job.",
+        "summary": "Gets the circuits of a job, as its program sent them. With the job's own token, or as the one whose job it is.",
         "operationId": "get_circuits",
         "parameters": [
           {
@@ -2242,6 +2252,15 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {
@@ -2259,7 +2278,7 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Gets the file of all that a job measured, which numpy opens. With the job's own token, or as someone who may see the job.",
+        "summary": "Gets the file of all that a job measured, which numpy opens. With the job's own token, or as the one whose job it is.",
         "operationId": "get_data",
         "parameters": [
           {
@@ -2287,6 +2306,15 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2412,6 +2440,15 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {
@@ -2478,6 +2515,15 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {

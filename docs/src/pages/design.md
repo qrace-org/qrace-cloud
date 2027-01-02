@@ -89,6 +89,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
 - **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.
 - **`lib/qasm/includes.ts`** finds the files that a circuit includes, each beside the one that includes it, as `qrace` does on a disk.
   A chip gets them by name, so two files of one name in different folders cannot both be included.
+- **The job of somebody else** shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.
 - **The raw data of a job** comes one measurement at a time, and only once it is asked for, as its file may be large. `components/charts/`
   has the charts that calibrations draw with too.
 - **Run** saves the file, has the chip's cloud check it, keeps a version of it, and makes a job that names that version. Without room

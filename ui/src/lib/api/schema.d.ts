@@ -449,7 +449,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets a job, with what it measured. */
+        /**
+         * Gets a job, with what it measured.
+         * @description An administrator gets the job of another too, without its name, what it ran and measured, and why it failed.
+         */
         get: operations["get_job"];
         put?: never;
         post?: never;
@@ -469,7 +472,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancels a job that has not ended. */
+        /** Cancels a job that has not ended. An administrator may cancel that of another. */
         post: operations["cancel_job"];
         delete?: never;
         options?: never;
@@ -484,7 +487,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets the circuits of a job, as its program sent them. With the job's own token, or as someone who may see the job. */
+        /** Gets the circuits of a job, as its program sent them. With the job's own token, or as the one whose job it is. */
         get: operations["get_circuits"];
         put?: never;
         post?: never;
@@ -501,7 +504,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Gets the file of all that a job measured, which numpy opens. With the job's own token, or as someone who may see the job. */
+        /** Gets the file of all that a job measured, which numpy opens. With the job's own token, or as the one whose job it is. */
         get: operations["get_data"];
         put?: never;
         post?: never;
@@ -4170,7 +4173,7 @@ export interface operations {
                 status?: "pending" | "executing" | "successful" | "failed" | "cancelled";
                 /** @description The id of a project. */
                 project_id?: string;
-                /** @description The jobs of all, for administrators, and not only one's own. */
+                /** @description The jobs of all, for administrators, and not only one's own. Those of others come without what is in them. */
                 all?: boolean;
                 /** @description How many to leave out at the start. */
                 skip?: number;
@@ -4327,6 +4330,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4437,6 +4448,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4467,6 +4486,14 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4564,6 +4591,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4611,6 +4646,14 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

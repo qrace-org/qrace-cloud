@@ -154,13 +154,13 @@ pub struct Which {
     status: Option<JobStatus>,
     /// The id of a project.
     project_id: Option<String>,
-    /// The jobs of all, for administrators, and not only one's own.
+    /// The jobs of all, for administrators, and not only one's own. Those of others come without what is in them.
     #[serde(default)]
     all: bool,
 }
 
 impl Shared {
-    /// A job as people see it.
+    /// A job as its user sees it.
     pub fn show(&self, job: jobs::Job) -> Job {
         let reason_if = |status| job.reason.clone().filter(|_| job.status == status);
         let has_data = matches!(job.data, Data::Remote | Data::Kept);
@@ -194,16 +194,34 @@ impl Shared {
         format!("{url}{API_PATH}{path}")
     }
 
-    /// Finds a job that a user may see: their own, and any for an administrator. A token that is for a project shows only
-    /// jobs of that project.
+    /// A job as a user may see it: whole if it is their own, and for an administrator as they see that of another.
+    pub fn show_to(&self, signed_in: &SignedIn, job: jobs::Job) -> Job {
+        if is_own(signed_in, &job) {
+            self.show(job)
+        } else {
+            show_outside(job)
+        }
+    }
+
+    /// Finds a job of a user's own, with all that is in it. A token that is for a project finds only jobs of that project.
     pub async fn find_job(&self, signed_in: &SignedIn, id: &str) -> Result<jobs::Job, ApiError> {
+        let job = self.find_job_to_manage(signed_in, id).await?;
+        if !is_own(signed_in, &job) {
+            return Err(ApiError::Forbidden(
+                "only the one whose job it is may do that".to_owned(),
+            ));
+        }
+        Ok(job)
+    }
+
+    /// Finds a job that a user may follow and cancel: their own, and any for an administrator.
+    async fn find_job_to_manage(
+        &self,
+        signed_in: &SignedIn,
+        id: &str,
+    ) -> Result<jobs::Job, ApiError> {
         let job = self.jobs.get(id).await?;
-        let is_own = job.user_id.as_ref() == Some(&signed_in.user.id);
-        let is_visible = match &signed_in.project_id {
-            Some(project_id) => is_own && job.project_id.as_ref() == Some(project_id),
-            None => is_own || signed_in.acts_as_admin(),
-        };
-        if is_visible {
+        if is_own(signed_in, &job) || signed_in.acts_as_admin() {
             Ok(job)
         } else {
             Err(ApiError::NotFound("such job"))
@@ -264,7 +282,8 @@ pub async fn list_jobs(
         status: which.status,
     };
     let jobs = shared.jobs.list(&filter, part.skip, part.limit).await?;
-    let data = jobs.into_iter().map(|job| shared.show(job)).collect();
+    let show = |job| shared.show_to(&signed_in, job);
+    let data = jobs.into_iter().map(show).collect();
     Ok(Json(part.hold::<Job, Job>(data)))
 }
 
@@ -357,6 +376,8 @@ pub async fn check_circuits(
 }
 
 /// Gets a job, with what it measured.
+///
+/// An administrator gets the job of another too, without its name, what it ran and measured, and why it failed.
 #[utoipa::path(
     get,
     path = "/jobs/{id}",
@@ -369,8 +390,8 @@ pub async fn get_job(
     signed_in: SignedIn,
     Path(id): Path<String>,
 ) -> Result<Json<Job>, ApiError> {
-    let job = shared.find_job(&signed_in, &id).await?;
-    Ok(Json(shared.show(job)))
+    let job = shared.find_job_to_manage(&signed_in, &id).await?;
+    Ok(Json(shared.show_to(&signed_in, job)))
 }
 
 /// Estimates when a job that waits is going to start, by asking its device.
@@ -391,7 +412,7 @@ pub async fn estimate_job(
     signed_in: SignedIn,
     Path(id): Path<String>,
 ) -> Result<Json<JobEstimate>, ApiError> {
-    let job = shared.find_job(&signed_in, &id).await?;
+    let job = shared.find_job_to_manage(&signed_in, &id).await?;
     if job.status != JobStatus::Pending || job.delivery != Delivery::Delivered {
         return Ok(Json(JobEstimate::default()));
     }
@@ -400,7 +421,7 @@ pub async fn estimate_job(
     Ok(Json(answer.read_json().await?))
 }
 
-/// Cancels a job that has not ended.
+/// Cancels a job that has not ended. An administrator may cancel that of another.
 #[utoipa::path(
     post,
     path = "/jobs/{id}/cancel",
@@ -421,9 +442,9 @@ pub async fn cancel_job(
     Path(id): Path<String>,
     Body(cancellation): Body<Cancellation>,
 ) -> Result<Json<Job>, ApiError> {
-    let job = shared.find_job(&signed_in, &id).await?;
+    let job = shared.find_job_to_manage(&signed_in, &id).await?;
     let job = cancel(&shared, &job, &signed_in.to_asker(), cancellation).await?;
-    Ok(Json(shared.show(job)))
+    Ok(Json(shared.show_to(&signed_in, job)))
 }
 
 /// Deletes a job, with what it measured, here and at the device. One that the device has not begun or has ended.
@@ -435,6 +456,7 @@ pub async fn cancel_job(
     responses(
         (status = 204, description = "Deleted"),
         (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 503, body = ErrorBody),
@@ -460,10 +482,50 @@ pub async fn cancel(
     if let Some(reason) = &cancellation.reason {
         check_length("reason", reason, MAX_TEXT)?;
     }
-    let reason = cancellation.reason.as_deref();
-    let reason = reason.unwrap_or("cancelled by its user");
+    let default_reason = if job.user_id.as_ref() == Some(&asker.user_id) {
+        "cancelled by its user"
+    } else {
+        "cancelled by an administrator"
+    };
+    let reason = cancellation.reason.as_deref().unwrap_or(default_reason);
     shared.courier.cancel(job, asker, reason).await?;
     Ok(shared.jobs.get(&job.id).await?)
+}
+
+/// Whether a job is a user's own. To a token that is for a project, only jobs of that project are.
+fn is_own(signed_in: &SignedIn, job: &jobs::Job) -> bool {
+    let is_of_project = match &signed_in.project_id {
+        Some(project_id) => job.project_id.as_ref() == Some(project_id),
+        None => true,
+    };
+    is_of_project && job.user_id.as_ref() == Some(&signed_in.user.id)
+}
+
+/// The job of another as an administrator sees it: what running the service takes, and nothing of what is in it.
+// Each field is named, so that a new one is hidden until someone decides that it may be seen.
+// Blessed is he whose disobedience is forgiven, whose sin is covered. (Psalm 32:1)
+fn show_outside(job: jobs::Job) -> Job {
+    Job {
+        job_id: job.id,
+        device: job.device,
+        project_id: job.project_id,
+        user_id: job.user_id,
+        calibration_date: None,
+        circuit_name: None,
+        circuit_count: job.shape.circuit_count,
+        shots: job.shape.shots,
+        source: None,
+        status: job.status,
+        failure_reason: None,
+        cancellation_reason: None,
+        result: None,
+        timestamps: job.timestamps,
+        qpu_seconds: job.qpu_seconds,
+        circuits_url: None,
+        download_url: None,
+        created_at: job.created_at,
+        updated_at: job.updated_at,
+    }
 }
 
 /// Has a device check circuits, unless it does so for the user already.
