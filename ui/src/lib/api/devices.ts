@@ -75,6 +75,20 @@ export function getCalibrationQuery(name: string) {
   });
 }
 
+/**
+ * The frames of the qubits of a chip that a job may play on, as the runner names them: q06_drive for the qubit q6. Those of its
+ * couplers are left out, as the cloud does not know which of them have one.
+ */
+export function getFrames({ qubit_ids, pulse_limits }: Device): string[] {
+  const kinds = ["drive", "readout"].filter(
+    (kind) => pulse_limits?.max_amplitude[kind],
+  );
+  const qubits = (qubit_ids ?? []).map(
+    (id) => `q${id.replace(/^q/, "").padStart(2, "0")}`,
+  );
+  return qubits.flatMap((qubit) => kinds.map((kind) => `${qubit}_${kind}`));
+}
+
 /** Adds a chip, which is there once a runner has registered with the token. */
 export async function addDevice(name: string): Promise<Registration> {
   const { data } = await client.POST("/devices", { body: { name } });

@@ -136,7 +136,7 @@ interface Props {
   activeFile?: ProjectFile;
   /** Whether there is no room for another version of it. */
   isStorageFull: boolean;
-  /** The chip that is chosen, whose qubits the editor offers. */
+  /** The chip that is chosen, whose qubits and frames the editor offers. */
   chip?: Device;
   /** Gives the editor of a file that is open. */
   getView: (fileId: string) => EditorView | undefined;
