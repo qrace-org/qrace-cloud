@@ -19,9 +19,11 @@ no port and its network stays closed. Circuits and results pass through the clou
 
 ## People, projects and tokens
 
-- A **user** is someone who has signed in. An **administrator** may do everything, and makes others administrators.
+- A **user** is someone who has signed in. An **administrator** runs the service and makes others administrators. What is another's own, they
+  neither read nor change: [jobs](#jobs), files, and who is in a project.
 - A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Only its owner lets
-  others into it, and an administrator decides on its time. Each user has a project of their own as well.
+  others into it, renames it or makes another the owner. An administrator gives it time and storage, and can disable or delete it. If
+  its owner is disabled, an administrator makes another of its members the owner. Each user has a project of their own as well.
 - A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
   project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
 
@@ -193,7 +195,8 @@ to forget them as well: it cancels their jobs that have not ended and deletes th
 stays without their name until it deletes them by its own settings, after 14 days unless its operators chose otherwise. A device
 that is offline is asked when it is back. Whatever breaks off is done again within the hour.
 
-The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
+The owner of a project that others may need gives it to another member first. If they do not, an administrator disables them, and then
+gives it to a member. The last administrator stays. What was
 changed and by which id stays in the table `audit` for its time, where the id leads to nobody any more.
 
 An operator chooses how long the cloud keeps things: [accounts that nobody uses](configuration.md#privacy), jobs, requests,

@@ -46,15 +46,17 @@ const SHARED = {
   is_pulse_allowed: false,
   member_count: 2,
 };
+const OWN = { ...SHARED, id: "4", name: "Optics", description: "Light", owner_id: "grace" };
 const DISABLED = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "grace" },
-  "/projects": { data: [SHARED, DISABLED, PERSONAL] },
+  "/projects": { data: [SHARED, DISABLED, OWN, PERSONAL] },
   "/projects/2/members": [
     { user_id: "grace", email: "grace@example.com" },
     { user_id: "hedy", email: "hedy@example.com" },
   ],
   "/projects/3/members": [],
+  "/projects/4/members": [{ user_id: "grace", email: "grace@example.com" }],
 };
 
 beforeEach(() => {
@@ -80,13 +82,28 @@ it("offers a member to leave, and nothing that only the owner may do", async () 
 
   expect(await screen.findByText("hedy@example.com")).toBeVisible();
   expect(screen.getByRole("button", { name: "Leave project" })).toBeVisible();
-  for (const name of ["Add member", "More for grace@example.com", "Delete project"]) {
+  for (const name of ["Add member", "More for grace@example.com", "Edit", "Delete project"]) {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
   expect(screen.getByRole("link", { name: "Request pulses" })).toHaveAttribute(
     "href",
     "/requests?new=pulses&project=2",
   );
+});
+
+it("renames a project of one's own", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByText("Optics"));
+
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await userEvent.type(screen.getByLabelText("Name"), " 2{Enter}");
+
+  await vi.waitFor(async () => {
+    const requests = fetch.mock.calls.map(([request]) => request);
+    const change = requests.find(({ method }) => method === "PATCH")!;
+    expect(change.url).toMatch(/\/projects\/4$/);
+    expect(await change.clone().json()).toEqual({ name: "Optics 2", description: "Light" });
+  });
 });
 
 it("has no members in one's personal project, which cannot be left", async () => {
@@ -96,7 +113,7 @@ it("has no members in one's personal project, which cannot be left", async () =>
 
   expect(screen.getByRole("link", { name: "Request time" })).toBeVisible();
   expect(within(screen.getByRole("dialog")).queryByText("Members")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /project$/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /project$|^Edit$/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Request pulses" })).not.toBeInTheDocument();
 });
 

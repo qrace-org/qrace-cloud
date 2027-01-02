@@ -20,6 +20,10 @@ export type Member = components["schemas"]["Member"];
 export type NewProject = components["schemas"]["NewProject"];
 export type ProjectPatch = components["schemas"]["ProjectPatch"];
 
+/** The most characters that the cloud takes in the texts of a project. */
+export const MAX_NAME = 100;
+export const MAX_DESCRIPTION = 2000;
+
 /** One's own projects: "Personal", whose name in the cloud is one's email, and then the others by name. */
 export const projectsQuery = queryOptions({
   queryKey: ["projects"],

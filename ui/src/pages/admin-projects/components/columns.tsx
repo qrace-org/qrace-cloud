@@ -15,9 +15,10 @@ import { SortHeader } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getProjectStatus, type Project } from "@/lib/api/projects";
 import { formatSeconds } from "@/lib/time";
+import { ProjectOwner } from "./project-owner";
 
 /** A project, with the email of its owner. */
-export type ProjectRow = Project & { owner: string };
+export type ProjectRow = Project & { owner: string; isOwnerDisabled: boolean };
 
 export const COLUMNS: ColumnDef<ProjectRow>[] = [
   {
@@ -28,6 +29,7 @@ export const COLUMNS: ColumnDef<ProjectRow>[] = [
   {
     accessorKey: "owner",
     header: ({ column }) => <SortHeader label="Owner" column={column} />,
+    cell: ({ row }) => <ProjectOwner project={row.original} />,
   },
   {
     accessorKey: "member_count",

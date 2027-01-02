@@ -3186,7 +3186,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Deletes a project, with its tokens. For its owner.",
+        "summary": "Deletes a project, with its tokens. For its owner and administrators.",
         "operationId": "delete_project",
         "parameters": [
           {
@@ -3235,7 +3235,7 @@
         "tags": [
           "projects"
         ],
-        "summary": "Changes a project. For its owner, but for what only administrators may.",
+        "summary": "Changes a project. Its owner renames and transfers it, and an administrator changes the rest.",
         "operationId": "change_project",
         "parameters": [
           {
@@ -8591,7 +8591,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "For the owner."
           },
           "is_active": {
             "type": [
@@ -8611,14 +8612,15 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "For the owner."
           },
           "owner_id": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The user who becomes the owner."
+            "description": "The user who becomes the owner. For the owner. If they are disabled, an administrator chooses one of its members."
           }
         },
         "additionalProperties": false

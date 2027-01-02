@@ -35,30 +35,6 @@ next begins. What is learnt from it may change the steps that follow.
 | Own nodes | In Rust only, with `Graph::add_node`. The program is data, its sweep and its analysis are functions | `qrace-tuner/crates/tuner/src/nodes/mod.rs` in [qrace](https://github.com/qrace-org/qrace) |
 | Twins | A runner with `[simulator.chip]` is a chip of its own. Its pages say "Simulator", but not in the list from which one chooses a chip to run on | `runner/src/libs/executor/twin.rs` |
 
-## 1. One's own work stays one's own
-
-A calibration can only be as private as a job, and a job is less private than it should be:
-
-- An administrator reads every job with its circuits and results: `find_job` in `api/src/http/jobs.rs`.
-- An administrator can add anyone to a project, and so themselves, and then reads its files: `get_to_change` in
-  `api/src/services/accounts/projects.rs`. The members are told, and it is in the audit.
-
-After this step:
-
-- An administrator sees of another's job only what running the service takes: whose it is, the chip, the project, the times, how it
-  ended, how long it ran, and how many circuits and shots it has. They can cancel it. They get neither its name, circuits, counts,
-  files nor error.
-- Only the owner of a project lets people in, whether by adding them or by granting their request for membership. Today `decide` in
-  `requests.rs` lets any administrator do that too. Only the owner makes someone else the owner, or renames it.
-- A project whose owner is disabled or is being deleted gets a new one from an administrator, who can choose only among its members. So
-  nobody's work is lost with an owner, and no administrator gets in this way.
-- An administrator still gives a project time and storage, and disables it.
-- The privacy policy, `docs/src/cloud/administration.md` and both designs say the same.
-
-Two things stay, and the documentation says so. Whoever runs the cloud's server can read what is on it, which
-[encryption](encryption.md) is about. And whoever runs the computer of a chip can read the jobs that run there. Administrators say
-which computers those are.
-
 ## 2. Bookings for a project, and for calibration
 
 A booking gets two fields:
@@ -242,11 +218,11 @@ export function analyse({ element, sweeps, i, q }) {
 
 ## Steps
 
-Each step is useful by itself, and is reviewed, documented and in the changelog before the next begins.
+Each step is useful by itself, and is reviewed, documented and in the changelog before the next begins. A step that is done is
+taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 1 | One's own work stays one's own | Cloud, pages | `tests/api/strangers.rs` asks each route as an administrator too, and gets nobody's circuits, results or files. Granting their own request for membership is refused |
 | 2a | Bookings for a project | Runner, cloud, pages | Two members run in turn in one booking, and a third user waits |
 | 2b | Bookings with `task_types`, and their approval | Runner, cloud, pages | Nothing of others, and no calibration of the chip's own, starts in one |
 | 3 | Leave to calibrate, by user and chip | Runner, cloud, pages | Leave for the twin gives none for the chip, and taking it back cancels the user's bookings, also one under way |
@@ -264,10 +240,9 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 
 | Step | Needs |
 | --- | --- |
-| 1 | Nothing |
 | 2a, and 4 | Nothing |
 | 2b with 3 | 2a. Before there is leave, nobody can book for calibration |
-| Encryption 2 to 5, one after the other | 1 |
+| Encryption 2 to 5, one after the other | Nothing |
 | 5a | Nothing: it is in qrace |
 | 5b | 2b with 3, step 4 of encryption, and a release of qrace with 5a |
 | 5c | 5b |

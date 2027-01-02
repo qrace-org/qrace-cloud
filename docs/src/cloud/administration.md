@@ -38,6 +38,8 @@ The page of a chip is where it is switched off and calibrated.
 - **Pulses** lets its jobs set the pulses themselves.
 - **Disable** has its members run no jobs for it until it is enabled again.
 - **Delete** ends its tokens too, and the time that it has left is lost.
+- **Transfer**, in the menu of a member, makes them the owner. It is there only if the owner is disabled, and the member has to be
+  one who is not. Otherwise the owner does it, and only they change the name, the description and the members.
 
 Requests for time, storage, projects and pulses are under **Approvals**. Owners of projects have that page too, for those who want to join. An
 administrator sees there who resolved each, and no request to join somebody else's project.
@@ -49,7 +51,7 @@ Someone is in the list once they have signed in.
 - **Role** makes them an administrator, or takes that back.
 - **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
 - **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
-  others are in need another owner first.
+  others are in need another owner first: disable the user, and transfer those.
 
 ## What administrators can read
 

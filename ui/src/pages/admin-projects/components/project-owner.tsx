@@ -10,6 +10,15 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-/** The most characters that the cloud takes in the texts of a project. */
-export const MAX_NAME = 100;
-export const MAX_DESCRIPTION = 2000;
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { ProjectRow } from "./columns";
+
+/** Shows the email of the owner of a project, and marks one who is disabled. */
+export function ProjectOwner({ project }: { project: ProjectRow }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {project.owner}
+      {project.isOwnerDisabled && <StatusBadge status="disabled" />}
+    </span>
+  );
+}

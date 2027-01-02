@@ -29,6 +29,21 @@ async fn create_project(root: &Browser<'_>, name: &str, owner: &str) -> String {
     answer.json()["id"].as_str().unwrap().to_owned()
 }
 
+async fn get_id(browser: &Browser<'_>) -> String {
+    let me = browser.get("/api/v1/me").await.json();
+    me["id"].as_str().unwrap().to_owned()
+}
+
+/// Has the owner of a project add someone new to it, and gives their id.
+async fn add_member(shared: &SharedCloud, owner: &Browser<'_>, id: &str, name: &str) -> String {
+    let member = shared.sign_in(name).await;
+    let members = format!("/api/v1/projects/{id}/members");
+    let email = json!({"email": format!("{name}@example.com")});
+    let added = owner.change(POST, &members, &email).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{}", added.body);
+    get_id(&member).await
+}
+
 #[tokio::test]
 async fn only_an_administrator_rules_over_users_and_time() {
     let shared = SharedCloud::start().await;
@@ -140,6 +155,72 @@ async fn a_project_is_its_members_and_its_owner_rules_over_it() {
         ada.change(DELETE, &project, &json!({})).await.status,
         StatusCode::NO_CONTENT
     );
+}
+
+#[tokio::test]
+async fn an_administrator_neither_renames_a_project_nor_chooses_its_owner() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let id = create_project(&root, "Notes", "ada").await;
+    let project = format!("/api/v1/projects/{id}");
+    let root_id = get_id(&root).await;
+    let ben_id = add_member(&shared, &ada, &id, "ben").await;
+    let change = async |what: Value| root.change(PATCH, &project, &what).await;
+
+    for refused in [
+        json!({"name": "Mine"}),
+        json!({"description": "Mine"}),
+        json!({"owner_id": root_id}),
+        json!({"owner_id": ben_id}),
+    ] {
+        let answer = change(refused).await;
+        assert_eq!(answer.status, StatusCode::FORBIDDEN, "{}", answer.body);
+    }
+    let disabled = change(json!({"is_active": false, "added_qpu_seconds": 5})).await;
+    assert_eq!(disabled.status, StatusCode::OK, "{}", disabled.body);
+    let new = json!({"name": "Notes 2", "owner_id": ben_id});
+    let renamed = ada.change(PATCH, &project, &new).await.json();
+    assert_eq!(
+        (&renamed["name"], &renamed["owner_id"]),
+        (&new["name"], &new["owner_id"])
+    );
+}
+
+#[tokio::test]
+async fn a_project_whose_owner_is_disabled_gets_another_of_its_members() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let id = create_project(&root, "Notes", "ada").await;
+    let project = format!("/api/v1/projects/{id}");
+    let ben_id = add_member(&shared, &ada, &id, "ben").await;
+    let eve_id = add_member(&shared, &ada, &id, "eve").await;
+    let (root_id, ada_id) = (get_id(&root).await, get_id(&ada).await);
+    for user_id in [&ada_id, &eve_id] {
+        let user = format!("/api/v1/users/{user_id}");
+        root.change(PATCH, &user, &json!({"is_active": false}))
+            .await;
+    }
+
+    for refused in [&root_id, &eve_id] {
+        let answer = root
+            .change(PATCH, &project, &json!({"owner_id": refused}))
+            .await;
+        assert_eq!(answer.status, StatusCode::CONFLICT, "{}", answer.body);
+    }
+    let given = root
+        .change(PATCH, &project, &json!({"owner_id": ben_id}))
+        .await;
+    assert_eq!(given.json()["owner_id"], json!(ben_id), "{}", given.body);
+    let again = root
+        .change(PATCH, &project, &json!({"owner_id": ada_id}))
+        .await;
+    assert_eq!(again.status, StatusCode::FORBIDDEN, "{}", again.body);
+    // Nothing keeps them from being deleted any more.
+    let user = format!("/api/v1/users/{ada_id}");
+    let deleted = root.change(DELETE, &user, &json!({})).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.body);
 }
 
 #[tokio::test]

@@ -8,6 +8,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ### Added
 
+- **Pages**: the owner of a project changes its name and description on the page Projects. Before, only the API let them.
 - **Pages**: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
   and nothing said so.
 
@@ -17,6 +18,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   it. Before, they read and deleted its circuits, results, files and errors.
 - **Cloud**: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
   let themselves in.
+- **Cloud**: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its
+  members. Before, administrators renamed any project and gave it to anyone.
 
 ## [2027.1.0] - 2027-01-02
 

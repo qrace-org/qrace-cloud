@@ -262,9 +262,10 @@ function Retention({ info }: { info: PrivacyInfo }) {
         If you delete your account, your personal project with its files, your
         tokens, jobs, requests and notifications go with it. What you wrote in
         the files of other projects stays, without your name. Other projects
-        that you own need another owner first, or have to be deleted. The record
-        of changes and the logs keep your user ID for their time, without your
-        email.
+        that you own need another owner first, or have to be deleted. If your
+        account is disabled, an administrator can make another member the owner.
+        The record of changes and the logs keep your user ID for their time,
+        without your email.
       </p>
       <p>
         The computers that run the chips keep copies of your jobs{" "}

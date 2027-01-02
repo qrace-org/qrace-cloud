@@ -757,11 +757,11 @@ export interface paths {
         get: operations["get_project"];
         put?: never;
         post?: never;
-        /** Deletes a project, with its tokens. For its owner. */
+        /** Deletes a project, with its tokens. For its owner and administrators. */
         delete: operations["delete_project"];
         options?: never;
         head?: never;
-        /** Changes a project. For its owner, but for what only administrators may. */
+        /** Changes a project. Its owner renames and transfers it, and an administrator changes the rest. */
         patch: operations["change_project"];
         trace?: never;
     };
@@ -2323,13 +2323,15 @@ export interface components {
              * @description The time to add to what is left, or to take from it if negative. For administrators.
              */
             added_qpu_seconds?: number | null;
+            /** @description For the owner. */
             description?: string | null;
             /** @description For administrators. */
             is_active?: boolean | null;
             /** @description For administrators. */
             is_pulse_allowed?: boolean | null;
+            /** @description For the owner. */
             name?: string | null;
-            /** @description The user who becomes the owner. */
+            /** @description The user who becomes the owner. For the owner. If they are disabled, an administrator chooses one of its members. */
             owner_id?: string | null;
         };
         /** @description What a device is, as its runner tells. What this version of the cloud does not know is passed on as it came. */

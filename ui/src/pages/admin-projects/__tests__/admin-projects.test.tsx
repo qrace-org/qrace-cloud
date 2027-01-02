@@ -45,19 +45,23 @@ const PERSONAL = {
   is_personal: true,
   is_active: false,
 };
+const ORPHAN = { ...PROJECT, id: "9", name: "Optics", owner_id: "3" };
+const MEMBERS = [
+  { user_id: "2", email: "hedy@example.com" },
+  { user_id: "3", email: "lise@example.com" },
+];
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "1", is_admin: true },
   "/users": {
     data: [
-      { id: "1", email: "grace@example.com" },
-      { id: "2", email: "hedy@example.com" },
+      { id: "1", email: "grace@example.com", is_active: true },
+      { id: "2", email: "hedy@example.com", is_active: true },
+      { id: "3", email: "lise@example.com", is_active: false },
     ],
   },
-  "/projects": { data: [PROJECT, PERSONAL] },
-  "/projects/7/members": [
-    { user_id: "2", email: "hedy@example.com" },
-    { user_id: "3", email: "lise@example.com" },
-  ],
+  "/projects": { data: [PROJECT, PERSONAL, ORPHAN] },
+  "/projects/7/members": MEMBERS,
+  "/projects/9/members": MEMBERS,
 };
 
 beforeEach(() => {
@@ -114,7 +118,7 @@ it("makes a project for an owner whose email it completes", async () => {
   );
 });
 
-it("changes the time, the pulses, the name and the state of a project", async () => {
+it("changes the time, the pulses and the state of a project", async () => {
   renderPage();
   await userEvent.click(await screen.findByText("Chemistry"));
 
@@ -132,8 +136,6 @@ it("changes the time, the pulses, the name and the state of a project", async ()
   );
   await userEvent.type(screen.getByLabelText("Amount in MiB"), "{Enter}");
   await userEvent.click(screen.getByRole("switch", { name: "Pulses" }));
-  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-  await userEvent.type(screen.getByLabelText("Name"), " 2{Enter}");
   await userEvent.click(await screen.findByRole("button", { name: "Disable" }));
   const dialog = await screen.findByRole("dialog", { name: /^Disable/ });
   await userEvent.click(
@@ -145,28 +147,45 @@ it("changes the time, the pulses, the name and the state of a project", async ()
       ["PATCH /projects/7", { added_qpu_seconds: -1800 }],
       ["PATCH /projects/7", { added_file_bytes: 20 << 20 }],
       ["PATCH /projects/7", { is_pulse_allowed: true }],
-      ["PATCH /projects/7", { name: "Chemistry 2", description: "Molecules" }],
       ["PATCH /projects/7", { is_active: false }],
     ]),
   );
 });
 
-it("leaves it to the owner of a project who is in it", async () => {
+it("leaves the name, the members and the owner of a project to its owner", async () => {
   renderPage();
   await userEvent.click(await screen.findByText("Chemistry"));
 
-  await userEvent.click(
-    await screen.findByRole("button", { name: "More for lise@example.com" }),
-  );
+  const panel = within(screen.getByRole("dialog"));
+  expect(await panel.findByText("lise@example.com")).toBeVisible();
+  for (const name of ["Edit", "Add member", "More for lise@example.com"]) {
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  }
+});
 
-  expect(screen.getByRole("menuitem", { name: "Transfer" })).toBeVisible();
+it("transfers a project whose owner is disabled to another member", async () => {
+  renderPage();
+  const row = await screen.findByRole("row", { name: /Optics/ });
+  expect(row).toHaveTextContent("lise@example.comdisabled");
+  await userEvent.click(row);
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "More for hedy@example.com" }),
+  );
   expect(
     screen.queryByRole("menuitem", { name: "Remove" }),
   ).not.toBeInTheDocument();
-  expect(screen.queryByText("Add member")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("menuitem", { name: "Transfer" }));
+  await userEvent.click(screen.getByRole("button", { name: "Transfer" }));
+
+  await waitFor(async () =>
+    expect(await findChanges()).toEqual([
+      ["PATCH /projects/9", { owner_id: "2" }],
+    ]),
+  );
 });
 
-it("neither renames nor deletes a personal project", async () => {
+it("does not delete a personal project", async () => {
   renderPage();
 
   const [name] = await screen.findAllByRole("button", {
@@ -176,9 +195,6 @@ it("neither renames nor deletes a personal project", async () => {
 
   expect(await screen.findByRole("button", { name: "Enable" })).toBeVisible();
   expect(within(screen.getByRole("dialog")).queryByText("Members")).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Edit" }),
-  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Delete project" }),
   ).not.toBeInTheDocument();

@@ -126,7 +126,7 @@ function MemberActions({ project, member, isRemovable }: MemberActionsProps) {
         isOpen={action === "transfer"}
         onOpenChange={close}
         title={`Transfer project “${project.name}” to ${member.email}?`}
-        description="They decide who is in it, and only they or an administrator can transfer it back."
+        description="They decide who is in it, and only they can transfer it back."
         confirmText="Transfer"
         onConfirm={handleTransfer}
         opener={menuButton}

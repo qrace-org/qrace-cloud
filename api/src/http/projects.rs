@@ -117,9 +117,11 @@ pub struct NewProject {
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectPatch {
+    /// For the owner.
     name: Option<String>,
+    /// For the owner.
     description: Option<String>,
-    /// The user who becomes the owner.
+    /// The user who becomes the owner. For the owner. If they are disabled, an administrator chooses one of its members.
     owner_id: Option<String>,
     /// For administrators.
     is_active: Option<bool>,
@@ -248,7 +250,7 @@ pub async fn get_project_name(
     Ok(Json(ProjectName { id, name }))
 }
 
-/// Changes a project. For its owner, but for what only administrators may.
+/// Changes a project. Its owner renames and transfers it, and an administrator changes the rest.
 #[utoipa::path(
     patch,
     path = "/projects/{id}",
@@ -268,7 +270,7 @@ pub async fn change_project(
     Path(id): Path<String>,
     Body(patch): Body<ProjectPatch>,
 ) -> Result<Json<Project>, ApiError> {
-    let before = shared.projects.get_to_change(&caller.user, &id).await?;
+    let before = shared.projects.get_for(&caller.user, &id).await?;
     let is_for_admins = patch.is_active.is_some()
         || patch.is_pulse_allowed.is_some()
         || patch.added_qpu_seconds.is_some()
@@ -289,7 +291,7 @@ pub async fn change_project(
         added_qpu_seconds: patch.added_qpu_seconds,
         added_file_bytes: patch.added_file_bytes,
     };
-    let project = shared.projects.change(&id, &change).await?;
+    let project = shared.projects.change(&caller.user, &id, &change).await?;
     shared
         .note(&caller.user, "change-project", &format!("{id} {change:?}"))
         .await?;
@@ -300,7 +302,7 @@ pub async fn change_project(
     Ok(Json(project.into()))
 }
 
-/// Deletes a project, with its tokens. For its owner.
+/// Deletes a project, with its tokens. For its owner and administrators.
 #[utoipa::path(
     delete,
     path = "/projects/{id}",
@@ -318,7 +320,7 @@ pub async fn delete_project(
     caller: Caller,
     Path(id): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    shared.projects.get_to_change(&caller.user, &id).await?;
+    shared.projects.get_to_delete(&caller.user, &id).await?;
     let members = shared.projects.list_members(&id).await?;
     shared.projects.delete(&id).await?;
     let member_ids = members.into_iter().map(|user| user.id).collect();

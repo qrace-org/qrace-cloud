@@ -9,7 +9,7 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 ## Calibration by users
 
 - Users calibrate the chips they have leave for, in bookings made for it, and keep what they find. The steps, in order, are in
-  [the plan](./plans/calibration.md), for version 2027.2.0. The first closes what an administrator can still read of others' work.
+  [the plan](./plans/calibration.md), for version 2027.2.0.
 
 ## Privacy
 

@@ -13,9 +13,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
-import { useEmails } from "@/hooks/use-emails";
 import { meQuery } from "@/lib/api/auth";
 import { allProjectsQuery, type Project } from "@/lib/api/projects";
+import { usersQuery } from "@/lib/api/users";
 import { COLUMNS } from "./components/columns";
 import { NewProjectPanel } from "./components/new-project-panel";
 import { ProjectSummary } from "./components/project-summary";
@@ -23,13 +23,18 @@ import { ProjectSummary } from "./components/project-summary";
 /** Lists the projects of everyone for administrators, who make, change and delete them. */
 export function AdminProjectsPage() {
   const { data: projects } = useSuspenseQuery(allProjectsQuery);
-  const emails = useEmails();
+  const { data: users } = useSuspenseQuery(usersQuery);
   const { data: me } = useSuspenseQuery(meQuery);
-  const rows = projects.map((project) => ({
-    ...project,
-    name: isMine(project, me.id) ? "Personal" : project.name,
-    owner: emails.get(project.owner_id) ?? "",
-  }));
+  const usersById = new Map(users.map((user) => [user.id, user]));
+  const rows = projects.map((project) => {
+    const owner = usersById.get(project.owner_id);
+    return {
+      ...project,
+      name: isMine(project, me.id) ? "Personal" : project.name,
+      owner: owner?.email ?? "",
+      isOwnerDisabled: owner?.is_active === false,
+    };
+  });
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
