@@ -60,6 +60,7 @@ pub struct OpenFile {
 pub struct FileList {
     /// By path.
     files: Vec<File>,
+    /// What they have together, with their versions.
     used_bytes: i64,
     /// How many they may have together.
     max_bytes: i64,
@@ -195,7 +196,7 @@ impl From<files::Change> for FileChange {
 
 impl Shared {
     /// Refuses whoever is no member of a project, also an administrator: what is in its files is not for them.
-    async fn check_member(&self, user: &User, project_id: &str) -> Result<(), ApiError> {
+    pub(super) async fn check_member(&self, user: &User, project_id: &str) -> Result<(), ApiError> {
         if self.projects.is_member(project_id, &user.id).await? {
             return Ok(());
         }
@@ -203,7 +204,7 @@ impl Shared {
     }
 
     /// Tells the members of a project who look that a file has changed, or several for `None`.
-    async fn tell_of_file(&self, project_id: &str, id: Option<&str>) {
+    pub(super) async fn tell_of_file(&self, project_id: &str, id: Option<&str>) {
         let change = Change::File {
             project_id: project_id.to_owned(),
             id: id.map(str::to_owned),

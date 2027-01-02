@@ -81,6 +81,8 @@ async fn what_is_one_persons_is_not_there_for_another() {
     let job = create("/api/v1/jobs", new, "job_id").await;
     let new = json!({"path": "pairs/bell.qasm"});
     let file = create(&format!("/api/v1/projects/{project}/files"), new, "id").await;
+    let versions = format!("/api/v1/projects/{project}/files/{file}/versions");
+    let version = create(&versions, json!({}), "id").await;
     let wish = json!({"kind": "pulses", "project_id": project});
     let new = json!({"wish": wish, "reason": "Please."});
     let request = create("/api/v1/requests", new, "id").await;
@@ -107,7 +109,8 @@ async fn what_is_one_persons_is_not_there_for_another() {
         let filled = path
             .replace("{id}", id)
             .replace("{user_id}", &ada_id)
-            .replace("{file_id}", &file);
+            .replace("{file_id}", &file)
+            .replace("{version_id}", &version);
         for method in methods.as_object().unwrap().keys() {
             let method: Method = method.to_uppercase().parse().unwrap();
             let body = write_body(path, &method);

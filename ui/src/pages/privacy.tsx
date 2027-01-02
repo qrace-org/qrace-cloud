@@ -151,8 +151,8 @@ function Collected() {
           they ran.
         </li>
         <li>
-          <b>Files:</b> the circuits that you keep in projects, and who changed
-          each last.
+          <b>Files:</b> the circuits that you keep in projects, their earlier
+          versions with your messages, and who made or changed each last.
         </li>
         <li>
           <b>Notifications:</b> what we told you, what you have read of it, and

@@ -32,6 +32,7 @@ use super::projects::Project;
 use super::requests::Request;
 use super::tokens::Token;
 use super::users::User;
+use super::versions::OpenFileVersion;
 use crate::config::{LegalBasis, Retention};
 use crate::error::{ApiError, ErrorBody};
 use crate::libs::db::DbError;
@@ -93,6 +94,8 @@ pub struct PersonalData {
     projects: Vec<Project>,
     /// Those of their own project, and those of others that they changed last.
     files: Vec<ProjectFile>,
+    /// The versions of files that they made, in any project.
+    file_versions: Vec<OpenFileVersion>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,
     /// Those that are over too, as long as the runner of the device keeps them.
@@ -219,6 +222,7 @@ pub async fn get_my_data(
         sessions_end_at: shared.sessions.list_ends(id).await?,
         projects: convert(shared.projects.list(Some(id), 0, ALL).await?),
         files: convert(shared.files.list_of_user(id).await?),
+        file_versions: convert(shared.files.list_versions_of_user(id).await?),
         tokens: convert(shared.tokens.list(&user, 0, ALL).await?),
         jobs: jobs.into_iter().map(|job| shared.show(job)).collect(),
         bookings,

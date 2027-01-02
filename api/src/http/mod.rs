@@ -36,6 +36,7 @@ mod tokens;
 mod upkeep;
 mod uploads;
 mod users;
+mod versions;
 
 use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
@@ -434,6 +435,8 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(files::replace_content))
         .routes(routes!(files::list_file_changes, files::change_file))
         .routes(routes!(files::show_cursor))
+        .routes(routes!(versions::list_versions, versions::create_version))
+        .routes(routes!(versions::get_version, versions::delete_version))
         .routes(routes!(tokens::list_tokens, tokens::create_token))
         .routes(routes!(tokens::delete_token))
         .routes(routes!(tokens::get_token_rules))

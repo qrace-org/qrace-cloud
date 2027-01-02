@@ -32,7 +32,7 @@ use crate::services::accounts::Project;
 use crate::services::devices::{Asker, Fault, Request};
 use crate::services::jobs;
 use crate::services::jobs::{
-    Data, Delivery, JobFilter, JobResult, JobStatus, NewJob, Timestamps, find_faults,
+    Data, Delivery, JobFilter, JobResult, JobSource, JobStatus, NewJob, Timestamps, find_faults,
 };
 
 const MAX_TEXT: usize = 200;
@@ -60,6 +60,9 @@ pub struct Job {
     /// How often each circuit is run.
     #[serde(skip_serializing_if = "Option::is_none")]
     shots: Option<i64>,
+    /// The file of the project that it ran. Left out if its circuits are from elsewhere, or once that is gone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source: Option<JobSource>,
     status: JobStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     failure_reason: Option<String>,
@@ -95,6 +98,8 @@ pub struct NewJobBody {
     calibration_date: Option<String>,
     /// The project whose time it takes. A token that is for a project says it already.
     project_id: Option<String>,
+    /// The version of a file in the project that is to be run. Its circuits are sent all the same.
+    file_version_id: Option<String>,
 }
 
 /// When a job is likely to start.
@@ -173,6 +178,7 @@ impl Shared {
             circuit_name: job.shape.circuit_name,
             circuit_count: job.shape.circuit_count,
             shots: job.shape.shots,
+            source: job.source,
             status: job.status,
             result: job.result,
             timestamps: job.timestamps,
@@ -290,12 +296,20 @@ pub async fn create_job(
     let project = shared
         .find_project_to_run(&signed_in, new.project_id.as_deref(), &new.device)
         .await?;
+    let source = match &new.file_version_id {
+        Some(version_id) => Some(JobSource {
+            file_id: shared.files.find_file_of(&project.id, version_id).await?,
+            version_id: version_id.clone(),
+        }),
+        None => None,
+    };
     let new = NewJob {
         device: &new.device,
         project_id: &project.id,
         user_id: &signed_in.user.id,
         calibration_date: new.calibration_date.as_deref(),
         is_pulse_allowed: project.is_pulse_allowed,
+        source,
     };
     let limits = &shared.config.limits;
     let max_open = limits.open_jobs_per_project.into();

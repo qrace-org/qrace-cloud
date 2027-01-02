@@ -24,6 +24,7 @@ mod file;
 mod path;
 mod store;
 mod text_change;
+mod versions;
 
 pub use archive::write_archive;
 pub use changes::{Change, NewChanges};
@@ -31,3 +32,4 @@ pub use error::FileError;
 pub use file::{File, NewFile, OpenFile};
 pub use store::Files;
 pub use text_change::TextChange;
+pub use versions::{OpenVersion, Version};

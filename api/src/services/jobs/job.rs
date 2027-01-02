@@ -55,6 +55,13 @@ pub enum Data {
     Missing,
 }
 
+/// The file of a project that a job ran, and what it was then.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, ToSchema)]
+pub struct JobSource {
+    pub file_id: String,
+    pub version_id: String,
+}
+
 /// A job, as the database has it.
 #[derive(Debug, Clone)]
 pub struct Job {
@@ -69,6 +76,8 @@ pub struct Job {
     /// Whether it may have pulses of its own.
     pub is_pulse_allowed: bool,
     pub shape: JobShape,
+    /// Empty if its circuits are from elsewhere, or if the file or the version is gone.
+    pub source: Option<JobSource>,
     pub status: JobStatus,
     /// Why it failed or was cancelled.
     pub reason: Option<String>,

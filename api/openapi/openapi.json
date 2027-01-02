@@ -3821,6 +3821,257 @@
         }
       }
     },
+    "/projects/{id}/files/{file_id}/versions": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Lists the versions of a file, the newest first.",
+        "operationId": "list_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "description": "How many to leave out at the start.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many to give.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FileVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Keeps a file as it is now. Without a message, the last version is given if the file has not changed since.",
+        "operationId": "create_version",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFileVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/{file_id}/versions/{version_id}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gets a version of a file with its content.",
+        "operationId": "get_version",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFileVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Deletes a version of a file, which makes room. The file stays as it is.",
+        "operationId": "delete_version",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{id}/members": {
       "get": {
         "tags": [
@@ -5883,7 +6134,8 @@
           },
           "used_bytes": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "What they have together, with their versions."
           }
         }
       },
@@ -5899,6 +6151,45 @@
           }
         },
         "additionalProperties": false
+      },
+      "FileVersion": {
+        "type": "object",
+        "description": "What a file was at a time.",
+        "required": [
+          "id",
+          "file_id",
+          "bytes",
+          "message",
+          "created_at"
+        ],
+        "properties": {
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The email of who made it. Left out once they are gone."
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The length of its content."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "file_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Empty if its author said nothing of it."
+          }
+        }
       },
       "FolderPatch": {
         "type": "object",
@@ -6075,6 +6366,17 @@
             "format": "int64",
             "description": "How often each circuit is run."
           },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JobSource",
+                "description": "The file of the project that it ran. Left out if its circuits are from elsewhere, or once that is gone."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
@@ -6163,6 +6465,22 @@
             ],
             "format": "int64",
             "minimum": 0
+          }
+        }
+      },
+      "JobSource": {
+        "type": "object",
+        "description": "The file of a project that a job ran, and what it was then.",
+        "required": [
+          "file_id",
+          "version_id"
+        ],
+        "properties": {
+          "file_id": {
+            "type": "string"
+          },
+          "version_id": {
+            "type": "string"
           }
         }
       },
@@ -6506,6 +6824,16 @@
         },
         "additionalProperties": false
       },
+      "NewFileVersion": {
+        "type": "object",
+        "description": "What is said of a version.",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "NewJobBody": {
         "type": "object",
         "description": "A job to be.",
@@ -6523,6 +6851,13 @@
           "device": {
             "type": "string",
             "description": "The name of the device."
+          },
+          "file_version_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version of a file in the project that is to be run. Its circuits are sent all the same."
           },
           "project_id": {
             "type": [
@@ -6713,6 +7048,25 @@
         ],
         "description": "A file with its content."
       },
+      "OpenFileVersion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FileVersion"
+          },
+          {
+            "type": "object",
+            "required": [
+              "content"
+            ],
+            "properties": {
+              "content": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A version with its content."
+      },
       "Page_Booking": {
         "type": "object",
         "description": "A part of a list.",
@@ -6840,6 +7194,68 @@
           }
         }
       },
+      "Page_FileVersion": {
+        "type": "object",
+        "description": "A part of a list.",
+        "required": [
+          "skip",
+          "limit",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "What a file was at a time.",
+              "required": [
+                "id",
+                "file_id",
+                "bytes",
+                "message",
+                "created_at"
+              ],
+              "properties": {
+                "author": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The email of who made it. Left out once they are gone."
+                },
+                "bytes": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "The length of its content."
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "file_id": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Empty if its author said nothing of it."
+                }
+              }
+            },
+            "description": "Fewer than `limit` at the end of the list."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "skip": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Page_Job": {
         "type": "object",
         "description": "A part of a list.",
@@ -6953,6 +7369,17 @@
                   ],
                   "format": "int64",
                   "description": "How often each circuit is run."
+                },
+                "source": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/JobSource",
+                      "description": "The file of the project that it ran. Left out if its circuits are from elsewhere, or once that is gone."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "status": {
                   "$ref": "#/components/schemas/JobStatus"
@@ -7472,6 +7899,7 @@
           "sessions_end_at",
           "projects",
           "files",
+          "file_versions",
           "tokens",
           "jobs",
           "bookings",
@@ -7495,6 +7923,13 @@
               "$ref": "#/components/schemas/Change"
             },
             "description": "What they have changed for others or in projects."
+          },
+          "file_versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenFileVersion"
+            },
+            "description": "The versions of files that they made, in any project."
           },
           "files": {
             "type": "array",

@@ -155,6 +155,17 @@ impl Lab {
     }
 }
 
+/// Keeps a file in someone's own project, and gives its id and that of its version.
+async fn add_version(browser: &Browser<'_>) -> (Value, Value) {
+    let project = get_project(browser).await;
+    let files = format!("/api/v1/projects/{}/files", project["id"].as_str().unwrap());
+    let new = json!({"path": "bell.qasm"});
+    let file = browser.change(POST, &files, &new).await.json()["id"].clone();
+    let versions = format!("{files}/{}/versions", file.as_str().unwrap());
+    let version = browser.change(POST, &versions, &json!({})).await;
+    (file, version.json()["id"].clone())
+}
+
 /// Answers for the runner while the cloud delivers a job, and gives the request for a token and the one with the job.
 async fn take_job(link: &mut Socket, status: u16, body: &[u8]) -> (Asked, Asked) {
     let claims = give_token(link).await;
@@ -613,6 +624,31 @@ async fn everyone_who_looks_hears_that_another_number_of_jobs_waits() {
     assert_eq!(heard, json!({"kind": "queue", "device": "loke"}));
     let more = tokio::time::timeout(Duration::from_millis(100), of_eve.next()).await;
     assert!(more.is_err(), "{more:?}");
+}
+
+#[tokio::test]
+async fn a_job_names_the_version_of_the_file_that_it_ran() {
+    let lab = Lab::start("").await;
+    let _link = lab.open_link().await;
+    let ada = lab.shared.sign_in("ada").await;
+    let eve = lab.shared.sign_in("eve").await;
+    let project = get_project(&ada).await;
+    let (file, version) = add_version(&ada).await;
+    let (_, of_eve) = add_version(&eve).await;
+    let new = |version: &Value| json!({"device": "loke", "project_id": project["id"], "file_version_id": version});
+
+    let refused = ada.change(POST, JOBS, &new(&of_eve)).await;
+    let created = ada.change(POST, JOBS, &new(&version)).await;
+
+    assert_eq!(refused.status, StatusCode::NOT_FOUND, "{}", refused.body);
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let job = format!("{JOBS}/{}", created.json()["job_id"].as_str().unwrap());
+    let source = json!({"file_id": file, "version_id": version});
+    assert_eq!(ada.get(&job).await.json()["source"], source);
+    let files = format!("/api/v1/projects/{}/files", project["id"].as_str().unwrap());
+    let file = format!("{files}/{}", file.as_str().unwrap());
+    ada.change(DELETE, &file, &json!({})).await;
+    assert!(ada.get(&job).await.json().get("source").is_none());
 }
 
 #[tokio::test]

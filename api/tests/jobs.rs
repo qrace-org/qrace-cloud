@@ -51,6 +51,7 @@ async fn create(jobs: &Jobs, project_id: &str) -> Job {
         user_id: "ada",
         calibration_date: None,
         is_pulse_allowed: false,
+        source: None,
     };
     jobs.create(&new, 10, i64::MAX).await.unwrap().0
 }

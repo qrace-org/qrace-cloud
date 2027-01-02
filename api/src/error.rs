@@ -165,6 +165,7 @@ impl From<FileError> for ApiError {
     fn from(error: FileError) -> Self {
         match error {
             FileError::NotFound("file") => Self::NotFound("such file"),
+            FileError::NotFound("version") => Self::NotFound("such version"),
             FileError::NotFound("folder") => Self::NotFound("such folder"),
             FileError::NotFound(what) => Self::NotFound(what),
             FileError::Invalid(reason) => Self::Invalid(reason),

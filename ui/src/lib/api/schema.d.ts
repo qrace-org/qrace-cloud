@@ -839,6 +839,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{id}/files/{file_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the versions of a file, the newest first. */
+        get: operations["list_versions"];
+        put?: never;
+        /** Keeps a file as it is now. Without a message, the last version is given if the file has not changed since. */
+        post: operations["create_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/files/{file_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets a version of a file with its content. */
+        get: operations["get_version"];
+        put?: never;
+        post?: never;
+        /** Deletes a version of a file, which makes room. The file stays as it is. */
+        delete: operations["delete_version"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{id}/members": {
         parameters: {
             query?: never;
@@ -1473,12 +1509,31 @@ export interface components {
              * @description How many they may have together.
              */
             max_bytes: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description What they have together, with their versions.
+             */
             used_bytes: number;
         };
         /** @description Another path for a file, which may be in another folder. */
         FilePatch: {
             path: string;
+        };
+        /** @description What a file was at a time. */
+        FileVersion: {
+            /** @description The email of who made it. Left out once they are gone. */
+            author?: string | null;
+            /**
+             * Format: int64
+             * @description The length of its content.
+             */
+            bytes: number;
+            /** Format: date-time */
+            created_at: string;
+            file_id: string;
+            id: string;
+            /** @description Empty if its author said nothing of it. */
+            message: string;
         };
         /** @description Another path for a folder. */
         FolderPatch: {
@@ -1541,6 +1596,7 @@ export interface components {
              * @description How often each circuit is run.
              */
             shots?: number | null;
+            source?: components["schemas"]["JobSource"] | null;
             status: components["schemas"]["JobStatus"];
             timestamps?: components["schemas"]["Timestamps"] | null;
             /**
@@ -1577,6 +1633,11 @@ export interface components {
             memory: Record<string, never>[];
             /** Format: int64 */
             shots?: number | null;
+        };
+        /** @description The file of a project that a job ran, and what it was then. */
+        JobSource: {
+            file_id: string;
+            version_id: string;
         };
         /** @description What a job did, but neither whose it was nor what it ran. */
         JobStatistics: {
@@ -1700,12 +1761,18 @@ export interface components {
             content?: string;
             path: string;
         };
+        /** @description What is said of a version. */
+        NewFileVersion: {
+            message?: string;
+        };
         /** @description A job to be. */
         NewJobBody: {
             /** @description The `last_calibrated` of the calibration that its circuits were made for. */
             calibration_date?: string | null;
             /** @description The name of the device. */
             device: string;
+            /** @description The version of a file in the project that is to be run. Its circuits are sent all the same. */
+            file_version_id?: string | null;
             /** @description The project whose time it takes. A token that is for a project says it already. */
             project_id?: string | null;
         };
@@ -1769,6 +1836,10 @@ export interface components {
         OpenFile: components["schemas"]["File"] & {
             content: string;
         };
+        /** @description A version with its content. */
+        OpenFileVersion: components["schemas"]["FileVersion"] & {
+            content: string;
+        };
         /** @description A part of a list. */
         Page_Booking: {
             /** @description Fewer than `limit` at the end of the list. */
@@ -1818,6 +1889,29 @@ export interface components {
             skip: number;
         };
         /** @description A part of a list. */
+        Page_FileVersion: {
+            /** @description Fewer than `limit` at the end of the list. */
+            data: {
+                /** @description The email of who made it. Left out once they are gone. */
+                author?: string | null;
+                /**
+                 * Format: int64
+                 * @description The length of its content.
+                 */
+                bytes: number;
+                /** Format: date-time */
+                created_at: string;
+                file_id: string;
+                id: string;
+                /** @description Empty if its author said nothing of it. */
+                message: string;
+            }[];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            skip: number;
+        };
+        /** @description A part of a list. */
         Page_Job: {
             /** @description Fewer than `limit` at the end of the list. */
             data: {
@@ -1853,6 +1947,7 @@ export interface components {
                  * @description How often each circuit is run.
                  */
                 shots?: number | null;
+                source?: components["schemas"]["JobSource"] | null;
                 status: components["schemas"]["JobStatus"];
                 timestamps?: components["schemas"]["Timestamps"] | null;
                 /**
@@ -2038,6 +2133,8 @@ export interface components {
             bookings: components["schemas"]["DeviceBookings"][];
             /** @description What they have changed for others or in projects. */
             changes: components["schemas"]["Change"][];
+            /** @description The versions of files that they made, in any project. */
+            file_versions: components["schemas"]["OpenFileVersion"][];
             /** @description Those of their own project, and those of others that they changed last. */
             files: components["schemas"]["ProjectFile"][];
             jobs: components["schemas"]["Job"][];
@@ -5381,6 +5478,156 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_versions: {
+        parameters: {
+            query?: {
+                /** @description How many to leave out at the start. */
+                skip?: number;
+                /** @description How many to give. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FileVersion"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFileVersion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileVersion"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenFileVersion"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

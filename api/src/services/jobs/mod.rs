@@ -31,8 +31,8 @@ pub use download::Download;
 pub use error::JobError;
 pub use files::JobFiles;
 pub use job::{
-    Data, Delivery, Job, JobResult, JobShape, JobStatus, JobUpdate, ResultCircuit, Stage,
-    Timestamps,
+    Data, Delivery, Job, JobResult, JobShape, JobSource, JobStatus, JobUpdate, ResultCircuit,
+    Stage, Timestamps,
 };
 pub use statistics::JobStatistics;
 pub use store::{JobFilter, JobNews, Jobs, NewJob};

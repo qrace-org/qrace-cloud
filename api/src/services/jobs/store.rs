@@ -22,7 +22,7 @@ use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::{Projects, generate_secret, hash_secret};
 use crate::services::jobs::error::JobError;
-use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobStatus, JobUpdate};
+use crate::services::jobs::job::{Data, Delivery, Job, JobShape, JobSource, JobStatus, JobUpdate};
 
 /// What the token of a job begins with, by which it is told from that of a project.
 const TOKEN_PREFIX: &str = "qrace_job_";
@@ -33,7 +33,7 @@ const MIN_TIME_PER_JOB_US: i64 = 10_000_000;
 const MAX_UNSEEN: usize = 1024;
 /// Every column but the result, which may be long.
 const SHORT_COLUMNS: &str = "id, device, project_id, user_id, calibration_date, is_pulse_allowed, circuit_name, circuit_count, shots, \
-     meas_level, meas_return, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at";
+     meas_level, meas_return, file_id, file_version_id, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at";
 const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
 
 /// A job to be.
@@ -44,6 +44,7 @@ pub struct NewJob<'a> {
     pub user_id: &'a str,
     pub calibration_date: Option<&'a str>,
     pub is_pulse_allowed: bool,
+    pub source: Option<JobSource>,
 }
 
 /// Which jobs. What is `None` leaves none out.
@@ -123,9 +124,9 @@ impl Jobs {
         check_room(&mut transaction, new.project_id, max_bytes).await?;
         let open = format!("(SELECT COUNT(*) FROM jobs WHERE project_id = $8 AND {HAS_NOT_ENDED})");
         let statement = format!(
-            "INSERT INTO jobs (id, device, project_id, user_id, token_hash, calibration_date, is_pulse_allowed, status, \
-             delivery, data, created_at, updated_at) \
-             SELECT $1, $2, projects.id, $3, $4, $5, $6, 'pending', 'awaited', 'none', $7, $7 FROM projects \
+            "INSERT INTO jobs (id, device, project_id, user_id, token_hash, calibration_date, is_pulse_allowed, \
+             file_id, file_version_id, status, delivery, data, created_at, updated_at) \
+             SELECT $1, $2, projects.id, $3, $4, $5, $6, $10, $11, 'pending', 'awaited', 'none', $7, $7 FROM projects \
              WHERE projects.id = $8 AND {open} < $9 AND {open} <= qpu_us / {MIN_TIME_PER_JOB_US}"
         );
         let inserted = sqlx::query(sqlx::AssertSqlSafe(statement))
@@ -138,6 +139,8 @@ impl Jobs {
             .bind(now)
             .bind(new.project_id)
             .bind(max_open)
+            .bind(new.source.as_ref().map(|source| &source.file_id))
+            .bind(new.source.as_ref().map(|source| &source.version_id))
             .execute(&mut *transaction)
             .await?;
         if inserted.rows_affected() == 0 {
@@ -570,6 +573,7 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
             meas_level: row.try_get("meas_level")?,
             meas_return: row.try_get("meas_return")?,
         },
+        source: read_source(row)?,
         status: JobStatus::from_name(&status).ok_or_else(|| spoiled("status"))?,
         reason: row.try_get("reason")?,
         result: result
@@ -586,6 +590,18 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
         created_at: from_millis(row.try_get("created_at")?),
         updated_at: from_millis(row.try_get("updated_at")?),
     })
+}
+
+/// The file that a job ran from its row, unless it or its version is gone.
+fn read_source(row: &AnyRow) -> Result<Option<JobSource>, JobError> {
+    let file_id: Option<String> = row.try_get("file_id")?;
+    let version_id: Option<String> = row.try_get("file_version_id")?;
+    Ok(file_id
+        .zip(version_id)
+        .map(|(file_id, version_id)| JobSource {
+            file_id,
+            version_id,
+        }))
 }
 
 /// Refuses a project whose files here have more than `max_bytes`.

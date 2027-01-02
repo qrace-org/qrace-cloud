@@ -239,7 +239,9 @@ async fn what_is_no_circuit_makes_no_file() {
     let ada = shared.sign_in("ada").await;
     let folder = Folder::open(&ada).await;
 
-    let refused = folder.add("bell.qasm", "qubit q;\nimport numpy as np\n").await;
+    let refused = folder
+        .add("bell.qasm", "qubit q;\nimport numpy as np\n")
+        .await;
 
     assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refused.json()["line"], 2, "{}", refused.body);
@@ -272,6 +274,45 @@ async fn a_folder_comes_as_an_archive() {
     assert_eq!(content, BELL);
     drop(bell);
     assert_eq!((part.len(), all.len()), (1, 2));
+}
+
+#[tokio::test]
+async fn a_version_is_made_when_something_has_changed_or_is_said() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    let versions = format!("{bell}/versions");
+    let keep = async |message: &str| {
+        let body = json!({"message": message});
+        let answer = folder.ask(Method::POST, &versions, body).await;
+        assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
+        answer.json()
+    };
+
+    let first = keep("").await;
+    let same = keep("").await;
+    let named = keep("Works").await;
+    let content = json!({"content": "x q;"});
+    folder
+        .ask(Method::PUT, &format!("{bell}/content"), content)
+        .await;
+    keep("").await;
+
+    assert_eq!(first, same);
+    let list = folder.read(&versions).await;
+    let list = list["data"].as_array().unwrap();
+    assert_eq!(list.len(), 3, "{list:?}");
+    assert!(list.contains(&named), "{list:?}");
+    assert_eq!(named["author"], "ada@example.com");
+    let id = first["id"].as_str().unwrap();
+    let old = folder.read(&format!("{versions}/{id}")).await;
+    assert_eq!(old["content"], "h q;");
+    assert_eq!(folder.read("").await["used_bytes"], 16);
+    folder
+        .ask(Method::DELETE, &format!("{versions}/{id}"), json!({}))
+        .await;
+    assert_eq!(folder.read("").await["used_bytes"], 12);
 }
 
 #[tokio::test]
@@ -327,17 +368,22 @@ async fn files_are_in_the_data_of_their_writer_and_go_with_them() {
     let own = Folder::open(&ada).await;
     own.add_file("own.qasm", BELL).await;
     let common = Folder::open_of(&ada, &id);
-    common.add_file("common.qasm", "").await;
+    let file = common.add_file("common.qasm", "").await;
+    let versions = format!("{file}/versions");
+    common.ask(Method::POST, &versions, json!({})).await;
 
     let data = ada.get("/api/v1/me/data").await.json();
     let files = data["files"].as_array().unwrap();
     assert_eq!(files.len(), 2, "{files:?}");
     assert_eq!(files[1]["path"], "own.qasm");
     assert_eq!(files[1]["content"], BELL);
+    assert_eq!(data["file_versions"].as_array().unwrap().len(), 1);
     let gone = ada.change(Method::DELETE, "/api/v1/me", &json!({})).await;
     assert_eq!(gone.status, StatusCode::NO_CONTENT, "{}", gone.body);
     let kept = Folder::open_of(&root, &id).list_paths().await;
     assert_eq!(kept, ["common.qasm"]);
+    let kept = Folder::open_of(&root, &id).read(&versions).await;
+    assert!(kept["data"][0].get("author").is_none(), "{kept}");
 }
 
 #[tokio::test]

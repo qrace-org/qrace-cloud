@@ -108,7 +108,7 @@ impl Files {
         Ok(found)
     }
 
-    /// The bytes that the files of a project have together.
+    /// The bytes that the files of a project have together, with their versions.
     ///
     /// # Errors
     ///
@@ -372,16 +372,18 @@ pub(super) async fn check_room(
 ) -> Result<(), FileError> {
     if added_bytes > 0 && count_bytes(connection, project_id).await? + added_bytes > max_bytes {
         return Err(FileError::Conflict(
-            "the project has no room for it: delete files that are done with".to_owned(),
+            "the project has no room for it: delete files or versions that are done with"
+                .to_owned(),
         ));
     }
     Ok(())
 }
 
-/// The bytes that the files of a project have together.
+/// The bytes that the files of a project have together, with their versions.
 async fn count_bytes(connection: &mut AnyConnection, project_id: &str) -> Result<i64, FileError> {
-    let statement =
-        "SELECT CAST(COALESCE(SUM(bytes), 0) AS BIGINT) FROM files WHERE project_id = $1";
+    let statement = "SELECT CAST(COALESCE(SUM(bytes), 0) AS BIGINT) FROM \
+         (SELECT bytes FROM files WHERE project_id = $1 \
+          UNION ALL SELECT bytes FROM file_versions WHERE project_id = $1) AS kept";
     Ok(sqlx::query_scalar(statement)
         .bind(project_id)
         .fetch_one(connection)
