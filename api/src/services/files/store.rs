@@ -524,7 +524,7 @@ fn read_file(row: &AnyRow, project: &OpenProject) -> Result<File, FileError> {
 }
 
 /// What the path of a file is, for who encrypts it.
-fn label_path(id: &str) -> String {
+pub(super) fn label_path(id: &str) -> String {
     format!("the path of file {id}")
 }
 

@@ -47,6 +47,8 @@ pub struct Encryption {
     /// The devices that have another computer than when the project last sent them jobs. They get none until a member accepts that.
     /// Empty if one cannot open the project.
     changed_devices: Vec<ChangedDevice>,
+    /// The devices that still have jobs from before the project was encrypted. Each deletes them as soon as it is online.
+    devices_with_copies: Vec<String>,
 }
 
 /// A device that has another computer than the one that a project knows.
@@ -101,9 +103,14 @@ pub struct ComparedCode {
 }
 
 impl Encryption {
-    fn new(encryption: accounts::Encryption, changed_devices: Vec<ChangedDevice>) -> Self {
+    fn new(
+        encryption: accounts::Encryption,
+        changed_devices: Vec<ChangedDevice>,
+        devices_with_copies: Vec<String>,
+    ) -> Self {
         Self {
             changed_devices,
+            devices_with_copies,
             is_encrypted: encryption.is_encrypted,
             obstacle: encryption.obstacle.map(Obstacle::from),
             own_code: encryption.own_code,
@@ -176,7 +183,7 @@ impl Shared {
             }
             opened => {
                 let project = opened?;
-                self.courier.give_keys(&project);
+                self.courier.look_after(&project);
                 if project.is_renewed() {
                     Self::log_untold(self.tell_members(project_id).await);
                 }
@@ -237,7 +244,12 @@ pub async fn get_encryption(
         Shared::log_untold(shared.tell_members(&project_id).await);
     }
     let changed_devices = shared.find_changed_devices(&encryption.runners);
-    Ok(Json(Encryption::new(encryption, changed_devices)))
+    let devices_with_copies = shared.clear_copies.list_devices(&project_id).await?;
+    Ok(Json(Encryption::new(
+        encryption,
+        changed_devices,
+        devices_with_copies,
+    )))
 }
 
 /// Gives a new member what opens an encrypted project, once one has compared the code of their key with them.

@@ -27,7 +27,7 @@ use tokio::sync::{OwnedMutexGuard, Semaphore};
 use uuid::Uuid;
 
 use crate::libs::crypto::{JobKey, JobPart};
-use crate::services::accounts::OpenProject;
+use crate::services::accounts::{ClearCopies, OpenProject};
 use crate::services::devices::{Asker, DeviceError, Links, Request, RunnerKey};
 use crate::services::jobs::download::{self, Download};
 use crate::services::jobs::error::JobError;
@@ -51,9 +51,12 @@ pub const MAX_UPDATE: usize = 342 * 1024 * 1024;
 /// Takes the circuits of jobs to their devices, once, and fetches what they measured, which is done again if it breaks off.
 #[derive(Debug)]
 pub struct Courier {
-    jobs: Jobs,
-    files: JobFiles,
-    links: Arc<Links>,
+    pub(super) jobs: Jobs,
+    pub(super) files: JobFiles,
+    pub(super) links: Arc<Links>,
+    pub(super) copies: ClearCopies,
+    /// By project, who writes its jobs anew.
+    pub(super) conversions: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// By device.
     turns: Mutex<HashMap<String, Turns>>,
     /// The files that are on their way, by job, so that none comes twice at once.
@@ -95,6 +98,8 @@ impl Courier {
     #[must_use]
     pub fn new(jobs: Jobs, files: JobFiles, links: Arc<Links>) -> Self {
         Self {
+            copies: ClearCopies::new(jobs.db().clone()),
+            conversions: Mutex::default(),
             jobs,
             files,
             links,
@@ -150,7 +155,9 @@ impl Courier {
             None => (Cow::Borrowed(circuits), shape),
         };
         self.jobs.set_shape(&job.id, shape, circuits.len()).await?;
-        self.files.write_circuits(&job.id, &circuits).await?;
+        self.files
+            .write_circuits(&job.id, &circuits, key.is_some())
+            .await?;
         match self.deliver(job, &circuits, key).await {
             Err(error @ (JobError::Rejected(_) | JobError::Device(_))) => {
                 let reason = Reason::quote(&error.to_string(), key);
@@ -179,9 +186,9 @@ impl Courier {
             && runner.is_some_and(|runner| !job.is_given_to(runner.public.as_str()))
     }
 
-    /// Gives the runners, meanwhile, the keys of the jobs of a project that they cannot open any more since they have restarted.
-    /// Unless one has, there is nothing to do.
-    pub fn give_keys(self: &Arc<Self>, project: &OpenProject) {
+    /// Does, meanwhile, what waits until somebody opens an encrypted project: runners that have restarted get the keys of its jobs again,
+    /// and its jobs from before it was encrypted are encrypted. Unless a runner has, this happens once.
+    pub fn look_after(self: &Arc<Self>, project: &OpenProject) {
         let count = self.links.count_opened();
         if !project.is_encrypted()
             || lock(&self.looked_after).insert(project.id().to_owned(), count) == Some(count)
@@ -190,12 +197,20 @@ impl Courier {
         }
         let (courier, project) = (self.clone(), project.clone());
         tokio::spawn(async move {
-            if let Err(error) = courier.give_keys_now(&project).await {
-                tracing::warn!("jobs of project {} wait for a key: {error}", project.id());
-                // So that the next one who opens it tries again.
-                lock(&courier.looked_after).remove(project.id());
+            let given = courier.give_keys_now(&project).await;
+            if let Err(error) = given.and(courier.encrypt_jobs(&project).await) {
+                tracing::warn!(
+                    "jobs of project {} are not as they should be: {error}",
+                    project.id()
+                );
+                courier.look_again(project.id());
             }
         });
+    }
+
+    /// Has the next one who opens a project look after it.
+    pub fn look_again(&self, project_id: &str) {
+        lock(&self.looked_after).remove(project_id);
     }
 
     /// Begins to fetch the file of what a job measured, or joins whoever fetches it. It comes to its end even if nobody
@@ -290,27 +305,21 @@ impl Courier {
         }
         self.jobs.delete(&job.id).await?;
         lock(&self.downloads).remove(&job.id);
+        self.copies.forget(&job.id, None).await?;
+        self.copies.forget(&job.id, Some(&job.device)).await?;
         self.files.remove(&job.id).await
     }
 
-    /// Drops what is in the encrypted jobs of projects that were deleted, which nobody opens any more.
+    /// Drops what is in the jobs of encrypted projects that were deleted, which nobody opens any more.
     ///
     /// # Errors
     ///
     /// Fails if a file cannot be removed, and the next time tries again.
     pub async fn empty_closed(&self) -> Result<(), JobError> {
         for job_id in self.jobs.find_closed().await? {
-            let job = match self.jobs.get(&job_id).await {
-                Err(JobError::NotFound(_)) => continue,
-                job => job?,
-            };
-            let _download = self.stop_download(&job_id).await;
-            let _turn = self.take_turn(&job.device).await;
-            self.files.remove(&job_id).await?;
-            self.jobs.empty(&job_id).await?;
-            lock(&self.downloads).remove(&job_id);
+            self.empty_job(&job_id).await?;
         }
-        Ok(())
+        self.empty_clear().await
     }
 
     /// Deletes a job and its files here, whatever becomes of it at its device. One that is not there is forgotten already.
@@ -329,10 +338,24 @@ impl Courier {
         self.files.remove(job_id).await?;
         self.jobs.delete(job_id).await?;
         lock(&self.downloads).remove(job_id);
+        Ok(self.copies.forget(job_id, None).await?)
+    }
+
+    /// Drops what is in a job here, with its files.
+    pub(super) async fn empty_job(&self, job_id: &str) -> Result<(), JobError> {
+        let job = match self.jobs.get(job_id).await {
+            Err(JobError::NotFound(_)) => return Ok(()),
+            job => job?,
+        };
+        let _download = self.stop_download(job_id).await;
+        let _turn = self.take_turn(&job.device).await;
+        self.files.remove(job_id).await?;
+        self.jobs.empty(job_id).await?;
+        lock(&self.downloads).remove(job_id);
         Ok(())
     }
 
-    /// Asks a device after what it has been silent about since a time, and fetches what it measured.
+    /// Asks a device after what it has been silent about since a time, fetches what it measured, and has it delete what it may not keep.
     async fn do_round(&self, device: &str, silent_since: DateTime<Utc>) -> Result<(), JobError> {
         let sent = self.jobs.find_sent(device).await?;
         let silent = self.jobs.find_silent(device, silent_since).await?;
@@ -349,7 +372,7 @@ impl Courier {
             };
             pass_over_refusal(&job_id, fetched.await)?;
         }
-        Ok(())
+        self.delete_clear_copies(device).await
     }
 
     /// Asks a device for the file of what a job measured, and has it written from then on. None if there is nothing to fetch.
@@ -385,7 +408,7 @@ impl Courier {
             self.jobs.set_data(job_id, Data::Missing, 0).await?;
             return Ok(None);
         }
-        let file = self.files.create_data(job_id).await?;
+        let file = self.files.create_data(job_id, job.is_encrypted()).await?;
         let (mut writer, download) = download::start(file, length as u64).await?;
 
         let (jobs, files) = (self.jobs.clone(), self.files.clone());
@@ -395,7 +418,7 @@ impl Courier {
             let _turn = turn;
             let kept = async {
                 writer.write(answer).await?;
-                files.keep_data(&job_id).await?;
+                files.keep_data(&job_id, job.is_encrypted()).await?;
                 jobs.set_data(&job_id, Data::Kept, length).await
             };
             let kept = kept.await;
@@ -645,7 +668,7 @@ impl Courier {
     }
 
     /// Waits for one's turn with a device, and holds it until what this gives is dropped.
-    async fn take_turn(&self, device: &str) -> OwnedMutexGuard<()> {
+    pub(super) async fn take_turn(&self, device: &str) -> OwnedMutexGuard<()> {
         self.get_turns(device).to_device.lock_owned().await
     }
 
@@ -659,7 +682,7 @@ impl Courier {
     }
 
     /// Waits until the file of a job comes no more, and lets it not begin again until what this gives is dropped.
-    async fn stop_download(&self, job_id: &str) -> OwnedMutexGuard<Option<Download>> {
+    pub(super) async fn stop_download(&self, job_id: &str) -> OwnedMutexGuard<Option<Download>> {
         let download = self.hold_download(job_id).await;
         if let Some(download) = download.as_ref() {
             // However it ends.
@@ -677,12 +700,12 @@ impl Courier {
 }
 
 /// What a lock guards.
-fn lock<T>(guarded: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(guarded: &Mutex<T>) -> MutexGuard<'_, T> {
     guarded.lock().expect("no holder of the lock panics")
 }
 
 /// Whether a job that was sent to its device, which does not know of it, may still arrive there.
-fn may_arrive(job: &Job) -> bool {
+pub(super) fn may_arrive(job: &Job) -> bool {
     job.delivery == Delivery::Sent && Utc::now() - job.updated_at < MAX_SILENCE
 }
 

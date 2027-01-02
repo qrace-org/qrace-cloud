@@ -19,6 +19,7 @@
 mod archive;
 mod changes;
 mod check;
+mod conversion;
 mod error;
 mod file;
 mod history;

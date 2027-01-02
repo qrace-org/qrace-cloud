@@ -164,6 +164,7 @@ impl From<JobError> for ApiError {
             JobError::Rejected(fault) => Self::Faulty(StatusCode::BAD_REQUEST, fault),
             JobError::Device(error) => error.into(),
             JobError::Gone => Self::Gone(error.to_string()),
+            JobError::Locked(why) => Self::Locked(why),
             JobError::Broken(what) => Self::Broken(what),
             JobError::File(error) => Self::Files(error.to_string()),
             JobError::Database(error) => error.into(),

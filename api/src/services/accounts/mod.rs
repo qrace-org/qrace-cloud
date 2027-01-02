@@ -15,6 +15,7 @@
 //! A person signs in with a provider that a cloud trusts, such as their university, and is a [`User`] from then on. Users
 //! work in [`Project`]s, which have time on the devices. A program shows a [`Token`] of one user, for one project.
 
+mod clear_copies;
 mod erasures;
 mod error;
 mod keys;
@@ -27,11 +28,13 @@ mod sessions;
 mod tokens;
 mod users;
 
+pub use clear_copies::ClearCopies;
+pub(crate) use clear_copies::note_clear_copy;
 pub use erasures::Erasures;
 pub use error::AccountError;
 pub use keys::{Keys, PassphraseState};
 pub use project_keys::{
-    Encryption, Member, Obstacle, OpenProject, ProjectKeys, ProjectName, WaitingMember,
+    Conversion, Encryption, Member, Obstacle, OpenProject, ProjectKeys, ProjectName, WaitingMember,
 };
 pub use projects::{Project, ProjectChange, Projects};
 pub use requests::{Decision, Request, RequestFilter, RequestStatus, Requests, Wish};

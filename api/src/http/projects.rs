@@ -52,6 +52,8 @@ pub struct Project {
     is_pulse_allowed: bool,
     /// Whether only its members can open what is in it.
     is_encrypted: bool,
+    /// Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet.
+    has_clear_copies: bool,
     /// The time left on the devices, which its last job may have made negative.
     qpu_seconds: f64,
     /// What it may keep as files beyond the limit that each project has.
@@ -72,6 +74,7 @@ impl From<accounts::Project> for Project {
             is_active: project.is_active,
             is_pulse_allowed: project.is_pulse_allowed,
             is_encrypted: project.is_encrypted,
+            has_clear_copies: project.has_clear_copies,
             qpu_seconds: project.qpu_seconds,
             extra_file_bytes: project.extra_file_bytes,
             member_count: project.member_count,

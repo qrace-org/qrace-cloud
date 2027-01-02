@@ -92,6 +92,31 @@ impl Shared {
             .await
     }
 
+    /// Tells the members of a project, but for its owner, that it is encrypted now, or no longer.
+    pub async fn tell_of_encryption(
+        &self,
+        project: &Project,
+        is_encrypted: bool,
+    ) -> Result<(), ApiError> {
+        let (title, body) = if is_encrypted {
+            (
+                format!("{} is encrypted", project.name),
+                "To open it, choose a passphrase if you have none, and compare codes with its owner. The tokens that you created before do not open it.",
+            )
+        } else {
+            (
+                format!("{} is no longer encrypted", project.name),
+                "Whoever runs the cloud can read its files, jobs and results.",
+            )
+        };
+        for member in self.projects.list_members(&project.id).await? {
+            if member.id != project.owner_id {
+                self.tell_of_membership(&member.id, &title, body).await?;
+            }
+        }
+        Ok(())
+    }
+
     /// Tells the new owner of a project that it is theirs and who asks to join it, and the one before them of that no more.
     pub async fn tell_of_transfer(&self, project: &Project) -> Result<(), ApiError> {
         self.tell_of_owning(project).await?;

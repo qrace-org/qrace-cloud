@@ -280,6 +280,7 @@ fn write_body(path: &str, method: &Method) -> Value {
         ("files", &Method::PATCH) => json!({"folder": "pairs", "path": "triples"}),
         ("files" | "{file_id}", _) => json!({"path": "bell.qasm"}),
         ("content", _) => json!({"content": ""}),
+        ("encryption", _) => json!({"is_encrypted": true}),
         ("changes", _) => json!({"client_id": "a", "revision": 0, "changes": []}),
         ("cursor", _) => json!({"client_id": "a"}),
         ("decision", _) => json!({"is_granted": true}),

@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use sqlx::AnyPool;
 use sqlx::any::install_default_drivers;
 
-use crate::utils::encryption::{PASSPHRASE, encrypt_project};
+use crate::utils::encryption::PASSPHRASE;
 use crate::utils::programs::{Programs, RunnerProcess, wait_for};
 
 const WORD: &str = "waldeinsamkeit";
@@ -69,8 +69,7 @@ impl Member {
         if should_encrypt {
             let passphrase = json!({"passphrase": PASSPHRASE});
             member.change("me/passphrase", &passphrase).await;
-            let url = &programs.cloud_database.url;
-            encrypt_project(url, &member.project_id, &member.cookie).await;
+            member.encrypt().await;
         }
         let new = json!({"title": "Laptop", "project_id": member.project_id, "days": 1});
         member.token = read(&member.change("tokens", &new).await, "secret");
@@ -83,15 +82,23 @@ impl Member {
     }
 
     async fn change(&self, path: &str, body: &Value) -> Value {
-        let request = self.client.post(format!("{}/api/v1/{path}", self.url));
+        receive(self.ask(POST, path, body)).await
+    }
+
+    async fn encrypt(&self) {
+        let path = format!("projects/{}/encryption", self.project_id);
+        let change = self.ask(Method::PUT, &path, &json!({"is_encrypted": true}));
+        let answer = change.send().await.unwrap();
+        assert!(answer.status().is_success(), "{answer:?}");
+    }
+
+    fn ask(&self, method: Method, path: &str, body: &Value) -> RequestBuilder {
+        let url = format!("{}/api/v1/{path}", self.url);
+        let request = self.client.request(method, url);
         let request = request.header(COOKIE, &self.cookie);
         let request = request.header(ORIGIN, &self.url);
-        receive(
-            request
-                .header(CONTENT_TYPE, "application/json")
-                .body(body.to_string()),
-        )
-        .await
+        let request = request.header(CONTENT_TYPE, "application/json");
+        request.body(body.to_string())
     }
 
     /// Writes a circuit into a file, and keeps a version of it.

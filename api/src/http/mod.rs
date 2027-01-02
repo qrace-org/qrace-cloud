@@ -35,6 +35,7 @@ mod registrations;
 mod requests;
 mod runners;
 mod statistics;
+mod switching;
 mod telling;
 mod tokens;
 mod upkeep;
@@ -77,7 +78,8 @@ use crate::libs::db::{Db, DbError};
 use crate::limiter::{Limiter, Turns};
 use crate::services::accounts::login::Logins;
 use crate::services::accounts::{
-    AccountError, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens, User, Users,
+    AccountError, ClearCopies, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens,
+    User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
 use crate::services::files::Files;
@@ -136,6 +138,7 @@ struct Shared {
     keys: Keys,
     project_keys: ProjectKeys,
     erasures: Erasures,
+    clear_copies: ClearCopies,
     projects: Projects,
     files: Files,
     tokens: Tokens,
@@ -254,6 +257,7 @@ impl Cloud {
             keys: Keys::new(db.clone()),
             project_keys: ProjectKeys::new(db.clone()),
             erasures: Erasures::new(db.clone()),
+            clear_copies: ClearCopies::new(db.clone()),
             projects: Projects::new(db.clone()),
             files: Files::new(db.clone()),
             tokens: Tokens::new(db.clone()),
@@ -516,6 +520,7 @@ fn list_file_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(uploads::get_circuits))
         .routes(routes!(measurements::list))
         .routes(routes!(measurements::get))
+        .routes(routes!(switching::set_encryption))
 }
 
 /// Ends a request that takes longer than this.

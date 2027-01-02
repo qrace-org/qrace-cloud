@@ -3912,6 +3912,85 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "encryption"
+        ],
+        "summary": "Encrypts a project with all that is in it, or stores it in the clear again. For its owner.",
+        "description": "No job of the project may wait or run, nor a device still have what one measured. If it is encrypted, only its owner opens it until\nthey have confirmed the other members. Its jobs are encrypted one after the other, and its devices delete what they have of them as\nsoon as each is online. Tokens that were made before do not open it.",
+        "operationId": "set_encryption",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncryptionChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "423": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/projects/{id}/encryption/devices/{device}": {
@@ -7373,7 +7452,8 @@
         "required": [
           "is_encrypted",
           "waiting",
-          "changed_devices"
+          "changed_devices",
+          "devices_with_copies"
         ],
         "properties": {
           "changed_devices": {
@@ -7382,6 +7462,13 @@
               "$ref": "#/components/schemas/ChangedDevice"
             },
             "description": "The devices that have another computer than when the project last sent them jobs. They get none until a member accepts that.\nEmpty if one cannot open the project."
+          },
+          "devices_with_copies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The devices that still have jobs from before the project was encrypted. Each deletes them as soon as it is online."
           },
           "is_encrypted": {
             "type": "boolean"
@@ -7419,6 +7506,19 @@
             "description": "The members who wait until one confirms their key. Empty if one cannot open the project."
           }
         }
+      },
+      "EncryptionChange": {
+        "type": "object",
+        "description": "Whether only the members of a project can open what is in it.",
+        "required": [
+          "is_encrypted"
+        ],
+        "properties": {
+          "is_encrypted": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "ErrorBody": {
         "type": "object",
@@ -9143,6 +9243,7 @@
                 "is_active",
                 "is_pulse_allowed",
                 "is_encrypted",
+                "has_clear_copies",
                 "qpu_seconds",
                 "extra_file_bytes",
                 "member_count",
@@ -9160,6 +9261,10 @@
                   "type": "integer",
                   "format": "int64",
                   "description": "What it may keep as files beyond the limit that each project has."
+                },
+                "has_clear_copies": {
+                  "type": "boolean",
+                  "description": "Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet."
                 },
                 "id": {
                   "type": "string"
@@ -9779,6 +9884,7 @@
           "is_active",
           "is_pulse_allowed",
           "is_encrypted",
+          "has_clear_copies",
           "qpu_seconds",
           "extra_file_bytes",
           "member_count",
@@ -9796,6 +9902,10 @@
             "type": "integer",
             "format": "int64",
             "description": "What it may keep as files beyond the limit that each project has."
+          },
+          "has_clear_copies": {
+            "type": "boolean",
+            "description": "Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet."
           },
           "id": {
             "type": "string"

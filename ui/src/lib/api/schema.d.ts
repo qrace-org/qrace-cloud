@@ -867,7 +867,13 @@ export interface paths {
         };
         /** Tells how a project is encrypted, and what one still has to do to open it. */
         get: operations["get_encryption"];
-        put?: never;
+        /**
+         * Encrypts a project with all that is in it, or stores it in the clear again. For its owner.
+         * @description No job of the project may wait or run, nor a device still have what one measured. If it is encrypted, only its owner opens it until
+         *     they have confirmed the other members. Its jobs are encrypted one after the other, and its devices delete what they have of them as
+         *     soon as each is online. Tokens that were made before do not open it.
+         */
+        put: operations["set_encryption"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1671,6 +1677,8 @@ export interface components {
              *     Empty if one cannot open the project.
              */
             changed_devices: components["schemas"]["ChangedDevice"][];
+            /** @description The devices that still have jobs from before the project was encrypted. Each deletes them as soon as it is online. */
+            devices_with_copies: string[];
             is_encrypted: boolean;
             obstacle?: components["schemas"]["Obstacle"] | null;
             /** @description The code of one's own key, for another member to compare it with what they see. Only while one waits for that. */
@@ -1679,6 +1687,10 @@ export interface components {
             project_code?: string | null;
             /** @description The members who wait until one confirms their key. Empty if one cannot open the project. */
             waiting: components["schemas"]["WaitingMember"][];
+        };
+        /** @description Whether only the members of a project can open what is in it. */
+        EncryptionChange: {
+            is_encrypted: boolean;
         };
         /** @description The body of every answer that is an error. */
         ErrorBody: {
@@ -2317,6 +2329,8 @@ export interface components {
                  * @description What it may keep as files beyond the limit that each project has.
                  */
                 extra_file_bytes: number;
+                /** @description Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet. */
+                has_clear_copies: boolean;
                 id: string;
                 /** @description Whether it may run jobs. */
                 is_active: boolean;
@@ -2536,6 +2550,8 @@ export interface components {
              * @description What it may keep as files beyond the limit that each project has.
              */
             extra_file_bytes: number;
+            /** @description Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet. */
+            has_clear_copies: boolean;
             id: string;
             /** @description Whether it may run jobs. */
             is_active: boolean;
@@ -6087,6 +6103,71 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_encryption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncryptionChange"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

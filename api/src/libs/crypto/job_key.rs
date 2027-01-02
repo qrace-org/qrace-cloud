@@ -12,12 +12,14 @@
 
 //! The keys of the jobs of encrypted projects. A runner encrypts and opens the same.
 
+use std::io::{self, Read, Write};
+
 use zeroize::Zeroizing;
 
 use super::key::{Key, NotOpened};
 use super::key_pair::PublicKey;
 use super::key_ring::KeyRing;
-use super::sealed_file::{SealedFile, seal_file};
+use super::sealed_file::{SealedFile, seal_file, seal_stream};
 
 /// What the token of a job gives a key for.
 const TOKEN_PURPOSE: &str = "the key of the job of a token";
@@ -124,6 +126,20 @@ impl JobKey {
     #[must_use]
     pub fn seal_file(&self, part: JobPart, content: &[u8]) -> Vec<u8> {
         seal_file(&self.key, content, &self.label(part))
+    }
+
+    /// Encrypts a whole file of the job as [`JobKey::seal_file`] does, without having all of it in memory.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it cannot be read or written.
+    pub fn seal_stream(
+        &self,
+        part: JobPart,
+        content: impl Read,
+        sealed: impl Write,
+    ) -> io::Result<()> {
+        seal_stream(&self.key, content, sealed, &self.label(part))
     }
 
     /// Opens the pieces of an encrypted file of the job, which has so many bytes.

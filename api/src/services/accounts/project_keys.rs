@@ -24,6 +24,7 @@ use sqlx::{Any, AnyConnection, Row, Transaction};
 use crate::libs::crypto::{JobKey, Key, KeyPair, KeyRing, PublicKey};
 use crate::libs::db::Db;
 use crate::libs::db::time::to_millis;
+use crate::services::accounts::clear_copies::forget_clear_copies;
 use crate::services::accounts::error::AccountError;
 
 /// What the name of a token begins with where it stands beside the ids of users.
@@ -94,6 +95,17 @@ pub struct ProjectName {
 #[derive(Debug, Clone)]
 pub struct ProjectKeys {
     db: Db,
+}
+
+/// A change to how a project is stored. Nothing of it is there, and all who write into the project wait, until the transaction has
+/// ended.
+#[derive(Debug)]
+pub struct Conversion {
+    pub transaction: Transaction<'static, Any>,
+    /// Opens what the project has, and writes it as it is now.
+    pub before: OpenProject,
+    /// Writes as from now on.
+    pub after: OpenProject,
 }
 
 /// Who asks for the keys of a project.
@@ -169,6 +181,15 @@ impl Member<'_> {
 }
 
 impl OpenProject {
+    /// A project that is not encrypted.
+    fn new(id: &str) -> Self {
+        Self {
+            id: id.to_owned(),
+            keys: None,
+            is_renewed: false,
+        }
+    }
+
     /// The id of the project.
     #[must_use]
     pub fn id(&self) -> &str {
@@ -264,17 +285,18 @@ impl ProjectKeys {
         Self { db }
     }
 
-    /// Encrypts what comes into a project, which must have nothing in it: what is there would not open any more. Its other members wait until they are confirmed.
-    ///
-    /// No page and no route does this yet.
+    /// Begins to encrypt a project for a member. The others wait until they are confirmed.
     ///
     /// # Errors
     ///
     /// Fails if it is encrypted already, or if the keys of the one who asks are not open.
-    pub async fn encrypt(&self, member: Member<'_>) -> Result<(), AccountError> {
-        let pair = member.pair.ok_or(AccountError::Closed(Obstacle::Locked))?;
+    pub async fn begin_encryption(&self, member: Member<'_>) -> Result<Conversion, AccountError> {
         let mut transaction = self.begin(member.project_id).await?;
         check_member(&mut transaction, member).await?;
+        let Some(pair) = member.pair else {
+            let obstacle = find_closed(&mut transaction, member).await?;
+            return Err(AccountError::Closed(obstacle));
+        };
         if find_kept(&mut transaction, member.project_id)
             .await?
             .is_some()
@@ -296,8 +318,53 @@ impl ProjectKeys {
         )
         .await?;
         note_key(&mut transaction, member, pair, &keys).await?;
-        transaction.commit().await?;
-        Ok(())
+        let before = OpenProject::new(member.project_id);
+        let after = OpenProject {
+            keys: Some(keys),
+            ..before.clone()
+        };
+        Ok(Conversion {
+            transaction,
+            before,
+            after,
+        })
+    }
+
+    /// Begins to store a project in the clear again, for a member who can open it. Its keys are gone then.
+    ///
+    /// # Errors
+    ///
+    /// Fails if it is not encrypted, or if the one who asks cannot open it.
+    pub async fn begin_decryption(&self, member: Member<'_>) -> Result<Conversion, AccountError> {
+        let project_id = member.project_id;
+        let mut transaction = self.begin(project_id).await?;
+        check_member(&mut transaction, member).await?;
+        let Some(pair) = member.pair else {
+            let obstacle = find_closed(&mut transaction, member).await?;
+            return Err(AccountError::Closed(obstacle));
+        };
+        let keys = settle(&mut transaction, member, pair).await?;
+        for statement in [
+            "DELETE FROM project_keys WHERE project_id = $1",
+            "UPDATE project_members SET sealed_key = NULL, known_key = NULL WHERE project_id = $1",
+            "UPDATE tokens SET given_key = NULL, known_key = NULL WHERE project_id = $1",
+        ] {
+            sqlx::query(statement)
+                .bind(project_id)
+                .execute(&mut *transaction)
+                .await?;
+        }
+        forget_clear_copies(&mut transaction, project_id).await?;
+        let after = OpenProject::new(project_id);
+        let before = OpenProject {
+            keys: Some(keys),
+            ..after.clone()
+        };
+        Ok(Conversion {
+            transaction,
+            before,
+            after,
+        })
     }
 
     /// Opens a project for one of its members. If somebody who had its key has left, it gets another one first.
@@ -311,11 +378,7 @@ impl ProjectKeys {
         check_member(&mut connection, member).await?;
         let Some(kept) = find_kept(&mut connection, member.project_id).await? else {
             check_keyless(&mut connection, member).await?;
-            return Ok(OpenProject {
-                id,
-                keys: None,
-                is_renewed: false,
-            });
+            return Ok(OpenProject::new(&id));
         };
         let Some(pair) = member.pair else {
             return Err(AccountError::Closed(

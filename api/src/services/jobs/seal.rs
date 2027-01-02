@@ -17,12 +17,15 @@ use crate::services::accounts::OpenProject;
 use crate::services::jobs::error::JobError;
 use crate::services::jobs::job::Job;
 
+/// The answer to the token of a job that ended before its project was encrypted.
+const NOT_BY_TOKEN: &str = "the project was encrypted after the job had ended, and the job's own token does not open it: use one of the project";
+
 /// What of a job of an encrypted project is only for those who can open that, as the database has it.
 #[derive(Debug, Clone, Default)]
 pub struct JobSeal {
     /// The key of the job, encrypted with that of its project. Empty once the project is deleted.
     pub(super) by_project: String,
-    /// The same, encrypted with what the token of the job gives.
+    /// The same, encrypted with what the token of the job gives. Empty too if the job ended before its project was encrypted.
     pub(super) by_token: String,
     /// The fingerprint of the runner that may have the key.
     pub(super) runner: String,
@@ -64,11 +67,14 @@ impl Job {
     ///
     /// # Errors
     ///
-    /// Fails as [`Job::open_key`] does.
+    /// Fails as [`Job::open_key`] does, or if the job was encrypted only after it had its token.
     pub fn open_key_with_token(&self, token: &str) -> Result<Option<JobKey>, JobError> {
         let Some(seal) = self.find_seal()? else {
             return Ok(None);
         };
+        if seal.by_token.is_empty() {
+            return Err(JobError::Locked(NOT_BY_TOKEN));
+        }
         let key = JobKey::open_with_token(token, &self.id, &seal.by_token);
         Ok(Some(key.map_err(|_| self.report_broken("key"))?))
     }

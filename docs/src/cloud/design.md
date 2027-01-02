@@ -234,7 +234,7 @@ a user has one at a time, and the cloud four. Whoever runs the cloud and changes
 
 ### Encrypted projects
 
-Nothing turns encryption on yet: no route and no page does, only the tests.
+Its owner [turns the encryption on and off](#turning-encryption-on-and-off), and a new project has none.
 
 An encrypted project has a key, with which its files and the keys of [its jobs](#jobs-of-encrypted-projects) are encrypted. Each member has it in `project_members`, encrypted for them. So a
 request opens the files only if it comes from a member's browser that was given the passphrase. Any other gets the status 423,
@@ -277,6 +277,27 @@ What it does not protect from:
 - **A project that nobody can open any more** is lost: its members have all lost their passphrase and recovery code, or the last one who
   could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it. A deletion is
   never refused for it: `/api/v1/me/lost-projects` has what it would close, for the page to say so first.
+
+### Turning encryption on and off
+
+`PUT /projects/<project>/encryption` does it, for the owner in a browser that has their passphrase. It is refused while a job of the
+project waits or runs, or while a device still has what one measured.
+
+Turned on, the files and the key of the project are written in one transaction, and the paths of deleted files in the audit are
+replaced. Only the owner opens the project then, until they have confirmed the other members. Each job has a key of its own, so the
+jobs follow one by one: what is still in the clear is in the table `clear_copies`, for the cloud itself and for each device that got the
+job. The cloud encrypts its own within moments, or when a member next opens the project if it was stopped. A device deletes the job, with
+what it measured, as soon as it is online. `has_clear_copies` of the project is true until all is done.
+
+Turned off, the jobs come first and the rest in one transaction after them. If that fails, the jobs are encrypted again.
+
+What this does not reach:
+
+- backups from before, the logs of runners, and what a database or a disk has freed but not written over,
+- a job that was deleted or forgotten at the cloud before, which a runner keeps for up to 14 days,
+- the own token of a job from before: it gets the status 423, as the cloud does not know it to encrypt the key of the job with it.
+
+Who wants none of this begins with a new project.
 
 ### Jobs of encrypted projects
 

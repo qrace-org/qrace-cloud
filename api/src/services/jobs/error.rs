@@ -32,6 +32,9 @@ pub enum JobError {
     /// It was encrypted, and what opened it is gone.
     #[error("the project of the job was deleted, and with it what opens the job")]
     Gone,
+    /// It is encrypted, and what the one who asks has does not open it.
+    #[error("{0}")]
+    Locked(&'static str),
     /// Something encrypted that no key opens, as if somebody had changed the database.
     #[error("{0} cannot be decrypted")]
     Broken(String),

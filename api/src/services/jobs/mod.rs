@@ -17,6 +17,7 @@
 //! [`JobUpdate`].
 
 mod check;
+mod conversion;
 mod courier;
 mod download;
 mod error;

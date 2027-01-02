@@ -458,7 +458,9 @@ async fn a_project_that_is_not_encrypted_has_nobody_to_confirm() {
 
     let encryption = ada.get(&format!("/api/v1/projects/{id}/encryption")).await;
 
-    let expected = json!({"is_encrypted": false, "waiting": [], "changed_devices": []});
+    let expected = json!({
+        "is_encrypted": false, "waiting": [], "changed_devices": [], "devices_with_copies": [],
+    });
     assert_eq!(encryption.json(), expected);
     assert_eq!(projects["data"][0]["is_encrypted"], false);
 }
