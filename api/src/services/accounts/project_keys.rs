@@ -760,8 +760,9 @@ async fn make_key(
 ) -> Result<KeyRing, AccountError> {
     let project_id = member.project_id;
     check_keyless(connection, member).await?;
-    let keys = KeyRing::new(Key::generate());
     let public = pair.public().as_str().to_owned();
+    check_still_theirs(connection, member.user_id, &public).await?;
+    let keys = KeyRing::new(Key::generate());
     let holders = Holders::from([(member.user_id.to_owned(), public)]);
     insert_key(connection, project_id, &keys, &holders, &Runners::new()).await?;
     note_key(connection, member, pair, &keys).await?;
@@ -938,6 +939,23 @@ async fn check_keyless(
         Ok(())
     } else {
         Err(wrong_key(member.project_id))
+    }
+}
+
+/// Fails if a user has deleted their passphrase since their keys were opened, as nobody could open what is encrypted for these.
+async fn check_still_theirs(
+    connection: &mut AnyConnection,
+    user_id: &str,
+    public_key: &str,
+) -> Result<(), AccountError> {
+    let found = sqlx::query("SELECT 1 FROM user_keys WHERE user_id = $1 AND public_key = $2")
+        .bind(user_id)
+        .bind(public_key)
+        .fetch_optional(connection)
+        .await?;
+    match found {
+        Some(_) => Ok(()),
+        None => Err(AccountError::Closed(Obstacle::NoPassphrase)),
     }
 }
 

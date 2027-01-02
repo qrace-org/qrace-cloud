@@ -140,6 +140,21 @@ fn read_obstacle(opened: Result<OpenProject, AccountError>) -> Option<Obstacle> 
 }
 
 #[tokio::test]
+async fn a_project_is_not_encrypted_for_keys_that_were_deleted_meanwhile() {
+    let accounts = Accounts::create().await;
+    let ada = Person::create(&accounts, "ada@example.com").await;
+    let project = accounts.add_project("Notes", &ada.user).await;
+    let keys = Keys::new(accounts.db.clone());
+    keys.delete_passphrase(&ada.user.id).await.unwrap();
+
+    let project_keys = ProjectKeys::new(accounts.db.clone());
+    let begun = project_keys.begin_encryption(ada.as_member(&project)).await;
+
+    let obstacle = read_obstacle(begun.map(|conversion| conversion.after));
+    assert_eq!(obstacle, Some(Obstacle::NoPassphrase));
+}
+
+#[tokio::test]
 async fn a_disabled_member_does_not_stand_in_for_the_last_one_who_can_open_a_project() {
     let encrypted = Encrypted::create().await;
     let eve = encrypted.add_confirmed("eve@example.com").await;
