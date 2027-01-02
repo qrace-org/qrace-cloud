@@ -103,7 +103,7 @@ pub async fn create_token(
     let tokens = Tokens::new(db.clone());
     let lifetime = TimeDelta::days(days.into());
     let (token, secret) = tokens
-        .create(&user, project_id.as_deref(), TITLE, lifetime)
+        .create(&user, project_id.as_deref(), None, TITLE, lifetime)
         .await?;
     note(&db, "create-token", &token.id).await?;
     db.close().await;

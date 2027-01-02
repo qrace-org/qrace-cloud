@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::Local;
 
+use crate::libs::crypto::{JobKey, JobPart};
 use crate::libs::executor::ExecutorError;
 
 /// A time-based unique identifier, a TUID: YYYYmmDD-HHMMSS-sss-{six hexadecimal digits}
@@ -50,10 +51,12 @@ pub fn locate_experiment_folder(data_dir: &Path, tuid: &str) -> Result<PathBuf, 
     )))
 }
 
-/// Logs an experiment's messages to log.txt in its folder, as the Python backend's
+/// Logs an experiment's messages to log.txt in its folder, as the Python backend's. With a key, each
+/// message is a line that is encrypted with it
 #[derive(Debug, Clone)]
 pub struct ExperimentLogger {
     file: PathBuf,
+    key: Option<JobKey>,
 }
 
 impl ExperimentLogger {
@@ -61,7 +64,16 @@ impl ExperimentLogger {
     pub fn new(data_dir: &Path, tuid: &str) -> Result<Self, ExecutorError> {
         Ok(Self {
             file: locate_experiment_folder(data_dir, tuid)?.join("log.txt"),
+            key: None,
         })
+    }
+
+    /// The logger, which encrypts its messages if there is a key
+    pub fn with_key(self, key: Option<&JobKey>) -> Self {
+        Self {
+            key: key.cloned(),
+            ..self
+        }
     }
 
     /// Logs how the experiment goes
@@ -77,7 +89,10 @@ impl ExperimentLogger {
     /// Appends the message; one that cannot be written is left out, and said to be
     fn log(&self, level: &str, message: &str) {
         let time = Local::now().format("%Y-%m-%d %H:%M:%S,%3f");
-        let line = format!("{time} ▪ {level} ▪ {message}\n");
+        let mut line = format!("{time} ▪ {level} ▪ {message}\n");
+        if let Some(key) = &self.key {
+            line = key.seal_text(JobPart::Log, &line) + "\n";
+        }
         let written = append_text(&self.file, &line);
         if let Err(error) = written {
             tracing::warn!("{}: {error}", self.file.display());

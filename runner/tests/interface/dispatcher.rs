@@ -75,6 +75,8 @@ async fn executed_job(device: &DeviceResources, folder: &std::path::Path) {
         cancellation_reason: None,
         download_url: None,
         result: None,
+        sealed_result: None,
+        sealed_reason: None,
         created_at: Some(Utc::now().to_rfc3339()),
         updated_at: Some(Utc::now().to_rfc3339()),
     };

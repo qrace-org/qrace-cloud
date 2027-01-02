@@ -51,6 +51,17 @@ and simulated devices.
 
 An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too.
 
+### Encrypt the swap space
+
+The key that opens the jobs of [encrypted projects](cloud.md#jobs-of-encrypted-projects) and what they measure are in memory only, which the
+computer may write to its swap space. Turn that off, or encrypt it with a key that is made at each start, in `/etc/crypttab`:
+
+```text
+swap  /dev/<partition>  /dev/urandom  swap,cipher=aes-xts-plain64,size=512
+```
+
+and use `/dev/mapper/swap` in `/etc/fstab`. The service turns off core dumps itself.
+
 ### Delete an instance
 
 This stops the instance `lab1` and deletes all that it keeps: its key, its calibration, and its bookings, jobs and results. It

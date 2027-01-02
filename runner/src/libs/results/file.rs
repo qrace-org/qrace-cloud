@@ -25,8 +25,10 @@ use num_complex::Complex64;
 use qrace_control::dataset::{self, Attributes, Axis, Dataset as File, Values, Variable};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use zeroize::Zeroizing;
 
 use crate::libs::circuits::{CircuitReadout, get_experiment_name};
+use crate::libs::crypto::{JobKey, JobPart};
 use crate::libs::results::job::{Acquisitions, Dataset, QuantumJob};
 use crate::libs::results::{MeasLevel, MeasReturn, ResultsError, invalid};
 
@@ -49,6 +51,29 @@ struct Header {
 
 /// Saves the job to a results file, over any file there
 pub fn save_job(job: &QuantumJob, path: &Path) -> Result<(), ResultsError> {
+    Ok(dataset::write_npz(&get_dataset(job)?, path)?)
+}
+
+/// Saves the job as [`save_job`] does, encrypted with its key from the first byte on
+pub fn save_sealed_job(job: &QuantumJob, path: &Path, key: &JobKey) -> Result<(), ResultsError> {
+    let content = Zeroizing::new(dataset::to_npz(&get_dataset(job)?)?);
+    std::fs::write(path, key.seal_file(JobPart::Measurements, &content))?;
+    Ok(())
+}
+
+/// Reads the job of a results file
+pub fn read_job(path: &Path) -> Result<QuantumJob, ResultsError> {
+    read_dataset(dataset::read_npz(path)?)
+}
+
+/// Reads the job of a results file that [`save_sealed_job`] wrote
+pub fn read_sealed_job(path: &Path, key: &JobKey) -> Result<QuantumJob, ResultsError> {
+    let content = key.open_file(JobPart::Measurements, &std::fs::read(path)?)?;
+    read_dataset(dataset::from_npz(&content)?)
+}
+
+/// The job as a dataset
+fn get_dataset(job: &QuantumJob) -> Result<File, ResultsError> {
     let mut file = File {
         attributes: get_attributes(job)?,
         ..File::default()
@@ -65,12 +90,11 @@ pub fn save_job(job: &QuantumJob, path: &Path) -> Result<(), ResultsError> {
                 .insert(get_variable_name(place, channel), variable);
         }
     }
-    Ok(dataset::write_npz(&file, path)?)
+    Ok(file)
 }
 
-/// Reads the job of a results file
-pub fn read_job(path: &Path) -> Result<QuantumJob, ResultsError> {
-    let mut file = dataset::read_npz(path)?;
+/// The job of a dataset that [`get_dataset`] made
+fn read_dataset(mut file: File) -> Result<QuantumJob, ResultsError> {
     let header = read_header(&file)?;
     let mut results = IndexMap::new();
     for (place, readout) in header.circuits.iter().enumerate() {

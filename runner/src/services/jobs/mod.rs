@@ -28,13 +28,13 @@ pub mod upkeep;
 
 use crate::services::devices::DeviceResources;
 pub use agenda::{Agenda, WaitingJob};
-pub use file::{CheckFile, JobFile};
+pub use file::{CheckFile, JobFile, SealedJobFile};
 pub use job::{
-    Job, JobResult, JobResultCircuit, JobStatus, Memory, Stage, TimestampPair, Timestamps,
+    Job, JobResult, JobResultCircuit, JobStatus, Memory, Reason, Stage, TimestampPair, Timestamps,
 };
 pub use joblog::JobLog;
 pub use queue::{ClaimedJob, ExecutionClaim};
-pub use store::{JobError, JobsStore};
+pub use store::{JobError, JobsStore, SealedKey};
 
 /// The device's jobs, as its worker keeps them
 pub fn store_of(device: &DeviceResources) -> JobsStore {

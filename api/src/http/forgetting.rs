@@ -44,6 +44,7 @@ impl Shared {
         self.note_of(actor, "erase-user", user_id).await?;
         let projects = self.projects.list(Some(user_id), 0, i64::MAX).await?;
         self.finish_erasure(user_id).await?;
+        self.empty_closed_jobs().await;
         for project in projects {
             Self::log_untold(self.tell_members(&project.id).await);
         }
@@ -61,6 +62,7 @@ impl Shared {
             }
         }
         self.leave_deleted_devices().await?;
+        self.empty_closed_jobs().await;
         self.forget_at_devices().await;
         self.forget_unused_accounts().await?;
         let retention = &self.config.retention;
@@ -97,6 +99,13 @@ impl Shared {
     pub(super) async fn leave_deleted_devices(&self) -> Result<(), ApiError> {
         self.jobs.leave_deleted_devices().await?;
         Ok(self.erasures.leave_deleted_devices().await?)
+    }
+
+    /// Drops what is in the encrypted jobs of projects that are gone, and the keys with it. What fails is tried again in time.
+    pub(super) async fn empty_closed_jobs(&self) {
+        if let Err(error) = self.courier.empty_closed().await {
+            tracing::error!("the jobs of a deleted project still have their contents: {error}");
+        }
     }
 
     /// Deletes the jobs of a user, and then the user.

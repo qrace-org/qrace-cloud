@@ -29,7 +29,7 @@ pub use error::{DeviceError, make_line};
 pub use fault::Fault;
 pub use handshakes::Handshakes;
 pub use keys::{CloudKey, DeviceKey, KeyError};
-pub use links::{Answer, Asker, Links, Request};
+pub use links::{Answer, Asker, Links, Request, RunnerKey};
 pub use properties::{
     CalibratedCoupler, CalibratedPart, CalibratedValue, Calibration, FoundValue, Properties,
     PulseLimits,

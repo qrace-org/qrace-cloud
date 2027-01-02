@@ -31,6 +31,10 @@ The socket stays open.
 | `switched_off` | `{"date"}` | API | on `POST /switch/off` |
 | `switched_on` | `{"date"}` | API | on `POST /switch/on` |
 
+The `Job` of an [encrypted project](cloud.md#jobs-of-encrypted-projects) has `sealed_result` in place of `result`, and `sealed_reason` in place
+of a `failure_reason` or `cancellation_reason` that may quote its circuits. Both are texts that only the key of the job opens. A
+reason of the runner's own, such as that a stage timed out, stays as it is.
+
 The cloud never sends requests on the socket. It only answers the runner's events.
 
 ## The connections

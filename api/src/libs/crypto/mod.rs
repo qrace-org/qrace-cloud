@@ -16,12 +16,16 @@
 //! nothing that is encrypted can be put in place of something else.
 
 mod code;
+mod job_key;
 mod key;
 mod key_pair;
 mod key_ring;
 mod passphrase;
+mod sealed_file;
 
+pub use job_key::{JobKey, JobPart};
 pub use key::{Key, NotOpened};
 pub use key_pair::{KeyPair, PublicKey};
 pub use key_ring::KeyRing;
 pub use passphrase::{count_letters, generate_salt, stretch};
+pub use sealed_file::{SealedFile, SealedReader};

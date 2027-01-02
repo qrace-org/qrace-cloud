@@ -85,7 +85,9 @@ async fn start() -> (Arc<Links>, DeviceKey, String) {
     let links = Arc::new(Links::new(key));
     let keep = async |State(links): State<Arc<Links>>, upgrade: WebSocketUpgrade| {
         upgrade.on_upgrade(async move |socket| {
-            links.keep("loke", socket, std::future::pending()).await;
+            links
+                .keep("loke", None, socket, std::future::pending())
+                .await;
         })
     };
     let router = Router::new()

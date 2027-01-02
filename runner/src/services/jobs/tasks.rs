@@ -16,20 +16,24 @@ use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 use std::time::Duration;
 
+use zeroize::Zeroizing;
+
 use crate::libs::calibrator::Cancellation;
 use crate::libs::circuits::{CircuitPool, PoolError};
 use crate::libs::config;
 use crate::libs::config::device_parameters::DeviceCalibration;
+use crate::libs::config::pyjson::to_model_json;
 use crate::libs::config::pyrepr::repr_of;
+use crate::libs::crypto::{JobKey, JobPart, NotOpened};
 use crate::libs::db::{DbError, FileLock};
 use crate::libs::executor::{Executor, ExecutorError, SharedExecutor, UNEXPECTED_ERROR};
 use crate::libs::results;
-use crate::libs::results::{MeasLevel, ResultsError, get_job_result};
+use crate::libs::results::{MeasLevel, QuantumJob, ResultsError, get_job_result, read_sealed_job};
 use crate::services::devices::{DeviceResources, DevicesError, parameters};
 use crate::services::jobs::stages::{mark_job_failed, update_job_stage};
 use crate::services::jobs::{
-    Job, JobError, JobFile, JobResult, JobResultCircuit, JobStatus, Memory, Stage, store_of,
-    updates,
+    Job, JobError, JobFile, JobResult, JobResultCircuit, JobStatus, Memory, Reason, Stage,
+    store_of, updates,
 };
 
 /// How often a running job asks whether it is cancelled
@@ -56,6 +60,8 @@ pub enum TaskError {
     Pool(#[from] PoolError),
     #[error(transparent)]
     Results(#[from] ResultsError),
+    #[error(transparent)]
+    NotOpened(#[from] NotOpened),
     #[error("{0}")]
     Other(String),
 }
@@ -92,25 +98,34 @@ impl TaskError {
         }
     }
 
-    /// The reason a job that failed of this gives
-    fn get_failure_reason(&self) -> String {
-        match self {
+    /// The reason a job that failed of this gives, encrypted with its key, if it has one, where it may quote
+    /// its circuits
+    fn get_failure_reason(&self, key: Option<&JobKey>) -> Reason {
+        let reason = match self {
             Self::Invalid(message) => message.clone(),
             Self::Executor(error) => error.failure_reason(),
-            _ => UNEXPECTED_ERROR.to_owned(),
+            _ => return Reason::from(UNEXPECTED_ERROR),
+        };
+        match key {
+            Some(key) if reason != UNEXPECTED_ERROR => {
+                Reason::Sealed(key.seal_text(JobPart::Reason, &reason))
+            }
+            _ => Reason::Plain(reason),
         }
     }
 }
 
-/// Prepares the job for execution, setting its estimated duration
+/// Prepares the job for execution, setting its estimated duration. What it keeps of a job that has a key is
+/// encrypted with it, as in the other stages
 pub async fn preprocess(
     device: &DeviceResources,
     pool: &CircuitPool,
     job: &Job,
+    key: Option<&JobKey>,
     job_file: &Path,
 ) -> Result<Job, TaskError> {
-    let outcome = preprocess_job(device, pool, job, job_file).await;
-    fail_on_error(device, &job.job_id, outcome).await
+    let outcome = preprocess_job(device, pool, job, key, job_file).await;
+    fail_on_error(device, &job.job_id, key, outcome).await
 }
 
 /// Runs the preprocessed job, and gets the path of its results file
@@ -118,9 +133,10 @@ pub async fn execute(
     device: &DeviceResources,
     pool: &CircuitPool,
     job: &Job,
+    key: Option<&JobKey>,
 ) -> Result<PathBuf, TaskError> {
-    let outcome = execute_job(device, pool, job).await;
-    fail_on_error(device, &job.job_id, outcome).await
+    let outcome = execute_job(device, pool, job, key).await;
+    fail_on_error(device, &job.job_id, key, outcome).await
 }
 
 /// Makes the job's result from its results file, and tells the cloud
@@ -128,19 +144,21 @@ pub async fn postprocess(
     device: &DeviceResources,
     pool: &CircuitPool,
     job: &Job,
+    key: Option<&JobKey>,
     results_file: &Path,
 ) -> Result<(), TaskError> {
     tracing::info!("Postprocessing logfile {}", results_file.display());
     let new_file = move_to_log_files(device, results_file)?;
     update_job_stage(&store_of(device), &job.job_id, Stage::PstProcW).await?;
-    let result = read_result(device, pool, new_file).await?;
-    end_successfully(device, &job.job_id, result).await
+    let result = read_result(device, pool, key, new_file).await?;
+    end_successfully(device, &job.job_id, key, result).await
 }
 
 /// Fails the job, and tells the cloud, on an error but its cancellation; either way it is given back
 async fn fail_on_error<T>(
     device: &DeviceResources,
     job_id: &str,
+    key: Option<&JobKey>,
     outcome: Result<T, TaskError>,
 ) -> Result<T, TaskError> {
     let error = match outcome {
@@ -153,9 +171,11 @@ async fn fail_on_error<T>(
             return Err(error);
         }
         TaskError::Invalid(_) | TaskError::Executor(ExecutorError::Circuit(_)) => {}
+        // an error may quote the circuits
+        _ if key.is_some() => tracing::error!("job {job_id} failed"),
         _ => tracing::error!("Job failed\nJob execution failed. exp: {error}"),
     }
-    if let Some(job) = mark_job_failed(device, job_id, &error.get_failure_reason()).await? {
+    if let Some(job) = mark_job_failed(device, job_id, error.get_failure_reason(key)).await? {
         updates::send(&device.db, device.cloud.as_deref(), &job).await?;
     }
     Err(error)
@@ -166,12 +186,17 @@ async fn preprocess_job(
     device: &DeviceResources,
     pool: &CircuitPool,
     job: &Job,
+    key: Option<&JobKey>,
     job_file: &Path,
 ) -> Result<Job, TaskError> {
     let bytes = std::fs::read(job_file).map_err(|error| to_file_error(job_file, error))?;
+    let bytes = match key {
+        Some(key) => key.open_file(JobPart::Circuits, &bytes)?,
+        None => bytes.into(),
+    };
     let file = JobFile::from_json(&bytes).map_err(TaskError::Invalid)?;
     update_job_stage(&store_of(device), &job.job_id, Stage::PreProcW).await?;
-    let duration = estimate_duration(device, pool, file).await?;
+    let duration = estimate_duration(device, pool, key, file).await?;
     let job = store_of(device)
         .update(&job.job_id, |job| job.estimated_duration = Some(duration))
         .await?;
@@ -188,6 +213,7 @@ fn to_file_error(path: &Path, error: std::io::Error) -> TaskError {
 async fn estimate_duration(
     device: &DeviceResources,
     pool: &CircuitPool,
+    key: Option<&JobKey>,
     file: JobFile,
 ) -> Result<f64, TaskError> {
     let executor = get_executor(device)?;
@@ -201,10 +227,12 @@ async fn estimate_duration(
         .set_experiment_folder(&file.job_id, &folder.display().to_string())
         .await?;
     let results_folder = device.settings.preprocessed_job_pool();
+    let key = key.cloned();
     let duration = pool
-        .run(move || {
+        .run_quietly_if(key.is_some(), move || {
             run_with_executor(&executor, |executor| {
-                executor.preprocess(&file.params, &file.job_id, &results_folder, tuid)
+                let (params, job_id) = (&file.params, &file.job_id);
+                executor.preprocess(params, job_id, &results_folder, tuid, key.as_ref())
             })
         })
         .await??;
@@ -243,6 +271,7 @@ async fn execute_job(
     device: &DeviceResources,
     pool: &CircuitPool,
     job: &Job,
+    key: Option<&JobKey>,
 ) -> Result<PathBuf, TaskError> {
     let job_id = job.job_id.clone();
     update_job_stage(&store_of(device), &job_id, Stage::ExecW).await?;
@@ -250,7 +279,7 @@ async fn execute_job(
         // so that nothing else runs on the device meanwhile
         let executor = get_executor(device)?;
         let _lock = lock_executor(device).await?;
-        run_until_cancelled(device, pool, executor, &job_id).await
+        run_until_cancelled(device, pool, executor, &job_id, key).await
     };
     // first, as a run that was stopped ends in an error
     if store_of(device).get_one(&job_id).await?.status == JobStatus::Cancelled {
@@ -270,13 +299,18 @@ async fn run_until_cancelled(
     pool: &CircuitPool,
     executor: SharedExecutor,
     job_id: &str,
+    key: Option<&JobKey>,
 ) -> Result<Result<PathBuf, ExecutorError>, PoolError> {
     let inputs = device.settings.preprocessed_job_pool();
     let id = job_id.to_owned();
     let cancellation = Cancellation::default();
     let watched = cancellation.clone();
-    let run = pool
-        .run(move || run_with_executor(&executor, |executor| executor.run(&id, &inputs, &watched)));
+    let key = key.cloned();
+    let run = pool.run_quietly_if(key.is_some(), move || {
+        run_with_executor(&executor, |executor| {
+            executor.run(&id, &inputs, &watched, key.as_ref())
+        })
+    });
     // `select!` polls both until the run ends; the watch never does, and is dropped with it
     tokio::select! {
         results = run => results,
@@ -314,34 +348,65 @@ fn move_to_log_files(device: &DeviceResources, results_file: &Path) -> Result<Pa
 async fn read_result(
     device: &DeviceResources,
     pool: &CircuitPool,
+    key: Option<&JobKey>,
     file: PathBuf,
 ) -> Result<JobResult, TaskError> {
-    // the pool's thread gets its own handle to the reader (an `Arc`)
-    let read = device.read_results.clone();
-    let quantum_job = pool.run(move || read(&file)).await??;
+    let quantum_job = read_quantum_job(device, pool, key, file).await?;
     let calibration = if quantum_job.meas_level == MeasLevel::Discriminated {
         Some(fetch_calibration(device).await?)
     } else {
         None
     };
     let result = pool
-        .run(move || get_job_result(&quantum_job, calibration.as_ref()))
+        .run_quietly_if(key.is_some(), move || {
+            get_job_result(&quantum_job, calibration.as_ref())
+        })
         .await??;
     Ok(convert_result(result))
+}
+
+/// The job of a results file, which is opened with the job's key if it has one
+async fn read_quantum_job(
+    device: &DeviceResources,
+    pool: &CircuitPool,
+    key: Option<&JobKey>,
+    file: PathBuf,
+) -> Result<QuantumJob, TaskError> {
+    let quantum_job = match key.cloned() {
+        Some(key) => {
+            pool.run_quietly_if(true, move || read_sealed_job(&file, &key))
+                .await??
+        }
+        None => {
+            // the pool's thread gets its own handle to the reader (an `Arc`)
+            let read = device.read_results.clone();
+            pool.run(move || read(&file)).await??
+        }
+    };
+    Ok(quantum_job)
 }
 
 /// Marks the job successful with its result, and tells the cloud, unless it has already ended
 async fn end_successfully(
     device: &DeviceResources,
     job_id: &str,
+    key: Option<&JobKey>,
     result: JobResult,
 ) -> Result<(), TaskError> {
+    let (result, sealed_result) = match key {
+        Some(key) => {
+            let text = Zeroizing::new(to_model_json(&result).map_err(JobError::from)?);
+            (None, Some(key.seal_text(JobPart::Result, &text)))
+        }
+        None => (Some(result), None),
+    };
     let url = format!("{}/logfiles/{job_id}", device.settings.machine_root_url);
     let now = config::datetime::utc_now_str();
     let ended = store_of(device)
         .mark_ended(job_id, |job| {
             job.status = JobStatus::Successful;
-            job.result = Some(result);
+            job.result = result;
+            job.sealed_result = sealed_result;
             job.download_url = Some(url);
             job.updated_at = Some(now);
         })

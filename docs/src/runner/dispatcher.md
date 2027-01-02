@@ -30,7 +30,9 @@ moving it from the queued step to the working step.
 
 - The job's row holds the job as JSON (`data`) and the columns the dispatcher queries:
   `stage`, `status`, `user_id`, `created_at`, `estimated_duration`, `claimed_at`,
-  `executed_at`, `is_booking_excluded` and `results_file`.
+  `executed_at`, `is_booking_excluded` and `results_file`. A job of an
+  [encrypted project](cloud.md#jobs-of-encrypted-projects) also has `sealed_key`, and `sealed_for`, the public key of the run of the
+  runner that opens it. A claim passes over a job that is for another run, until the cloud gives its key again.
 - A job that fails at any stage is marked `failed` with its reason, logged to the job
   supervisor log and sent to the cloud.
 - The cloud hears about a job when it fails or is cancelled, when it gets its results and at `FINAL_W`. It is not told of the
@@ -106,6 +108,7 @@ drains every datagram that arrived, so a burst of wake-ups costs one pass.
 | a recalibration scheduled | API | heavy |
 | a device switched on | API | heavy |
 | a job executed | heavy worker | light |
+| the key of an encrypted job given again | API | heavy and light |
 
 Cancelling a job wakes no one, because it adds no work.
 
@@ -136,6 +139,7 @@ its timeout.
 | The API hangs | `qrace-runner start` kills the API after 3 missed `/health` checks in a row, and stops the workers for systemd to restart the runner. |
 | `qrace-runner start` itself hangs | systemd's watchdog (`WatchdogSec=60s` in `qrace-runner@.service`) restarts it. |
 | A worker died mid-stage | The next pass of any worker fails the job once its working stage is older than that stage's limit. |
+| An encrypted job waits for its key too long, at any stage | The same: each pass fails it after `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME`. |
 | A job waits in `EXEC_Q` too long | Each pass fails jobs older than `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME` (a day by default). |
 
 ### Worker deadlines

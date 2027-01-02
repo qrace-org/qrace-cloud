@@ -16,7 +16,8 @@ use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::json;
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::browser::{SharedCloud, read_change, watch};
+use crate::utils::encryption::{add_member, create_project, sign_in};
 use crate::utils::files::{Folder, write_change};
 
 /// A word in all that the members write, and in nothing else.
@@ -33,63 +34,18 @@ const KEPT: [&str; 7] = [
 ];
 
 /// Whatever the database has of the keys of users.
-const KEYS: [&str; 8] = [
+const KEYS: [&str; 10] = [
     "SELECT public_key FROM user_keys",
     "SELECT sealed_by_passphrase FROM user_keys",
     "SELECT sealed_by_recovery_code FROM user_keys",
     "SELECT sealed_key FROM sessions WHERE sealed_key IS NOT NULL",
     "SELECT public_key FROM tokens WHERE public_key IS NOT NULL",
     "SELECT sealed_key FROM tokens WHERE sealed_key IS NOT NULL",
+    "SELECT given_key FROM tokens WHERE given_key IS NOT NULL",
+    "SELECT known_key FROM tokens WHERE known_key IS NOT NULL",
     "SELECT sealed_key FROM project_members WHERE sealed_key IS NOT NULL",
     "SELECT known_key FROM project_members WHERE known_key IS NOT NULL",
 ];
-
-/// Signs in somebody, who sets a passphrase.
-async fn sign_in<'a>(shared: &'a SharedCloud, name: &str) -> Browser<'a> {
-    let browser = shared.sign_in(name).await;
-    let passphrase = json!({"passphrase": "correct horse battery"});
-    let set = browser
-        .change(Method::POST, "/api/v1/me/passphrase", &passphrase)
-        .await;
-    assert_eq!(set.status, StatusCode::CREATED, "{}", set.body);
-    browser
-}
-
-/// Has Ada own an encrypted project, and gives its id.
-async fn create_project(shared: &SharedCloud, ada: &Browser<'_>) -> String {
-    let root = shared.sign_in("root").await;
-    let new = json!({"name": "Qubits", "owner_email": "ada@example.com"});
-    let project = root.change(Method::POST, "/api/v1/projects", &new).await;
-    let id = project.json()["id"].as_str().unwrap().to_owned();
-    shared.cloud.encrypt(&id, &ada.cookie).await;
-    id
-}
-
-/// Lets somebody into a project, and compares the codes of their key and of the project's. Gives their id.
-async fn add_member(id: &str, ada: &Browser<'_>, name: &str, member: &Browser<'_>) -> String {
-    let path = format!("/api/v1/projects/{id}");
-    let email = json!({"email": format!("{name}@example.com")});
-    ada.change(Method::POST, &format!("{path}/members"), &email)
-        .await;
-    let encryption = format!("{path}/encryption");
-    let own = member.get(&encryption).await.json();
-    let seen = ada.get(&encryption).await.json();
-    assert_eq!(own["obstacle"], "unconfirmed", "{own}");
-    assert_eq!(own["own_code"], seen["waiting"][0]["code"]);
-    let user_id = seen["waiting"][0]["user_id"].as_str().unwrap().to_owned();
-    let confirm = format!("{encryption}/members/{user_id}");
-    let code = json!({"code": own["own_code"]});
-    let confirmed = ada.change(Method::PUT, &confirm, &code).await;
-    assert_eq!(confirmed.status, 204, "{}", confirmed.body);
-    let given = member.get(&encryption).await.json();
-    assert_eq!(given["obstacle"], "unaccepted", "{given}");
-    assert_eq!(given["project_code"], seen["project_code"]);
-    let code = json!({"code": given["project_code"]});
-    let accept = format!("{encryption}/key");
-    let accepted = member.change(Method::PUT, &accept, &code).await;
-    assert_eq!(accepted.status, 204, "{}", accepted.body);
-    user_id
-}
 
 #[tokio::test]
 async fn two_members_write_together_in_an_encrypted_file() {
@@ -248,6 +204,22 @@ async fn an_encrypted_project_is_locked_without_the_passphrase_and_for_programs(
 }
 
 #[tokio::test]
+async fn a_token_for_an_encrypted_project_takes_a_browser_that_opens_it() {
+    let shared = SharedCloud::start().await;
+    let ada = sign_in(&shared, "ada").await;
+    let id = create_project(&shared, &ada).await;
+    let new = json!({"title": "laptop", "project_id": id, "days": 1});
+
+    let later = shared.sign_in("ada").await;
+    let locked = later.change(Method::POST, "/api/v1/tokens", &new).await;
+    let made = ada.change(Method::POST, "/api/v1/tokens", &new).await;
+
+    assert_eq!(locked.status, StatusCode::LOCKED, "{}", locked.body);
+    assert!(locked.body.contains("passphrase"), "{}", locked.body);
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+}
+
+#[tokio::test]
 async fn members_who_look_are_told_when_somebody_has_other_keys_or_is_locked() {
     let shared = SharedCloud::start().await;
     let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
@@ -320,8 +292,9 @@ async fn who_deletes_themselves_or_is_deleted_leaves_no_key_and_the_others_open_
         let old = old.add_file("eve.qasm", "x q;").await;
         let mut own = shared.cloud.read_texts(&KEYS).await;
         own.retain(|key| !before.contains(key));
-        // The pair with its two encryptions, its copy in the browser, the pair of the token, and the note of the project's key.
-        assert_eq!(own.len(), 7, "{own:?}");
+        // The pair with its two encryptions, its copy in the browser, the pair of the token, and the notes that both have of the
+        // project's key.
+        assert_eq!(own.len(), 8, "{own:?}");
 
         // Whoever has lost the passphrase has only a browser that is locked.
         let later = shared.sign_in("eve").await;
@@ -424,7 +397,7 @@ async fn a_project_that_is_not_encrypted_has_nobody_to_confirm() {
 
     let encryption = ada.get(&format!("/api/v1/projects/{id}/encryption")).await;
 
-    let expected = json!({"is_encrypted": false, "waiting": []});
+    let expected = json!({"is_encrypted": false, "waiting": [], "changed_devices": []});
     assert_eq!(encryption.json(), expected);
     assert_eq!(projects["data"][0]["is_encrypted"], false);
 }

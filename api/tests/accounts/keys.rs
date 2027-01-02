@@ -262,10 +262,13 @@ async fn a_token_for_a_project_has_keys_that_its_secret_opens() {
     let ada = accounts.add_user("ada@example.com").await;
     let project = accounts.add_project("Notes", &ada).await;
     let (_, of_project) = tokens
-        .create(&ada, Some(&project.id), "laptop", HOUR)
+        .create(&ada, Some(&project.id), None, "laptop", HOUR)
         .await
         .unwrap();
-    let (_, of_none) = tokens.create(&ada, None, "script", HOUR).await.unwrap();
+    let (_, of_none) = tokens
+        .create(&ada, None, None, "script", HOUR)
+        .await
+        .unwrap();
 
     assert!(keys.open_with_token(&of_project).await.unwrap().is_some());
     assert!(keys.open_with_token(&of_none).await.unwrap().is_none());

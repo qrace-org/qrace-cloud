@@ -12,8 +12,11 @@
 
 //! The jobs: their upload, status, cancellation and removal
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
 use serde::Serialize;
 
@@ -23,7 +26,7 @@ use crate::http::middleware::auth::{
     read_bearer_token, verify_caller, verify_client, verify_cloud_user, verify_job_claims,
 };
 use crate::http::reply::{
-    ApiError, Reply, bad_request, forbidden, model, success, too_many_requests,
+    ApiError, Reply, bad_request, forbidden, model, precondition_failed, success, too_many_requests,
 };
 use crate::http::request::Request;
 use crate::http::request::body::{self, Fields, Query};
@@ -34,20 +37,27 @@ use crate::http::server::Api;
 use crate::libs::circuits::{UploadError, check_upload, find_faults};
 use crate::libs::config::datetime::format_utc;
 use crate::libs::config::pyjson::to_model_json;
+use crate::libs::crypto::{JobKey, JobPart, KeyPair};
 use crate::libs::validation::json::{self, Dialect, Json};
 use crate::libs::validation::values::{Detail, to_bool, to_int, to_str};
 use crate::services::access::Claims;
 use crate::services::access::clients::Client;
 use crate::services::jobs::actions::{self, Upload};
 use crate::services::jobs::upkeep::get_max_idle_time;
-use crate::services::jobs::{Agenda, CheckFile, Job, JobFile, JobStatus};
+use crate::services::jobs::{
+    Agenda, CheckFile, Job, JobFile, JobStatus, Reason, SealedJobFile, SealedKey,
+};
 use crate::services::recalibration;
+
+/// What the cloud says itself where nobody gave a reason to cancel a job, which quotes nothing of an encrypted one
+const CLOUD_REASONS: [&str; 2] = ["cancelled by its user", "cancelled by an administrator"];
 
 pub(super) const ROUTES: &[Route] = routes![
     POST "/jobs" => submit_job(api, device, request),
     POST "/jobs/check" => check_job(api, device, request),
     GET "/jobs/{job_id}" => view_job(device, request, job_id),
     GET "/jobs/{job_id}/estimate" => view_estimate(device, request, job_id),
+    PUT "/jobs/{job_id}/key" => replace_key(device, request, job_id),
     POST "/jobs/{job_id}/cancel" => cancel_job(device, request, job_id),
     DELETE "/jobs/{job_id}" => remove_job(device, request, job_id),
     GET "/jobs" => view_jobs(device, request),
@@ -87,13 +97,33 @@ struct Fault {
     column: Option<u32>,
 }
 
+/// The file of a job that is uploaded
+struct ReceivedFile<'r> {
+    job: JobFile,
+    /// what the upload pool keeps of it
+    kept: Cow<'r, [u8]>,
+    /// the job's key, if it is of an encrypted project
+    key: Option<SealedKey>,
+}
+
+/// Why a job is to be cancelled, as it is asked for
+#[derive(Default)]
+struct Cancellation {
+    reason: Option<String>,
+    sealed_reason: Option<String>,
+}
+
 /// Queues the job of an uploaded file
 async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Reply, ApiError> {
     let client = find_client(device, request).await?;
     let upload = read_form(request)?.take("upload_file");
     check_online(device).await?;
     let content = read_file_content(upload)?;
-    let job_file = read_job_file(&content)?;
+    let ReceivedFile {
+        job: job_file,
+        kept,
+        key,
+    } = read_received(device, &content)?;
     let claims = match client {
         Some(client) => get_client_claims(device, client, &job_file.job_id).await?,
         None => get_cloud_claims(device, request, &job_file.job_id).await?,
@@ -103,11 +133,13 @@ async fn submit_job(api: &Api, device: &Device, request: &Request) -> Result<Rep
     let upload = Upload {
         job_id: claims.job_id,
         user_id: claims.user_id,
-        content: &content,
+        content: &kept,
+        key,
         estimated_duration: job_file.get_min_duration(),
         is_booking_excluded,
     };
-    check_circuits(api, device, job_file, claims.is_pulse_allowed).await?;
+    let is_encrypted = upload.key.is_some();
+    check_circuits(api, device, job_file, claims.is_pulse_allowed, is_encrypted).await?;
     let job = queue_job(device, upload).await?;
     model(&job)
 }
@@ -119,7 +151,9 @@ async fn check_job(api: &Api, device: &Device, request: &Request) -> Result<Repl
         verify_cloud_user(device, request).await?;
     }
     check_online(device).await?;
-    let file = CheckFile::from_json(&request.body).map_err(refuse_file)?;
+    // they may be of an encrypted project, so nothing that quotes them is logged
+    let file =
+        CheckFile::from_json(&request.body).map_err(|error| hide_from_log(refuse_file(error)))?;
     let is_pulse_allowed = match client {
         Some((client, _)) => client.is_pulse_allowed,
         None => file.is_pulse_allowed && device.settings.is_cloud_pulse_allowed,
@@ -132,10 +166,11 @@ async fn check_job(api: &Api, device: &Device, request: &Request) -> Result<Repl
         .map_err(|error| ApiError::Internal(error.to_string()))?;
     let errors = checked.ok_or_else(|| {
         too_many_requests("the device has too many circuits to check now: try again soon")
-    })??;
+    })?;
+    let errors = errors.map_err(|error| hide_from_log(error.into()))?;
     let faults = errors.into_iter().map(Fault::from_error);
     model(&Faults {
-        faults: faults.collect::<Result<_, _>>()?,
+        faults: faults.collect::<Result<_, _>>().map_err(hide_from_log)?,
     })
 }
 
@@ -159,9 +194,32 @@ async fn view_estimate(
         return model(&Estimate { starts_at: None });
     }
     let max_idle = get_max_idle_time(&device.settings);
-    let agenda = Agenda::read(&device.db, device.name(), max_idle, Utc::now()).await?;
+    let (name, runner) = (device.name(), device.public_key());
+    let agenda = Agenda::read(&device.db, name, runner, max_idle, Utc::now()).await?;
     let starts_at = agenda.find_start(job_id).map(format_utc);
     model(&Estimate { starts_at })
+}
+
+/// Gives a job of an encrypted project its key again, which this runner could not open any more once it had
+/// restarted
+async fn replace_key(device: &Device, request: &Request, job_id: &str) -> Result<Reply, ApiError> {
+    let body = body::read(request)?;
+    check_online(device).await?;
+    let caller = verify_caller(device, request).await?;
+    let mut fields = Fields::of(body)?;
+    let sealed_key = fields.required("sealed_key", to_str);
+    let sealed_for = fields.required("sealed_for", to_str);
+    fields.finish()?;
+    let key = SealedKey {
+        key: sealed_key.unwrap_or_default(),
+        runner: sealed_for.unwrap_or_default(),
+    };
+    get_accessible_job(device, job_id, &caller.user_id, caller.is_admin).await?;
+    open_key(find_job_keys(device)?, job_id, &key)?;
+    device.jobs.replace_key(job_id, &key).await?;
+    device.wake_heavy_worker();
+    device.wake_light_workers();
+    success(format!("Job of id {job_id} has its key"))
 }
 
 /// Cancels a job for its user or an admin, with the reason the body may give
@@ -176,9 +234,25 @@ async fn cancel_job(device: &Device, request: &Request, job_id: &str) -> Result<
         },
         None => verify_canceller(device, request, job_id).await?,
     };
-    let reason = read_reason(body)?;
+    let cancellation = read_cancellation(body)?;
     get_accessible_job(device, job_id, &caller.user_id, caller.is_admin).await?;
-    let reason = reason.unwrap_or_else(|| "Cancelled by a user".to_owned());
+    let reason = match cancellation {
+        Cancellation {
+            sealed_reason: Some(reason),
+            ..
+        } => Reason::Sealed(reason),
+        Cancellation {
+            reason: Some(reason),
+            ..
+        } if !CLOUD_REASONS.contains(&reason.as_str())
+            && device.jobs.is_encrypted(job_id).await? =>
+        {
+            return Err(bad_request(
+                "the job is encrypted: encrypt the reason as sealed_reason, or give none",
+            ));
+        }
+        Cancellation { reason, .. } => reason.map_or("Cancelled by a user".into(), Reason::Plain),
+    };
     actions::cancel(
         &device.jobs,
         &device.db,
@@ -258,6 +332,72 @@ fn read_file_content(upload: Option<FormValue>) -> Result<Vec<u8>, ApiError> {
         // the Python backend fails to read a text field as a file
         Some(FormValue::Text(_)) => Err(ApiError::Internal("upload_file is no file".to_owned())),
         None => Err(get_job_id_error()),
+    }
+}
+
+/// The job of the uploaded content. That of an encrypted project is opened to be checked, and kept as it came
+fn read_received<'r>(device: &Device, content: &'r [u8]) -> Result<ReceivedFile<'r>, ApiError> {
+    let Some(sealed) = SealedJobFile::read(content) else {
+        return Ok(ReceivedFile {
+            job: read_job_file(content)?,
+            kept: Cow::Borrowed(content),
+            key: None,
+        });
+    };
+    let SealedJobFile {
+        job_id,
+        sealed_key,
+        sealed_for,
+        sealed_file,
+    } = sealed;
+    let key = SealedKey {
+        key: sealed_key,
+        runner: sealed_for,
+    };
+    let opened_key = open_key(find_job_keys(device)?, &job_id, &key)?;
+    let kept = STANDARD
+        .decode(sealed_file)
+        .map_err(|error| refuse_file(error.to_string()))?;
+    let content = opened_key
+        .open_file(JobPart::Circuits, &kept)
+        .map_err(|error| refuse_file(error.to_string()))?;
+    let job = read_job_file(&content).map_err(hide_from_log)?;
+    if job.job_id != job_id {
+        return Err(get_job_id_error());
+    }
+    Ok(ReceivedFile {
+        job,
+        kept: Cow::Owned(kept),
+        key: Some(key),
+    })
+}
+
+/// What opens the keys of jobs, which only `qrace-runner start` gives the API
+fn find_job_keys(device: &Device) -> Result<&KeyPair, ApiError> {
+    device.job_keys.as_ref().ok_or_else(|| {
+        precondition_failed("this runner takes no job of an encrypted project, as it was not started with qrace-runner start")
+    })
+}
+
+/// Opens the key of a job, which has to be encrypted for this runner since it last started
+fn open_key(pair: &KeyPair, job_id: &str, key: &SealedKey) -> Result<JobKey, ApiError> {
+    if key.runner != pair.public() {
+        return Err(precondition_failed(
+            "the job is encrypted for another run of this runner: encrypt it for its key of now",
+        ));
+    }
+    JobKey::open(pair, job_id, &key.key)
+        .map_err(|error| bad_request(format!("the key of the job: {error}")))
+}
+
+/// The error, whose message is not logged if it may quote circuits
+fn hide_from_log(error: ApiError) -> ApiError {
+    match error {
+        ApiError::Status(status, message) => ApiError::Quoting(status, message),
+        ApiError::Unexpected(_) | ApiError::Internal(_) => ApiError::Internal(
+            "circuits could not be checked, and why is not logged, as it may quote them".to_owned(),
+        ),
+        error => error,
     }
 }
 
@@ -345,13 +485,20 @@ async fn check_circuits(
     device: &Device,
     job: JobFile,
     is_pulse_allowed: bool,
+    is_encrypted: bool,
 ) -> Result<(), ApiError> {
     let config = Arc::clone(&device.runner_config);
-    api.circuits
-        .run(move || check_upload(&config, &job.params, is_pulse_allowed))
+    let checked = api
+        .circuits
+        .run_quietly_if(is_encrypted, move || {
+            check_upload(&config, &job.params, is_pulse_allowed)
+        })
         .await
-        .map_err(|error| ApiError::Internal(error.to_string()))??;
-    Ok(())
+        .map_err(|error| ApiError::Internal(error.to_string()));
+    match checked.and_then(|checked| checked.map_err(ApiError::from)) {
+        Err(error) if is_encrypted => Err(hide_from_log(error)),
+        checked => checked.map(|_| ()),
+    }
 }
 
 /// Stores the job and wakes the worker that preprocesses it
@@ -390,14 +537,21 @@ async fn verify_canceller(
 }
 
 /// The reason for cancelling that the body gives, if it gives one
-fn read_reason(body: Option<Json>) -> Result<Option<String>, ApiError> {
+fn read_cancellation(body: Option<Json>) -> Result<Cancellation, ApiError> {
     let mut fields = Fields::of(body)?;
-    let reason = fields.given("reason", |value| match value {
-        Json::Null => Ok(None),
-        value => to_str(value).map(Some),
-    });
+    let mut read = |name| {
+        let text = fields.given(name, |value| match value {
+            Json::Null => Ok(None),
+            value => to_str(value).map(Some),
+        });
+        text.flatten()
+    };
+    let cancellation = Cancellation {
+        reason: read("reason"),
+        sealed_reason: read("sealed_reason"),
+    };
     fields.finish()?;
-    Ok(reason.flatten())
+    Ok(cancellation)
 }
 
 /// The status of the jobs asked for, if one is

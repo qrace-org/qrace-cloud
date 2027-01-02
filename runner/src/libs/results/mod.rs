@@ -19,7 +19,7 @@ mod lda;
 mod meas;
 mod memory;
 
-pub use file::{read_job, save_job};
+pub use file::{read_job, read_sealed_job, save_job, save_sealed_job};
 pub use job::{Acquisitions, Dataset, QuantumJob};
 pub use lda::apply_linear_discriminator;
 pub use meas::{MeasLevel, MeasReturn, NativeConfig};
@@ -30,11 +30,17 @@ pub use memory::{
 
 use qrace_control::dataset;
 
+use crate::libs::crypto::NotOpened;
+
 /// Why results cannot be read, written or made into memory
 #[derive(Debug, thiserror::Error)]
 pub enum ResultsError {
     #[error(transparent)]
     Dataset(#[from] dataset::Error),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error(transparent)]
+    NotOpened(#[from] NotOpened),
     #[error("{0}")]
     Invalid(String),
 }

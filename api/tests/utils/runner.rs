@@ -19,6 +19,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use chrono::Utc;
 use futures_util::{FutureExt, SinkExt, StreamExt};
+use qrace_cloud::libs::crypto::{JobKey, KeyPair};
 use qrace_cloud::services::devices::CloudKey;
 use rsa::pkcs8::DecodePublicKey;
 use rsa::rand_core::OsRng;
@@ -54,6 +55,37 @@ impl Socket {
         let (socket, response) = connect_async(request).await.unwrap();
         let version = response.headers()[header].to_str().unwrap();
         (Self(socket), version.to_owned())
+    }
+
+    /// Opens the link of a runner that tells its public key for encrypted jobs. It is registered with the key of a name.
+    pub async fn open_link_with(cloud: SocketAddr, keys: &JobKeys, signer: &str) -> Self {
+        Self::open_link_signing(cloud, keys, keys, signer).await
+    }
+
+    /// Opens a link as [`Socket::open_link_with`] does, but signs the public key of other keys than it tells.
+    pub async fn open_link_signing(
+        cloud: SocketAddr,
+        keys: &JobKeys,
+        signed: &JobKeys,
+        signer: &str,
+    ) -> Self {
+        let mut request = Self::sign_request(cloud, "links", "loke").unwrap();
+        let headers = request.headers_mut();
+        let read = |name: &str| headers[name].to_str().unwrap().to_owned();
+        let (id, timestamp) = (read("x-request-id"), read("x-timestamp"));
+        let public = keys.0.public().as_str();
+        let known = format!("loke-{id}-{timestamp}");
+        for (name, value) in [
+            ("x-signature", sign_as(signer, &known)),
+            ("x-qrace-job-key", public.to_owned()),
+            (
+                "x-qrace-job-key-signature",
+                sign_as(signer, &format!("{known}-{}", signed.0.public().as_str())),
+            ),
+        ] {
+            headers.insert(name, value.parse().unwrap());
+        }
+        Self(connect_async(request).await.unwrap().0)
     }
 
     fn sign_request(cloud: SocketAddr, kind: &str, device: &str) -> Result<Request, Error> {
@@ -169,6 +201,24 @@ impl Socket {
     }
 }
 
+/// What a runner opens the keys of encrypted jobs with, from one of its starts to the next.
+pub struct JobKeys(KeyPair);
+
+impl JobKeys {
+    pub fn make() -> Self {
+        Self(KeyPair::generate())
+    }
+
+    /// Opens the key of a job that the cloud gave in a request, if it is for these keys.
+    pub fn open(&self, job_id: &str, asked: &Value) -> Option<JobKey> {
+        let label = format!("the key of job {job_id} for its runner");
+        let sealed = asked["sealed_key"].as_str()?;
+        let is_told = asked["sealed_for"] == self.0.public().as_str();
+        let key = self.0.open_key(sealed, &label).ok().filter(|_| is_told);
+        key.map(|key| JobKey::new(job_id, key))
+    }
+}
+
 /// Something that a cloud asks of a runner, over its link.
 pub struct Asked {
     pub head: Value,
@@ -184,6 +234,13 @@ impl Asked {
 
     pub fn json(&self) -> Value {
         serde_json::from_slice(&self.body).unwrap()
+    }
+
+    /// The file of the form that it has.
+    pub fn read_form(&self) -> Value {
+        let form = std::str::from_utf8(&self.body).unwrap();
+        let (_, file) = form.split_once("\r\n\r\n").unwrap();
+        serde_json::from_str(file.split("\r\n").next().unwrap()).unwrap()
     }
 }
 

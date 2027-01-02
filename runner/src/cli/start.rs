@@ -15,18 +15,22 @@
 //! runner whole
 
 use std::env;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::signal::unix::{SignalKind, signal};
+use zeroize::Zeroizing;
 
 use crate::cli::StartArgs;
+use crate::cli::job_keys::KEY_GIVEN_ENV;
 use crate::cli::worker::SUPERVISED_ENV;
 use crate::libs::config::Devices;
+use crate::libs::crypto::KeyPair;
 use crate::libs::supervisor::{
-    ApiHealth, ApiProcess, SupervisedWorker, Timing, supervise, systemd,
+    ApiHealth, ApiProcess, SupervisedWorker, Timing, format_line, supervise, systemd,
 };
 
 /// Runs the runner until it is told to stop, or its API stops, which is an error
@@ -35,9 +39,11 @@ pub fn run(devices: &Devices, args: &StartArgs) -> Result<(), String> {
     let env_files = resolve_paths(&args.env.env_files)?;
     let timing = Timing::default();
     let should_stop = watch_stop_signals()?;
-    let mut workers = get_workers(devices, args, &binary, &env_files, timing);
+    // made anew at each start and written nowhere, so that what is on the disk opens no encrypted job
+    let job_keys = KeyPair::generate().write_private();
+    let mut workers = get_workers(devices, args, &binary, &env_files, timing, &job_keys);
     start_workers(&mut workers)?;
-    let api = match start_api(devices, args, &binary, &env_files, timing) {
+    let api = match start_api(devices, args, &binary, &env_files, timing, &job_keys) {
         Ok(api) => api,
         Err(error) => {
             stop_workers(&mut workers, timing);
@@ -113,6 +119,7 @@ fn get_workers(
     binary: &Path,
     env_files: &[PathBuf],
     timing: Timing,
+    job_keys: &Zeroizing<String>,
 ) -> Vec<SupervisedWorker> {
     // a light worker loads every device, so the longest any of them allows
     let start_seconds = devices
@@ -123,7 +130,8 @@ fn get_workers(
     let mut workers = Vec::new();
     for (name, worker_args) in worker_specs(devices, args.light_workers) {
         let command = get_command_factory(binary, env_files, worker_args, true);
-        workers.push(SupervisedWorker::new(name, command, start_seconds, timing));
+        let worker = SupervisedWorker::new(name, command, start_seconds, timing);
+        workers.push(worker.with_secret(job_keys.clone()));
     }
     workers
 }
@@ -151,7 +159,10 @@ fn get_command_factory(
     move || {
         let mut command = Command::new(&binary);
         // systemd listens to this process alone, and logs a complaint about any other
-        command.args(&arguments).env_remove("NOTIFY_SOCKET");
+        command
+            .args(&arguments)
+            .env_remove("NOTIFY_SOCKET")
+            .env(KEY_GIVEN_ENV, "1");
         for file in &env_files {
             command.arg("--env-file").arg(file);
         }
@@ -162,7 +173,7 @@ fn get_command_factory(
         if is_supervised {
             command.env(SUPERVISED_ENV, "1");
         } else {
-            command.env_remove(SUPERVISED_ENV).stdin(Stdio::null());
+            command.env_remove(SUPERVISED_ENV).stdin(Stdio::piped());
         }
         command
     }
@@ -185,6 +196,7 @@ fn start_api(
     binary: &Path,
     env_files: &[PathBuf],
     timing: Timing,
+    job_keys: &str,
 ) -> std::io::Result<ApiProcess> {
     let port = args.api.port.unwrap_or(devices.default_device().port);
     let mut api_args = vec![
@@ -196,7 +208,11 @@ fn start_api(
     if let Some(trusted) = &args.api.forwarded_allow_ips {
         api_args.push(format!("--forwarded-allow-ips={trusted}"));
     }
-    let child = get_command_factory(binary, env_files, api_args, false)().spawn()?;
+    let mut child = get_command_factory(binary, env_files, api_args, false)().spawn()?;
+    if let Some(mut input) = child.stdin.take() {
+        // one that has stopped already is found to have by the supervisor
+        let _ = input.write_all(format_line(job_keys).as_bytes());
+    }
     let health = ApiHealth::new(&args.api.host, port, timing.health_timeout);
     Ok(ApiProcess { child, health })
 }

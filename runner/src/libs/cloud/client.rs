@@ -34,6 +34,10 @@ use crate::libs::config::pyjson::float_repr;
 const PING_INTERVAL: Duration = Duration::from_secs(20);
 /// the header with which the runner and a cloud tell each other their versions
 const VERSION_HEADER: &str = "x-qrace-version";
+/// the header with the public key that the cloud encrypts the keys of jobs for
+const JOB_KEY_HEADER: &str = "x-qrace-job-key";
+/// the header with the signature of that key, and of what tells this websocket from others
+const JOB_KEY_SIGNATURE_HEADER: &str = "x-qrace-job-key-signature";
 /// the seconds before the first reconnection, unless the most between them is less
 const FIRST_RECONNECTION_DELAY: f64 = 1.0;
 
@@ -67,6 +71,8 @@ pub struct CloudClient {
     device: String,
     private_key: PrivateKey,
     options: CloudClientOptions,
+    // the public key that the keys of jobs are encrypted for, which the link tells the cloud
+    job_key: Option<String>,
     // the one connection, if open; its users take turns (`Mutex`, tokio's, as it is held
     // while waiting for the cloud)
     state: Mutex<Option<Socket>>,
@@ -130,6 +136,7 @@ impl CloudClient {
             device: device.into(),
             private_key,
             options,
+            job_key: None,
             state: Mutex::new(None),
         }
     }
@@ -180,6 +187,11 @@ impl CloudClient {
             self.private_key.clone(),
             self.options.clone(),
         )
+    }
+
+    /// The same client, whose websockets tell the cloud to encrypt the keys of jobs for the public key
+    pub fn with_job_key(self, job_key: Option<String>) -> Self {
+        Self { job_key, ..self }
     }
 
     /// Opens a websocket to use by oneself, signed as those that this client sends events on. Gives it with the
@@ -259,6 +271,17 @@ impl CloudClient {
         ] {
             let value = HeaderValue::from_bytes(value.as_bytes()).map_err(lose)?;
             request.headers_mut().insert(name, value);
+        }
+        if let Some(key) = &self.job_key {
+            let message = format!("{message}-{key}");
+            let signature = self.private_key.sign(message.as_bytes()).map_err(lose)?;
+            for (name, value) in [
+                (JOB_KEY_HEADER, key),
+                (JOB_KEY_SIGNATURE_HEADER, &signature),
+            ] {
+                let value = HeaderValue::from_bytes(value.as_bytes()).map_err(lose)?;
+                request.headers_mut().insert(name, value);
+            }
         }
         let version = HeaderValue::from_static(env!("CARGO_PKG_VERSION"));
         request.headers_mut().insert(VERSION_HEADER, version);

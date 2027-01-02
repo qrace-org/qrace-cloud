@@ -18,5 +18,6 @@ pub mod systemd;
 
 pub use supervise::{
     ApiHealth, ApiProcess, HEALTH_CHECK_MAX_MISSES, RestartBackOff, STUCK_EXIT_CODE, Stopped,
-    SupervisedWorker, Timing, exit_code, loopback_host, start_own_watchdog, supervise, terminate,
+    SupervisedWorker, Timing, exit_code, format_line, loopback_host, read_line, start_own_watchdog,
+    supervise, terminate,
 };

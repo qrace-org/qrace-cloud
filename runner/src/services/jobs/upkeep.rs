@@ -49,7 +49,7 @@ pub async fn fail_overdue(device: &DeviceResources) -> Result<(), JobError> {
 }
 
 /// Fails the device's preprocessed jobs that have waited past QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME
-/// to execute
+/// to execute, and those of encrypted projects that have waited as long for their key
 pub async fn fail_queued_too_long(device: &DeviceResources) -> Result<(), JobError> {
     let seconds = device.settings.max_execution_queue_time;
     let Some(cutoff) = get_cutoff(Utc::now(), seconds) else {
@@ -57,6 +57,14 @@ pub async fn fail_queued_too_long(device: &DeviceResources) -> Result<(), JobErr
     };
     for job_id in queue::queued_since_before(&device.db, device.name(), cutoff).await? {
         let reason = format!("waited longer than {seconds} s to execute");
+        fail_if_there(device, &job_id, &reason).await?;
+    }
+    // a worker that was started by hand has no key, and does not know which jobs another one can open
+    let Some(runner) = device.public_key() else {
+        return Ok(());
+    };
+    for job_id in queue::locked_since_before(&device.db, device.name(), runner, cutoff).await? {
+        let reason = format!("waited longer than {seconds} s for its key");
         fail_if_there(device, &job_id, &reason).await?;
     }
     Ok(())

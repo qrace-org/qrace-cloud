@@ -31,6 +31,7 @@ getrandom = "0.3"
 hkdf = "0.12"
 hpke = { version = "0.15", default-features = false, features = ["alloc", "chacha", "getrandom", "x25519"] }
 http = "1"
+http-range-header = "0.4"
 lettre = { version = "0.11", default-features = false, features = ["builder", "ring", "rustls", "rustls-native-certs", "smtp-transport", "tokio1", "tokio1-rustls"] }
 npyz = { version = "0.9", features = ["complex"] }
 num-complex = "0.4"

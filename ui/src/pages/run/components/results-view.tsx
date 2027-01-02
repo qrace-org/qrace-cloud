@@ -97,10 +97,23 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
             <RelativeTime time={job.created_at} />
           </DetailItem>
           <EstimatedStart job={job} />
+          {job.is_waiting_for_key && (
+            <DetailItem
+              label="Waiting for"
+              info="The chip has restarted. It can run the job once a member has unlocked the project"
+            >
+              Member
+            </DetailItem>
+          )}
           {job.cancellation_reason && (
             <DetailItem label="Reason">{job.cancellation_reason}</DetailItem>
           )}
         </dl>
+        {job.locked_reason && (
+          <p className="text-muted-foreground first-letter:uppercase">
+            {job.locked_reason}
+          </p>
+        )}
         {job.failure_reason && (
           <p
             role="alert"

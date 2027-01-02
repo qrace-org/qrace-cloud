@@ -20,7 +20,13 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { Question } from "@/components/ui/confirm-dialog";
 import type { Device } from "@/lib/api/devices";
+import {
+  acceptComputer,
+  ChangedComputerError,
+  checkComputer,
+} from "@/lib/api/encryption";
 import { getFilesQuery, type ProjectFile } from "@/lib/api/files";
 import type { Run } from "@/lib/api/jobs";
 import { useOpenFiles, useRunPageStore } from "../run-page-state";
@@ -34,7 +40,7 @@ import { WorkspaceLayout } from "./workspace-layout";
 import { WorkspacePanel } from "./workspace-panel";
 
 /** The files of a project, those that are open, and the jobs that they were run in. */
-export function Workspace({ projectId, chips }: Props) {
+export function Workspace({ projectId, isEncrypted, chips }: Props) {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(getFilesQuery(projectId));
   const { openFile, setRun, showInPanel } = useRunPageStore();
@@ -62,12 +68,14 @@ export function Workspace({ projectId, chips }: Props) {
     openFiles.find(({ id }) => id === activeId) ?? openFiles[0];
 
   const running = useMutation({
-    mutationFn: ({ file, settings }: FileRun) =>
-      runFile(
+    mutationFn: async ({ file, settings }: FileRun) => {
+      if (isEncrypted) await checkComputer(projectId, settings.chip);
+      return runFile(
         { id: projectId, files: data.files, views: views.current },
         file,
         settings,
-      ),
+      );
+    },
     onSettled: () =>
       Promise.all([
         // a job that its chip refused is there too
@@ -75,6 +83,10 @@ export function Workspace({ projectId, chips }: Props) {
         queryClient.invalidateQueries({ queryKey: ["files", projectId] }),
       ]),
   });
+  const { error } = running;
+  const changed = error instanceof ChangedComputerError ? error : undefined;
+  const failure =
+    error && !changed ? { fileId: running.variables!.file.id, error } : null;
   const run = form.handleSubmit((settings) => {
     const isReady = activeFile && views.current.has(activeFile.id);
     if (!isReady || running.isPending) return;
@@ -94,81 +106,91 @@ export function Workspace({ projectId, chips }: Props) {
   }
 
   return (
-    <WorkspaceLayout
-      toolbar={
-        <Toolbar
-          form={form}
-          chips={chips}
-          onRun={run}
-          isRunning={running.isPending}
-          isFileOpen={!!activeFile}
-          getCircuit={() => ({
-            path: activeFile!.path,
-            qasm: views.current.get(activeFile!.id)?.state.doc.toString() ?? "",
-          })}
-        />
-      }
-      side={
-        <div className="flex h-full flex-col">
-          <div className="min-h-0 grow">
-            <FileList
-              projectId={projectId}
-              list={data}
-              activeId={activeFile?.id}
-            />
-          </div>
-          {activeFile && (
-            <div className="flex max-h-[50%] shrink-0 flex-col border-t">
-              <History
-                key={activeFile.id}
-                address={{ projectId, fileId: activeFile.id }}
-                getView={() => views.current.get(activeFile.id)}
-                isSaving={isSavingVersion}
-                onIsSavingChange={setIsSavingVersion}
+    <>
+      <WorkspaceLayout
+        toolbar={
+          <Toolbar
+            form={form}
+            chips={chips}
+            onRun={run}
+            isRunning={running.isPending}
+            isFileOpen={!!activeFile}
+            getCircuit={() => ({
+              path: activeFile!.path,
+              qasm:
+                views.current.get(activeFile!.id)?.state.doc.toString() ?? "",
+            })}
+          />
+        }
+        side={
+          <div className="flex h-full flex-col">
+            <div className="min-h-0 grow">
+              <FileList
+                projectId={projectId}
+                list={data}
+                activeId={activeFile?.id}
               />
             </div>
-          )}
-        </div>
-      }
-      editor={
-        <EditorArea
-          projectId={projectId}
-          files={openFiles}
-          activeFile={activeFile}
-          isStorageFull={
-            !!activeFile && data.used_bytes + activeFile.bytes > data.max_bytes
-          }
-          chip={chips.find(({ name }) => name === form.watch("chip"))}
-          getView={(id) => views.current.get(id)}
-          onView={(id, view) =>
-            view ? views.current.set(id, view) : views.current.delete(id)
-          }
-          onRun={run}
-          onSave={() => setIsSavingVersion(true)}
-          failure={
-            running.error && {
-              fileId: running.variables!.file.id,
-              error: running.error,
+            {activeFile && (
+              <div className="flex max-h-[50%] shrink-0 flex-col border-t">
+                <History
+                  key={activeFile.id}
+                  address={{ projectId, fileId: activeFile.id }}
+                  getView={() => views.current.get(activeFile.id)}
+                  isSaving={isSavingVersion}
+                  onIsSavingChange={setIsSavingVersion}
+                />
+              </div>
+            )}
+          </div>
+        }
+        editor={
+          <EditorArea
+            projectId={projectId}
+            files={openFiles}
+            activeFile={activeFile}
+            isStorageFull={
+              !!activeFile &&
+              data.used_bytes + activeFile.bytes > data.max_bytes
             }
-          }
+            chip={chips.find(({ name }) => name === form.watch("chip"))}
+            getView={(id) => views.current.get(id)}
+            onView={(id, view) =>
+              view ? views.current.set(id, view) : views.current.delete(id)
+            }
+            onRun={run}
+            onSave={() => setIsSavingVersion(true)}
+            failure={failure}
+          />
+        }
+        panel={
+          <WorkspacePanel
+            projectId={projectId}
+            chip={form.watch("chip")}
+            jobId={jobId}
+            files={data.files}
+            onKeep={handleKeep}
+            onDeleted={() => setSearchParams({})}
+          />
+        }
+      />
+      {changed && (
+        <Question
+          isOpen
+          onOpenChange={running.reset}
+          title={`Accept another computer for “${changed.chip}”?`}
+          description={`Whoever runs it can read the jobs that you send, so ask them whether its fingerprint is ${splitFingerprint(changed.fingerprint)}.`}
+          confirmText="Accept"
+          onConfirm={() => acceptComputer(projectId, changed)}
         />
-      }
-      panel={
-        <WorkspacePanel
-          projectId={projectId}
-          chip={form.watch("chip")}
-          jobId={jobId}
-          files={data.files}
-          onKeep={handleKeep}
-          onDeleted={() => setSearchParams({})}
-        />
-      }
-    />
+      )}
+    </>
   );
 }
 
 interface Props {
   projectId: string;
+  isEncrypted: boolean;
   chips: Device[];
 }
 
@@ -183,4 +205,9 @@ function getFirstSettings(chips: Device[]): RunSettings {
   const isThere = chips.some(({ name }) => name === chip);
   const first = chips.find(({ is_online }) => is_online) ?? chips[0];
   return { chip: isThere ? chip : (first?.name ?? ""), shots: shots ?? NaN };
+}
+
+/** Puts a fingerprint in groups, which are compared more easily and fit any screen. */
+function splitFingerprint(fingerprint: string): string {
+  return fingerprint.replace(/(.{8})(?=.)/g, "$1 ");
 }

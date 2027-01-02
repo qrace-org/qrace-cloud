@@ -26,7 +26,11 @@ export function RunPage() {
       <h1 className="sr-only">Run</h1>
       {project ? (
         <ProjectLock key={project.id} project={project}>
-          <Workspace projectId={project.id} chips={chips} />
+          <Workspace
+            projectId={project.id}
+            isEncrypted={project.is_encrypted}
+            chips={chips}
+          />
         </ProjectLock>
       ) : (
         <p className="text-sm text-muted-foreground">No project</p>

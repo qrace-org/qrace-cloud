@@ -29,6 +29,12 @@ pub enum JobError {
     Rejected(Fault),
     #[error(transparent)]
     Device(DeviceError),
+    /// It was encrypted, and what opened it is gone.
+    #[error("the project of the job was deleted, and with it what opens the job")]
+    Gone,
+    /// Something encrypted that no key opens, as if somebody had changed the database.
+    #[error("{0} cannot be decrypted")]
+    Broken(String),
     #[error("the files of the jobs: {0}")]
     File(#[from] std::io::Error),
     #[error(transparent)]
@@ -55,6 +61,7 @@ impl From<AccountError> for JobError {
         match error {
             AccountError::Database(error) => Self::Database(error),
             AccountError::NotFound(what) => Self::NotFound(what),
+            AccountError::Broken(what) => Self::Broken(what),
             error => Self::Conflict(error.to_string()),
         }
     }

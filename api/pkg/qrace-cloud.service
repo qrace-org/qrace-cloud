@@ -19,6 +19,8 @@ ConditionPathExists=/etc/qrace-cloud/cloud.toml
 
 [Service]
 Type=exec
+# A dump would have the contents and the keys of encrypted projects.
+LimitCORE=0
 User=qrace-cloud
 Group=qrace-cloud
 ExecStart=/usr/bin/qrace-cloud start --config /etc/qrace-cloud/cloud.toml

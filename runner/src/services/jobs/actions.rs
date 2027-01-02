@@ -22,7 +22,9 @@ use crate::libs::config::datetime::utc_now_str;
 use crate::libs::config::folders::{delete_job_files, wake_workers};
 use crate::libs::db::Db;
 use crate::services::devices::parameters;
-use crate::services::jobs::{Job, JobError, JobStatus, JobsStore, Stage, updates};
+use crate::services::jobs::{
+    Job, JobError, JobStatus, JobsStore, Reason, SealedKey, Stage, updates,
+};
 
 /// A job file uploaded to the device
 // it borrows the request's bytes rather than copying a file that may be large, hence `'u`
@@ -30,6 +32,8 @@ pub struct Upload<'u> {
     pub job_id: String,
     pub user_id: String,
     pub content: &'u [u8],
+    /// the key of a job of an encrypted project, whose content is encrypted with it
+    pub key: Option<SealedKey>,
     /// the seconds it is likely to run, as far as that is known before its circuits are compiled
     pub estimated_duration: f64,
     /// whether a booker's job waits for the time outside bookings
@@ -60,11 +64,12 @@ pub async fn enqueue(
         .await?
         .last_calibrated;
     let is_booking_excluded = upload.is_booking_excluded;
+    let key = upload.key.clone();
     let job = get_queued_job(upload, backend_name, calibration_date, now);
     let received_file = keep_received(settings, content).await?;
     let place_file = || std::fs::rename(&received_file, &job_file);
     let inserted = jobs
-        .insert_with_file(&job, is_booking_excluded, place_file)
+        .insert_with_file(&job, is_booking_excluded, key.as_ref(), place_file)
         .await;
     if inserted.is_err() {
         // another upload took the id meanwhile
@@ -82,8 +87,9 @@ pub async fn cancel(
     db: &Db,
     cloud: Option<&CloudClient>,
     job_id: &str,
-    reason: String,
+    reason: impl Into<Reason>,
 ) -> Result<(), JobError> {
+    let reason = reason.into();
     let job = jobs
         .mark_ended(job_id, |job| mark_cancelled(job, reason))
         .await?;
@@ -97,7 +103,7 @@ pub async fn forget_user(jobs: &JobsStore, user_id: &str) -> Result<(), JobError
         if job.status.is_terminal() {
             continue;
         }
-        let reason = "Cancelled on user deletion".to_owned();
+        let reason = Reason::from("Cancelled on user deletion");
         let cancelled = jobs
             .mark_ended(&job.job_id, |job| mark_cancelled(job, reason))
             .await;
@@ -125,7 +131,7 @@ pub async fn delete(
         return Err(JobError::Executing(job_id.to_owned()));
     }
     if !job.status.is_terminal() {
-        match cancel(jobs, db, cloud, job_id, "Cancelled by a user".to_owned()).await {
+        match cancel(jobs, db, cloud, job_id, "Cancelled by a user").await {
             // it may end after it was found
             Err(JobError::AlreadyEnded(..)) => {}
             result => result?,
@@ -179,14 +185,19 @@ fn get_queued_job(
         cancellation_reason: None,
         download_url: None,
         result: None,
+        sealed_result: None,
+        sealed_reason: None,
         created_at: Some(created_at.clone()),
         updated_at: Some(created_at),
     }
 }
 
 /// Ends the job as cancelled for the reason
-fn mark_cancelled(job: &mut Job, reason: String) {
+fn mark_cancelled(job: &mut Job, reason: Reason) {
     job.status = JobStatus::Cancelled;
-    job.cancellation_reason = Some(reason);
+    match reason {
+        Reason::Plain(reason) => job.cancellation_reason = Some(reason),
+        Reason::Sealed(reason) => job.sealed_reason = Some(reason),
+    }
     job.updated_at = Some(utc_now_str());
 }

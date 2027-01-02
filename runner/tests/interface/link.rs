@@ -14,8 +14,10 @@
 
 use std::time::Duration;
 
+use axum::http::HeaderMap;
 use futures_util::{SinkExt, StreamExt};
 use qrace_runner::http::Api;
+use qrace_runner::libs::crypto::KeyPair;
 use qrace_runner::services::access;
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
@@ -25,6 +27,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 use uuid::Uuid;
 
+use crate::utils::cloud::private_key;
 use crate::utils::runner;
 use crate::utils::runner::{TestApi, cloud_user, uuid4};
 
@@ -33,6 +36,7 @@ struct Cloud {
     websocket: WebSocketStream<TcpStream>,
     path: String,
     device: String,
+    headers: HeaderMap,
 }
 
 /// What came back on the link
@@ -51,10 +55,12 @@ impl Cloud {
     async fn accept_as(listener: &TcpListener, version: Option<&str>) -> Self {
         let (stream, _) = listener.accept().await.unwrap();
         let (mut path, mut device) = (String::new(), String::new());
+        let mut headers = HeaderMap::new();
         #[allow(clippy::result_large_err)]
         let look = |request: &Request, mut response: Response| {
             path = request.uri().path().to_owned();
             device = request.headers()["x-id"].to_str().unwrap().to_owned();
+            headers.clone_from(request.headers());
             assert!(request.headers().contains_key("x-signature"));
             assert_eq!(
                 request.headers()["x-qrace-version"],
@@ -73,6 +79,7 @@ impl Cloud {
             websocket,
             path,
             device,
+            headers,
         }
     }
 
@@ -164,6 +171,27 @@ async fn a_cloud_asks_what_cloud_may_and_nobody_else() {
     assert!(serde_json::from_slice::<Value>(&signed.body).is_ok());
     assert_eq!(unsigned.head["status"], 401);
     link.abort();
+}
+
+#[tokio::test]
+async fn a_link_tells_the_public_key_for_jobs_signed_with_that_of_the_runner() {
+    let (api, listener, link) = start_linked().await;
+    let without = Cloud::accept(&listener).await.headers;
+    link.abort();
+    let pair = KeyPair::generate();
+    let started = Api::start(&api.devices).await.unwrap();
+    let link = started.with_job_keys(&pair).links().remove(0);
+    let link = tokio::spawn(link.keep_open(api.router.clone()));
+    let headers = Cloud::accept(&listener).await.headers;
+    link.abort();
+
+    assert!(!without.contains_key("x-qrace-job-key"));
+    let read = |name: &str| headers[name].to_str().unwrap();
+    assert_eq!(read("x-qrace-job-key"), pair.public());
+    let signed = ["x-id", "x-request-id", "x-timestamp", "x-qrace-job-key"].map(read);
+    let signature = read("x-qrace-job-key-signature");
+    let key = private_key("private-runner-key.pem").public_key();
+    assert!(key.verify(signed.join("-").as_bytes(), signature));
 }
 
 #[tokio::test]

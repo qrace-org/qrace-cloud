@@ -17,11 +17,12 @@ use sqlx::Row;
 use sqlx::any::AnyRow;
 use uuid::Uuid;
 
-use crate::libs::crypto::PublicKey;
+use crate::libs::crypto::KeyPair;
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
 use crate::services::accounts::keys::make_token_keys;
+use crate::services::accounts::project_keys::{Member, admit_token};
 use crate::services::accounts::secret::{generate_secret, hash_secret};
 use crate::services::accounts::users::{User, Users, read_user};
 
@@ -43,6 +44,7 @@ pub struct Token {
 /// Whose a token is, and for what.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TokenOwner {
+    pub token_id: String,
     pub user: User,
     pub project_id: Option<String>,
 }
@@ -60,15 +62,17 @@ impl Tokens {
         Self { db }
     }
 
-    /// Creates a token of a user, for a project they are a member of, and gives the secret, which is not kept.
+    /// Creates a token of a user, for a project they are a member of, and gives the secret, which is not kept. The user's keys, if they
+    /// are open, let it open the project if that is encrypted.
     ///
     /// # Errors
     ///
-    /// Fails if the user is no member of the project.
+    /// Fails if the user is no member of the project, or cannot open it.
     pub async fn create(
         &self,
         user: &User,
         project_id: Option<&str>,
+        pair: Option<&KeyPair>,
         title: &str,
         lifetime: TimeDelta,
     ) -> Result<(Token, String), AccountError> {
@@ -76,7 +80,8 @@ impl Tokens {
         let now = Utc::now();
         let id = Uuid::new_v4().to_string();
         let keys = project_id.map(|_| make_token_keys(&id, &secret));
-        let (public_key, sealed_key) = keys.unzip();
+        let (token_pair, sealed_key) = keys.unzip();
+        let mut transaction = self.db.begin().await?;
         let inserted = sqlx::query(
             // In one statement, so that a member who is taken out meanwhile gets none.
             "INSERT INTO tokens (id, hash, title, user_id, project_id, created_at, expires_at, public_key, sealed_key) \
@@ -90,13 +95,23 @@ impl Tokens {
         .bind(project_id)
         .bind(to_millis(now))
         .bind(to_millis(now + lifetime))
-        .bind(public_key.as_ref().map(PublicKey::as_str))
+        .bind(token_pair.as_ref().map(|pair| pair.public().as_str()))
         .bind(sealed_key)
-        .execute(self.db.pool())
+        .execute(&mut *transaction)
         .await?;
         if inserted.rows_affected() == 0 {
             return Err(AccountError::NotFound("project"));
         }
+        if let (Some(project_id), Some(token_pair)) = (project_id, &token_pair) {
+            let member = Member {
+                project_id,
+                user_id: &user.id,
+                token_id: None,
+                pair,
+            };
+            admit_token(&mut transaction, member, &id, token_pair).await?;
+        }
+        transaction.commit().await?;
         Ok((self.get(user, &id).await?, secret))
     }
 
@@ -108,7 +123,7 @@ impl Tokens {
     pub async fn find_owner(&self, secret: &str) -> Result<Option<TokenOwner>, AccountError> {
         let now = Utc::now();
         let row = sqlx::query(
-            "SELECT users.*, tokens.project_id FROM tokens JOIN users ON users.id = tokens.user_id \
+            "SELECT users.*, tokens.id AS token_id, tokens.project_id FROM tokens JOIN users ON users.id = tokens.user_id \
              WHERE tokens.hash = $1 AND tokens.expires_at > $2 AND users.is_active = 1",
         )
         .bind(hash_secret(secret))
@@ -121,6 +136,7 @@ impl Tokens {
             .note_activity(&user, now)
             .await?;
         Ok(Some(TokenOwner {
+            token_id: row.try_get("token_id")?,
             user,
             project_id: row.try_get("project_id")?,
         }))

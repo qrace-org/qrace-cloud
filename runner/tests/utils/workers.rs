@@ -23,6 +23,7 @@ use qrace_runner::cli::worker::{Dispatcher, load};
 use qrace_runner::libs::circuits::{CircuitJobParams, CircuitPool};
 use qrace_runner::libs::config;
 use qrace_runner::libs::config::device_parameters::{DeviceCalibration, RunnerConfig};
+use qrace_runner::libs::crypto::JobKey;
 use qrace_runner::libs::db::Db;
 use qrace_runner::libs::executor::{
     Cancellation, Executor, ExecutorError, SharedExecutor, Update, share,
@@ -169,13 +170,14 @@ impl Executor for Watched {
         job_id: &str,
         results_folder: &Path,
         tuid: String,
+        key: Option<&JobKey>,
     ) -> Result<f64, ExecutorError> {
         call(&self.hooks().before_preprocess, job_id)?;
         let mut duration =
             self.inner
                 .lock()
                 .unwrap()
-                .preprocess(params, job_id, results_folder, tuid)?;
+                .preprocess(params, job_id, results_folder, tuid, key)?;
         let wanted = params.circuits[0].metadata.get("test_duration");
         if let Some(wanted) = wanted.and_then(serde_json::Value::as_f64) {
             duration = wanted;
@@ -191,6 +193,7 @@ impl Executor for Watched {
         job_id: &str,
         inputs_folder: &Path,
         cancellation: &Cancellation,
+        key: Option<&JobKey>,
     ) -> Result<PathBuf, ExecutorError> {
         call(&self.hooks().before_run, job_id)?;
         let started = Instant::now();
@@ -199,7 +202,7 @@ impl Executor for Watched {
         starts.insert(job_id.to_owned(), now);
         drop(starts);
         let inner = self.inner.lock().unwrap();
-        let results = inner.run(job_id, inputs_folder, cancellation)?;
+        let results = inner.run(job_id, inputs_folder, cancellation, key)?;
         drop(inner);
         let wanted = self.durations.lock().unwrap().get(job_id).copied();
         if let Some(wanted) = wanted {

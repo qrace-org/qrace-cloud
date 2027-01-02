@@ -17,6 +17,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use utoipa::ToSchema;
 
+use crate::libs::crypto::{JobKey, JobPart};
+use crate::services::jobs::seal::JobSeal;
+
 /// How far a job is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -79,7 +82,7 @@ pub struct Job {
     /// Empty if its circuits are from elsewhere, or if the file or the version is gone.
     pub source: Option<JobSource>,
     pub status: JobStatus,
-    /// Why it failed or was cancelled.
+    /// Why it failed or was cancelled, unless that is encrypted.
     pub reason: Option<String>,
     /// A [`JobResult`], as its device wrote it. Lists leave it out.
     pub result: Option<Box<RawValue>>,
@@ -91,6 +94,16 @@ pub struct Job {
     pub created_at: DateTime<Utc>,
     /// When its device last told of it.
     pub updated_at: DateTime<Utc>,
+    /// What only members can open, if it is of an encrypted project. Until then it has no name and no result.
+    pub seal: Option<JobSeal>,
+}
+
+/// Why a job failed or was cancelled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reason {
+    Plain(String),
+    /// Encrypted with the key of the job, as it may quote its circuits.
+    Sealed(String),
 }
 
 /// What the circuits of a job are like. What its program did not say is `None`.
@@ -113,6 +126,10 @@ pub struct JobUpdate {
     pub cancellation_reason: Option<String>,
     /// A [`JobResult`]. It may be long, so it is kept as it came.
     pub result: Option<Box<RawValue>>,
+    /// The result of a job of an encrypted project.
+    pub sealed_result: Option<String>,
+    /// Why a job of an encrypted project failed or was cancelled, if that may quote its circuits.
+    pub sealed_reason: Option<String>,
     pub timestamps: Option<Timestamps>,
     /// The seconds that it ran, once it has.
     pub actual_duration: Option<f64>,
@@ -159,6 +176,42 @@ pub struct Timestamps {
 pub struct Stage {
     pub started: Option<String>,
     pub finished: Option<String>,
+}
+
+impl JobShape {
+    /// The same, with the name encrypted.
+    pub(super) fn seal(&self, key: &JobKey) -> Self {
+        let name = self.circuit_name.as_ref();
+        Self {
+            circuit_name: name.map(|name| key.seal_text(JobPart::CircuitName, name)),
+            ..self.clone()
+        }
+    }
+}
+
+impl From<&str> for Reason {
+    fn from(reason: &str) -> Self {
+        Self::Plain(reason.to_owned())
+    }
+}
+
+impl Reason {
+    /// A reason that may quote the circuits of a job, encrypted if the job has a key.
+    #[must_use]
+    pub fn quote(reason: &str, key: Option<&JobKey>) -> Self {
+        match key {
+            Some(key) => Self::Sealed(key.seal_text(JobPart::Reason, reason)),
+            None => reason.into(),
+        }
+    }
+
+    /// The columns of the database that it is in: `reason` and `sealed_reason`.
+    pub(super) fn split(&self) -> (Option<&str>, Option<&str>) {
+        match self {
+            Self::Plain(reason) => (Some(reason), None),
+            Self::Sealed(reason) => (None, Some(reason)),
+        }
+    }
 }
 
 impl JobStatus {

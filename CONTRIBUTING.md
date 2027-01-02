@@ -57,6 +57,7 @@ schedule.
 | `api`, `runner` | `cargo fmt --all --check`, `cargo clippy --all-targets --locked -- -D warnings`, `cargo test --locked` |
 | `api`, if a statement of SQL changes | `scripts/test-postgres.sh`, which runs the tests again on PostgreSQL, in a container |
 | `runner`, if the executor changes | `cargo test --release --locked executor::recalibration -- --ignored`, a calibration through every node |
+| `api`, `runner`, if what they store or log of a job changes | `cargo test --locked traces -- --ignored` in `api`, which looks for it at each stage of a job, as below |
 | `docs` | `docs/build.sh`, which also checks the links and the drawings |
 
 **The pages in a browser** are tested against a cloud and a runner, which the tests start. This runs all three in the images of
@@ -75,6 +76,17 @@ programs:
 cd ui
 npx playwright install chromium
 QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run e2e
+```
+
+**What is stored of an encrypted project** is tested with both programs too. The test ends them at each stage of a job, as if the
+power had failed, and looks for the circuits and results in all that they have written. It needs the runner of the checkout, or the
+folder of another that `QRACE_PROGRAMS` names, and about a minute. `scripts/test-postgres.sh traces -- --ignored` has both use
+PostgreSQL:
+
+```shell
+(cd runner && cargo build --locked && pkg/share.sh target/debug/share/qrace-runner)
+cd api
+cargo test --locked traces -- --ignored
 ```
 
 **The pictures of the pages** in the documentation are taken of the same cloud, in about five minutes, with `npm run pictures`

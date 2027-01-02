@@ -56,13 +56,36 @@ A cloud without `https` is refused, but for one on the same machine.
 A device has one cloud, and a private key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
 at another within five minutes. Make a new key before you register it at another cloud.
 
+## Jobs of encrypted projects
+
+The contents of a job can be [encrypted](../cloud/design.md#jobs-of-encrypted-projects), so that only the members of its project read
+them. `qrace-runner start` makes a pair of keys whenever it starts, and tells the cloud the public one, [signed](auth.md#how-the-cloud-knows-the-runner), as
+it opens the link. The cloud sends such a job with its circuits encrypted, and with the key of the job encrypted for that pair:
+
+```json
+{"job_id": "52e7…", "sealed_key": "…", "sealed_for": "<the public key>", "sealed_file": "<the job file, encrypted, in base64>"}
+```
+
+The runner opens it in memory, to check, compile and play it. It stores and sends back encrypted what it has of it: the upload, the
+[preprocessed experiments](executors.md#encrypted-jobs), the results file and the log of the experiment, and the result and a reason that quotes
+the circuits. Its own log says which job failed and at which stage. Who asks for the results file gets it encrypted.
+
+- **The private key is in memory only.** `qrace-runner start` gives it to the API and the workers through a pipe, again when one of them
+  restarts. An API or a worker that is started by hand has none, and takes no such job.
+- **After a restart** of the whole runner, the jobs that wait cannot be opened. The cloud gives their keys again, with `PUT /jobs/{job_id}/key`,
+  once a member is back. Until then the others go first, and a job fails after
+  `QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME`. What had run is kept, and is worked out once the key is there.
+- **What stays readable**: whose a job is, its times, its number of circuits and shots, the lengths of its files and how it ended.
+- **Who runs this computer** and changes the program, or reads its memory, can read the jobs that run from then on. The
+  package turns off core dumps. [Encrypt the swap space](deployment.md#encrypt-the-swap-space), as memory may be written there.
+
 ## What the cloud can do
 
 A runner believes its cloud. The cloud says who a user is, whether they are an administrator and
 whether they may send pulses. So whoever runs the cloud, or breaks into it, can
 
 - run any job, with pulses too, within the limits of the device's configuration,
-- see every job and what it measured, and cancel and delete it, also those of [clients with keys](auth.md),
+- see every job and what it measured, unless it is encrypted, and cancel and delete it, also those of [clients with keys](auth.md),
 - see and cancel every booking,
 - add and delete users,
 - switch the device off and on, and recalibrate it.

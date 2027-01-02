@@ -229,14 +229,14 @@ fn a_preprocessed_job_runs_to_its_results_file() {
         let body = "x $0;\nc[0] = measure $0;\nc[1] = measure $1;";
 
         let (duration, metadata) =
-            preprocess_circuits(&executor, &params(body), "job", &jobs, None).unwrap();
+            preprocess_circuits(&executor, &params(body), "job", &jobs, None, None).unwrap();
         assert_eq!(metadata, get_expt_metadata_file("job", &jobs));
         assert!(
             (duration - 2.0 * 100.0 * 503e-6).abs() < 0.001,
             "{duration}"
         );
 
-        let file = run_job(&executor, "job", &jobs, &Cancellation::default()).unwrap();
+        let file = run_job(&executor, "job", &jobs, &Cancellation::default(), None).unwrap();
 
         assert!(!metadata.exists(), "the metadata is deleted");
         let job = read_job(&file).unwrap();
@@ -268,7 +268,7 @@ fn a_cancelled_job_stops_the_clusters_and_keeps_no_results() {
         let jobs = folder.path().join("preprocessed");
         std::fs::create_dir(&jobs).unwrap();
         let params = params("x $0;\nc[0] = measure $0;\nc[1] = measure $1;");
-        preprocess_circuits(&executor, &params, "job", &jobs, None).unwrap();
+        preprocess_circuits(&executor, &params, "job", &jobs, None, None).unwrap();
         let cancellation = Cancellation::default();
         cancellation.request();
 
@@ -279,7 +279,7 @@ fn a_cancelled_job_stops_the_clusters_and_keeps_no_results() {
             .unwrap();
         let logger = logger(&executor);
         let stopped = executor.run_native(&experiments[0], &native_config, &logger, &cancellation);
-        let cancelled = run_job(&executor, "job", &jobs, &cancellation);
+        let cancelled = run_job(&executor, "job", &jobs, &cancellation, None);
 
         let stopped = stopped.unwrap_err().to_string();
         assert!(stopped.contains("the run was stopped"), "{stopped}");
@@ -301,6 +301,7 @@ fn a_job_with_a_circuit_that_measures_nothing_is_refused_and_logged() {
             "job",
             folder.path(),
             Some(tuid),
+            None,
         )
         .unwrap_err();
 

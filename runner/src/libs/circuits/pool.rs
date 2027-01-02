@@ -14,9 +14,10 @@
 //! enough for the deepest program qrace-control takes, and there are only so many at a time
 
 use std::any::Any;
+use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::thread;
 
 use tokio::sync::oneshot;
@@ -24,6 +25,14 @@ use tokio::sync::oneshot;
 /// qrace-control converts the deepest program it takes within 256 KiB of stack in a release build
 /// and 1 MiB in a debug one; the parser and compiler are given far more
 pub const STACK_SIZE: usize = 8 << 20;
+
+thread_local! {
+    /// Whether what panics on this thread is not to be told
+    static IS_QUIET: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Sets, once for the process, what tells of a panic
+static QUIET_HOOK: Once = Once::new();
 
 /// A piece of work for a thread
 // `Box<dyn FnOnce>`: any closure, run once; `Send`: it moves to another thread
@@ -73,6 +82,21 @@ impl CircuitPool {
         receiver.await.map_err(|_| PoolError::Closed)?
     }
 
+    /// Runs the task as [`CircuitPool::run`] does. If it has to be quiet, as the circuits are encrypted wherever they
+    /// are kept, a panic is told without its message, which may quote them
+    pub async fn run_quietly_if<T: Send + 'static>(
+        &self,
+        should_be_quiet: bool,
+        task: impl FnOnce() -> T + Send + 'static,
+    ) -> Result<T, PoolError> {
+        if !should_be_quiet {
+            return self.run(task).await;
+        }
+        set_quiet_hook();
+        let outcome = self.run(move || catch_quietly(task)).await?;
+        outcome.ok_or_else(|| PoolError::Panicked("its circuits are not to be quoted".to_owned()))
+    }
+
     /// Waits until a thread of the pool is free, running nothing
     pub async fn until_free(&self) {
         let _ = self.run(|| ()).await;
@@ -103,6 +127,31 @@ impl CircuitPool {
         });
         self.tasks.send(task).map_err(|_| PoolError::Closed)
     }
+}
+
+/// Has a panic on a quiet thread tell its place alone
+fn set_quiet_hook() {
+    QUIET_HOOK.call_once(|| {
+        let tell = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |panic| {
+            if !IS_QUIET.get() {
+                return tell(panic);
+            }
+            if let Some(place) = panic.location() {
+                eprintln!(
+                    "circuit work panicked at {place}, on circuits that are not to be quoted"
+                );
+            }
+        }));
+    });
+}
+
+/// Runs the task with its thread quiet; none if it panics
+fn catch_quietly<T>(task: impl FnOnce() -> T) -> Option<T> {
+    IS_QUIET.set(true);
+    let result = catch_unwind(AssertUnwindSafe(task));
+    IS_QUIET.set(false);
+    result.ok()
 }
 
 /// Starts a thread that runs the tasks of the queue
@@ -138,6 +187,19 @@ fn get_panic_message(panic: &(dyn Any + Send)) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_quiet_task_does_not_tell_what_it_panicked_with() {
+        let pool = CircuitPool::new(1).unwrap();
+
+        let loud = pool.run_quietly_if(false, || panic!("bell")).await;
+        let quiet: Result<(), _> = pool.run_quietly_if(true, || panic!("bell")).await;
+
+        assert_eq!(loud, Err::<(), _>(PoolError::Panicked("bell".to_owned())));
+        assert!(!quiet.unwrap_err().to_string().contains("bell"));
+        assert!(!pool.run(|| IS_QUIET.get()).await.unwrap());
+        assert_eq!(pool.run_quietly_if(true, || 1).await, Ok(1));
+    }
 
     #[test]
     fn a_task_has_a_large_stack_and_its_panic_is_an_error() {

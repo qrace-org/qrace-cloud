@@ -19,6 +19,7 @@ use axum::http::HeaderMap;
 use chrono::Utc;
 
 use crate::services::devices::keys::DeviceKey;
+use crate::services::devices::links::RunnerKey;
 
 /// How long a signature is taken, in seconds, and so how long its id is remembered.
 const MAX_AGE: f64 = 300.0;
@@ -53,6 +54,24 @@ impl Handshakes {
             && (-MAX_LEAD..MAX_AGE).contains(&(now - signed_at))
             && key.verify(&format!("{name}-{id}-{timestamp}"), signature)
             && self.use_once(&format!("{name}-{id}"), signed_at, now)
+    }
+
+    /// The public key that the runner encrypts jobs with, as the headers of its link tell it, if it has signed that as well. An older
+    /// runner tells none.
+    #[must_use]
+    pub fn find_runner(device: &str, key: &DeviceKey, headers: &HeaderMap) -> Option<RunnerKey> {
+        let read = |name: &str| headers.get(name)?.to_str().ok();
+        let public = read("x-qrace-job-key")?;
+        let (id, timestamp) = (read("x-request-id")?, read("x-timestamp")?);
+        let message = format!("{device}-{id}-{timestamp}-{public}");
+        if !key.verify(&message, read("x-qrace-job-key-signature")?) {
+            tracing::warn!("the runner of {device} did not sign its key for jobs");
+            return None;
+        }
+        Some(RunnerKey {
+            public: public.to_owned().into(),
+            fingerprint: key.fingerprint(),
+        })
     }
 
     /// Whether a signed id is new, which is noted until its signature is too old to be of use.

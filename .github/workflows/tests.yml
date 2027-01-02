@@ -39,7 +39,7 @@ jobs:
         env:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          parts="ui api runner docs browser recalibration"
+          parts="ui api runner docs browser recalibration encryption"
           packages='["qrace-cloud", "qrace-runner"]'
           # A release builds and tries them itself.
           if [ "$GITHUB_REF_TYPE" = tag ]; then packages='[]'; fi
@@ -162,6 +162,29 @@ jobs:
       - uses: actions/checkout@v7
       - run: cargo test --release --locked executor::recalibration -- --ignored
         working-directory: runner
+
+  # What the two programs store and log of an encrypted project, at each stage of a job.
+  encryption:
+    needs: changes
+    if: contains(needs.changes.outputs.parts, 'encryption')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: rust:1.100.1-bookworm
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo build --locked && pkg/share.sh target/debug/share/qrace-runner
+        working-directory: runner
+      - run: cargo test --locked traces -- --ignored
+        working-directory: api
+      - run: cargo test --locked traces -- --ignored
+        working-directory: api
+        env:
+          QRACE_CLOUD_TEST_POSTGRES: postgresql://postgres@postgres:5432
 
   # The pages in a browser, with a cloud and a runner.
   browser:

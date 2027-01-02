@@ -158,7 +158,10 @@ async fn a_user_who_is_let_in_again_has_no_session_or_token_from_before() {
         .unwrap();
     let session = sessions.begin(&ada).await.unwrap();
     let lifetime = TimeDelta::hours(1);
-    let (_, token) = tokens.create(&ada, None, "laptop", lifetime).await.unwrap();
+    let (_, token) = tokens
+        .create(&ada, None, None, "laptop", lifetime)
+        .await
+        .unwrap();
 
     for is_active in [false, true] {
         let change = UserChange {

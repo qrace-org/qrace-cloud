@@ -123,6 +123,8 @@ pub(crate) fn success(detail: impl Into<Option<String>>) -> Result<Reply, ApiErr
 pub(crate) enum ApiError {
     /// the status, with the message as the body's detail
     Status(StatusCode, String),
+    /// the same, whose message may quote circuits and is not logged
+    Quoting(StatusCode, String),
     Validation(Vec<Detail>),
     Circuit {
         message: String,
@@ -151,6 +153,7 @@ status_error!(
     forbidden => FORBIDDEN,
     not_found => NOT_FOUND,
     conflict => CONFLICT,
+    precondition_failed => PRECONDITION_FAILED,
     unprocessable => UNPROCESSABLE_ENTITY,
     too_many_requests => TOO_MANY_REQUESTS
 );
@@ -178,6 +181,7 @@ impl ApiError {
                 tracing::error!("{message}");
                 get_failure_reply(status, message)
             }
+            Self::Quoting(status, message) => get_failure_reply(status, message),
             Self::Validation(details) => {
                 let details: Vec<Json> = details.iter().map(Detail::to_json).collect();
                 // json.dumps writes no number that is not finite
@@ -258,7 +262,9 @@ impl From<JobError> for ApiError {
     fn from(error: JobError) -> Self {
         let message = error.to_string();
         match error {
-            JobError::Exists(_) | JobError::Executing(_) => conflict(message),
+            JobError::Exists(_) | JobError::Executing(_) | JobError::NotEncrypted(_) => {
+                conflict(message)
+            }
             JobError::NotFound(_) => not_found(message),
             JobError::AlreadyEnded(..) => Self::Status(StatusCode::NOT_ACCEPTABLE, message),
             JobError::Json(_) => Self::Unexpected(message),

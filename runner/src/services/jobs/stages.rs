@@ -16,7 +16,7 @@ use crate::libs::config::DeviceSettings;
 use crate::libs::config::datetime::utc_now_str;
 use crate::services::devices::DeviceResources;
 use crate::services::jobs::{
-    Job, JobError, JobLog, JobStatus, JobsStore, Stage, TimestampPair, Timestamps, store_of,
+    Job, JobError, JobLog, JobStatus, JobsStore, Reason, Stage, TimestampPair, Timestamps, store_of,
 };
 
 /// The name of the stage in the job supervisor log
@@ -65,17 +65,26 @@ pub fn log_job_error(settings: &DeviceSettings, message: &str) {
     }
 }
 
-/// Marks the job failed for the reason, and logs it, unless it has already ended
+/// Marks the job failed for the reason, and logs it, unless it has already ended. The log does not say
+/// what a reason is that is encrypted
 pub async fn mark_job_failed(
     device: &DeviceResources,
     job_id: &str,
-    reason: &str,
+    reason: impl Into<Reason>,
 ) -> Result<Option<Job>, JobError> {
     let now = utc_now_str();
+    let (failure_reason, sealed_reason) = match reason.into() {
+        Reason::Plain(reason) => (Some(reason), None),
+        Reason::Sealed(reason) => (None, Some(reason)),
+    };
+    let cause = failure_reason
+        .as_ref()
+        .map_or(String::new(), |reason| format!(" due to {reason}"));
     let ended = store_of(device)
         .mark_ended(job_id, |job| {
             job.status = JobStatus::Failed;
-            job.failure_reason = Some(reason.to_owned());
+            job.failure_reason = failure_reason;
+            job.sealed_reason = sealed_reason;
             job.updated_at = Some(now);
         })
         .await;
@@ -86,10 +95,7 @@ pub async fn mark_job_failed(
     };
     log_job_error(
         &device.settings,
-        &format!(
-            "Job {job_id} failed at {} due to {reason}",
-            verbose_name(job.stage)
-        ),
+        &format!("Job {job_id} failed at {}{cause}", verbose_name(job.stage)),
     );
     Ok(Some(job))
 }

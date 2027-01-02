@@ -74,6 +74,7 @@ The code is in three parts, so that a request can be followed down the tree:
 │       ├── executor/           # running circuits on the clusters or the twin
 │       ├── calibrator/         # recalibration with qrace-tuner
 │       ├── results/            # result files, memory, discrimination
+│       ├── crypto/             # what the jobs of encrypted projects are encrypted with
 │       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files

@@ -34,6 +34,8 @@ pub enum JobError {
     AlreadyEnded(String, JobStatus),
     #[error("the device runs job {0} now: cancel it, and delete it once it has run")]
     Executing(String),
+    #[error("job {0} is not encrypted")]
+    NotEncrypted(String),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
@@ -42,6 +44,14 @@ pub enum JobError {
     Device(#[from] devices::DevicesError),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+}
+
+/// The key of a job of an encrypted project, encrypted for the runner while it runs
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SealedKey {
+    pub key: String,
+    /// the public key of the runner that it is encrypted for
+    pub runner: String,
 }
 
 /// The jobs of one device
@@ -75,16 +85,17 @@ impl JobsStore {
     /// Inserts the job, unless the device has one of its id; ``data` is the row's
     /// JSON, as the caller writes it
     pub async fn insert(&self, job: &Job, is_booking_excluded: bool) -> Result<(), JobError> {
-        self.insert_with_file(job, is_booking_excluded, || Ok(()))
+        self.insert_with_file(job, is_booking_excluded, None, || Ok(()))
             .await
     }
 
-    /// Inserts the job as [`JobsStore::insert`] does, and has `place_file` put its file where
+    /// Inserts the job as [`JobsStore::insert`] does, with its key if it is encrypted, and has `place_file` put its file where
     /// the workers look for it, only once the id is the job's and before a worker sees the job
     pub async fn insert_with_file(
         &self,
         job: &Job,
         is_booking_excluded: bool,
+        key: Option<&SealedKey>,
         place_file: impl FnOnce() -> std::io::Result<()>,
     ) -> Result<(), JobError> {
         let mut transaction = self.db.begin_immediate().await?;
@@ -97,11 +108,14 @@ impl JobsStore {
         let mut values = list_column_values(job, Utc::now())?;
         values.extend(self.get_key(&job.job_id));
         values.push(is_booking_excluded.into());
+        values.push(key.map(|key| key.key.as_str()).into());
+        values.push(key.map(|key| key.runner.as_str()).into());
         transaction
             .execute(
                 "INSERT INTO job (user_id, status, updated_at, data, stage, \
-                 estimated_duration, created_at, device_name, job_id, is_booking_excluded) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+                 estimated_duration, created_at, device_name, job_id, is_booking_excluded, \
+                 sealed_key, sealed_for) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
                 &values,
             )
             .await?;
@@ -137,6 +151,33 @@ impl JobsStore {
         change: impl FnOnce(&mut Job),
     ) -> Result<Job, JobError> {
         self.apply_change(job_id, true, change).await
+    }
+
+    /// Whether the job is of an encrypted project
+    pub async fn is_encrypted(&self, job_id: &str) -> Result<bool, DbError> {
+        const ENCRYPTED: &str = "SELECT 1 FROM job \
+             WHERE device_name = $1 AND job_id = $2 AND sealed_for IS NOT NULL";
+        let rows = self.db.fetch(ENCRYPTED, &self.get_key(job_id)).await?;
+        Ok(!rows.is_empty())
+    }
+
+    /// Gives the job its key again, as a runner that has restarted cannot open the one it had. When the job
+    /// was last written stays, so that it does not wait for longer than others
+    pub async fn replace_key(&self, job_id: &str, key: &SealedKey) -> Result<(), JobError> {
+        let mut values = vec![Value::from(&key.key), Value::from(&key.runner)];
+        values.extend(self.get_key(job_id));
+        let changed = self
+            .db
+            .execute(
+                "UPDATE job SET sealed_key = $1, sealed_for = $2 \
+                 WHERE device_name = $3 AND job_id = $4 AND sealed_for IS NOT NULL",
+                &values,
+            )
+            .await?;
+        match changed {
+            0 => Err(JobError::NotEncrypted(job_id.to_owned())),
+            _ => Ok(()),
+        }
     }
 
     /// Records the folder of the job's experiments in the executor's data

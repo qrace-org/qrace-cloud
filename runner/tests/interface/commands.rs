@@ -27,7 +27,8 @@ use qrace_runner::cli::start::worker_specs;
 use qrace_runner::cli::{self, Command, WorkerKind};
 use qrace_runner::libs::config::{Devices, SettingsContext};
 use qrace_runner::libs::supervisor::{
-    ApiHealth, ApiProcess, RestartBackOff, SupervisedWorker, Timing, supervise, terminate,
+    ApiHealth, ApiProcess, RestartBackOff, SupervisedWorker, Timing, format_line, read_line,
+    supervise, terminate,
 };
 
 const PROVISION_SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scripts/provision.sh");
@@ -401,6 +402,39 @@ fn a_worker_past_its_deadline_is_killed_and_restarted() {
 
     assert_eq!(lines(&starts), 2);
     assert_ne!(workers[0].pid(), first);
+}
+
+#[test]
+fn a_worker_is_told_its_secret_at_each_start_and_reports_deadlines_after_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let told = folder.path().join("told");
+    let times = timing((0.2, 0.2));
+    let script = format!(
+        "read -r line; echo \"$line\" >> {}; echo 0.2 >&0; exec sleep 30",
+        told.display()
+    );
+    let worker = shell_worker("heavy worker of Alpha", script, 60.0, times);
+    let mut workers = [worker.with_secret("bell".to_owned().into())];
+    workers[0].start().unwrap();
+
+    let seen = told.clone();
+    supervise_until(&mut workers, times, move |_| lines(&seen) >= 2);
+
+    let told = std::fs::read_to_string(told).unwrap();
+    assert!(told.starts_with("bell\nbell\n"), "{told}");
+}
+
+#[test]
+fn a_secret_is_read_without_what_follows_it() {
+    let secret = "a".repeat(64);
+    let mut input = Vec::from(format_line(&secret).as_bytes());
+    input.extend(b"60\n");
+    let mut input = input.as_slice();
+
+    assert_eq!(*read_line(&mut input).unwrap(), secret);
+    assert_eq!(input, b"60\n");
+    assert!(read_line([b'a'; 1000].as_slice()).is_err());
+    assert!(read_line(b"cut off".as_slice()).is_err());
 }
 
 #[test]

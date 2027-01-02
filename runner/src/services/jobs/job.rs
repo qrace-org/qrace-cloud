@@ -175,6 +175,14 @@ pub struct JobResult {
     pub circuits: Option<Vec<JobResultCircuit>>,
 }
 
+/// Why a job failed or was cancelled
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reason {
+    Plain(String),
+    /// one of a job of an encrypted project that may quote its circuits or its user, encrypted
+    Sealed(String),
+}
+
 /// A job of a device
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Job {
@@ -199,10 +207,24 @@ pub struct Job {
     pub download_url: Option<String>,
     #[serde(default)]
     pub result: Option<JobResult>,
+    /// of a job of an encrypted project, in place of its result
+    #[serde(default)]
+    pub sealed_result: Option<String>,
+    /// of a job of an encrypted project, in place of the reason that it failed or was cancelled for, if
+    /// that may quote its circuits or its user
+    #[serde(default)]
+    pub sealed_reason: Option<String>,
     #[serde(default)]
     pub created_at: Option<String>,
     #[serde(default)]
     pub updated_at: Option<String>,
+}
+
+impl From<&str> for Reason {
+    /// A reason that quotes nobody
+    fn from(reason: &str) -> Self {
+        Self::Plain(reason.to_owned())
+    }
 }
 
 impl Job {
@@ -217,7 +239,12 @@ impl Job {
 
 impl Serialize for Job {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut job = serializer.serialize_struct("Job", 15)?;
+        let sealed = [
+            ("sealed_result", &self.sealed_result),
+            ("sealed_reason", &self.sealed_reason),
+        ];
+        let sealed = sealed.into_iter().filter(|(_, text)| text.is_some());
+        let mut job = serializer.serialize_struct("Job", 15 + sealed.clone().count())?;
         job.serialize_field("job_id", &self.job_id)?;
         job.serialize_field("device", &self.device)?;
         job.serialize_field("calibration_date", &self.calibration_date)?;
@@ -230,6 +257,9 @@ impl Serialize for Job {
         job.serialize_field("cancellation_reason", &self.cancellation_reason)?;
         job.serialize_field("download_url", &self.download_url)?;
         job.serialize_field("result", &self.result)?;
+        for (name, text) in sealed {
+            job.serialize_field(name, text)?;
+        }
         job.serialize_field("created_at", &self.created_at)?;
         job.serialize_field("updated_at", &self.updated_at)?;
         job.serialize_field("actual_duration", &self.actual_duration())?;

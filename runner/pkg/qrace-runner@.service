@@ -8,6 +8,8 @@ ConditionPathExists=/etc/qrace-runner/%i/runner.env
 
 [Service]
 Type=exec
+# A dump would have the contents and the keys of encrypted projects.
+LimitCORE=0
 User=qrace-runner
 Group=qrace-runner
 # the SPI rack is a USB serial device

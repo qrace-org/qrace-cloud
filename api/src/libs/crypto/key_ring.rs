@@ -94,6 +94,21 @@ impl KeyRing {
         key.open(sealed, label)
     }
 
+    /// Encrypts another key with the last one, as [`KeyRing::seal`] does.
+    #[must_use]
+    pub fn seal_key(&self, key: &Key, label: &str) -> String {
+        self.seal(key.as_bytes(), label)
+    }
+
+    /// Opens a key that was encrypted with [`KeyRing::seal_key`].
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`KeyRing::open`] does.
+    pub fn open_key(&self, sealed: &str, label: &str) -> Result<Key, NotOpened> {
+        Key::read(&self.open(sealed, label)?)
+    }
+
     /// Whether something was encrypted with a key that came after those of the ring.
     #[must_use]
     pub fn is_behind(&self, sealed: &str) -> bool {

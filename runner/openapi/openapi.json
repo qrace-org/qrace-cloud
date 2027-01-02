@@ -236,6 +236,18 @@
               }
             ],
             "title": "Reason"
+          },
+          "sealed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason, encrypted with the key of a job of an encrypted project",
+            "title": "Sealed Reason"
           }
         },
         "title": "CancellationDetails",
@@ -1367,6 +1379,30 @@
               }
             ],
             "title": "User Id"
+          },
+          "sealed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a job of an encrypted project failed or was cancelled, encrypted with its key if it may quote its circuits",
+            "title": "Sealed Reason"
+          },
+          "sealed_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The result of a job of an encrypted project, in JSON, encrypted with its key",
+            "title": "Sealed Result"
           }
         },
         "required": [
@@ -2907,6 +2943,28 @@
         ],
         "title": "StateShots",
         "type": "object"
+      },
+      "JobKey": {
+        "additionalProperties": false,
+        "description": "The key of a job of an encrypted project",
+        "properties": {
+          "sealed_for": {
+            "description": "The public key that the runner tells its cloud as it opens the link",
+            "title": "Sealed For",
+            "type": "string"
+          },
+          "sealed_key": {
+            "description": "The key, encrypted for that public key",
+            "title": "Sealed Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sealed_key",
+          "sealed_for"
+        ],
+        "title": "JobKey",
+        "type": "object"
       }
     }
   },
@@ -3335,7 +3393,7 @@
         "summary": "View Jobs"
       },
       "post": {
-        "description": "Takes a job with its circuits, and refuses it if the device cannot run them.\n\nIt needs the token of the job, or the signature of a registered client. With `force_normal_queue`, the job waits like those of others, also during a booking of its user.",
+        "description": "Takes a job with its circuits, and refuses it if the device cannot run them.\n\nIt needs the token of the job, or the signature of a registered client. With `force_normal_queue`, the job waits like those of others, also during a booking of its user.\n\nThe file of a job of an encrypted project is encrypted, in an object of its `job_id`, its `sealed_key`, the public key `sealed_for` that this is encrypted for, and the `sealed_file` in base64.",
         "operationId": "submit_job_jobs_post",
         "parameters": [
           {
@@ -3534,6 +3592,54 @@
           }
         },
         "summary": "View Estimate"
+      }
+    },
+    "/jobs/{job_id}/key": {
+      "put": {
+        "description": "Gives a job of an encrypted project its key again, which the runner cannot open any more once it has restarted.",
+        "operationId": "replace_job_key_jobs__job_id__key_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replace Job Key"
       }
     },
     "/jobs/{job_id}/cancel": {

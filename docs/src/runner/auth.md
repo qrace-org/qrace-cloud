@@ -18,6 +18,8 @@ The runner opens its connections to the cloud: one for [its events](events.md), 
 | `x-request-id` | a new random id |
 | `x-timestamp` | the seconds since 1970 |
 | `x-signature` | the signature of `<x-id>-<x-request-id>-<x-timestamp>` |
+| `x-qrace-job-key` | for the cloud's requests only: the public key for [encrypted jobs](cloud.md#jobs-of-encrypted-projects), in base64 |
+| `x-qrace-job-key-signature` | the signature of `<x-id>-<x-request-id>-<x-timestamp>-<x-qrace-job-key>` |
 
 The cloud checks the signature with the public key with which the device was [registered](cloud.md#register-it). It refuses the connection if the
 signature is of another key, is too old, or was used before.
@@ -169,6 +171,7 @@ A laboratory can [keep its cloud](cloud.md#what-the-cloud-can-do) from administe
 | `DELETE /users/{user_id}` | cloud admin | erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it |
 | `/bookings` | cloud | create, list, `PUT /{booking_id}` moves one to other times, `/{booking_id}/cancel`, `/config` |
 | `/jobs` | job token, cloud or client | `POST` uploads (token or client); `GET` lists, `GET`/`DELETE /{job_id}` (cloud or client); `/{job_id}/cancel` (any) |
+| `PUT /jobs/{job_id}/key` | cloud | the key of an [encrypted job](cloud.md#jobs-of-encrypted-projects), once the runner has restarted; 412 if it is for another run of the runner, as for an upload |
 | `POST /jobs/check` | cloud or client | what is [wrong with circuits](./executors.md), without a job |
 | `/logfiles/{job_id}` | job token or client | the job's [results file](./executors.md#the-results-file) |
 | `/recalibration` | cloud admin | `/init`, `/cancel`, `/recipes`, `/recipes/{name}/run`, `/runs`, `/runs/{run_id}/nodes`, `/runs/{run_id}/nodes/{place}/results`, `/runs/{run_id}/cancel` |
