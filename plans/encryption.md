@@ -162,7 +162,6 @@ A step that is done is taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 2 | Keys of users, sessions and tokens | Cloud, pages | One sets a passphrase, loses it, and comes back with the recovery code |
 | 3 | Files | Cloud, pages | Two members write together in an encrypted file, and one who has left opens nothing new |
 | 4 | Jobs, at the cloud and the runner | Cloud, runner | The test below passes |
 | 5 | The switch and the locks | Pages | A browser test finds the lock in each of the places above, and none in a project that is not encrypted |

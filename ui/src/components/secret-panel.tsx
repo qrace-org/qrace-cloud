@@ -12,7 +12,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { type ReactElement, type ReactNode, useState } from "react";
-import { useBlocker } from "react-router-dom";
+import { useBeforeUnload, useBlocker } from "react-router-dom";
 import { Question } from "@/components/ui/confirm-dialog";
 import {
   Sheet,
@@ -31,6 +31,7 @@ export function SecretPanel<Input, Secret>({
   secretTitle,
   warning,
   onSubmit,
+  onOpenChange,
   renderForm,
   renderSecret,
 }: Props<Input, Secret>) {
@@ -41,25 +42,25 @@ export function SecretPanel<Input, Secret>({
     mutationFn: onSubmit,
     // the secret is not to stay in memory
     gcTime: 0,
+    // without a network it fails, and does not wait for one
+    networkMode: "always",
   });
   const isLosable = isOpen && creation.isSuccess && !isCopied;
-  const blocker = useBlocker(creation.isPending || isLosable);
-  const isLeaving = blocker.state === "blocked";
 
   function handleOpenChange(shouldOpen: boolean) {
     if (creation.isPending) return;
     if (isLosable) setIsClosing(true);
-    else setIsOpen(shouldOpen);
+    else updateOpen(shouldOpen);
   }
 
-  function cancelClosing() {
+  function updateOpen(shouldOpen: boolean) {
+    setIsOpen(shouldOpen);
+    onOpenChange?.(shouldOpen);
+  }
+
+  function close() {
     setIsClosing(false);
-    blocker.reset?.();
-  }
-
-  async function close() {
-    setIsOpen(false);
-    blocker.proceed?.();
+    updateOpen(false);
   }
 
   function clearSecret() {
@@ -91,17 +92,64 @@ export function SecretPanel<Input, Secret>({
                 error: creation.error,
               })}
         </div>
-        <Question
-          isOpen={isLosable && (isClosing || isLeaving)}
-          onOpenChange={cancelClosing}
-          title="Close without copying?"
-          description={warning}
-          confirmText="Close"
-          onConfirm={close}
-        />
+        {(creation.isPending || isLosable) && (
+          <LeaveGuard
+            isLosable={isLosable}
+            isClosing={isClosing}
+            warning={warning}
+            onStay={() => setIsClosing(false)}
+            onClose={close}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );
+}
+
+/**
+ * Keeps one on the page while a secret is made or not copied, and asks before it is lost. It is there only then, as the router
+ * listens to one guard alone, and a page may have several panels.
+ */
+function LeaveGuard({
+  isLosable,
+  isClosing,
+  warning,
+  onStay,
+  onClose,
+}: LeaveGuardProps) {
+  const blocker = useBlocker(true);
+  useBeforeUnload((event) => event.preventDefault());
+
+  function cancelLeaving() {
+    onStay();
+    blocker.reset?.();
+  }
+
+  async function handleConfirm() {
+    onClose();
+    blocker.proceed?.();
+  }
+
+  return (
+    <Question
+      isOpen={isLosable && (isClosing || blocker.state === "blocked")}
+      onOpenChange={cancelLeaving}
+      title="Close without copying?"
+      description={warning}
+      confirmText="Close"
+      onConfirm={handleConfirm}
+    />
+  );
+}
+
+interface LeaveGuardProps {
+  /** Whether the secret is there, and not copied. */
+  isLosable: boolean;
+  /** Whether one is about to close the panel. */
+  isClosing: boolean;
+  warning: string;
+  onStay: () => void;
+  onClose: () => void;
 }
 
 interface Props<Input, Secret> {
@@ -114,6 +162,8 @@ interface Props<Input, Secret> {
   warning: string;
   /** Makes the secret of what the form has. */
   onSubmit: (input: Input) => Promise<Secret>;
+  /** Called when it opens or closes. The secret goes with the panel, so keep that until then. */
+  onOpenChange?: (isOpen: boolean) => void;
   renderForm: (props: FormProps<Input>) => ReactNode;
   renderSecret: (props: SecretProps<Secret>) => ReactNode;
 }

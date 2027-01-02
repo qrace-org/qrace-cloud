@@ -15,13 +15,15 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AccountCard } from "./components/account-card";
 import { DataCard } from "./components/data-card";
 import { NotificationsCard } from "./components/notifications-card";
+import { PassphraseCard } from "./components/passphrase-card";
 
-/** Shows which mail one gets, what one can do with one's data, and one's account. */
+/** Shows which mail one gets, one's passphrase, what one can do with one's data, and one's account. */
 export function SettingsPage() {
   return (
     <main className="grid max-w-3xl grid-cols-1 gap-6 p-4 sm:p-7">
       <PageHeader title="Settings" />
       <NotificationsCard />
+      <PassphraseCard />
       <DataCard />
       <AccountCard />
     </main>
