@@ -183,8 +183,21 @@ impl Projects {
     ///
     /// Fails if there is none that they may see, and refuses a member who is not its owner.
     pub async fn get_to_change(&self, user: &User, id: &str) -> Result<Project, AccountError> {
+        if user.is_admin {
+            self.get(id).await
+        } else {
+            self.get_owned(user, id).await
+        }
+    }
+
+    /// Gets a project that a user is the owner of.
+    ///
+    /// # Errors
+    ///
+    /// Fails if there is none that they may see, and refuses whoever is not its owner, an administrator too.
+    pub async fn get_owned(&self, user: &User, id: &str) -> Result<Project, AccountError> {
         let project = self.get_for(user, id).await?;
-        if !user.is_admin && project.owner_id != user.id {
+        if project.owner_id != user.id {
             return Err(AccountError::Refused(
                 "only the owner of the project may do that".to_owned(),
             ));

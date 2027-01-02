@@ -360,7 +360,7 @@ pub async fn add_member(
     Path(id): Path<String>,
     Body(new): Body<NewMember>,
 ) -> Result<(StatusCode, Json<Member>), ApiError> {
-    let project = shared.projects.get_to_change(&caller.user, &id).await?;
+    let project = shared.projects.get_owned(&caller.user, &id).await?;
     let user = shared.users.get_by_email(&new.email).await?;
     let is_new = !shared.projects.is_member(&id, &user.id).await?;
     shared.projects.add_member(&id, &user.id).await?;
@@ -396,7 +396,7 @@ pub async fn remove_member(
     let project = if is_leaving {
         shared.projects.get_for(&caller.user, &id).await?
     } else {
-        shared.projects.get_to_change(&caller.user, &id).await?
+        shared.projects.get_owned(&caller.user, &id).await?
     };
     let was_member = shared.projects.is_member(&id, &user_id).await?;
     shared.projects.remove_member(&id, &user_id).await?;

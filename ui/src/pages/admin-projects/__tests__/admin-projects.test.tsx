@@ -54,7 +54,10 @@ const ANSWERS: Record<string, unknown> = {
     ],
   },
   "/projects": { data: [PROJECT, PERSONAL] },
-  "/projects/7/members": [{ user_id: "2", email: "hedy@example.com" }],
+  "/projects/7/members": [
+    { user_id: "2", email: "hedy@example.com" },
+    { user_id: "3", email: "lise@example.com" },
+  ],
 };
 
 beforeEach(() => {
@@ -146,6 +149,21 @@ it("changes the time, the pulses, the name and the state of a project", async ()
       ["PATCH /projects/7", { is_active: false }],
     ]),
   );
+});
+
+it("leaves it to the owner of a project who is in it", async () => {
+  renderPage();
+  await userEvent.click(await screen.findByText("Chemistry"));
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "More for lise@example.com" }),
+  );
+
+  expect(screen.getByRole("menuitem", { name: "Transfer" })).toBeVisible();
+  expect(
+    screen.queryByRole("menuitem", { name: "Remove" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Add member")).not.toBeInTheDocument();
 });
 
 it("neither renames nor deletes a personal project", async () => {

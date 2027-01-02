@@ -31,16 +31,16 @@ The page of a chip is where it is switched off and calibrated.
 
 ## Projects
 
-- **New project** needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
-  that, in the project itself.
+- **New project** needs the email of its owner, who must have signed in once. Only the owner lets others into it. Its leave to use
+  pulses comes after that, in the project itself.
 - **Add** beside **Time** gives it more time than it has. A negative amount takes time away.
 - **Add** beside **Extra storage** lets its members keep more files than `max_project_file_bytes`.
 - **Pulses** lets its jobs set the pulses themselves.
 - **Disable** has its members run no jobs for it until it is enabled again.
 - **Delete** ends its tokens too, and the time that it has left is lost.
 
-Requests for time, storage, projects and pulses are under **Approvals**, which owners of projects have too. An administrator sees there who
-resolved each.
+Requests for time, storage, projects and pulses are under **Approvals**. Owners of projects have that page too, for those who want to join. An
+administrator sees there who resolved each, and no request to join somebody else's project.
 
 ## Users
 

@@ -38,8 +38,9 @@ import type { ProjectRow } from "./columns";
 import { EditProjectForm } from "./edit-project-form";
 
 /** Shows a project to an administrator in the panel at the side, where all of it can be changed. */
-export function ProjectSummary({ project }: Props) {
+export function ProjectSummary({ project, myId }: Props) {
   const queryClient = useQueryClient();
+  const isOwner = project.owner_id === myId;
   const [isEditing, setIsEditing] = useState(false);
   const { mutate, isPending, error } = useMutation({ mutationFn: update });
 
@@ -104,7 +105,9 @@ export function ProjectSummary({ project }: Props) {
         </DetailItem>
       </dl>
       <ErrorText error={error} />
-      {!project.is_personal && <ProjectMembers project={project} isEditable />}
+      {!project.is_personal && (
+        <ProjectMembers project={project} isEditable={isOwner} isTransferable />
+      )}
       <div className="flex flex-wrap gap-3 border-t pt-6">
         {!project.is_personal && (
           <Button variant="outline" onClick={() => setIsEditing(true)}>
@@ -140,4 +143,5 @@ export function ProjectSummary({ project }: Props) {
 
 interface Props {
   project: ProjectRow;
+  myId: string;
 }

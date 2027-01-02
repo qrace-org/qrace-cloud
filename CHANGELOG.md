@@ -15,6 +15,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 - **Cloud**: administrators see of another's job only whose it is, its chip, project, times, size and how it ended, and can cancel
   it. Before, they read and deleted its circuits, results, files and errors.
+- **Cloud**: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
+  let themselves in.
 
 ## [2027.1.0] - 2027-01-02
 

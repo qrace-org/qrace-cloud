@@ -79,7 +79,11 @@ export function ProjectSummary({ project, myId }: Props) {
       </dl>
       {!project.is_personal && (
         <>
-          <ProjectMembers project={project} isEditable={isOwner} />
+          <ProjectMembers
+            project={project}
+            isEditable={isOwner}
+            isTransferable={isOwner}
+          />
           <div className="border-t pt-6">
             {isOwner ? (
               <ConfirmDialog

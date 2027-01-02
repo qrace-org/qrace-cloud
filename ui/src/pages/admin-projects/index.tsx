@@ -42,7 +42,7 @@ export function AdminProjectsPage() {
         searchLabel="Search projects"
         emptyText="No projects"
         getDrawerContent={({ original }) => (
-          <ProjectSummary project={original} />
+          <ProjectSummary project={original} myId={me.id} />
         )}
       />
     </main>

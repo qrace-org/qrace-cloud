@@ -30,8 +30,9 @@ const MAX_A_DAY: i64 = 20;
 const SELECT: &str = "SELECT requests.*, users.email, deciders.email AS decider_email, projects.name AS project_name \
      FROM requests JOIN users ON users.id = requests.user_id LEFT JOIN users AS deciders ON deciders.id = decided_by \
      LEFT JOIN projects ON projects.id = requests.project_id";
-/// Whether the user `$1`, who is an administrator if `$2`, decides on a request.
-const MAY_DECIDE: &str = "($2 = 1 OR (kind = 'membership' AND projects.owner_id = $1))";
+/// Whether the user `$1`, who is an administrator if `$2`, decides on a request. Who joins a project is for its owner alone.
+const MAY_DECIDE: &str =
+    "(CASE WHEN kind = 'membership' THEN projects.owner_id = $1 ELSE $2 = 1 END)";
 
 /// What a user asks for.
 #[derive(Debug, Clone, PartialEq)]
@@ -339,7 +340,7 @@ impl Requests {
         decision: Decision<'_>,
     ) -> Result<Request, AccountError> {
         let request = self.get_for(decider, id).await?;
-        if !self.list_deciders(&request).await?.contains(&decider.id) && !decider.is_admin {
+        if !self.list_deciders(&request).await?.contains(&decider.id) {
             return Err(AccountError::Refused(
                 "someone else decides on it".to_owned(),
             ));

@@ -34,8 +34,8 @@ import {
 } from "@/lib/api/projects";
 import { NewMemberForm } from "./new-member-form";
 
-/** Lists who is in a project. Whoever may change it adds and removes them here, and transfers it to one of them. */
-export function ProjectMembers({ project, isEditable }: Props) {
+/** Lists who is in a project. Its owner adds and removes them here. Whoever may, transfers it to one of them. */
+export function ProjectMembers({ project, isEditable, isTransferable }: Props) {
   const { data: members, error } = useQuery(getMembersQuery(project.id));
   const invite = `${window.location.origin}/join/${project.id}`;
 
@@ -55,8 +55,12 @@ export function ProjectMembers({ project, isEditable }: Props) {
             <span className="text-muted-foreground">
               {member.user_id === project.owner_id ? "Owner" : "Member"}
             </span>
-            {isEditable && member.user_id !== project.owner_id && (
-              <MemberActions project={project} member={member} />
+            {isTransferable && member.user_id !== project.owner_id && (
+              <MemberActions
+                project={project}
+                member={member}
+                isRemovable={isEditable}
+              />
             )}
           </li>
         ))}
@@ -71,9 +75,11 @@ interface Props {
   project: Project;
   /** Whether the one who looks may change who is in it. */
   isEditable: boolean;
+  /** Whether they may transfer it. */
+  isTransferable: boolean;
 }
 
-function MemberActions({ project, member }: MemberActionsProps) {
+function MemberActions({ project, member, isRemovable }: MemberActionsProps) {
   const queryClient = useQueryClient();
   const [action, setAction] = useState<"transfer" | "remove">();
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -106,12 +112,14 @@ function MemberActions({ project, member }: MemberActionsProps) {
           <DropdownMenuItem onSelect={() => setAction("transfer")}>
             Transfer
           </DropdownMenuItem>
-          <DropdownMenuItem
-            isDestructive
-            onSelect={() => setAction("remove")}
-          >
-            Remove
-          </DropdownMenuItem>
+          {isRemovable && (
+            <DropdownMenuItem
+              isDestructive
+              onSelect={() => setAction("remove")}
+            >
+              Remove
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Question
@@ -140,4 +148,5 @@ function MemberActions({ project, member }: MemberActionsProps) {
 interface MemberActionsProps {
   project: Project;
   member: Member;
+  isRemovable: boolean;
 }

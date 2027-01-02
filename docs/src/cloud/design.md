@@ -20,8 +20,8 @@ no port and its network stays closed. Circuits and results pass through the clou
 ## People, projects and tokens
 
 - A **user** is someone who has signed in. An **administrator** may do everything, and makes others administrators.
-- A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Its owner decides on
-  its members, and an administrator on its time. Each user has a project of their own as well.
+- A **project** has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Only its owner lets
+  others into it, and an administrator decides on its time. Each user has a project of their own as well.
 - A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
   project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
 
@@ -152,7 +152,7 @@ All of this needs the device to have a link: what cannot be asked now is refused
 ## Requests and notices
 
 Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
-administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
+administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into one. Whoever has the id of a project, which nobody can guess, can
 ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
 asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
