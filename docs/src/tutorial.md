@@ -131,7 +131,7 @@ project that is only his.
 The page **Run** does the same without a program. **Example** gives a circuit, and **Run** sends it. Circuits stay there as
 files, which the members of a project can write together:
 
-![The page Run: a circuit is opened and sent, and has its counts and its raw data](pages/pictures/run.gif)
+![The page Run: a circuit is opened, drawn and sent, and has its counts and its raw data](pages/pictures/run.gif)
 
 ## 6. Give more time
 
