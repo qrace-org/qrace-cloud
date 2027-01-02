@@ -3933,7 +3933,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FileVersion"
+                  "$ref": "#/components/schemas/OpenFileVersion"
                 }
               }
             }
@@ -5554,6 +5554,14 @@
               },
               "project_id": {
                 "type": "string"
+              },
+              "revision": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "The revision that it has come to, if it is its content that has changed."
               }
             }
           },

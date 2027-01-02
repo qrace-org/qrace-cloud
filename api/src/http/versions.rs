@@ -113,7 +113,7 @@ pub async fn list_versions(
     params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
     request_body = NewFileVersion,
     responses(
-        (status = 201, body = FileVersion),
+        (status = 201, body = OpenFileVersion),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 422, body = ErrorBody),
@@ -124,7 +124,7 @@ pub async fn create_version(
     caller: Caller,
     Path((project_id, file_id)): Path<(String, String)>,
     Body(new): Body<NewFileVersion>,
-) -> Result<(StatusCode, Json<FileVersion>), ApiError> {
+) -> Result<(StatusCode, Json<OpenFileVersion>), ApiError> {
     shared.check_member(&caller.user, &project_id).await?;
     check_max_length("message", &new.message, MAX_MESSAGE)?;
     let max_bytes = shared.config.limits.max_project_file_bytes;

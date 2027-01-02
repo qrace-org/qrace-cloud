@@ -1286,6 +1286,11 @@ export interface components {
             /** @enum {string} */
             kind: "file";
             project_id: string;
+            /**
+             * Format: int64
+             * @description The revision that it has come to, if it is its content that has changed.
+             */
+            revision?: number | null;
         } | {
             /** @description The name of their open page. */
             client_id: string;
@@ -5545,7 +5550,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileVersion"];
+                    "application/json": components["schemas"]["OpenFileVersion"];
                 };
             };
             404: {

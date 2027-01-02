@@ -67,6 +67,9 @@ pub enum Change {
         /// Left out if several have changed.
         #[serde(skip_serializing_if = "Option::is_none")]
         id: Option<String>,
+        /// The revision that it has come to, if it is its content that has changed.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        revision: Option<i64>,
     },
     /// Someone writes in a file of a project that one is a member of. This one is all there is to know of it.
     Cursor {

@@ -60,7 +60,7 @@ impl Files {
         author_id: &str,
         message: &str,
         max_bytes: i64,
-    ) -> Result<Version, FileError> {
+    ) -> Result<OpenVersion, FileError> {
         let mut transaction = self.begin_change(project_id).await?;
         let content = find_file(&mut transaction, project_id, file_id)
             .await?
@@ -70,7 +70,7 @@ impl Files {
             && last.content == content
             && message.is_empty()
         {
-            return Ok(last.version);
+            return Ok(last);
         }
         let bytes = count_length(&content);
         check_room(&mut transaction, project_id, bytes, max_bytes).await?;
@@ -90,7 +90,7 @@ impl Files {
         .execute(&mut *transaction)
         .await?;
         transaction.commit().await?;
-        Ok(self.get_version(project_id, file_id, &id).await?.version)
+        self.get_version(project_id, file_id, &id).await
     }
 
     /// Lists the versions of a file, the newest first.

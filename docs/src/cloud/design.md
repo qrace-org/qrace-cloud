@@ -154,7 +154,7 @@ only what to ask for again, so nothing is shown there that the one who listens m
 | `notice` | There is a new notice, or one was read, taken back or is over | The one it is for |
 | `device` | The device `name`, or its calibration | Everyone |
 | `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
-| `file` | The file `id` of the project `project_id`, or several without an `id` | The members of the project |
+| `file` | The file `id` of the project `project_id`, or several without an `id`. With a `revision` it is the content alone | The members of the project |
 | `cursor` | Where `email` writes in the file `file_id`. The event has all there is: nothing is to be asked for | The members of the project |
 | `queue` | How many jobs wait for the device `device`. The cloud looks every five seconds | Everyone |
 | `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |

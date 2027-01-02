@@ -303,7 +303,7 @@ async fn a_version_is_made_when_something_has_changed_or_is_said() {
     let list = folder.read(&versions).await;
     let list = list["data"].as_array().unwrap();
     assert_eq!(list.len(), 3, "{list:?}");
-    assert!(list.contains(&named), "{list:?}");
+    assert!(list.iter().any(|version| version["id"] == named["id"]));
     assert_eq!(named["author"], "ada@example.com");
     let id = first["id"].as_str().unwrap();
     let old = folder.read(&format!("{versions}/{id}")).await;
@@ -341,15 +341,25 @@ async fn the_members_hear_what_changes_and_where_others_write() {
     folder
         .ask(Method::POST, &format!("{bell}/cursor"), cursor)
         .await;
+    let content = json!({"content": "x q;"});
+    folder
+        .ask(Method::PUT, &format!("{bell}/content"), content)
+        .await;
     folder.ask(Method::DELETE, &bell, json!({})).await;
 
     let shown = read_change(&of_ada.next().await.unwrap().unwrap());
     assert_eq!(shown["kind"], "cursor");
     assert_eq!(shown["email"], "ada@example.com");
     assert_eq!(shown["selection"], selection);
+    let changed = read_change(&of_ada.next().await.unwrap().unwrap());
+    assert_eq!(
+        (&changed["id"], &changed["revision"]),
+        (&json!(bell[1..]), &json!(1))
+    );
     let deleted = read_change(&of_ada.next().await.unwrap().unwrap());
     assert_eq!(deleted["kind"], "file");
     assert_eq!(deleted["id"], bell[1..]);
+    assert!(deleted.get("revision").is_none());
     let nothing = tokio::time::timeout(Duration::from_millis(200), of_eve.next()).await;
     assert!(nothing.is_err(), "{nothing:?}");
 }

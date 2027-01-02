@@ -208,8 +208,19 @@ impl Shared {
         let change = Change::File {
             project_id: project_id.to_owned(),
             id: id.map(str::to_owned),
+            revision: None,
         };
         Self::log_untold(self.tell_members_of(project_id, change).await);
+    }
+
+    /// Tells the members of a project who look that the content of a file has changed.
+    async fn tell_of_content(&self, file: &files::File) {
+        let change = Change::File {
+            project_id: file.project_id.clone(),
+            id: Some(file.id.clone()),
+            revision: Some(file.revision),
+        };
+        Self::log_untold(self.tell_members_of(&file.project_id, change).await);
     }
 }
 
@@ -441,7 +452,7 @@ pub async fn replace_content(
         .files
         .replace(&project_id, &id, &caller.user.id, &new.content, max_bytes)
         .await?;
-    shared.tell_of_file(&project_id, Some(&id)).await;
+    shared.tell_of_content(&file).await;
     Ok(Json(file.into()))
 }
 
@@ -502,7 +513,7 @@ pub async fn change_file(
         .files
         .change(&project_id, &id, &changes, max_bytes)
         .await?;
-    shared.tell_of_file(&project_id, Some(&id)).await;
+    shared.tell_of_content(&file).await;
     Ok(Json(file.into()))
 }
 
