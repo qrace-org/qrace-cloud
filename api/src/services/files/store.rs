@@ -66,15 +66,17 @@ impl Files {
         rows.iter().map(read_file).collect()
     }
 
-    /// Lists the files that a user changed last, and those of their own project, with what is in them.
+    /// Lists the files that a user changed last in the projects that they are in, and those of their own, with what is in them.
     ///
     /// # Errors
     ///
     /// Fails if the database does.
     pub async fn list_of_user(&self, user_id: &str) -> Result<Vec<OpenFile>, FileError> {
         let statement = format!(
-            "SELECT {COLUMNS}, content FROM files WHERE writer_id = $1 \
-             OR project_id IN (SELECT id FROM projects WHERE owner_id = $1 AND is_personal = 1) ORDER BY path"
+            "SELECT {COLUMNS}, content FROM files \
+             WHERE project_id IN (SELECT project_id FROM project_members WHERE user_id = $1) \
+             AND (writer_id = $1 \
+             OR project_id IN (SELECT id FROM projects WHERE owner_id = $1 AND is_personal = 1)) ORDER BY path"
         );
         let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
             .bind(user_id)

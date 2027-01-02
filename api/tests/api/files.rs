@@ -583,6 +583,33 @@ async fn files_are_in_the_data_of_their_writer_and_go_with_them() {
 }
 
 #[tokio::test]
+async fn files_of_a_project_that_one_has_left_are_not_in_ones_data() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let new = json!({"name": "Qubits", "owner_email": "root@example.com"});
+    let project = root.change(Method::POST, "/api/v1/projects", &new).await;
+    let id = project.json()["id"].as_str().unwrap().to_owned();
+    let members = format!("/api/v1/projects/{id}/members");
+    let email = json!({"email": "ada@example.com"});
+    root.change(Method::POST, &members, &email).await;
+    let common = Folder::open_of(&ada, &id);
+    let file = common.add_file("common.qasm", BELL).await;
+    common
+        .ask(Method::POST, &format!("{file}/versions"), json!({}))
+        .await;
+    let ada_id = ada.get("/api/v1/me").await.json()["id"].clone();
+    let member = format!("{members}/{}", ada_id.as_str().unwrap());
+    let left = ada.change(Method::DELETE, &member, &json!({})).await;
+    assert_eq!(left.status, StatusCode::NO_CONTENT, "{}", left.body);
+
+    let data = ada.get("/api/v1/me/data").await.json();
+
+    assert_eq!(data["files"], json!([]));
+    assert_eq!(data["file_versions"], json!([]));
+}
+
+#[tokio::test]
 async fn changes_of_a_day_ago_are_forgotten_and_the_file_stays() {
     let shared = SharedCloud::start().await;
     let ada = shared.sign_in("ada").await;

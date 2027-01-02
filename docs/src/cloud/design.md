@@ -184,10 +184,11 @@ only what to ask for again, so nothing is shown there that the one who listens m
 
 ## Privacy
 
-The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#privacy) needs and only its operator knows, and how
-long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
-all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. Their bookings come
-from the devices, and `missing_devices` names those that did not answer. An administrator can delete a user too.
+The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#privacy) needs and only its operator knows, and
+how long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
+all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. What they wrote in
+a project that they have left is not in it, as only members see its files. Their bookings come from the devices, and
+`missing_devices` names those that did not answer. An administrator can delete a user too.
 
 Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
 and all else that has their name. What they wrote in the files of other projects stays, without their name. Each device is asked

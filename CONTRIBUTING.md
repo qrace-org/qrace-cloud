@@ -59,7 +59,17 @@ schedule.
 | `runner`, if the executor changes | `cargo test --release --locked executor::recalibration -- --ignored`, a calibration through every node |
 | `docs` | `docs/build.sh`, which also checks the links and the drawings |
 
-**The pages in a browser** are tested against a cloud and a runner, which the tests start:
+**The pages in a browser** are tested against a cloud and a runner, which the tests start. This runs all three in the images of
+the CI, so it needs only Docker and the built pages:
+
+```shell
+(cd ui && npm ci && npm run build)
+ui/playwright/docker.sh
+```
+
+The name of a test after it, as `run` or `bookings`, runs that one only. If a test fails, its trace is in `ui/test-results`, and
+what the cloud and the runner logged is in `ui/test-results/programs`. To do without Docker, install the browser and build the
+programs:
 
 ```shell
 cd ui

@@ -24,6 +24,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**, **Runner**: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
   Before, it asked for the same minor version, which their versions do not have.
 
+### Fixed
+
+- **Cloud**: whoever has left a project no longer gets its files with the data about themselves. Before, they got those that they had
+  changed last, and the versions that they had made.
+
 ## [2027.1.0] - 2027-01-02
 
 The first release. The pages come from tergite-frontend's dashboard, the cloud from its server MSS, and the runner
