@@ -252,6 +252,13 @@ impl Keys {
         if deleted.rows_affected() == 0 {
             return Err(AccountError::NotFound("passphrase"));
         }
+        // Nothing opens these any more, and who has one counts as somebody who can open the project.
+        sqlx::query(
+            "UPDATE project_members SET sealed_key = NULL, known_key = NULL WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .execute(&mut *transaction)
+        .await?;
         lock_sessions(&mut transaction, user_id).await?;
         transaction.commit().await?;
         Ok(())

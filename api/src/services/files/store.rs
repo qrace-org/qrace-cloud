@@ -293,7 +293,11 @@ impl Files {
     }
 
     /// Begins a change to the files of a project. Another one waits until it is done, so what is read meanwhile stays true.
-    pub(super) async fn begin_change(
+    ///
+    /// # Errors
+    ///
+    /// Fails if the project has another key than when it was opened, or none any more, or if the database fails.
+    pub async fn begin_change(
         &self,
         project: &OpenProject,
     ) -> Result<Transaction<'static, Any>, FileError> {
@@ -524,7 +528,7 @@ fn read_file(row: &AnyRow, project: &OpenProject) -> Result<File, FileError> {
 }
 
 /// What the path of a file is, for who encrypts it.
-fn label_path(id: &str) -> String {
+pub(super) fn label_path(id: &str) -> String {
     format!("the path of file {id}")
 }
 

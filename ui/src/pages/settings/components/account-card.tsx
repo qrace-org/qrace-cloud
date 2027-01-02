@@ -23,7 +23,11 @@ import {
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteMe, meQuery } from "@/lib/api/auth";
+import { lostProjectsQuery } from "@/lib/api/encryption";
 import { projectsQuery } from "@/lib/api/projects";
+
+const DELETED =
+  "Your jobs, tokens, requests, bookings and personal project are deleted, and only records without your name stay.";
 
 /** Says who one is here, and deletes the account. */
 export function AccountCard() {
@@ -54,9 +58,10 @@ export function AccountCard() {
 function DeleteAccount({ userId }: DeleteAccountProps) {
   const navigate = useNavigate();
   const { data: projects } = useSuspenseQuery(projectsQuery);
-  const owned = projects
-    .filter(({ is_personal, owner_id }) => !is_personal && owner_id === userId)
-    .map(({ name }) => `“${name}”`);
+  const { data: lost } = useSuspenseQuery(lostProjectsQuery);
+  const owned = projects.filter(
+    ({ is_personal, owner_id }) => !is_personal && owner_id === userId,
+  );
   const trigger = (
     <Button variant="destructive-outline" aria-label="Delete account">
       <Trash2 className="mr-2 h-4 w-4" />
@@ -75,7 +80,7 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
       <ConfirmDialog
         trigger={trigger}
         title="Transfer projects"
-        description={`Transfer or delete ${owned.join(", ")} first.`}
+        description={`Transfer or delete ${listNames(owned)} first.`}
         confirmText="View"
         onConfirm={async () => navigate("/projects")}
       />
@@ -85,12 +90,21 @@ function DeleteAccount({ userId }: DeleteAccountProps) {
     <ConfirmDialog
       trigger={trigger}
       title="Delete account?"
-      description="Your jobs, tokens, requests, bookings and personal project are deleted, and only records without your name stay."
+      description={lost.length > 0 ? `${DELETED} ${describeLoss(lost)}` : DELETED}
       confirmText="Delete"
       isDestructive
       onConfirm={handleDelete}
     />
   );
+}
+
+/** Says which projects nobody can open once the account is gone. */
+function describeLoss(projects: { name: string }[]) {
+  return `You are the last one who can open ${listNames(projects)}: confirm another member there first, or nobody can open what is in it again.`;
+}
+
+function listNames(projects: { name: string }[]) {
+  return projects.map(({ name }) => `“${name}”`).join(", ");
 }
 
 interface DeleteAccountProps {

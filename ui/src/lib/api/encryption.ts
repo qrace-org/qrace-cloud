@@ -39,6 +39,20 @@ export function getEncryptionQuery(projectId: string) {
   });
 }
 
+/** Encrypts a project with all that is in it, or stores it in the clear again. Only its owner may. */
+export async function setEncryption(projectId: string, is_encrypted: boolean) {
+  await client.PUT("/projects/{id}/encryption", {
+    params: { path: { id: projectId } },
+    body: { is_encrypted },
+  });
+}
+
+/** The encrypted projects of others that nobody could open any more if one deleted one's account now. */
+export const lostProjectsQuery = queryOptions({
+  queryKey: ["lost-projects"],
+  queryFn: async () => (await client.GET("/me/lost-projects")).data!,
+});
+
 /** Gives a member what opens a project, once one has compared the code of their key with them. */
 export async function confirmMember(
   projectId: string,

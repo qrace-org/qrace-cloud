@@ -10,29 +10,21 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
-import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyableCode } from "@/components/ui/copyable-code";
 import { ErrorText } from "@/components/ui/error-text";
-import { Form } from "@/components/ui/form";
-import { FormRow } from "@/components/ui/form-row";
-import { Input } from "@/components/ui/input";
+import { UnlockForm } from "@/components/unlock-form";
 import {
   acceptKey,
   type Encryption,
   getEncryptionQuery,
 } from "@/lib/api/encryption";
-import { passphraseQuery, sendPassphrase } from "@/lib/api/passphrase";
 import type { Project } from "@/lib/api/projects";
-import { z } from "@/lib/zod";
-
-const SCHEMA = z.object({ passphrase: z.string().min(1, "Required") });
 
 /** Shows what is in a project, or if it is encrypted and not open to one yet, what to do about that. */
 export function ProjectLock({ project, children }: Props) {
@@ -76,6 +68,12 @@ function NextStep({ projectId, encryption }: NextStepProps) {
       return (
         <ProjectCode projectId={projectId} code={encryption.project_code!} />
       );
+    case "unopened":
+      return (
+        <p className="text-center text-sm text-muted-foreground">
+          The owner of the project has to open it first
+        </p>
+      );
     default:
       return (
         <CopyableCode
@@ -90,48 +88,6 @@ function NextStep({ projectId, encryption }: NextStepProps) {
 interface NextStepProps {
   projectId: string;
   encryption: Encryption;
-}
-
-/** Takes one's passphrase, which opens all of one's encrypted projects in this browser. */
-function UnlockForm() {
-  const queryClient = useQueryClient();
-  const form = useForm({
-    resolver: zodResolver(SCHEMA),
-    defaultValues: { passphrase: "" },
-  });
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: ({ passphrase }: z.infer<typeof SCHEMA>) =>
-      sendPassphrase(passphrase),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["encryption"] }),
-        // those of encrypted projects have their names and results now
-        queryClient.invalidateQueries({ queryKey: ["jobs"] }),
-        queryClient.invalidateQueries(passphraseQuery),
-      ]),
-    // what one has typed is not to stay in memory
-    gcTime: 0,
-    networkMode: "always",
-  });
-
-  return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit((input) => mutate(input))}
-        className="grid gap-4"
-      >
-        <FormRow control={form.control} name="passphrase" label="Passphrase">
-          {(field) => (
-            <Input {...field} type="password" autoComplete="current-password" />
-          )}
-        </FormRow>
-        <ErrorText error={error} />
-        <Button type="submit" disabled={isPending}>
-          Unlock
-        </Button>
-      </form>
-    </Form>
-  );
 }
 
 /** The code of a project's key, which one accepts once a member sees the same. */

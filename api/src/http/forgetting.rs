@@ -98,6 +98,7 @@ impl Shared {
     /// Waits for nothing more of devices that were deleted: their open jobs fail, and they are not told whom to forget.
     pub(super) async fn leave_deleted_devices(&self) -> Result<(), ApiError> {
         self.jobs.leave_deleted_devices().await?;
+        self.clear_copies.leave_deleted_devices().await?;
         Ok(self.erasures.leave_deleted_devices().await?)
     }
 

@@ -145,7 +145,7 @@ impl Shared {
         if self.jobs.get(&job.id).await?.data != Data::Kept {
             return Err(ApiError::NotFound("data of this job"));
         }
-        Ok(self.job_files.data_of(&job.id))
+        Ok(self.job_files.data_of(&job.id, job.is_encrypted()))
     }
 }
 

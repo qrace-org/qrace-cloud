@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { JobLock } from "@/components/job-lock";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -56,6 +57,7 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
         <div className="flex items-center gap-3">
           <h2 className="font-medium [overflow-wrap:anywhere]">
             {getJobName(job)}
+            <JobLock job={job} />
           </h2>
           <StatusBadge status={job.status} />
         </div>

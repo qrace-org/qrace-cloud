@@ -331,6 +331,6 @@ fn read_change(row: &AnyRow, project: &OpenProject, file_id: &str) -> Result<Cha
 }
 
 /// What the change to a file is that made a revision of it, for who encrypts it.
-fn label_change(file_id: &str, revision: i64) -> String {
+pub(super) fn label_change(file_id: &str, revision: i64) -> String {
     format!("the change to file {file_id} that made revision {revision}")
 }

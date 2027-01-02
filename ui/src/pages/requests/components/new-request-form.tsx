@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
@@ -21,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { SelectInput } from "@/components/ui/select-input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentProject } from "@/hooks/use-current-project";
 import {
@@ -60,6 +62,7 @@ const SCHEMA = z.discriminatedUnion("kind", [
     kind: z.literal("new-project"),
     name: TEXT,
     description: z.string(),
+    isEncrypted: z.boolean(),
     minutes: MINUTES,
     reason: TEXT,
   }),
@@ -93,6 +96,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
       projectId: isMine && !isInvited ? "" : (projectId ?? ""),
       name: "",
       description: "",
+      isEncrypted: false,
       minutes: 60,
       mebibytes: 20,
       reason: "",
@@ -132,9 +136,9 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
                 <SelectInput
                   {...field}
                   placeholder="Select…"
-                  options={projects.map(({ id, name }) => ({
-                    value: id,
-                    text: name,
+                  options={projects.map((project) => ({
+                    value: project.id,
+                    text: <ProjectName project={project} />,
                   }))}
                 />
               )}
@@ -179,6 +183,16 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
                   maxLength={MAX_TEXT}
                   placeholder="Optional"
                 />
+              )}
+            </FormRow>
+            <FormRow
+              control={form.control}
+              name="isEncrypted"
+              label="Encryption"
+              info={EXPLANATIONS.encryption}
+            >
+              {({ value, onChange, ...field }) => (
+                <Switch {...field} checked={value} onCheckedChange={onChange} />
               )}
             </FormRow>
           </>
@@ -243,8 +257,14 @@ function makeRequest(values: Values): NewRequest {
       return { reason, wish };
     }
     case "new-project": {
-      const { name, description, minutes } = values;
-      const wish = { kind, name, description, qpu_seconds: minutes * 60 };
+      const { name, description, minutes, isEncrypted } = values;
+      const wish = {
+        kind,
+        name,
+        description,
+        qpu_seconds: minutes * 60,
+        is_encrypted: isEncrypted,
+      };
       return { reason, wish };
     }
     case "membership":

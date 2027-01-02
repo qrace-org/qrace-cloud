@@ -12,7 +12,7 @@
 
 //! Files that are encrypted in pieces, each by itself, so that one can be read without the others.
 
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 
 use zeroize::Zeroizing;
 
@@ -153,19 +153,39 @@ impl<R: Read + Seek> Seek for SealedReader<R> {
 
 /// Encrypts a whole file.
 pub(super) fn seal_file(key: &Key, content: &[u8], label: &str) -> Vec<u8> {
-    let size = usize::try_from(PIECE_BYTES).expect("a piece is short");
     let mut sealed = Vec::with_capacity(content.len() + content.len() / 1024 + 64);
-    let mut pieces = content.chunks(size).peekable();
+    seal_stream(key, content, &mut sealed, label).expect("the memory takes all");
+    sealed
+}
+
+/// Encrypts a whole file, and keeps two pieces of it in memory.
+pub(super) fn seal_stream(
+    key: &Key,
+    mut content: impl Read,
+    mut sealed: impl Write,
+    label: &str,
+) -> io::Result<()> {
+    let mut piece = take_piece(&mut content)?;
     let mut number = 0;
     loop {
-        let piece = pieces.next().unwrap_or_default();
-        let is_last = pieces.peek().is_none();
-        sealed.extend_from_slice(&key.seal_bytes(piece, &label_piece(label, number, is_last)));
+        let next = take_piece(&mut content)?;
+        let is_last = next.is_empty();
+        sealed.write_all(&key.seal_bytes(&piece, &label_piece(label, number, is_last)))?;
         if is_last {
-            return sealed;
+            return Ok(());
         }
+        piece = next;
         number += 1;
     }
+}
+
+/// Reads the next piece of a file that is not encrypted. It is empty at the end.
+fn take_piece(content: &mut impl Read) -> io::Result<Zeroizing<Vec<u8>>> {
+    // All of its room at once, as what a longer one leaves behind is not wiped.
+    let size = usize::try_from(PIECE_BYTES).expect("a piece is short");
+    let mut piece = Zeroizing::new(Vec::with_capacity(size + 1));
+    content.take(PIECE_BYTES).read_to_end(&mut piece)?;
+    Ok(piece)
 }
 
 /// So no piece can be left out, or put in place of another.

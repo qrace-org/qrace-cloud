@@ -31,12 +31,14 @@ const OWNED = { ...PERSONAL, id: "2", name: "Chemistry", is_personal: false };
 const JOINED = { ...OWNED, id: "3", name: "Physics", owner_id: "hedy" };
 
 let projects: object[];
+let lost: object[];
 let sent: unknown[];
 let isMailSent: boolean;
 let isPassphraseSet: boolean;
 
 beforeEach(() => {
   projects = [PERSONAL, JOINED];
+  lost = [];
   sent = [];
   isMailSent = true;
   isPassphraseSet = false;
@@ -54,6 +56,7 @@ beforeEach(() => {
       "/me": { id: "grace", email: "grace@example.com", is_in_statistics: true },
       "/me/mail": { is_sent: isMailSent, refused: ["time"] },
       "/projects": { data: projects },
+      "/me/lost-projects": lost,
       "/me/passphrase": { is_set: isPassphraseSet, is_unlocked: false },
     };
     return new Response(JSON.stringify(answers[path]));
@@ -151,6 +154,17 @@ it("deletes the account once one confirms", async () => {
 
   await vi.waitFor(() => expect(window.location.assign).toHaveBeenCalledWith("/login"));
   expect(sent).toEqual(["delete /me"]);
+});
+
+it("names the projects that nobody can open once the account is gone", async () => {
+  lost = [{ id: "3", name: "Physics" }];
+  renderPage();
+
+  await userEvent.click(await screen.findByRole("button", { name: "Delete account" }));
+
+  const warning = /last one who can open “Physics”: confirm another member there first/;
+  expect(screen.getByText(warning)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
 });
 
 it("sends an owner to give their projects away first", async () => {

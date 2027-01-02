@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, SquarePen, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
@@ -33,6 +34,7 @@ import { makeRequestAddress } from "@/lib/wishes";
 import { ProjectLock } from "@/components/project-lock";
 import { ProjectMembers } from "@/components/project-members";
 import { EditProjectForm } from "./edit-project-form";
+import { EncryptionItem } from "./encryption-item";
 import { ProjectKey } from "./project-key";
 
 /** Shows a project in the panel at the side, with its members, and what one may do with it. */
@@ -60,7 +62,7 @@ export function ProjectSummary({ project, myId }: Props) {
   return (
     <div className="grid gap-6">
       <header className="grid gap-2">
-        <RecordTitle kind="Project" name={project.name} />
+        <RecordTitle kind="Project" name={<ProjectName project={project} />} />
         {project.description && (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {project.description}
@@ -83,6 +85,7 @@ export function ProjectSummary({ project, myId }: Props) {
             <RequestLink kind="pulses" projectId={project.id} />
           )}
         </DetailItem>
+        <EncryptionItem project={project} isOwner={isOwner} />
         <DetailItem label="Created">
           <RelativeTime time={project.created_at} />
         </DetailItem>

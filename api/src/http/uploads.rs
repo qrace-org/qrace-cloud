@@ -205,7 +205,7 @@ pub async fn get_data(
     if shared.jobs.get(&job.id).await?.data != Data::Kept {
         return Err(ApiError::NotFound("data of this job"));
     }
-    let path = shared.job_files.data_of(&job.id);
+    let path = shared.job_files.data_of(&job.id, job.is_encrypted());
     if let Some(key) = key {
         let (file, kind) = (
             Download::open_kept(&path).await?,
@@ -242,7 +242,7 @@ pub async fn get_circuits(
         return Err(ApiError::NotFound("circuit in this job yet"));
     }
     let (path, name) = (
-        shared.job_files.circuits_of(&job.id),
+        shared.job_files.circuits_of(&job.id, job.is_encrypted()),
         format!("{}.json", job.id),
     );
     if let Some(key) = key {

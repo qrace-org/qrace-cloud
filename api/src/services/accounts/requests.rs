@@ -21,7 +21,7 @@ use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
 use crate::services::accounts::projects::{
-    Projects, insert_member, insert_project, to_microseconds, to_seconds,
+    Projects, await_encryption, insert_member, insert_project, to_microseconds, to_seconds,
 };
 use crate::services::accounts::users::User;
 
@@ -42,6 +42,8 @@ pub enum Wish {
         name: String,
         description: String,
         qpu_seconds: f64,
+        /// Whether it is encrypted from its start.
+        is_encrypted: bool,
     },
     /// More time for a project of theirs.
     Time {
@@ -241,13 +243,20 @@ impl Requests {
             } => (Some(name.as_str()), Some(description.as_str())),
             _ => (None, None),
         };
+        let is_encrypted = matches!(
+            wish,
+            Wish::NewProject {
+                is_encrypted: true,
+                ..
+            }
+        );
         let id = Uuid::new_v4().to_string();
         let now = Utc::now();
         let mut transaction = self.db.begin().await?;
         check_number(&mut transaction, user, wish, now).await?;
         sqlx::query(
             "INSERT INTO requests (id, user_id, kind, project_id, name, description, qpu_us, file_bytes, reason, status, \
-             created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10)",
+             created_at, is_encrypted) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10, $11)",
         )
         .bind(&id)
         .bind(&user.id)
@@ -259,6 +268,7 @@ impl Requests {
         .bind(wish.file_bytes())
         .bind(reason)
         .bind(to_millis(now))
+        .bind(i64::from(is_encrypted))
         .execute(&mut *transaction)
         .await?;
         transaction.commit().await?;
@@ -509,7 +519,10 @@ async fn grant(
 ) -> Result<(), AccountError> {
     match &request.wish {
         Wish::NewProject {
-            name, description, ..
+            name,
+            description,
+            is_encrypted,
+            ..
         } => {
             let project_id = insert_project(
                 transaction,
@@ -520,6 +533,9 @@ async fn grant(
                 false,
             )
             .await?;
+            if *is_encrypted {
+                await_encryption(transaction, &project_id).await?;
+            }
             sqlx::query("UPDATE requests SET project_id = $1 WHERE id = $2")
                 .bind(project_id)
                 .bind(&request.id)
@@ -588,6 +604,7 @@ fn read_wish(row: &AnyRow, kind: &str) -> Result<Wish, sqlx::Error> {
             name: row.try_get("name")?,
             description: row.try_get("description")?,
             qpu_seconds: get_seconds()?,
+            is_encrypted: row.try_get::<i64, _>("is_encrypted")? != 0,
         }),
         "time" => Ok(Wish::Time {
             project_id: row.try_get("project_id")?,

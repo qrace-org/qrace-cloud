@@ -28,4 +28,5 @@ mod registrations;
 mod requests;
 mod server;
 mod strangers;
+mod switching;
 mod upkeep;

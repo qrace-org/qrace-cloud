@@ -12,14 +12,16 @@
 
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { ProjectName } from "@/components/project-name";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import type { Project } from "@/lib/api/projects";
 import { getTokenStatus, type Token } from "@/lib/api/tokens";
 import { formatDay } from "@/lib/time";
 
-/** A token, with the name of its project. */
-export type TokenRow = Token & { project: string };
+/** A token, with its project if it has one. */
+export type TokenRow = Token & { project?: Project };
 
 export const COLUMNS: ColumnDef<TokenRow>[] = [
   {
@@ -28,8 +30,11 @@ export const COLUMNS: ColumnDef<TokenRow>[] = [
     cell: ({ row }) => <span className="font-medium">{row.original.title}</span>,
   },
   {
-    accessorKey: "project",
+    id: "project",
+    accessorFn: ({ project }) => project?.name ?? "None",
     header: ({ column }) => <SortHeader label="Project" column={column} />,
+    cell: ({ row: { original } }) =>
+      original.project ? <ProjectName project={original.project} /> : "None",
   },
   {
     accessorKey: "created_at",

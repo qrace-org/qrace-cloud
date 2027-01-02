@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
+use crate::services::accounts::project_keys::check_may_leave;
 use crate::services::accounts::users::{User, read_user};
 
 const MICROSECONDS: f64 = 1e6;
@@ -27,7 +28,8 @@ const FOR_OWNER: &str = "only the owner of the project may do that";
 
 /// Begins what reads projects with [`read_project`].
 const SELECT: &str = "SELECT projects.*, (SELECT COUNT(*) FROM project_members WHERE project_id = projects.id) \
-    AS member_count, (SELECT COUNT(*) FROM project_keys WHERE project_id = projects.id) AS key_count FROM projects";
+    AS member_count, (SELECT COUNT(*) FROM project_keys WHERE project_id = projects.id) AS key_count, \
+    (SELECT COUNT(*) FROM clear_copies WHERE project_id = projects.id) AS copy_count FROM projects";
 
 /// A group of users with time on the devices.
 #[derive(Debug, Clone, PartialEq)]
@@ -45,6 +47,8 @@ pub struct Project {
     pub is_pulse_allowed: bool,
     /// Whether only its members can open what is in it.
     pub is_encrypted: bool,
+    /// Whether jobs from before it was encrypted are still stored in the clear somewhere.
+    pub has_clear_copies: bool,
     /// The time left on the devices, which its last job may have made negative.
     pub qpu_seconds: f64,
     /// What it may keep as files beyond the limit that each project has.
@@ -95,6 +99,18 @@ impl Projects {
     ) -> Result<Project, AccountError> {
         self.insert(name, description, owner_id, qpu_seconds, false)
             .await
+    }
+
+    /// Has a new project be encrypted before anything is stored in it, once its owner opens it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn await_encryption(&self, id: &str) -> Result<Project, AccountError> {
+        let mut transaction = self.db.begin().await?;
+        await_encryption(&mut transaction, id).await?;
+        transaction.commit().await?;
+        self.get(id).await
     }
 
     /// Gives a user the project that is theirs alone, if they have none yet.
@@ -445,7 +461,7 @@ impl Projects {
     ///
     /// # Errors
     ///
-    /// Fails if they are its owner.
+    /// Fails if they are its owner, or the last one who can open it.
     pub async fn remove_member(&self, id: &str, user_id: &str) -> Result<(), AccountError> {
         let mut transaction = self.db.begin().await?;
         if lock_owner(&mut transaction, id).await? == user_id {
@@ -453,6 +469,7 @@ impl Projects {
                 "the owner of a project is a member of it".to_owned(),
             ));
         }
+        check_may_leave(&mut transaction, id, user_id).await?;
         for statement in [
             "DELETE FROM tokens WHERE project_id = $1 AND user_id = $2",
             "DELETE FROM project_members WHERE project_id = $1 AND user_id = $2",
@@ -521,6 +538,18 @@ pub(crate) async fn insert_project(
     .map_err(name_conflict)?;
     insert_member(&mut **transaction, &id, owner_id).await?;
     Ok(id)
+}
+
+/// Has a new project be encrypted before anything is stored in it.
+pub(crate) async fn await_encryption(
+    transaction: &mut Transaction<'static, Any>,
+    id: &str,
+) -> Result<(), AccountError> {
+    sqlx::query("UPDATE projects SET is_encryption_awaited = 1 WHERE id = $1")
+        .bind(id)
+        .execute(&mut **transaction)
+        .await?;
+    Ok(())
 }
 
 /// Refuses a new owner whom a user may not choose: an administrator only gives a project whose owner is disabled to a member.
@@ -635,7 +664,9 @@ fn read_project(row: &AnyRow) -> Result<Project, sqlx::Error> {
         is_personal: row.try_get::<i64, _>("is_personal")? != 0,
         is_active: row.try_get::<i64, _>("is_active")? != 0,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
-        is_encrypted: row.try_get::<i64, _>("key_count")? != 0,
+        is_encrypted: row.try_get::<i64, _>("key_count")? != 0
+            || row.try_get::<i64, _>("is_encryption_awaited")? != 0,
+        has_clear_copies: row.try_get::<i64, _>("copy_count")? != 0,
         qpu_seconds: to_seconds(row.try_get("qpu_us")?),
         extra_file_bytes: row.try_get("extra_file_bytes")?,
         member_count: row.try_get("member_count")?,

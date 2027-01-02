@@ -13,6 +13,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
@@ -39,7 +40,9 @@ export function TokenSummary({ token }: Props) {
         <DetailItem label="Status">
           <StatusBadge status={getTokenStatus(token)} />
         </DetailItem>
-        <DetailItem label="Project">{token.project}</DetailItem>
+        <DetailItem label="Project">
+          {token.project ? <ProjectName project={token.project} /> : "None"}
+        </DetailItem>
         <DetailItem label="Created">
           <RelativeTime time={token.created_at} />
         </DetailItem>

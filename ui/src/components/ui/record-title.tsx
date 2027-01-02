@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 
+import type { ReactNode } from "react";
 import { SheetTitle } from "@/components/ui/sheet";
 
 /** The title of a panel that shows something with a name that somebody gave it. What it is stands above. */
@@ -28,5 +29,5 @@ export function RecordTitle({ kind, name }: Props) {
 interface Props {
   /** What it is, as "Project". */
   kind: string;
-  name: string;
+  name: ReactNode;
 }

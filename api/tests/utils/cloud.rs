@@ -28,7 +28,6 @@ use tokio::net::TcpListener;
 use tower::ServiceExt;
 
 use crate::utils::database::TestDatabase;
-use crate::utils::encryption::encrypt_project;
 use crate::utils::runner::PUBLIC_KEY;
 
 const CLOUD_KEY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/cloud-key.pem");
@@ -127,7 +126,8 @@ impl TestCloud {
         let kinds = std::fs::read_dir(self.folder.path().join(name)).unwrap();
         let files = kinds.flat_map(|kind| std::fs::read_dir(kind.unwrap().path()).unwrap());
         files
-            .map(|file| std::fs::read(file.unwrap().path()).unwrap())
+            // One may just have been removed.
+            .filter_map(|file| std::fs::read(file.unwrap().path()).ok())
             .collect()
     }
 
@@ -148,11 +148,6 @@ impl TestCloud {
         let db = Db::connect(&self.database.url).await.unwrap();
         sqlx::query(statement).execute(db.pool()).await.unwrap();
         db.close().await;
-    }
-
-    /// Encrypts a project, with the keys that its owner has opened in a browser.
-    pub async fn encrypt(&self, project_id: &str, cookie: &str) {
-        encrypt_project(&self.database.url, project_id, cookie).await;
     }
 
     /// Reads what statements give, each one text in a row, behind the back of the cloud.

@@ -243,7 +243,7 @@ pub(super) async fn insert_version(
     .bind(&id)
     .bind(&file.id)
     .bind(&file.project_id)
-    .bind(project.seal(&version.content, &label_content(&file.id, &id)))
+    .bind(project.seal(&version.content, &label_version(&file.id, &id)))
     .bind(count_length(&version.content))
     .bind(project.seal(&version.message, &label_message(&file.id, &id)))
     .bind(author_id)
@@ -275,7 +275,7 @@ async fn find_last(
 /// A version with its content from its row.
 fn read_open_version(row: &AnyRow, project: &OpenProject) -> Result<OpenVersion, FileError> {
     let version = read_version(row, project)?;
-    let label = label_content(&version.file_id, &version.id);
+    let label = label_version(&version.file_id, &version.id);
     Ok(OpenVersion {
         content: project.open(row.try_get("content")?, &label)?,
         version,
@@ -297,11 +297,11 @@ fn read_version(row: &AnyRow, project: &OpenProject) -> Result<Version, FileErro
 }
 
 /// What the content of a version is, for who encrypts it.
-fn label_content(file_id: &str, id: &str) -> String {
+pub(super) fn label_version(file_id: &str, id: &str) -> String {
     format!("the content of version {id} of file {file_id}")
 }
 
 /// What the message of a version is, for who encrypts it.
-fn label_message(file_id: &str, id: &str) -> String {
+pub(super) fn label_message(file_id: &str, id: &str) -> String {
     format!("the message of version {id} of file {file_id}")
 }

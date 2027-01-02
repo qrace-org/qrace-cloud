@@ -15,6 +15,7 @@
 export const EXPLANATIONS = {
   pulses:
     "Jobs may set the microwave pulses themselves, instead of using gates",
+  encryption: "Only the members can open its files, jobs and results",
   T1: "How long a qubit stays 1 before it falls back to 0",
   T2: "How long a qubit keeps a superposition of 0 and 1",
 };

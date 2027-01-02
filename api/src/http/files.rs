@@ -22,12 +22,13 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::Shared;
 use super::body::{Body, check_length};
 use super::caller::Caller;
 use super::events::Change;
+use super::{Shared, write_note};
 use crate::error::{ApiError, ErrorBody};
-use crate::services::accounts::OpenProject;
+use crate::libs::db::DbError;
+use crate::services::accounts::{OpenProject, User};
 use crate::services::files::{self, NewChanges, NewFile, TextChange, write_archive};
 
 /// The largest body with the content of a file, in bytes. JSON takes more of them for some letters than the file does.
@@ -209,6 +210,28 @@ impl From<files::Change> for FileChange {
 }
 
 impl Shared {
+    /// Writes down who deleted something in a project: by its path, or by the ids of its files if nobody but members may read that.
+    async fn note_deletion(
+        &self,
+        user: &User,
+        action: &str,
+        project: &OpenProject,
+        path: &str,
+        ids: &[&str],
+    ) -> Result<(), ApiError> {
+        if !project.is_encrypted()
+            // Whoever encrypts it meanwhile waits, and then hides the path. Whoever has done so since is a conflict here.
+            && let Ok(mut unchanged) = self.files.begin_change(project).await
+        {
+            let subject = format!("{} {path}", project.id());
+            write_note(&mut *unchanged, &user.id, action, &subject).await?;
+            unchanged.commit().await.map_err(DbError::from)?;
+            return Ok(());
+        }
+        let subject = format!("{} {}", project.id(), ids.join(" "));
+        Ok(self.note(user, action, &subject).await?)
+    }
+
     /// What the files of a project may have together: what all projects may, and what this one was given.
     pub(super) async fn get_max_file_bytes(&self, project_id: &str) -> Result<i64, ApiError> {
         let project = self.projects.get(project_id).await?;
@@ -373,8 +396,8 @@ pub async fn delete_folder(
     let project = shared.open_project(&caller, &project_id).await?;
     let files = shared.files.delete_folder(&project, &folder).await?;
     let ids: Vec<&str> = files.iter().map(|file| file.id.as_str()).collect();
-    let subject = name_subject(&project, &folder, &ids);
-    shared.note(&caller.user, "delete-folder", &subject).await?;
+    let note = shared.note_deletion(&caller.user, "delete-folder", &project, &folder, &ids);
+    note.await?;
     shared.tell_of_file(&project_id, None).await;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -444,8 +467,9 @@ pub async fn delete_file(
 ) -> Result<StatusCode, ApiError> {
     let project = shared.open_project(&caller, &project_id).await?;
     let file = shared.files.delete(&project, &id).await?;
-    let subject = name_subject(&project, &file.path, &[&file.id]);
-    shared.note(&caller.user, "delete-file", &subject).await?;
+    let ids = [file.id.as_str()];
+    let note = shared.note_deletion(&caller.user, "delete-file", &project, &file.path, &ids);
+    note.await?;
     shared.tell_of_file(&project_id, Some(&id)).await;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -571,14 +595,4 @@ pub async fn show_cursor(
     };
     shared.tell_members_of(&project_id, change).await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-/// Names what is deleted in a project for the audit: by its path, or by the ids of its files if nobody else may read that.
-fn name_subject(project: &OpenProject, path: &str, ids: &[&str]) -> String {
-    let name = if project.is_encrypted() {
-        ids.join(" ")
-    } else {
-        path.to_owned()
-    };
-    format!("{} {name}", project.id())
 }

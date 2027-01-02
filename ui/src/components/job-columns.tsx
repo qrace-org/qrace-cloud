@@ -12,6 +12,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
+import { JobLock } from "@/components/job-lock";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -25,12 +26,15 @@ export const JOB_COLUMNS: ColumnDef<Job>[] = [
     accessorFn: getJobName,
     header: ({ column }) => <SortHeader label="Name" column={column} />,
     cell: ({ row }) => (
-      <Link
-        to={`/run?job=${row.original.job_id}`}
-        className="font-medium underline-offset-4 hover:underline"
-      >
-        {getJobName(row.original)}
-      </Link>
+      <>
+        <Link
+          to={`/run?job=${row.original.job_id}`}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {getJobName(row.original)}
+        </Link>
+        <JobLock job={row.original} />
+      </>
     ),
   },
   {

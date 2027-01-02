@@ -35,6 +35,7 @@ mod registrations;
 mod requests;
 mod runners;
 mod statistics;
+mod switching;
 mod telling;
 mod tokens;
 mod upkeep;
@@ -77,7 +78,8 @@ use crate::libs::db::{Db, DbError};
 use crate::limiter::{Limiter, Turns};
 use crate::services::accounts::login::Logins;
 use crate::services::accounts::{
-    AccountError, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens, User, Users,
+    AccountError, ClearCopies, Erasures, Keys, ProjectKeys, Projects, Requests, Sessions, Tokens,
+    User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
 use crate::services::files::Files;
@@ -136,6 +138,7 @@ struct Shared {
     keys: Keys,
     project_keys: ProjectKeys,
     erasures: Erasures,
+    clear_copies: ClearCopies,
     projects: Projects,
     files: Files,
     tokens: Tokens,
@@ -201,15 +204,7 @@ impl Shared {
 
     /// Writes down who did what, by the id of a user or as the cloud itself.
     async fn note_of(&self, actor: &str, action: &str, subject: &str) -> Result<(), DbError> {
-        sqlx::query("INSERT INTO audit (id, happened_at, actor, action, subject) VALUES ($1, $2, $3, $4, $5)")
-            .bind(Uuid::new_v4().to_string())
-            .bind(to_millis(Utc::now()))
-            .bind(actor)
-            .bind(action)
-            .bind(subject)
-            .execute(self.db.pool())
-            .await?;
-        Ok(())
+        write_note(self.db.pool(), actor, action, subject).await
     }
 }
 
@@ -254,6 +249,7 @@ impl Cloud {
             keys: Keys::new(db.clone()),
             project_keys: ProjectKeys::new(db.clone()),
             erasures: Erasures::new(db.clone()),
+            clear_copies: ClearCopies::new(db.clone()),
             projects: Projects::new(db.clone()),
             files: Files::new(db.clone()),
             tokens: Tokens::new(db.clone()),
@@ -442,6 +438,7 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(projects::list_members, projects::add_member))
         .routes(routes!(projects::remove_member))
         .routes(routes!(encryption::get_encryption))
+        .routes(routes!(encryption::list_lost_projects))
         .routes(routes!(encryption::confirm_member))
         .routes(routes!(encryption::accept_key))
         .routes(routes!(encryption::accept_device))
@@ -515,6 +512,7 @@ fn list_file_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(uploads::get_circuits))
         .routes(routes!(measurements::list))
         .routes(routes!(measurements::get))
+        .routes(routes!(switching::set_encryption))
 }
 
 /// Ends a request that takes longer than this.
@@ -565,6 +563,26 @@ async fn tell_what_changed(shared: Arc<Shared>) {
         times.tick().await;
         shared.tell_what_changed().await;
     }
+}
+
+/// Writes into the audit who did what, by the id of a user or as the cloud itself.
+async fn write_note(
+    database: impl sqlx::AnyExecutor<'_>,
+    actor: &str,
+    action: &str,
+    subject: &str,
+) -> Result<(), DbError> {
+    sqlx::query(
+        "INSERT INTO audit (id, happened_at, actor, action, subject) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(Uuid::new_v4().to_string())
+    .bind(to_millis(Utc::now()))
+    .bind(actor)
+    .bind(action)
+    .bind(subject)
+    .execute(database)
+    .await?;
+    Ok(())
 }
 
 /// Sends the mail of the notices, if there is a server for it.

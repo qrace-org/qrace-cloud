@@ -612,6 +612,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/lost-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the encrypted projects of others that nobody could open any more if one deleted oneself now. */
+        get: operations["list_lost_projects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/mail": {
         parameters: {
             query?: never;
@@ -850,7 +867,13 @@ export interface paths {
         };
         /** Tells how a project is encrypted, and what one still has to do to open it. */
         get: operations["get_encryption"];
-        put?: never;
+        /**
+         * Encrypts a project with all that is in it, or stores it in the clear again. For its owner.
+         * @description No job of the project may wait or run, nor a device still have what one measured. If it is encrypted, only its owner opens it until
+         *     they have confirmed the other members. Its jobs are encrypted one after the other, and its devices delete what they have of them as
+         *     soon as each is online. Tokens that were made before do not open it.
+         */
+        put: operations["set_encryption"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1109,7 +1132,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Takes a member out of a project, with their tokens for it. For its owner, and for the member. */
+        /**
+         * Takes a member out of a project, with their tokens for it. For its owner, and for the member.
+         * @description The last one who can open an encrypted project stays, and confirms another member first.
+         */
         delete: operations["remove_member"];
         options?: never;
         head?: never;
@@ -1651,6 +1677,8 @@ export interface components {
              *     Empty if one cannot open the project.
              */
             changed_devices: components["schemas"]["ChangedDevice"][];
+            /** @description The devices that still have jobs from before the project was encrypted. Each deletes them as soon as it is online. */
+            devices_with_copies: string[];
             is_encrypted: boolean;
             obstacle?: components["schemas"]["Obstacle"] | null;
             /** @description The code of one's own key, for another member to compare it with what they see. Only while one waits for that. */
@@ -1659,6 +1687,10 @@ export interface components {
             project_code?: string | null;
             /** @description The members who wait until one confirms their key. Empty if one cannot open the project. */
             waiting: components["schemas"]["WaitingMember"][];
+        };
+        /** @description Whether only the members of a project can open what is in it. */
+        EncryptionChange: {
+            is_encrypted: boolean;
         };
         /** @description The body of every answer that is an error. */
         ErrorBody: {
@@ -2064,6 +2096,8 @@ export interface components {
         /** @description A project to be. */
         NewProject: {
             description?: string;
+            /** @description Whether it is encrypted from its start. Only for a project of one's own. */
+            is_encrypted?: boolean;
             name: string;
             /** @description The email of a user who has signed in before. */
             owner_email: string;
@@ -2116,7 +2150,7 @@ export interface components {
          * @description What keeps a member from opening an encrypted project.
          * @enum {string}
          */
-        Obstacle: "program" | "no-passphrase" | "locked" | "unconfirmed" | "unaccepted";
+        Obstacle: "program" | "no-passphrase" | "locked" | "unconfirmed" | "unaccepted" | "unopened";
         /** @description A file with its content. */
         OpenFile: components["schemas"]["File"] & {
             /**
@@ -2297,6 +2331,8 @@ export interface components {
                  * @description What it may keep as files beyond the limit that each project has.
                  */
                 extra_file_bytes: number;
+                /** @description Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet. */
+                has_clear_copies: boolean;
                 id: string;
                 /** @description Whether it may run jobs. */
                 is_active: boolean;
@@ -2516,6 +2552,8 @@ export interface components {
              * @description What it may keep as files beyond the limit that each project has.
              */
             extra_file_bytes: number;
+            /** @description Whether jobs from before it was encrypted are still stored in the clear somewhere, so that not all of it is encrypted yet. */
+            has_clear_copies: boolean;
             id: string;
             /** @description Whether it may run jobs. */
             is_active: boolean;
@@ -2999,6 +3037,8 @@ export interface components {
         /** @description What a user asks for. */
         Wish: {
             description?: string;
+            /** @description Whether it is encrypted from its start. */
+            is_encrypted?: boolean;
             /** @enum {string} */
             kind: "new-project";
             name: string;
@@ -5137,6 +5177,33 @@ export interface operations {
             };
         };
     };
+    list_lost_projects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectName"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_mail: {
         parameters: {
             query?: never;
@@ -6040,6 +6107,71 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_encryption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncryptionChange"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

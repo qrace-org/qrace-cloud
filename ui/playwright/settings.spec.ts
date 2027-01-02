@@ -12,8 +12,9 @@
 
 
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { logIn } from "./utils/login";
+import { choosePassphrase } from "./utils/passphrase";
 import { createProject } from "./utils/projects";
 
 test("chooses the mail that one gets, and whether one is in the statistics", async ({
@@ -102,8 +103,3 @@ test("deletes one's account, once nobody needs its projects", async ({
   await expect(page).toHaveURL("/login");
   expect((await page.request.get("/api/v1/me")).status()).toBe(401);
 });
-
-async function choosePassphrase(page: Page, passphrase: string) {
-  await page.getByRole("textbox", { name: "New passphrase" }).fill(passphrase);
-  await page.getByRole("textbox", { name: "Repeat" }).fill(passphrase);
-}

@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { ProjectName } from "@/components/project-name";
 import { SortHeader } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getProjectStatus, type Project } from "@/lib/api/projects";
@@ -24,7 +25,11 @@ export const COLUMNS: ColumnDef<ProjectRow>[] = [
   {
     accessorKey: "name",
     header: ({ column }) => <SortHeader label="Name" column={column} />,
-    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+    cell: ({ row }) => (
+      <span className="font-medium">
+        <ProjectName project={row.original} />
+      </span>
+    ),
   },
   {
     accessorKey: "owner",

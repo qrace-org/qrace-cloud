@@ -13,8 +13,6 @@
 //! Projects that are encrypted, and the browsers of their members.
 
 use axum::http::{Method, StatusCode};
-use qrace_cloud::libs::db::Db;
-use qrace_cloud::services::accounts::{Keys, Member, ProjectKeys};
 use serde_json::json;
 
 use super::browser::{Browser, SharedCloud};
@@ -39,33 +37,16 @@ pub async fn create_project(shared: &SharedCloud, ada: &Browser<'_>) -> String {
     let new = json!({"name": "Qubits", "owner_email": "ada@example.com", "qpu_seconds": 60});
     let project = root.change(Method::POST, "/api/v1/projects", &new).await;
     let id = project.json()["id"].as_str().unwrap().to_owned();
-    shared.cloud.encrypt(&id, &ada.cookie).await;
+    set_encryption(ada, &id, true).await;
     id
 }
 
-/// Encrypts a project in the database of its cloud, with the keys that its owner has opened in a browser. There is no route for it
-/// yet.
-pub async fn encrypt_project(database_url: &str, project_id: &str, cookie: &str) {
-    let (_, session) = cookie.split_once('=').unwrap();
-    let db = Db::connect(database_url).await.unwrap();
-    let pair = Keys::new(db.clone())
-        .open_in_session(session)
-        .await
-        .unwrap();
-    let statement = "SELECT owner_id FROM projects WHERE id = $1";
-    let owner: String = sqlx::query_scalar(statement)
-        .bind(project_id)
-        .fetch_one(db.pool())
-        .await
-        .unwrap();
-    let member = Member {
-        project_id,
-        user_id: &owner,
-        token_id: None,
-        pair: pair.as_ref(),
-    };
-    ProjectKeys::new(db.clone()).encrypt(member).await.unwrap();
-    db.close().await;
+/// Has the owner of a project turn its encryption on or off.
+pub async fn set_encryption(owner: &Browser<'_>, id: &str, is_encrypted: bool) {
+    let path = format!("/api/v1/projects/{id}/encryption");
+    let change = json!({"is_encrypted": is_encrypted});
+    let changed = owner.change(Method::PUT, &path, &change).await;
+    assert_eq!(changed.status, StatusCode::NO_CONTENT, "{}", changed.body);
 }
 
 /// Lets somebody into a project, and compares the codes of their key and of the project's. Gives their id.
@@ -74,15 +55,20 @@ pub async fn add_member(id: &str, ada: &Browser<'_>, name: &str, member: &Browse
     let email = json!({"email": format!("{name}@example.com")});
     ada.change(Method::POST, &format!("{path}/members"), &email)
         .await;
-    let encryption = format!("{path}/encryption");
+    confirm_member(id, ada, member).await
+}
+
+/// Has somebody who can open a project confirm the only member who waits, and that one take the key. Gives their id.
+pub async fn confirm_member(id: &str, opener: &Browser<'_>, member: &Browser<'_>) -> String {
+    let encryption = format!("/api/v1/projects/{id}/encryption");
     let own = member.get(&encryption).await.json();
-    let seen = ada.get(&encryption).await.json();
+    let seen = opener.get(&encryption).await.json();
     assert_eq!(own["obstacle"], "unconfirmed", "{own}");
     assert_eq!(own["own_code"], seen["waiting"][0]["code"]);
     let user_id = seen["waiting"][0]["user_id"].as_str().unwrap().to_owned();
     let confirm = format!("{encryption}/members/{user_id}");
     let code = json!({"code": own["own_code"]});
-    let confirmed = ada.change(Method::PUT, &confirm, &code).await;
+    let confirmed = opener.change(Method::PUT, &confirm, &code).await;
     assert_eq!(confirmed.status, 204, "{}", confirmed.body);
     let given = member.get(&encryption).await.json();
     assert_eq!(given["obstacle"], "unaccepted", "{given}");

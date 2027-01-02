@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
@@ -56,7 +57,7 @@ export function EditProjectForm({ project, onClose }: Props) {
         onSubmit={form.handleSubmit((values) => mutate(values))}
         className="grid gap-6"
       >
-        <RecordTitle kind="Project" name={project.name} />
+        <RecordTitle kind="Project" name={<ProjectName project={project} />} />
         <FormRow control={form.control} name="name" label="Name">
           {(field) => <Input {...field} maxLength={MAX_NAME} autoFocus />}
         </FormRow>

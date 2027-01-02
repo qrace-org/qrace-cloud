@@ -242,7 +242,6 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 | --- | --- |
 | 2a, and 4 | Nothing |
 | 2b with 3 | 2a. Before there is leave, nobody can book for calibration |
-| Encryption 5 | Nothing |
 | 5a | Nothing: it is in qrace |
 | 5b | 2b with 3, and a release of qrace with 5a |
 | 5c | 5b |
@@ -255,7 +254,7 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
   toolkit is not put there.
 - **Steps 5b, 5c, 7 and 8 store contents:** what a calibration is asked to run, what it measures and finds, the nodes and scripts of
   users, and the data that waits for an analysis. For an encrypted project each is encrypted from the commit that adds it, and
-  [the test of encryption](encryption.md#steps) looks for it too.
+  [the test of encryption](encryption.md#steps) looks for it too. The page that shows it has the lock.
 
 ## Later
 

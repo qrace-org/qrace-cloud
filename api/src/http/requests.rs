@@ -41,6 +41,9 @@ pub enum Wish {
         #[serde(default)]
         description: String,
         qpu_seconds: f64,
+        /// Whether it is encrypted from its start.
+        #[serde(default)]
+        is_encrypted: bool,
     },
     /// More time for a project of theirs. Administrators decide on it.
     Time {
@@ -174,6 +177,7 @@ pub async fn create_request(
             name,
             description,
             qpu_seconds,
+            ..
         } => {
             check_texts(Some(name), Some(description))?;
             check_time(*qpu_seconds)?;
@@ -296,10 +300,12 @@ impl From<Wish> for accounts::Wish {
                 name,
                 description,
                 qpu_seconds,
+                is_encrypted,
             } => Self::NewProject {
                 name: name.trim().to_owned(),
                 description,
                 qpu_seconds,
+                is_encrypted,
             },
             Wish::Time {
                 project_id,
@@ -323,10 +329,12 @@ impl From<accounts::Wish> for Wish {
                 name,
                 description,
                 qpu_seconds,
+                is_encrypted,
             } => Self::NewProject {
                 name,
                 description,
                 qpu_seconds,
+                is_encrypted,
             },
             Known::Time {
                 project_id,

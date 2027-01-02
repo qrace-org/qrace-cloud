@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -27,14 +27,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { UserEmailInput } from "@/components/ui/user-email-input";
+import { meQuery } from "@/lib/api/auth";
 import {
   createProject,
   MAX_DESCRIPTION,
   MAX_NAME,
   projectsQuery,
 } from "@/lib/api/projects";
+import { EXPLANATIONS } from "@/lib/explanations";
 import { z } from "@/lib/zod";
 
 const REQUIRED_TEXT = z.string().trim().min(1, "Required");
@@ -42,6 +45,7 @@ const SCHEMA = z.object({
   name: REQUIRED_TEXT,
   description: z.string(),
   owner: REQUIRED_TEXT,
+  isEncrypted: z.boolean(),
   minutes: z.coerce.number<number>("Required").min(0, "Must be 0 or more"),
 });
 
@@ -72,15 +76,25 @@ function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const queryClient = useQueryClient();
   const form = useForm({
     resolver: zodResolver(SCHEMA),
-    defaultValues: { name: "", description: "", owner: "", minutes: 0 },
+    defaultValues: {
+      name: "",
+      description: "",
+      owner: "",
+      isEncrypted: false,
+      minutes: 0,
+    },
   });
+  const { data: me } = useQuery(meQuery);
+  // only the owner of a project turns its encryption on
+  const isMine = !!me && form.watch("owner").trim() === me.email;
   const { mutate, isPending, error } = useMutation({
-    mutationFn: ({ name, description, owner, minutes }: Values) =>
+    mutationFn: ({ name, description, owner, isEncrypted, minutes }: Values) =>
       createProject({
         name,
         description,
         owner_email: owner,
         qpu_seconds: minutes * 60,
+        is_encrypted: isMine && isEncrypted,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries(projectsQuery);
@@ -114,6 +128,18 @@ function NewProjectForm({ onCreated }: { onCreated: () => void }) {
         >
           {(field) => <UserEmailInput {...field} placeholder="Email" />}
         </FormRow>
+        {isMine && (
+          <FormRow
+            control={form.control}
+            name="isEncrypted"
+            label="Encryption"
+            info={EXPLANATIONS.encryption}
+          >
+            {({ value, onChange, ...field }) => (
+              <Switch {...field} checked={value} onCheckedChange={onChange} />
+            )}
+          </FormRow>
+        )}
         <FormRow control={form.control} name="minutes" label="Time">
           {(field) => (
             <NumberInput

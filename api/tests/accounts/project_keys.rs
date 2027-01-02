@@ -43,7 +43,7 @@ impl Encrypted {
         let ada = Person::create(&accounts, "ada@example.com").await;
         let project = accounts.add_project("Notes", &ada.user).await;
         let keys = ProjectKeys::new(accounts.db.clone());
-        keys.encrypt(ada.as_member(&project)).await.unwrap();
+        encrypt(&keys, ada.as_member(&project)).await;
         Self {
             accounts,
             keys,
@@ -124,6 +124,12 @@ async fn set_passphrase(accounts: &Accounts, user: &User, session: &str) -> KeyP
         .await;
     set.unwrap();
     keys.open_in_session(session).await.unwrap().unwrap()
+}
+
+/// Encrypts a project with nothing in it.
+async fn encrypt(keys: &ProjectKeys, member: Member<'_>) {
+    let conversion = keys.begin_encryption(member).await.unwrap();
+    conversion.transaction.commit().await.unwrap();
 }
 
 fn read_obstacle(opened: Result<OpenProject, AccountError>) -> Option<Obstacle> {
@@ -214,7 +220,7 @@ async fn nobody_writes_with_what_they_opened_before_the_keys_changed() {
     let other = encrypted.accounts.add_project("Plain", &ada.user).await;
     let plain = encrypted.keys.open(ada.as_member(&other)).await.unwrap();
     let sealed = encrypted.open(ada).await.unwrap();
-    encrypted.keys.encrypt(ada.as_member(&other)).await.unwrap();
+    encrypt(&encrypted.keys, ada.as_member(&other)).await;
     let projects = &encrypted.accounts.projects;
     let left = projects.remove_member(&encrypted.project.id, &bob.user.id);
     left.await.unwrap();

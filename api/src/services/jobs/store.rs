@@ -43,7 +43,7 @@ const MAX_UNSEEN: usize = 1024;
 const SHORT_COLUMNS: &str = "id, device, project_id, user_id, calibration_date, is_pulse_allowed, circuit_name, circuit_count, shots, \
      meas_level, meas_return, file_id, file_version_id, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at, \
      sealed_key, token_key, sealed_runner, given_to, sealed_reason";
-const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
+pub(super) const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
 
 /// A job to be.
 #[derive(Debug, Clone)]
@@ -221,7 +221,11 @@ impl Jobs {
             .await?;
         let job = row.as_ref().map(read_job).transpose()?;
         match job {
-            Some(job) if token.starts_with(SEALED_TOKEN_PREFIX) != job.is_encrypted() => {
+            // Its project may have been encrypted after it ended, or the other way round.
+            Some(job)
+                if token.starts_with(SEALED_TOKEN_PREFIX) != job.is_encrypted()
+                    && !job.status.has_ended() =>
+            {
                 Err(JobError::Broken(format!("the job {}", job.id)))
             }
             job => Ok(job),
@@ -278,9 +282,9 @@ impl Jobs {
             .execute(&mut *transaction)
             .await?;
         let statement = format!(
-            "UPDATE jobs SET status = $1, reason = COALESCE($2, reason), \
-             result = COALESCE(CASE WHEN sealed_key IS NULL THEN $3 WHEN sealed_key <> '' THEN $9 END, result), \
-             sealed_reason = CASE WHEN sealed_key <> '' THEN COALESCE($10, sealed_reason) END, timestamps = COALESCE($4, timestamps), delivery = 'delivered', \
+            "UPDATE jobs SET status = $1, reason = CASE WHEN token_key = '' THEN reason ELSE COALESCE($2, reason) END, \
+             result = COALESCE(CASE WHEN sealed_key IS NULL THEN $3 WHEN token_key <> '' THEN $9 END, result), \
+             sealed_reason = CASE WHEN token_key <> '' THEN COALESCE($10, sealed_reason) ELSE sealed_reason END, timestamps = COALESCE($4, timestamps), delivery = 'delivered', \
              data = CASE WHEN data = 'none' AND $5 = 1 THEN 'remote' ELSE data END, updated_at = $6 \
              WHERE id = $7 AND device = $8 AND ({HAS_NOT_ENDED} OR status = $1)"
         );
@@ -491,10 +495,11 @@ impl Jobs {
             .await?)
     }
 
-    /// Drops what is encrypted of a job, with its keys.
+    /// Drops what is in a job, with its keys. The reason of one that was encrypted stays, as it quotes nothing.
     pub(crate) async fn empty(&self, id: &str) -> Result<(), JobError> {
         sqlx::query(
             "UPDATE jobs SET sealed_key = '', token_key = '', sealed_runner = NULL, given_to = NULL, sealed_reason = NULL, \
+             reason = CASE WHEN sealed_key IS NULL THEN NULL ELSE reason END, \
              circuit_name = NULL, result = NULL, kept_bytes = 0, data = CASE WHEN data = 'none' THEN 'none' ELSE 'missing' END \
              WHERE id = $1",
         )
