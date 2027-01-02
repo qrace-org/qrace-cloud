@@ -28,6 +28,9 @@ pub struct Properties {
     pub number_of_qubits: u32,
     /// Whether it simulates a chip.
     pub is_simulator: bool,
+    /// The name of the real device, if it is the digital twin of one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin_of: Option<String>,
     /// The names of its qubits: a circuit's qubit 0 is the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub qubit_ids: Option<Vec<String>>,
@@ -61,6 +64,7 @@ impl Properties {
             description: None,
             number_of_qubits: 0,
             is_simulator: false,
+            twin_of: None,
             qubit_ids: None,
             basis_gates: Vec::new(),
             coupling_map: Vec::new(),

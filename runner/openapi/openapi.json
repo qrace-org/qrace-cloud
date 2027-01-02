@@ -933,6 +933,19 @@
             "default": null,
             "title": "Qubit Lo Freq"
           },
+          "twin_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The name of the real device that it is the digital twin of",
+            "title": "Twin Of"
+          },
           "version": {
             "title": "Version",
             "type": "string"

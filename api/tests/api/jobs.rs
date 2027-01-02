@@ -22,7 +22,7 @@ use crate::utils::browser::{Browser, read_change, watch};
 use crate::utils::lab::{
     JOBS, Lab, Ticket, answer, get_project, give_token, make_data, refuse, take_job, write_file,
 };
-use crate::utils::runner::Socket;
+use crate::utils::runner::{Socket, describe_device};
 
 const POST: Method = Method::POST;
 const DELETE: Method = Method::DELETE;
@@ -402,6 +402,30 @@ async fn a_job_is_seen_by_its_user_and_administrators_only() {
     assert_eq!(bob.get(&all).await.status, StatusCode::FORBIDDEN);
     let all = root.get(&all).await.json();
     assert_eq!(all["data"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn a_job_of_a_digital_twin_says_so_once_the_device_is_none() {
+    let mut lab = Lab::start("").await;
+    let _link = lab.open_link().await;
+    let mut twin = describe_device("loke");
+    twin["twin_of"] = json!("thor");
+    lab.events.tell("initialized", twin).await;
+    let of_twin = lab.create_job().await;
+    let device_then = lab.get("/api/v1/devices/loke").await;
+
+    lab.events
+        .tell("initialized", describe_device("loke"))
+        .await;
+    let of_chip = lab.create_job().await;
+    let seen = lab.get_job(&of_twin).await;
+    let root = lab.shared.sign_in("root").await;
+    let seen_by_admin = root.get(&format!("{JOBS}/{}", of_twin.id)).await.json();
+
+    assert_eq!(device_then["twin_of"], "thor");
+    assert_eq!(seen["twin_of"], "thor");
+    assert_eq!(seen_by_admin["twin_of"], "thor");
+    assert!(lab.get_job(&of_chip).await.get("twin_of").is_none());
 }
 
 #[tokio::test]

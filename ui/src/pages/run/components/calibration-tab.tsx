@@ -13,6 +13,7 @@
 import { CalibrationSummary } from "@/components/calibration/calibration-summary";
 import { CalibrationView } from "@/components/calibration/calibration-view";
 import { useLastCalibration } from "@/components/calibration/use-last-calibration";
+import { ChipName } from "@/components/chip-name";
 
 /** Shows an administrator the calibration of the chosen chip that is under way, or else the last one. */
 export function CalibrationTab({ chip }: { chip: string }) {
@@ -23,7 +24,9 @@ export function CalibrationTab({ chip }: { chip: string }) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-medium">{chip}</h2>
+        <h2 className="font-medium">
+          <ChipName name={chip} />
+        </h2>
         <CalibrationSummary chip={chip} recalibration={recalibration} />
       </div>
       <CalibrationView

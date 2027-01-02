@@ -48,6 +48,11 @@ pub fn run(args: &RegisterArgs) -> Result<ExitCode, String> {
 
     let env_file = find_env_file(args, name);
     let is_new = args.env_file.is_none() && !env_file.exists();
+    if !is_new && args.instance.twin_of.is_some() {
+        return Err(format!(
+            "'{name}' is there already, so --twin-of would make no twin of it: leave it out, or delete the instance"
+        ));
+    }
     if is_new {
         make_instance(&ProvisionArgs {
             name: name.to_owned(),

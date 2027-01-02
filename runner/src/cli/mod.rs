@@ -21,6 +21,7 @@ pub mod provision;
 pub mod register;
 pub mod serve;
 pub mod start;
+pub mod twin;
 pub mod worker;
 
 pub use args::{

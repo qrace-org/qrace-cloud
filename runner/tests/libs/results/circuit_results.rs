@@ -72,6 +72,8 @@ fn job(
         meas_level,
         readouts,
         job_id: "job".to_owned(),
+        device: "loke_twin".to_owned(),
+        twin_of: Some("loke".to_owned()),
         results,
         shots: 2,
     }
@@ -334,6 +336,7 @@ fn traces_are_kept_with_their_times_and_frequency() {
     let file = qrace_control::dataset::read_npz(&path).unwrap();
 
     assert_eq!(read_job(&path).unwrap(), traced_job());
+    assert_eq!(file.attributes["twin_of"], "loke");
     let variable = &file.variables["circuit0_measurement0"];
     assert_eq!(variable.axes, ["time_2ns"]);
     assert_eq!(variable.attributes["frequency"], 50e6);

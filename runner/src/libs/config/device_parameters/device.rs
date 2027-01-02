@@ -34,6 +34,9 @@ pub struct Device {
     pub coupling_map: Vec<(usize, usize)>,
     pub coordinates: Vec<(i64, i64)>,
     pub is_simulator: bool,
+    /// the name of the real device that it is the digital twin of
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin_of: Option<String>,
     pub coupling_dict: IndexMap<String, Value>,
     pub characterized: bool,
     pub open_pulse: bool,
@@ -78,6 +81,7 @@ impl Device {
             coupling_map: device.coupling_map()?,
             coordinates: device.coordinates.clone(),
             is_simulator: general.simulator,
+            twin_of: general.twin_of.clone(),
             coupling_dict: get_coupling_dict(config),
             characterized: general.characterized,
             open_pulse: general.open_pulse,

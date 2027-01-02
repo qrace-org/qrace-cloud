@@ -70,6 +70,8 @@ pub struct JobSource {
 pub struct Job {
     pub id: String,
     pub device: String,
+    /// The real device, if that is its digital twin.
+    pub twin_of: Option<String>,
     /// None once the project is gone.
     pub project_id: Option<String>,
     /// None once the user is gone.

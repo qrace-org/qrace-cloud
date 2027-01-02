@@ -17,6 +17,7 @@ import { CalibrationView } from "@/components/calibration/calibration-view";
 import { Card, CardContent } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import {
   getRecalibrationDuration,
   getRecalibrationName,
@@ -24,6 +25,7 @@ import {
   getRecalibrationStatus,
   getRecipesQuery,
 } from "@/lib/api/calibrations";
+import { getDeviceQuery } from "@/lib/api/devices";
 import { getLoadMore } from "@/lib/api/whole-list";
 import { formatSeconds } from "@/lib/time";
 import { NotFoundPage } from "./not-found";
@@ -35,6 +37,7 @@ export function AdminCalibrationPage() {
     getRecalibrationsQuery(device),
   );
   const { data: recipes } = useQuery(getRecipesQuery(device));
+  const { data: chip } = useQuery(getDeviceQuery(device));
   const recalibration = recalibrations.data.find((one) => one.id === id);
 
   // an old one is further down the list
@@ -60,6 +63,7 @@ export function AdminCalibrationPage() {
           </span>{" "}
           {getRecalibrationName(recalibration, recipes)}
         </h1>
+        {chip?.twin_of && <TwinBadge />}
         <StatusBadge status={getRecalibrationStatus(recalibration)} />
         <span className="text-sm text-muted-foreground">
           {started_at && <RelativeTime time={started_at} />}

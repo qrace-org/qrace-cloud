@@ -8246,6 +8246,13 @@
               }
             ]
           },
+          "twin_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the real device, if that is its digital twin."
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -9409,6 +9416,13 @@
                     }
                   ]
                 },
+                "twin_of": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The name of the real device, if that is its digital twin."
+                },
                 "updated_at": {
                   "type": "string",
                   "format": "date-time",
@@ -10463,6 +10477,13 @@
               "type": "string"
             },
             "description": "The names of its qubits: a circuit's qubit 0 is the first."
+          },
+          "twin_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the real device, if it is the digital twin of one."
           },
           "version": {
             "type": "string"

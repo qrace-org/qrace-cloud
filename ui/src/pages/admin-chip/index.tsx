@@ -13,6 +13,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { getDeviceQuery, getDeviceStatus } from "@/lib/api/devices";
 import { CalibrationCard } from "./components/calibration-card";
 import { DetailsCard } from "./components/details-card";
@@ -29,6 +30,7 @@ export function AdminChipPage() {
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">{device.name}</h1>
+        {device.twin_of && <TwinBadge />}
         <StatusBadge status={getDeviceStatus(device)} />
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <SwitchButton device={device} />

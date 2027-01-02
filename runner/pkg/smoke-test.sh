@@ -11,7 +11,7 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
-# Provisions an instance of a device on clusters and two of simulated devices, with the
+# Provisions an instance of a device on clusters, its digital twin and two of simulated devices, with the
 # installed package, and runs qrace-runner for each, then starts its heavy worker for half a minute,
 # which reads every config and, for a simulated device, starts its twin, failing if it stops
 # or panics; the device on clusters, whose configs are the examples, connects to none until a
@@ -21,9 +21,13 @@ set -e
 
 etc_dir=/etc/qrace-runner
 
-for device in cluster sim_1q sim_2q; do
+for device in cluster sim_1q sim_2q twin; do
 	name=smoke_$device
-	qrace-runner provision "$name" --device "$device" >/dev/null
+	if [ "$device" = twin ]; then
+		qrace-runner provision "$name" --twin-of "$etc_dir/smoke_cluster/runner.env" >/dev/null
+	else
+		qrace-runner provision "$name" --device "$device" >/dev/null
+	fi
 	QRACE_RUNNER_ENV_FILE="$etc_dir/$name/runner.env" qrace-runner --help
 	log=$(mktemp)
 	QRACE_RUNNER_ENV_FILE="$etc_dir/$name/runner.env" qrace-runner worker --kind heavy >"$log" 2>&1 &

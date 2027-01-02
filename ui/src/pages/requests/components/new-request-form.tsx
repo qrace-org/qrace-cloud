@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ChipName } from "@/components/chip-name";
 import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
@@ -158,7 +159,10 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
               <SelectInput
                 {...field}
                 placeholder="Select…"
-                options={chips.map(({ name }) => ({ value: name, text: name }))}
+                options={chips.map(({ name, twin_of }) => ({
+                  value: name,
+                  text: <ChipName name={name} twinOf={twin_of} />,
+                }))}
               />
             )}
           </FormRow>

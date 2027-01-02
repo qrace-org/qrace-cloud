@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 
+import { ChipName } from "@/components/chip-name";
 import { DetailItem } from "@/components/ui/detail-item";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SheetTitle } from "@/components/ui/sheet";
@@ -36,7 +37,9 @@ export function RequestDetails({ request, isUserShown }: Props) {
         </DetailItem>
         {chip && (
           <DetailItem label="Chip">
-            <span className="[overflow-wrap:anywhere]">{chip}</span>
+            <span className="[overflow-wrap:anywhere]">
+              <ChipName name={chip} />
+            </span>
           </DetailItem>
         )}
         {request.project_name && (

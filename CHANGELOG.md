@@ -55,6 +55,10 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   of others and no recalibration starts in such a booking. It is `false` unless set.
 - **Cloud**, **Pages**: an administrator lets a user calibrate a chip, by a request or on the page Users, and approves each booking for it.
   Taking it back cancels the user's bookings for calibration.
+- **Runner**: a simulated device with `twin_of` is the digital twin of a real one, and `qrace-runner provision --twin-of` makes it from that
+  one's configs and calibration. The results files have the attributes `device` and `twin_of`.
+- **Cloud**, **Pages**: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
+  where one chooses what to run on.
 
 ### Changed
 

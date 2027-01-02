@@ -16,6 +16,7 @@ import { Question } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { Switch } from "@/components/ui/switch";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { devicesQuery } from "@/lib/api/devices";
 import { type User, updateCalibrationAccess } from "@/lib/api/users";
 
@@ -46,14 +47,17 @@ export function CalibrationAccess({ user }: Props) {
     <section className="grid gap-3 text-sm">
       <h3 className="font-medium">Calibration access</h3>
       <dl className="grid gap-3">
-        {chips.map(({ name }) => (
+        {chips.map(({ name, twin_of }) => (
           <DetailItem key={name} label={name}>
-            <Switch
-              aria-label={`Calibration access to ${name}`}
-              checked={user.may_calibrate.includes(name)}
-              disabled={granting.isPending}
-              onCheckedChange={(isOn) => handleChange(name, isOn)}
-            />
+            <span className="flex items-center gap-3">
+              {twin_of && <TwinBadge />}
+              <Switch
+                aria-label={`Calibration access to ${name}`}
+                checked={user.may_calibrate.includes(name)}
+                disabled={granting.isPending}
+                onCheckedChange={(isOn) => handleChange(name, isOn)}
+              />
+            </span>
           </DetailItem>
         ))}
       </dl>

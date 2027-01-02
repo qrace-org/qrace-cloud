@@ -1963,6 +1963,8 @@ export interface components {
             source?: components["schemas"]["JobSource"] | null;
             status: components["schemas"]["JobStatus"];
             timestamps?: components["schemas"]["Timestamps"] | null;
+            /** @description The name of the real device, if that is its digital twin. */
+            twin_of?: string | null;
             /**
              * Format: date-time
              * @description When its device last told of it.
@@ -2376,6 +2378,8 @@ export interface components {
                 source?: components["schemas"]["JobSource"] | null;
                 status: components["schemas"]["JobStatus"];
                 timestamps?: components["schemas"]["Timestamps"] | null;
+                /** @description The name of the real device, if that is its digital twin. */
+                twin_of?: string | null;
                 /**
                  * Format: date-time
                  * @description When its device last told of it.
@@ -2742,6 +2746,8 @@ export interface components {
             pulse_limits?: components["schemas"]["PulseLimits"] | null;
             /** @description The names of its qubits: a circuit's qubit 0 is the first. */
             qubit_ids?: string[] | null;
+            /** @description The name of the real device, if it is the digital twin of one. */
+            twin_of?: string | null;
             version: string;
         } & {
             [key: string]: unknown;

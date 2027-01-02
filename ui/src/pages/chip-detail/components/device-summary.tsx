@@ -60,6 +60,9 @@ export function DeviceSummary({ device, calibration }: Props) {
           <DetailItem label="Type">
             {device.is_simulator ? "Simulator" : "Chip"}
           </DetailItem>
+          {device.twin_of && (
+            <DetailItem label="Twin of">{device.twin_of}</DetailItem>
+          )}
           <DetailItem label="Qubits">{device.number_of_qubits}</DetailItem>
           <DetailItem label="Gates">{device.basis_gates.join(", ")}</DetailItem>
           <DetailItem label="Pulses" info={EXPLANATIONS.pulses}>

@@ -49,6 +49,9 @@ pub struct Job {
     job_id: String,
     /// The name of the device.
     device: String,
+    /// The name of the real device, if that is its digital twin.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    twin_of: Option<String>,
     /// Left out once the project is gone.
     #[serde(skip_serializing_if = "Option::is_none")]
     project_id: Option<String>,
@@ -196,6 +199,7 @@ impl Shared {
             cancellation_reason: reason_if(JobStatus::Cancelled),
             job_id: job.id,
             device: job.device,
+            twin_of: job.twin_of,
             project_id: job.project_id,
             user_id: job.user_id,
             calibration_date: job.calibration_date,
@@ -462,8 +466,11 @@ pub async fn create_job(
     let (open, runner) = shared
         .open_project_to_run(&signed_in, &project.id, &new.device)
         .await?;
+    let is_linked = |name: &str| shared.links.is_open(name);
+    let device = shared.devices.get(&new.device, is_linked).await?;
     let new = NewJob {
         device: &new.device,
+        twin_of: device.properties.twin_of.as_deref(),
         runner: runner.as_ref(),
         project: &open,
         user_id: &signed_in.user.id,
@@ -683,6 +690,7 @@ fn show_outside(job: jobs::Job) -> Job {
         is_waiting_for_key: false,
         job_id: job.id,
         device: job.device,
+        twin_of: job.twin_of,
         project_id: job.project_id,
         user_id: job.user_id,
         calibration_date: None,

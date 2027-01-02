@@ -43,6 +43,9 @@ pub enum PhaseDirection {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GeneralConfig {
     pub name: String,
+    /// the name of the real device that this simulated one is the digital twin of
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub twin_of: Option<String>,
     pub num_qubits: i64,
     pub num_couplers: i64,
     pub num_resonators: i64,
@@ -144,6 +147,7 @@ impl GeneralConfig {
         // the fields are read, and their errors listed, in the order written here
         Self {
             name: fields.read_required_str("name").unwrap_or_default(),
+            twin_of: fields.read_optional_str("twin_of"),
             num_qubits: read_count(fields, "num_qubits"),
             num_couplers: read_count(fields, "num_couplers"),
             num_resonators: read_count(fields, "num_resonators"),
@@ -416,6 +420,12 @@ impl RunnerConfig {
             };
             (pulse_limits, simulator, recipes)
         })?;
+        if general_config.twin_of.is_some() && !general_config.simulator {
+            return Err(ValidationError::value(
+                TITLE,
+                "twin_of is for a simulated device: set simulator to true, or leave it out",
+            ));
+        }
         if general_config.simulator && calibration_config.is_none() {
             return Err(ValidationError::value(
                 TITLE,

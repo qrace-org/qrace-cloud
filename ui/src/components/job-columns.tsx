@@ -12,6 +12,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
+import { ChipName } from "@/components/chip-name";
 import { JobLock } from "@/components/job-lock";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -40,6 +41,9 @@ export const JOB_COLUMNS: ColumnDef<Job>[] = [
   {
     accessorKey: "device",
     header: ({ column }) => <SortHeader label="Chip" column={column} />,
+    cell: ({ row: { original } }) => (
+      <ChipName name={original.device} twinOf={original.twin_of ?? null} />
+    ),
   },
   {
     accessorKey: "shots",

@@ -11,13 +11,20 @@
 // that they have been altered from the originals.
 
 
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 
 /** The title of a page, with the page's main button at the right. */
-export function PageHeader({ title, children }: PropsWithChildren<Props>) {
+export function PageHeader({
+  title,
+  badge,
+  children,
+}: PropsWithChildren<Props>) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        {badge}
+      </div>
       {children}
     </header>
   );
@@ -25,4 +32,6 @@ export function PageHeader({ title, children }: PropsWithChildren<Props>) {
 
 interface Props {
   title: string;
+  /** What is to be known of all that is on the page. */
+  badge?: ReactNode;
 }

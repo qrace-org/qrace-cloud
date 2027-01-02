@@ -13,6 +13,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { BookingTimes } from "@/components/booking-times";
+import { ChipName, ChipNames } from "@/components/chip-name";
 import { devicesQuery } from "@/lib/api/devices";
 import { DashboardCard } from "./dashboard-card";
 import { type MyBooking, useMyBookings } from "./use-my-bookings";
@@ -38,12 +39,12 @@ export function BookingsCard() {
       </ul>
       {missing.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Not available: {missing.join(", ")}
+          Not available: <ChipNames names={missing} />
         </p>
       )}
       {outdated.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          May be outdated: {outdated.join(", ")}
+          May be outdated: <ChipNames names={outdated} />
         </p>
       )}
     </DashboardCard>
@@ -57,7 +58,7 @@ function BookingItem({ booking }: { booking: MyBooking }) {
         to={`/chips/${encodeURIComponent(booking.chip)}/bookings`}
         className="font-medium underline-offset-4 hover:underline [overflow-wrap:anywhere]"
       >
-        {booking.chip}
+        <ChipName name={booking.chip} />
       </Link>
       <div className="text-right">
         <BookingTimes booking={booking} />
