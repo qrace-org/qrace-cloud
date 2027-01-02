@@ -165,12 +165,12 @@ A section `[calibration_limits]` in `runner_config.toml` says what the calibrati
 - **A current is in no program**, so it is checked where it is set: for each that a node sweeps, for one that a node or a script has found
   and the coupler is then parked at, and for those in `start`, which are set as the session opens.
 - The tuner does both, as it compiles the programs and sets the currents. So the runner gives it the limits:
-  [limits of a session](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#1-limits-of-a-session) in qrace, in all its languages.
+  [limits of a session](https://qrace-org.github.io/qrace/latest/tuner/reference/session.html#limits) in qrace, in all its languages.
 - The pages show the limits. Nobody changes them there.
 
 ## 6. Nodes as data
 
-In qrace, before step 7: [nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data). A node
+In qrace, before step 7: [nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#nodes-as-data). A node
 becomes two texts, one with its data and one with its program, for the tuner's own 36 as for a user's. That page has an example
 and each field. What matters here:
 
@@ -227,10 +227,10 @@ taken out, and the others keep their numbers.
 | 2b | Bookings with `task_types`, and their approval | Runner, cloud, pages | Nothing of others, and no calibration of the chip's own, starts in one |
 | 3 | Leave to calibrate, by user and chip | Runner, cloud, pages | Leave for the twin gives none for the chip, and taking it back cancels the user's bookings, also one under way |
 | 4 | Twins marked as such | Runner, cloud, pages | A browser test finds the badge wherever the twin's name is |
-| 5a | [Limits in the tuner](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#1-limits-of-a-session) | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
+| 5a | [Limits in the tuner](https://qrace-org.github.io/qrace/latest/tuner/reference/session.html#limits) | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
 | 5b | Calibration as a job, with the tuner's nodes | Runner, cloud, pages | A user calibrates the twin, its own values stay, and the same job outside a booking does not run. Taking back the leave stops one that runs |
 | 5c | Jobs with one's own calibration | Runner, cloud, pages | The same circuit gives better counts with it on a twin whose own calibration is off. A gate with too large an amplitude is refused |
-| 6 | [Nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#2-nodes-as-data) | qrace, ten languages, and a release | All 36 nodes are read from texts, those with algorithms by `builtin`, with the results of before |
+| 6 | [Nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#nodes-as-data) | qrace, ten languages, and a release | All 36 nodes are read from texts, those with algorithms by `builtin`, with the results of before |
 | 7 | Own nodes in the editor | Runner, cloud, pages | `my_rabi`, the example of step 6, finds the pi pulse of the twin |
 | 8 | Analyses in the browser | Runner, cloud, pages | The script finds the same as the fit, and the tests of the sandbox pass |
 
