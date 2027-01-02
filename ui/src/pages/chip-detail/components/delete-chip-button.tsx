@@ -13,6 +13,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { ChipQuestion } from "@/components/chip-name";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteDevice, devicesQuery } from "@/lib/api/devices";
@@ -36,7 +37,7 @@ export function DeleteChipButton({ name }: Props) {
           Delete
         </Button>
       }
-      title={`Delete chip “${name}”?`}
+      title={<ChipQuestion name={name} text={`Delete chip “${name}”?`} />}
       description="Its runner loses access, and its jobs that have not ended fail."
       confirmText="Delete"
       isDestructive

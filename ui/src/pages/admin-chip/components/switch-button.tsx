@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useQueryClient } from "@tanstack/react-query";
+import { ChipQuestion } from "@/components/chip-name";
 import { EnableButton } from "@/components/ui/enable-button";
 import { type Device, devicesQuery, switchDevice } from "@/lib/api/devices";
 
@@ -26,7 +27,13 @@ export function SwitchButton({ device }: Props) {
   return (
     <EnableButton
       isEnabled={!device.is_switched_off}
-      title={`Disable chip “${device.name}”?`}
+      title={
+        <ChipQuestion
+          name={device.name}
+          twinOf={device.twin_of ?? null}
+          text={`Disable chip “${device.name}”?`}
+        />
+      }
       description={describeDisabling(device.waiting_jobs)}
       onChange={handleChange}
     />

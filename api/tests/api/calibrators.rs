@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use crate::utils::browser::{Browser, SharedCloud};
 use crate::utils::cloud::Answer;
-use crate::utils::runner::{Asked, Socket};
+use crate::utils::runner::{Asked, Socket, describe_device};
 
 const ID: &str = "0d8a4c6e-7c0b-4a51-8a0c-2f1d3b5c7e90";
 const REQUESTS: &str = "/api/v1/requests";
@@ -158,6 +158,40 @@ async fn only_an_administrator_gives_leave_and_takes_it_back() {
         "You may book loke for calibration",
     ];
     assert_eq!(list_titles(&ada).await, titles);
+}
+
+#[tokio::test]
+async fn a_request_and_its_notices_tell_of_a_digital_twin() {
+    let (shared, _link) = start().await;
+    let (root, ada) = (shared.sign_in("root").await, shared.sign_in("ada").await);
+    let id = get_id(&ada).await;
+    let address = shared.cloud.serve().await;
+    let mut events = Socket::open(address, "ws", "loke").await.unwrap();
+    let mut twin = describe_device("loke");
+    twin["twin_of"] = json!("thor");
+    events.tell("initialized", twin).await;
+    let wish = json!({"wish": {"kind": "calibration", "device": "loke"}, "reason": "A thesis."});
+    let request = ada.change(Method::POST, REQUESTS, &wish).await.json();
+    set_leave(&root, &id, Method::PUT).await;
+
+    events.tell("initialized", describe_device("loke")).await;
+    let wish = json!({"wish": {"kind": "calibration", "device": "thor"}, "reason": "A thesis."});
+    let of_chip = ada.change(Method::POST, REQUESTS, &wish).await.json();
+    let seen = ada.get(&get_path(&request)).await.json();
+
+    assert_eq!(seen["twin_of"], "thor");
+    assert!(of_chip.get("twin_of").is_none());
+    assert_eq!(
+        list_titles(&root).await,
+        [
+            "Calibration access request for thor",
+            "Calibration access request for loke (digital twin)"
+        ]
+    );
+    assert_eq!(
+        list_titles(&ada).await,
+        ["You may book loke (digital twin) for calibration"]
+    );
 }
 
 #[tokio::test]

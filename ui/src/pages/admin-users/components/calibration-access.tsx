@@ -13,6 +13,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Question } from "@/components/ui/confirm-dialog";
+import { ChipQuestion } from "@/components/chip-name";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { Switch } from "@/components/ui/switch";
@@ -71,7 +72,12 @@ export function CalibrationAccess({ user }: Props) {
       <Question
         isOpen={isAsking}
         onOpenChange={setIsAsking}
-        title={`Remove calibration access to “${asked}”?`}
+        title={
+          <ChipQuestion
+            name={asked}
+            text={`Remove calibration access to “${asked}”?`}
+          />
+        }
         description="Their bookings for calibration are cancelled, also one that has begun."
         confirmText="Remove"
         isDestructive

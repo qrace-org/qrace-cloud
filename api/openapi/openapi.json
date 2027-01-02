@@ -9794,6 +9794,13 @@
                 "status": {
                   "$ref": "#/components/schemas/RequestStatus"
                 },
+                "twin_of": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The name of the real device, if it is about the digital twin of one."
+                },
                 "user_id": {
                   "type": "string"
                 },
@@ -10972,6 +10979,13 @@
           },
           "status": {
             "$ref": "#/components/schemas/RequestStatus"
+          },
+          "twin_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the real device, if it is about the digital twin of one."
           },
           "user_id": {
             "type": "string"

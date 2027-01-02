@@ -38,7 +38,7 @@ export function RequestDetails({ request, isUserShown }: Props) {
         {chip && (
           <DetailItem label="Chip">
             <span className="[overflow-wrap:anywhere]">
-              <ChipName name={chip} />
+              <ChipName name={chip} twinOf={request.twin_of ?? null} />
             </span>
           </DetailItem>
         )}

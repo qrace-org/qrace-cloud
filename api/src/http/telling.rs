@@ -17,6 +17,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use super::Shared;
 use crate::error::ApiError;
 use crate::services::accounts::{Project, Request, RequestStatus, Wish};
+use crate::services::devices::DeviceError;
 use crate::services::notices::{NewNotice, NoticeKind, Severity};
 
 /// How often a day a user is told of projects that they are in, or are in no longer.
@@ -93,6 +94,7 @@ impl Shared {
         device: &str,
         may_calibrate: bool,
     ) -> Result<(), ApiError> {
+        let device = self.describe_device(device).await?;
         let (title, body, severity) = if may_calibrate {
             let body = "Each booking needs an approval.";
             (
@@ -118,6 +120,7 @@ impl Shared {
         starts_at: DateTime<Utc>,
         ends_at: DateTime<Utc>,
     ) -> Result<(), ApiError> {
+        let device = self.describe_device(device).await?;
         let title = format!("Booking of {device} cancelled");
         let body = format_times(starts_at, ends_at);
         let notice = NewNotice::new(NoticeKind::Decision, Severity::Warning, &title, body.trim());
@@ -209,6 +212,15 @@ impl Shared {
         Ok(())
     }
 
+    /// Writes the name of a device, and whether it is a digital twin. One that is gone has its name alone.
+    async fn describe_device(&self, name: &str) -> Result<String, ApiError> {
+        match self.devices.get(name, |_| false).await {
+            Ok(device) => Ok(describe(name, device.properties.twin_of.is_some())),
+            Err(DeviceError::NotFound(_)) => Ok(name.to_owned()),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     /// Tells a user of a change to their place in a project, but not more often than someone changes it in earnest.
     async fn tell_of_membership(
         &self,
@@ -238,8 +250,17 @@ fn get_title(request: &Request) -> String {
         Wish::Calibration { .. } => "Calibration access",
         Wish::Booking(_) => "Booking",
     };
-    let subject = request.wish.device().unwrap_or(&request.project_name);
+    let subject = match request.wish.device() {
+        Some(device) => describe(device, request.twin_of.is_some()),
+        None => request.project_name.clone(),
+    };
     format!("{kind} request for {subject}")
+}
+
+/// Writes the name of a device, and whether it is a digital twin, for texts without a badge.
+fn describe(device: &str, is_twin: bool) -> String {
+    let mark = if is_twin { " (digital twin)" } else { "" };
+    format!("{device}{mark}")
 }
 
 /// Writes when a booking starts and ends, each on a line.

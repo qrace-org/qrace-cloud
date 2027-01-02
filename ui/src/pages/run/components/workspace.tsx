@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { ChipQuestion } from "@/components/chip-name";
 import { Question } from "@/components/ui/confirm-dialog";
 import type { Device } from "@/lib/api/devices";
 import {
@@ -198,7 +199,12 @@ export function Workspace({ project, chips }: Props) {
         <Question
           isOpen
           onOpenChange={running.reset}
-          title={`Accept another computer for “${changed.chip}”?`}
+          title={
+            <ChipQuestion
+              name={changed.chip}
+              text={`Accept another computer for “${changed.chip}”?`}
+            />
+          }
           description={`Whoever runs it can read the jobs that you send, so ask them whether its fingerprint is ${splitFingerprint(changed.fingerprint)}.`}
           confirmText="Accept"
           onConfirm={() => acceptComputer(projectId, changed)}
