@@ -49,6 +49,7 @@ const ORPHAN = { ...PROJECT, id: "9", name: "Optics", owner_id: "3" };
 const MEMBERS = [
   { user_id: "2", email: "hedy@example.com" },
   { user_id: "3", email: "lise@example.com" },
+  { user_id: "4", email: "rosa@example.com" },
 ];
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "1", is_admin: true },
@@ -57,6 +58,7 @@ const ANSWERS: Record<string, unknown> = {
       { id: "1", email: "grace@example.com", is_active: true },
       { id: "2", email: "hedy@example.com", is_active: true },
       { id: "3", email: "lise@example.com", is_active: false },
+      { id: "4", email: "rosa@example.com", is_active: false },
     ],
   },
   "/projects": { data: [PROJECT, PERSONAL, ORPHAN] },
@@ -172,6 +174,9 @@ it("transfers a project whose owner is disabled to another member", async () => 
   await userEvent.click(
     await screen.findByRole("button", { name: "More for hedy@example.com" }),
   );
+  expect(
+    screen.queryByLabelText("More for rosa@example.com"),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("menuitem", { name: "Remove" }),
   ).not.toBeInTheDocument();

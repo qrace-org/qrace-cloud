@@ -27,7 +27,7 @@ export function OtherUserDetails({ job }: { job: Job }) {
     <>
       {email && <DetailItem label="User">{email}</DetailItem>}
       {project && <DetailItem label="Project">{project.name}</DetailItem>}
-      {job.circuit_count && (
+      {job.circuit_count != null && (
         <DetailItem label="Circuits">{job.circuit_count}</DetailItem>
       )}
     </>

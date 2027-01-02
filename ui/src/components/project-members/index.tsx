@@ -35,7 +35,7 @@ import {
 import { NewMemberForm } from "./new-member-form";
 
 /** Lists who is in a project. Its owner adds and removes them here. Whoever may, transfers it to one of them. */
-export function ProjectMembers({ project, isEditable, isTransferable }: Props) {
+export function ProjectMembers({ project, isEditable, isTransferableTo }: Props) {
   const { data: members, error } = useQuery(getMembersQuery(project.id));
   const invite = `${window.location.origin}/join/${project.id}`;
 
@@ -55,7 +55,7 @@ export function ProjectMembers({ project, isEditable, isTransferable }: Props) {
             <span className="text-muted-foreground">
               {member.user_id === project.owner_id ? "Owner" : "Member"}
             </span>
-            {isTransferable && member.user_id !== project.owner_id && (
+            {member.user_id !== project.owner_id && isTransferableTo(member) && (
               <MemberActions
                 project={project}
                 member={member}
@@ -75,8 +75,8 @@ interface Props {
   project: Project;
   /** Whether the one who looks may change who is in it. */
   isEditable: boolean;
-  /** Whether they may transfer it. */
-  isTransferable: boolean;
+  /** Whether they may transfer it to a member. */
+  isTransferableTo: (member: Member) => boolean;
 }
 
 function MemberActions({ project, member, isRemovable }: MemberActionsProps) {

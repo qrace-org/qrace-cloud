@@ -90,7 +90,7 @@ export function ProjectSummary({ project, myId }: Props) {
           <ProjectMembers
             project={project}
             isEditable={isOwner}
-            isTransferable={isOwner}
+            isTransferableTo={() => isOwner}
           />
           <div className="flex flex-wrap gap-3 border-t pt-6">
             {isOwner && (

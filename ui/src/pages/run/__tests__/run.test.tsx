@@ -465,9 +465,14 @@ it("shows an administrator whose the job of another is, and only lets them cance
   );
   expect(screen.getByRole("button", { name: "Cancel job" })).toBeVisible();
 
-  answers["GET /jobs/7"] = { ...overview, status: "successful" };
+  answers["GET /jobs/7"] = {
+    ...overview,
+    circuit_count: 0,
+    status: "successful",
+  };
   await queryClient.invalidateQueries({ queryKey: ["jobs"] });
   await screen.findByText("successful");
+  expect(details).toHaveTextContent("ProjectNotesCircuits0Chip");
   for (const name of ["Cancel job", "Delete", "Download", "Save to files"]) {
     expect(screen.queryByText(name)).not.toBeInTheDocument();
   }

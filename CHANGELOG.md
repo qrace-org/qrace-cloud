@@ -15,7 +15,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 ### Changed
 
 - **Cloud**: administrators see of another's job only whose it is, its chip, project, times, size and how it ended, and can cancel
-  it. Before, they read and deleted its circuits, results, files and errors.
+  it. The job then says so. Before, they read and deleted its circuits, results, files and errors.
 - **Cloud**: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
   let themselves in.
 - **Cloud**: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its

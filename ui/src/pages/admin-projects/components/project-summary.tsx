@@ -10,7 +10,11 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { ProjectMembers } from "@/components/project-members";
 import { Button } from "@/components/ui/button";
@@ -29,6 +33,7 @@ import {
   type ProjectPatch,
   projectsQuery,
 } from "@/lib/api/projects";
+import { usersQuery } from "@/lib/api/users";
 import { EXPLANATIONS } from "@/lib/explanations";
 import { formatSeconds } from "@/lib/time";
 import { formatBytes, MEBIBYTE } from "@/lib/units";
@@ -39,7 +44,10 @@ import { ProjectOwner } from "./project-owner";
 /** Shows a project to an administrator in the panel at the side, where all can be changed that is not for its owner alone. */
 export function ProjectSummary({ project, myId }: Props) {
   const queryClient = useQueryClient();
+  const { data: users } = useSuspenseQuery(usersQuery);
   const isOwner = project.owner_id === myId;
+  const isActive = (userId: string) =>
+    users.some(({ id, is_active }) => id === userId && is_active);
   const { mutate, isPending, error } = useMutation({ mutationFn: update });
 
   async function update(patch: ProjectPatch) {
@@ -107,7 +115,9 @@ export function ProjectSummary({ project, myId }: Props) {
         <ProjectMembers
           project={project}
           isEditable={isOwner}
-          isTransferable={isOwner || project.isOwnerDisabled}
+          isTransferableTo={({ user_id }) =>
+            isOwner || (project.isOwnerDisabled && isActive(user_id))
+          }
         />
       )}
       <div className="flex flex-wrap gap-3 border-t pt-6">

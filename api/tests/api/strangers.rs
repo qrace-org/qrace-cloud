@@ -189,9 +189,20 @@ async fn what_one_person_makes_and_measures_is_not_there_for_an_administrator() 
         count += 1;
     }
     assert!(count >= 18, "{count} routes were refused");
+    for (path, id) in [
+        ("/jobs", &belongings.job),
+        ("/projects", &belongings.project),
+        ("/requests", &belongings.request),
+    ] {
+        let all = format!("/api/v1{path}?all=true&to_decide=true");
+        assert!(root.get(&all).await.body.contains(id), "{path}");
+    }
+    let statistics = root.get("/api/v1/statistics/jobs").await.json();
+    assert_eq!(statistics.as_array().unwrap().len(), 1);
     for path in list_lists(&shared).await {
         let all = format!("/api/v1{path}?all=true&to_decide=true");
         let answer = root.get(&all).await;
+        assert_eq!(answer.status, StatusCode::OK, "{path}: {}", answer.body);
         assert!(!answer.body.contains(SECRET), "{path}: {}", answer.body);
     }
     for (method, path) in FOR_ADMINISTRATORS {
@@ -223,7 +234,7 @@ async fn end_job(shared: &SharedCloud, job: &str) {
         .write(&format!("jobs/circuits/{job}.json"), SECRET);
     shared.cloud.write(&format!("jobs/data/{job}.npz"), SECRET);
     let statement = "UPDATE jobs SET status = 'failed', reason = 'bartimaeus', circuit_name = 'bartimaeus', \
-         result = '{\"memory\": \"bartimaeus\"}', delivery = 'kept', data = 'kept'";
+         result = '{\"memory\": \"bartimaeus\"}', delivery = 'kept', data = 'kept', updated_at = 1";
     shared.cloud.run_sql(statement).await;
 }
 
