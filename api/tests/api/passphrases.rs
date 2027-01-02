@@ -12,6 +12,8 @@
 
 //! The passphrase of a user.
 
+use std::collections::BTreeSet;
+
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -112,9 +114,20 @@ async fn a_user_has_one_passphrase_looked_at_at_a_time() {
     }
 
     let unlock = |user| ask(user, Method::POST, "/unlock", given.clone());
-    let (first, second, other) = tokio::join!(unlock(&ada), unlock(&ada), unlock(&eve));
+    let mut refused = 0;
+    // Nothing makes the two meet, so they try again until they do.
+    for _ in 0..50 {
+        let (first, second, other) = tokio::join!(unlock(&ada), unlock(&ada), unlock(&eve));
+        let statuses = BTreeSet::from([first.0, second.0]);
+        assert!(statuses.contains(&204) && statuses.is_subset(&[204, 429].into()));
+        assert_eq!(other.0, 204);
+        refused = statuses.len() - 1;
+        if refused > 0 {
+            break;
+        }
+    }
 
-    assert_eq!((first.0, second.0, other.0), (204, 429, 204));
+    assert_eq!(refused, 1);
     assert_eq!(unlock(&ada).await.0, 204);
 }
 

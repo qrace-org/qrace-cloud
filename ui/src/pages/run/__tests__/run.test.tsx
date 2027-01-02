@@ -537,7 +537,9 @@ it("restores a version, after one of what is there", async () => {
   renderPage();
   await waitForEditor();
 
-  await userEvent.click(screen.getByRole("button", { name: /Half a turn/ }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Half a turn/ }),
+  );
   await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
 
   await vi.waitFor(() =>
