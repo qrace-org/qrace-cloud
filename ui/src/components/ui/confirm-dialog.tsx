@@ -47,6 +47,8 @@ export function Question({
 }: QuestionProps) {
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: onConfirm,
+    // or it would wait without a word while one is offline
+    networkMode: "always",
     onSuccess: () => onOpenChange(false),
   });
 

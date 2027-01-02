@@ -256,6 +256,27 @@ test("lets two write in one file at once, who see each other", async ({
   await lise.context().close();
 });
 
+test("saves what was typed offline, also after its tab is closed", async ({
+  page,
+  context,
+}) => {
+  await openRunPage(page, "maria@example.com");
+  await createFile(page, "offline");
+  await context.setOffline(true);
+  await writeCircuit(page, ["qubit q;"]);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Close offline.qasm" }).click();
+  await page.getByRole("button", { name: "Close anyway" }).click();
+  await expect(page.getByText("No file open")).toBeVisible();
+
+  const saving = page.waitForResponse(/\/changes$/, { timeout: 20_000 });
+  await context.setOffline(false);
+  await saving;
+
+  await page.getByRole("button", { name: "offline.qasm", exact: true }).click();
+  await expect(page.locator(".cm-content")).toContainText("qubit q;");
+});
+
 async function openWindow(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await openRunPage(page, email);
