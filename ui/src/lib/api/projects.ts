@@ -23,6 +23,8 @@ export type ProjectPatch = components["schemas"]["ProjectPatch"];
 /** The most characters that the cloud takes in the texts of a project. */
 export const MAX_NAME = 100;
 export const MAX_DESCRIPTION = 2000;
+/** How often to ask for a project that is not wholly encrypted yet, as the cloud does not tell when it is. */
+export const POLL_MILLISECONDS = 10_000;
 
 /** One's own projects: "Personal", whose name in the cloud is one's email, and then the others by name. */
 export const projectsQuery = queryOptions({
@@ -41,6 +43,10 @@ export const projectsQuery = queryOptions({
       ...shared,
     ];
   },
+  refetchInterval: ({ state }) =>
+    state.data?.some(({ has_clear_copies }) => has_clear_copies)
+      ? POLL_MILLISECONDS
+      : false,
 });
 
 /** The projects of everyone, by name. Only administrators may ask. */

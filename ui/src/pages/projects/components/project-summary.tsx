@@ -33,6 +33,7 @@ import { makeRequestAddress } from "@/lib/wishes";
 import { ProjectLock } from "@/components/project-lock";
 import { ProjectMembers } from "@/components/project-members";
 import { EditProjectForm } from "./edit-project-form";
+import { EncryptionItem } from "./encryption-item";
 import { ProjectKey } from "./project-key";
 
 /** Shows a project in the panel at the side, with its members, and what one may do with it. */
@@ -83,6 +84,7 @@ export function ProjectSummary({ project, myId }: Props) {
             <RequestLink kind="pulses" projectId={project.id} />
           )}
         </DetailItem>
+        <EncryptionItem project={project} isOwner={isOwner} />
         <DetailItem label="Created">
           <RelativeTime time={project.created_at} />
         </DetailItem>

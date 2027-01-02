@@ -50,6 +50,7 @@ const OWN = { ...SHARED, id: "4", name: "Optics", description: "Light", owner_id
 const DISABLED = { ...SHARED, id: "3", name: "Course", is_active: false };
 const ANSWERS: Record<string, unknown> = {
   "/me": { id: "grace" },
+  "/me/passphrase": { is_set: false, is_unlocked: false },
   "/projects": { data: [SHARED, DISABLED, OWN, PERSONAL] },
   "/projects/2/members": [
     { user_id: "grace", email: "grace@example.com" },
@@ -141,6 +142,75 @@ it("confirms a member who waits once their code was compared", async () => {
   });
 });
 
+it("encrypts a project once its owner has given their passphrase and says yes", async () => {
+  const passphrase = { is_set: true, is_unlocked: false };
+  const sent = answerWith({ "/me/passphrase": passphrase }, () => {
+    passphrase.is_unlocked = true;
+  });
+  renderPage();
+  await userEvent.click(await screen.findByText("Optics"));
+
+  const toggle = await screen.findByRole("switch", { name: "Encryption" });
+  await vi.waitFor(() => expect(toggle).toBeEnabled());
+  await userEvent.click(toggle);
+  await userEvent.type(await screen.findByLabelText("Passphrase"), "correct{Enter}");
+  const question = await screen.findByRole("dialog", { name: "Encrypt project “Optics”?" });
+  expect(question).toHaveTextContent(/Older backups.*stay readable/);
+  await userEvent.click(within(question).getByRole("button", { name: "Encrypt" }));
+
+  await vi.waitFor(() =>
+    expect(sent).toEqual([
+      ["/me/passphrase/unlock", { passphrase: "correct" }],
+      ["/projects/4/encryption", { is_encrypted: true }],
+    ]),
+  );
+});
+
+it("asks in red before it stops encrypting a project", async () => {
+  const sent = answerWith({
+    "/me/passphrase": { is_set: true, is_unlocked: true },
+    "/projects": { data: [{ ...OWN, is_encrypted: true }] },
+    "/projects/4/encryption": { is_encrypted: true, waiting: [] },
+  });
+  renderPage();
+  await userEvent.click(await screen.findByText("Optics"));
+
+  const toggle = await screen.findByRole("switch", { name: "Encryption" });
+  await vi.waitFor(() => expect(toggle).toBeEnabled());
+  expect(toggle).toBeChecked();
+  await userEvent.click(toggle);
+  const confirm = await screen.findByRole("button", { name: "Stop encrypting" });
+  expect(confirm).toHaveClass("bg-destructive");
+  await userEvent.click(confirm);
+
+  const body = { is_encrypted: false };
+  await vi.waitFor(() => expect(sent).toEqual([["/projects/4/encryption", body]]));
+});
+
+it("shows a member whether a project is encrypted, and which chip it waits for", async () => {
+  answerWith({
+    "/projects": { data: [{ ...SHARED, is_encrypted: true, has_clear_copies: true }] },
+    "/projects/2/encryption": {
+      is_encrypted: true,
+      waiting: [],
+      devices_with_copies: ["loke", "thor"],
+    },
+    "/devices": {
+      data: [
+        { name: "loke", is_online: false },
+        { name: "thor", is_online: true },
+      ],
+    },
+  });
+  renderPage();
+
+  await userEvent.click(await screen.findByText("Chemistry"));
+
+  expect(await screen.findByText("loke (offline)")).toBeVisible();
+  expect(screen.getByText("Enabled")).toBeVisible();
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+});
+
 it("has no members in one's personal project, which cannot be left", async () => {
   renderPage();
 
@@ -160,6 +230,20 @@ it("offers nothing to ask for a project that is not active", async () => {
   expect(await screen.findByRole("button", { name: "Leave project" })).toBeVisible();
   expect(screen.queryByRole("link", { name: /^Request/ })).not.toBeInTheDocument();
 });
+
+/** Has the cloud answer with more than usual. Gives the changes that are sent from then on, with their bodies. */
+function answerWith(more: Record<string, unknown>, onChange = () => {}) {
+  const sent: [string, unknown][] = [];
+  const answers = { ...ANSWERS, ...more };
+  fetch.mockImplementation(async (request) => {
+    const path = new URL(request.url).pathname.replace("/api/v1", "");
+    if (request.method === "GET") return Response.json(answers[path]);
+    sent.push([path, await request.json()]);
+    onChange();
+    return new Response(null, { status: 204 });
+  });
+  return sent;
+}
 
 function renderPage() {
   render(
