@@ -12,13 +12,14 @@
 
 import { z } from "@/lib/zod";
 
-/** What the form of a circuit must have before it is sent. */
+/** What must be chosen before a circuit is run. */
 export const RUN_SCHEMA = z.object({
   chip: z.string().min(1, "Required"),
-  name: z.string().trim().min(1, "Required"),
-  qasm: z.string().trim().min(1, "Required"),
   shots: z
     .number("Required")
     .int("Must be a whole number")
     .min(1, "Must be at least 1"),
 });
+
+/** The chip that runs a circuit, and how often. */
+export type RunSettings = z.output<typeof RUN_SCHEMA>;

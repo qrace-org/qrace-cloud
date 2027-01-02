@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { meQuery } from "./auth";
 import { getBookingsKey } from "./bookings";
@@ -18,6 +17,14 @@ import { devicesQuery, getDeviceQuery } from "./devices";
 import type { components } from "./schema";
 
 type Change = components["schemas"]["Change"];
+
+/** What happens in a file that is open: its content or somebody's cursor in it has changed, or anything may have. */
+export type FileEvent = Extract<
+  Change,
+  { kind: "file" | "cursor" | "everything" }
+>;
+
+const fileListeners = new Set<(event: FileEvent) => void>();
 
 const ADDRESS = "/api/v1/events";
 const RETRY_MILLISECONDS = 30_000;
@@ -36,6 +43,7 @@ export function watchChanges(queryClient: QueryClient): () => void {
   let isBehind = false;
 
   function refresh(change: Change) {
+    notifyFileListeners(change);
     for (const queries of findChanged(change)) {
       queryClient.invalidateQueries(queries);
     }
@@ -77,6 +85,26 @@ export function watchChanges(queryClient: QueryClient): () => void {
   };
 }
 
+/**
+ * Listens to what happens in the files of one's projects, while `watchChanges` does.
+ *
+ * @returns what stops it
+ */
+export function watchFiles(listener: (event: FileEvent) => void): () => void {
+  fileListeners.add(listener);
+  return () => void fileListeners.delete(listener);
+}
+
+function notifyFileListeners(change: Change) {
+  if (
+    change.kind === "file" ||
+    change.kind === "cursor" ||
+    change.kind === "everything"
+  ) {
+    fileListeners.forEach((tell) => tell(change));
+  }
+}
+
 /** Finds what to ask for again after a change. What a newer cloud tells of, and these pages do not know, is nothing to them. */
 function findChanged(change: Change): QueryFilters[] {
   switch (change.kind) {
@@ -108,6 +136,11 @@ function findChanged(change: Change): QueryFilters[] {
       return [{ queryKey: getBookingsKey(change.device) }];
     case "project":
       return [{ queryKey: ["projects"] }];
+    case "file":
+      // an editor that has the file open takes a change of its content by itself
+      return change.revision == null
+        ? [{ queryKey: ["files", change.project_id] }]
+        : [];
     case "everything":
       return [{}];
     default:

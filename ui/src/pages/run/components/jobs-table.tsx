@@ -21,17 +21,14 @@ export function JobsTable({ projectId }: Props) {
   const jobs = useSuspenseInfiniteQuery(getJobsQuery(projectId));
 
   return (
-    <section className="grid grid-cols-1 gap-3">
-      <h2 className="text-xl font-semibold tracking-tight">Jobs</h2>
-      <DataTable
-        columns={JOB_COLUMNS}
-        data={jobs.data}
-        searchLabel="Search jobs"
-        emptyText="No jobs"
-        loadMore={getLoadMore(jobs)}
-        options={{ getRowId: ({ job_id }) => job_id }}
-      />
-    </section>
+    <DataTable
+      columns={JOB_COLUMNS}
+      data={jobs.data}
+      searchLabel="Search jobs"
+      emptyText="No jobs"
+      loadMore={getLoadMore(jobs)}
+      options={{ getRowId: ({ job_id }) => job_id }}
+    />
   );
 }
 

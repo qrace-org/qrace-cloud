@@ -108,7 +108,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
       <Section title="Cookies">
         <p>
           We use only cookies that the service needs: one while you sign in, and
-          one that keeps you signed in. Your browser also stores your theme, and
+          one that keeps you signed in. Your browser also stores your theme, how
+          you left the page Run with the IDs of the files that were open, and
           your user ID with the project that you chose. There is no tracking.
         </p>
       </Section>

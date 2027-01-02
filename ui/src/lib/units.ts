@@ -19,6 +19,7 @@ const PREFIXES: [prefix: string, factor: number][] = [
   ["µ", 1e-6],
   ["n", 1e-9],
 ];
+const BYTE_UNITS = ["B", "KiB", "MiB", "GiB"];
 const DEGREES = "°";
 // a smaller number has its power of ten, as 7.8E-10
 const SMALLEST_PLAIN = 1e-5;
@@ -47,6 +48,16 @@ export function formatQuantity(
     maximumSignificantDigits: digits,
   });
   return unit === DEGREES ? `${text}°` : `${text} ${prefix}${unit}`.trimEnd();
+}
+
+/** Writes how much room something takes, as "1.5 MiB". */
+export function formatBytes(bytes: number): string {
+  const power = bytes < 1 ? 0 : Math.floor(Math.log2(bytes) / 10);
+  const place = Math.min(power, BYTE_UNITS.length - 1);
+  const number = (bytes / 1024 ** place).toLocaleString("en", {
+    maximumSignificantDigits: 3,
+  });
+  return `${number} ${BYTE_UNITS[place]}`;
 }
 
 /** Writes a value to the digits that its error leaves certain, and the error, as "4.51235 GHz ± 12 kHz". */

@@ -17,7 +17,7 @@ import { Suspense } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { RunPage } from "..";
-import { FIRST_DRAFT, saveDraft } from "../draft";
+import { useRunPageStore } from "../run-page-state";
 
 // the client takes `fetch` when it is imported
 const fetch = vi.hoisted(() => {
@@ -32,6 +32,16 @@ const CHIP = {
   is_online: true,
   is_enabled: true,
 };
+const FILE = {
+  id: "5",
+  path: "pairs/bell.qasm",
+  bytes: 8,
+  revision: 0,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+const FILES = { files: [FILE], used_bytes: 8, max_bytes: 20 << 20 };
+const VERSION = { id: "9", file_id: "5", content: "h q[0];" };
 const JOB = {
   job_id: "7",
   device: "loke",
@@ -69,36 +79,47 @@ const ANSWERS: Record<string, unknown> = {
     params: { circuits: [{ name: "flip", qasm: "x q[0];" }], shots: 4 },
   },
   "POST /devices/loke/check": { faults: [] },
+  "GET /projects/1/files": FILES,
+  "GET /projects/1/files/5": { ...FILE, content: "h q[0];" },
+  "POST /projects/1/files/5/cursor": {},
+  "POST /projects/1/files/5/versions": VERSION,
   "POST /jobs": { job_id: "7", access_token: "secret" },
   "POST /uploads": {},
   "DELETE /jobs/7": {},
 };
 
 let answers: Record<string, unknown>;
+/** The requests that the cloud refuses, with the status of its answer. */
+let refused: Record<string, number>;
 /** The requests that change something, in order. */
 let sent: string[];
+const FIRST_STATE = useRunPageStore.getInitialState();
 
 beforeEach(() => {
-  saveDraft(FIRST_DRAFT);
+  useRunPageStore.setState(FIRST_STATE);
+  useRunPageStore.getState().openFile("1", "5");
   answers = { ...ANSWERS };
+  refused = {};
   sent = [];
   fetch.mockImplementation(async ({ method, url }) => {
     const path = new URL(url).pathname.replace("/api/v1", "");
     const request = `${method} ${path}`;
-    if (method !== "GET") sent.push(request);
-    return new Response(JSON.stringify(answers[request]));
+    if (method !== "GET" && !path.endsWith("/cursor")) sent.push(request);
+    const answer = JSON.stringify(await answers[request]);
+    return new Response(answer, { status: refused[request] ?? 200 });
   });
 });
 
-it("checks a circuit, runs it, and opens its job", async () => {
+it("checks a file, keeps a version of it, runs that, and opens its job", async () => {
   renderPage();
 
-  await userEvent.click(await screen.findByRole("button", { name: "Run" }));
+  await runFile();
 
   const row = await screen.findByRole("row", { name: /^1 3 75.0%/ });
   expect(row).toBeVisible();
   expect(sent).toEqual([
     "POST /devices/loke/check",
+    "POST /projects/1/files/5/versions",
     "POST /jobs",
     "POST /uploads",
   ]);
@@ -109,7 +130,7 @@ it("makes no job of a circuit that the chip would not run", async () => {
   answers["POST /devices/loke/check"] = { faults: [fault] };
   renderPage();
 
-  await userEvent.click(await screen.findByRole("button", { name: "Run" }));
+  await runFile();
 
   expect(await screen.findByRole("alert")).toHaveTextContent(fault.message);
   expect(sent).toEqual(["POST /devices/loke/check"]);
@@ -133,39 +154,103 @@ it("says when a job that waits is likely to start", async () => {
   expect(screen.getByText("In 10 min")).toBeVisible();
 });
 
-it("puts the circuit of a job into the editor only when one asks", async () => {
+it("keeps the circuit of a job as a file, and opens it", async () => {
+  const kept = { ...FILE, id: "6", path: "flip.qasm" };
+  answers["POST /projects/1/files"] = kept;
+  answers["GET /projects/1/files/6"] = { ...kept, content: "x q[0];" };
+  answers["POST /projects/1/files/6/cursor"] = {};
   renderPage("/?job=7");
-  const edit = await screen.findByRole("button", { name: "Edit" });
-  expect(screen.getByLabelText("Name")).toHaveValue("bell");
+  const keep = await screen.findByRole("button", { name: "Save to files" });
+  answers["GET /projects/1/files"] = { ...FILES, files: [FILE, kept] };
 
-  await userEvent.click(edit);
+  await userEvent.click(keep);
 
-  await vi.waitFor(() =>
-    expect(screen.getByLabelText("Name")).toHaveValue("flip"),
-  );
+  const tab = await screen.findByRole("tab", { name: "flip.qasm" });
+  expect(tab).toHaveAttribute("aria-selected", "true");
+  expect(sent).toEqual(["POST /projects/1/files"]);
   expect(screen.getByLabelText("Shots")).toHaveValue(4);
-  await userEvent.click(screen.getByRole("tab", { name: "Python" }));
-  expect(screen.getByText(/x q\[0\];/)).toBeVisible();
+});
+
+it("runs a file that there is no room to keep a version of", async () => {
+  refused["POST /projects/1/files/5/versions"] = 409;
+  renderPage();
+
+  await runFile();
+
+  await vi.waitFor(() => expect(sent).toContain("POST /uploads"));
 });
 
 it("makes one job at a time, whatever one types meanwhile", async () => {
   renderPage();
-  const run = await screen.findByRole("button", { name: "Run" });
-  fetch.mockReturnValueOnce(new Promise(() => {}));
-  await userEvent.click(run);
+  await screen.findByRole("tabpanel", { name: FILE.path });
+  const run = screen.getByRole("button", { name: "Run" });
+  answers["POST /devices/loke/check"] = new Promise(() => {});
+  await runFile();
 
-  await userEvent.type(screen.getByLabelText("Name"), "2{Enter}");
+  await userEvent.type(screen.getByLabelText("Shots"), "2{Enter}");
 
   expect(run).toBeDisabled();
-  expect(sent).toEqual([]);
+  expect(sent).toEqual(["POST /devices/loke/check"]);
 });
 
-it("runs nothing without a project", async () => {
+it("opens a file, and closes it", async () => {
+  useRunPageStore.setState(FIRST_STATE);
+  renderPage();
+  expect(await screen.findByText("No file open")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
+
+  await userEvent.click(screen.getByRole("button", { name: "bell.qasm" }));
+  expect(screen.getByRole("tab", { name: "bell.qasm" })).toBeVisible();
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Close bell.qasm" }),
+  );
+  expect(screen.getByText("No file open")).toBeVisible();
+});
+
+it("begins a project that has no files with an example", async () => {
+  useRunPageStore.setState(FIRST_STATE);
+  answers["GET /projects/1/files"] = { ...FILES, files: [] };
+  answers["POST /projects/1/files"] = FILE;
+  renderPage();
+  const example = await screen.findByRole("button", { name: "Example" });
+  expect(screen.getByText("No files")).toBeVisible();
+  await userEvent.click(example);
+
+  await vi.waitFor(() => expect(sent).toEqual(["POST /projects/1/files"]));
+});
+
+it("makes, renames and deletes a file", async () => {
+  answers["POST /projects/1/files"] = FILE;
+  answers["PATCH /projects/1/files/5"] = FILE;
+  answers["DELETE /projects/1/files/5"] = {};
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "New file" }),
+  );
+  await userEvent.type(screen.getByLabelText("Name"), "flip{Enter}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await chooseInMenu("Rename");
+  await userEvent.type(screen.getByLabelText("Name"), "{Enter}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await chooseInMenu("Delete");
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+  await vi.waitFor(() =>
+    expect(sent).toEqual([
+      "POST /projects/1/files",
+      "PATCH /projects/1/files/5",
+      "DELETE /projects/1/files/5",
+    ]),
+  );
+});
+
+it("shows nothing without a project", async () => {
   answers["GET /projects"] = { data: [] };
   renderPage();
 
-  expect(await screen.findByRole("button", { name: "Run" })).toBeDisabled();
-  expect(screen.getByText("No project")).toBeVisible();
+  expect(await screen.findByText("No project")).toBeVisible();
 });
 
 it("says what is wrong with the number of shots", async () => {
@@ -223,12 +308,30 @@ it("deletes a job once that is confirmed, and closes it", async () => {
 it("writes the same run in Python", async () => {
   renderPage();
 
-  await userEvent.click(await screen.findByRole("tab", { name: "Python" }));
+  await screen.findByRole("tabpanel", { name: FILE.path });
+  await userEvent.click(await screen.findByRole("button", { name: "Python" }));
 
   expect(screen.getByText(/get_backend\("loke"\)/)).toHaveTextContent(
     "shots=1024",
   );
 });
+
+/** Runs the file in front, once its editor is there. */
+async function runFile() {
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector("[role=tabpanel] div")?.shadowRoot,
+    ).toBeTruthy(),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Run" }));
+}
+
+async function chooseInMenu(item: string) {
+  await userEvent.click(
+    screen.getByRole("button", { name: `More: ${FILE.path}` }),
+  );
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
 
 function renderPage(address = "/") {
   const queryClient = new QueryClient();

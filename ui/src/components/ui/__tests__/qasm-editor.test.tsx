@@ -20,28 +20,9 @@ describe("QasmEditor", () => {
     return () => vi.unstubAllGlobals();
   });
 
-  it("reports what is typed", () => {
-    const onChange = vi.fn();
-    const view = renderEditor({ value: "", onChange });
-
-    view.dispatch({ changes: { from: 0, insert: "h q[0];" } });
-
-    expect(onChange).toHaveBeenCalledWith("h q[0];");
-  });
-
-  it("shows a new value, as when a past run is loaded", () => {
-    const { rerender, container } = render(
-      <QasmEditor value="x q[0];" onChange={() => {}} />,
-    );
-
-    rerender(<QasmEditor value={BELL_CIRCUIT} onChange={() => {}} />);
-
-    expect(findView(container).state.doc.toString()).toBe(BELL_CIRCUIT);
-  });
-
   it("runs on Mod-Enter", () => {
     const onRun = vi.fn();
-    const view = renderEditor({ value: BELL_CIRCUIT, onRun });
+    const view = renderEditor({ initialValue: BELL_CIRCUIT, onRun });
 
     // Mod is Cmd on a Mac and Ctrl elsewhere, as CodeMirror reads the platform
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -61,7 +42,7 @@ describe("QasmEditor", () => {
 
   it("marks an error from its line and column to the end of the line", async () => {
     const view = renderEditor({
-      value: BELL_CIRCUIT,
+      initialValue: BELL_CIRCUIT,
       errors: [{ message: "missing ';' at 'cx'", line: 7, column: 3 }],
     });
 
@@ -74,7 +55,7 @@ describe("QasmEditor", () => {
   });
 
   it("marks a name that the circuit does not declare, before it is run", async () => {
-    const view = renderEditor({ value: "qubit q;\nhadamard q;" });
+    const view = renderEditor({ initialValue: "qubit q;\nhadamard q;" });
 
     await waitFor(() =>
       expect(findMarks(view)).toEqual([
@@ -84,7 +65,7 @@ describe("QasmEditor", () => {
   });
 
   it("keeps what the language server marks when the errors of a run go", async () => {
-    const props = { value: "qubit q;\nhadamard q;", onChange: () => {} };
+    const props = { initialValue: "qubit q;\nhadamard q;" };
     const { rerender, container } = render(
       <QasmEditor {...props} errors={[{ message: "no time is left" }]} />,
     );
@@ -98,16 +79,15 @@ describe("QasmEditor", () => {
   });
 
   it("keeps what the cloud marks when the language server finds nothing", async () => {
-    const onChange = () => {};
     const { rerender, container } = render(
-      <QasmEditor value="hadamard $9;" onChange={onChange} />,
+      <QasmEditor initialValue="hadamard $9;" />,
     );
     const view = findView(container);
     await waitFor(() => expect(findMarks(view)).toHaveLength(1));
     view.dispatch({ changes: { from: 0, to: 8, insert: "h" } });
 
     const errors = [{ message: "the chip has no $9", line: 1, column: 3 }];
-    rerender(<QasmEditor value="h $9;" onChange={onChange} errors={errors} />);
+    rerender(<QasmEditor initialValue="hadamard $9;" errors={errors} />);
 
     await waitFor(() => expect(findMarks(view)[0].message).toMatch("no $9"));
     // it is told of a change half a second later
@@ -140,7 +120,7 @@ describe("makeQasmCompletions", () => {
 
 function renderEditor(props: Partial<Parameters<typeof QasmEditor>[0]>) {
   const { container } = render(
-    <QasmEditor value="" onChange={() => {}} {...props} />,
+    <QasmEditor initialValue="" {...props} />,
   );
   return findView(container);
 }

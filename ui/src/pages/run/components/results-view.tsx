@@ -1,0 +1,110 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2026
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+import { useQuery } from "@tanstack/react-query";
+import { DetailItem } from "@/components/ui/detail-item";
+import { ErrorText } from "@/components/ui/error-text";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { ProjectFile } from "@/lib/api/files";
+import { getJobName, getJobQuery, type Run } from "@/lib/api/jobs";
+import { formatSeconds } from "@/lib/time";
+import { cn } from "@/lib/utils";
+import { useRunPageStore } from "../run-page-state";
+import { CountsView } from "./counts-view";
+import { EstimatedStart } from "./estimated-start";
+import { JobActions } from "./job-actions";
+
+/** Shows a job: how far it is, what it measured or why it failed, and what one can do with it. */
+export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
+  const { openFile, isPanelRight } = useRunPageStore();
+  const { data: job, error } = useQuery({
+    ...getJobQuery(jobId ?? ""),
+    enabled: !!jobId,
+  });
+  if (!jobId) {
+    return <p className="text-sm text-muted-foreground">No job selected</p>;
+  }
+  if (!job) return <ErrorText error={error} />;
+  const file = files.find(({ id }) => id === job.source?.file_id);
+
+  return (
+    <div className="grid grid-cols-1 gap-6 text-sm">
+      <ErrorText error={error} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h2 className="font-medium [overflow-wrap:anywhere]">
+            {getJobName(job)}
+          </h2>
+          <StatusBadge status={job.status} />
+        </div>
+        <JobActions
+          key={job.job_id}
+          job={job}
+          onKeep={onKeep}
+          onDeleted={onDeleted}
+        />
+      </div>
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-6",
+          !isPanelRight && "lg:grid-cols-2",
+        )}
+      >
+        <dl className="grid gap-3">
+          {file && job.project_id && (
+            <DetailItem label="File">
+              <button
+                type="button"
+                className="font-medium underline-offset-4 hover:underline"
+                onClick={() => openFile(job.project_id!, file.id)}
+              >
+                {file.path}
+              </button>
+            </DetailItem>
+          )}
+          <DetailItem label="Chip">{job.device}</DetailItem>
+          {job.shots && <DetailItem label="Shots">{job.shots}</DetailItem>}
+          {job.qpu_seconds != null && (
+            <DetailItem label="Time">
+              {formatSeconds(job.qpu_seconds)}
+            </DetailItem>
+          )}
+          <DetailItem label="Created">
+            <RelativeTime time={job.created_at} />
+          </DetailItem>
+          <EstimatedStart job={job} />
+          {job.cancellation_reason && (
+            <DetailItem label="Reason">{job.cancellation_reason}</DetailItem>
+          )}
+        </dl>
+        {job.failure_reason && (
+          <p
+            role="alert"
+            className="text-destructive [overflow-wrap:anywhere] first-letter:uppercase"
+          >
+            {job.failure_reason}
+          </p>
+        )}
+        {job.result && <CountsView key={job.job_id} result={job.result} />}
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  /** Null if none is open. */
+  jobId: string | null;
+  files: ProjectFile[];
+  onKeep: (runs: Run[]) => Promise<void>;
+  onDeleted: () => void;
+}

@@ -8,7 +8,13 @@ import {
   setDiagnostics,
 } from "@codemirror/lint";
 import { LSPPlugin, serverCompletionSource } from "@codemirror/lsp-client";
-import { Compartment, EditorState, Prec, type Text } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  Prec,
+  type Text,
+} from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import {
@@ -22,6 +28,7 @@ import { cn } from "@/lib/utils";
 // shared, so that an editor given none keeps the same array between renders
 const NO_FRAMES: string[] = [];
 const NO_ERRORS: QasmError[] = [];
+const NO_EXTENSION: Extension = [];
 // tells the marks of the page from those of the language server
 const PAGE = "page";
 
@@ -82,12 +89,14 @@ const THEME = EditorView.theme({
  * the language server knows of the circuit.
  *
  * The view is built once; props reach it through refs, and what changes with the device sits
- * in a Compartment, so the cursor and undo history survive. Mod-Enter runs the circuit.
+ * in a Compartment, so the cursor and undo history survive. Mod-Enter runs the circuit, and Mod-S keeps a version.
  */
 export function QasmEditor({
-  value,
-  onChange,
+  initialValue,
   onRun,
+  onSave,
+  extension = NO_EXTENSION,
+  onView,
   numberOfQubits = 0,
   frames = NO_FRAMES,
   errors = NO_ERRORS,
@@ -99,10 +108,12 @@ export function QasmEditor({
   const completionRef = useRef(new Compartment());
   const serverRef = useRef(new Compartment());
   const loadingRef = useRef(Promise.resolve());
-  const onChangeRef = useRef(onChange);
+  const onViewRef = useRef(onView);
   const onRunRef = useRef(onRun);
-  onChangeRef.current = onChange;
+  const onSaveRef = useRef(onSave);
+  onViewRef.current = onView;
   onRunRef.current = onRun;
+  onSaveRef.current = onSave;
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -112,7 +123,7 @@ export function QasmEditor({
       parent: root,
       root,
       state: EditorState.create({
-        doc: value,
+        doc: initialValue,
         extensions: [
           Prec.highest(
             keymap.of([
@@ -120,6 +131,13 @@ export function QasmEditor({
                 key: "Mod-Enter",
                 run: () => {
                   onRunRef.current?.();
+                  return true;
+                },
+              },
+              {
+                key: "Mod-s",
+                run: () => {
+                  onSaveRef.current?.();
                   return true;
                 },
               },
@@ -133,15 +151,12 @@ export function QasmEditor({
           serverRef.current.of([]),
           lintGutter(),
           EditorView.contentAttributes.of({ "aria-label": label }),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              onChangeRef.current(update.state.doc.toString());
-            }
-          }),
+          extension,
         ],
       }),
     });
     viewRef.current = view;
+    onViewRef.current?.(view);
     // the editor is there before the server is, and without it where it does not load
     loadingRef.current = loadLanguageServer().then(
       (server) => {
@@ -153,19 +168,11 @@ export function QasmEditor({
     return () => {
       view.destroy();
       viewRef.current = null;
+      onViewRef.current?.(null);
     };
     // built once: later props reach the view through refs and the effects below
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    const view = viewRef.current;
-    if (view && view.state.doc.toString() !== value) {
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: value },
-      });
-    }
-  }, [value]);
 
   useEffect(() => {
     viewRef.current?.dispatch({
@@ -250,9 +257,14 @@ function makeDiagnostic(from: number, to: number, message: string): Diagnostic {
 }
 
 interface Props {
-  value: string;
-  onChange: (value: string) => void;
+  /** What is there at first. */
+  initialValue: string;
   onRun?: () => void;
+  onSave?: () => void;
+  /** What else the editor can do, for as long as it is there. */
+  extension?: Extension;
+  /** Gets the view, to read and change what is in it, and null once it is gone. */
+  onView?: (view: EditorView | null) => void;
   numberOfQubits?: number;
   frames?: string[];
   errors?: QasmError[];

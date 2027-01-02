@@ -24,12 +24,12 @@ const VERBS = new Set([
   "accept", "add", "apply", "approve", "authenticate", "build", "calculate",
   "cancel", "capitalize", "check", "choose", "clear", "close", "collect", "compare",
   "compute", "confirm", "connect", "convert", "copy", "count", "create", "decide",
-  "decode", "delete", "derive", "describe", "disconnect", "dismiss", "edit", "emit", "encode", "ensure", "erase",
+  "decode", "delete", "derive", "describe", "destroy", "disconnect", "dismiss", "edit", "emit", "encode", "ensure", "erase",
   "extend", "extract", "fetch", "filter", "find", "focus", "format", "forward",
   "generate", "get", "group", "handle", "hide", "init", "insert", "is",
   "list", "load", "log", "login", "logout", "make", "map", "mark", "merge", "move",
   "navigate", "normalize", "notify", "open", "order", "parse", "pick",
-  "prepare", "refresh", "refuse", "reject", "remove", "render", "replace", "request",
+  "prepare", "refresh", "refuse", "reject", "remove", "rename", "render", "replace", "request",
   "require", "reset", "resolve", "respond", "restore", "revalidate", "round", "run", "save",
   "search", "select", "send", "serialize", "set", "should", "show", "sort",
   "split", "start", "stop", "submit", "switch", "toggle", "transform", "try",
@@ -38,6 +38,8 @@ const VERBS = new Set([
 const HOOK_PREFIX = "on";
 // the name react-router gives a route's data function, which every page exports
 const ROUTE_LOADER = "loader";
+// what CodeMirror calls the methods of a widget
+const WIDGET_METHODS = new Set(["eq", "toDOM"]);
 const BOOLEAN_NAME = /^_?(is|should)[A-Z0-9_]/;
 const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/;
 const CONSTANT_NAME = /^_?[A-Z][A-Z0-9_]*$/;
@@ -168,7 +170,10 @@ function checkVerbs(module: Module): Violation[] {
   return findFunctions(module.source)
     .filter(
       ({ name }) =>
-        !PASCAL_CASE.test(name) && name !== ROUTE_LOADER && !startsWithVerb(name),
+        !PASCAL_CASE.test(name) &&
+        name !== ROUTE_LOADER &&
+        !WIDGET_METHODS.has(name) &&
+        !startsWithVerb(name),
     )
     .map(({ name }) => ({ rule: "verb", location: `${module.name}::${name}` }));
 }

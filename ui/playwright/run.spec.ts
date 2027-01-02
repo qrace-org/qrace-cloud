@@ -10,8 +10,10 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { CLOUD_URL } from "./cloud/addresses";
 import { logIn } from "./utils/login";
+import { createProject } from "./utils/projects";
 
 const FLIP_CIRCUIT = [
   "OPENQASM 3.0;",
@@ -34,14 +36,15 @@ test("runs a circuit, and shows and downloads what it measured", async ({
     if (message.type() === "error") errors.push(message.text());
   });
   await openRunPage(page, "lise@example.com");
-  await page.getByLabel("Name").fill("flip");
+  await createFile(page, "flip");
   await page.getByLabel("Shots").fill("100");
   await writeCircuit(page, FLIP_CIRCUIT);
 
   await page.getByRole("button", { name: "Run" }).click();
 
-  const job = page.getByRole("row", { name: /flip/ });
-  await expect(job).toContainText("successful", { timeout: RUN_TIMEOUT });
+  await expect(page.getByText("Successful")).toBeVisible({
+    timeout: RUN_TIMEOUT,
+  });
   // the qubit is read as 1 but for the noise of the simulated chip
   const flipped = page.getByRole("row", { name: /^1 / });
   await expect(flipped).toContainText(/\d\d\.\d%|100\.0%/);
@@ -52,14 +55,19 @@ test("runs a circuit, and shows and downloads what it measured", async ({
   expect(errors).toEqual([]);
 });
 
-test("runs the circuit that is there from the beginning", async ({ page }) => {
+test("runs the example, and lists its job", async ({ page }) => {
   test.setTimeout(2 * RUN_TIMEOUT);
   await openRunPage(page, "emmy@example.com");
+  await page.getByRole("button", { name: "Example" }).click();
 
   await page.getByRole("button", { name: "Run" }).click();
 
+  await expect(page.getByText("Successful")).toBeVisible({
+    timeout: RUN_TIMEOUT,
+  });
+  await page.getByRole("tab", { name: "Jobs" }).click();
   const job = page.getByRole("row", { name: /bell/ });
-  await expect(job).toContainText("successful", { timeout: RUN_TIMEOUT });
+  await expect(job).toContainText("successful");
 });
 
 test("marks what the chip would not run, and makes no job of it", async ({
@@ -70,6 +78,7 @@ test("marks what the chip would not run, and makes no job of it", async ({
     if (message.type() === "error") errors.push(message.text());
   });
   await openRunPage(page, "maria@example.com");
+  await createFile(page, "broken");
   await writeCircuit(page, BROKEN_CIRCUIT);
 
   await page.getByRole("button", { name: "Run" }).click();
@@ -77,6 +86,7 @@ test("marks what the chip would not run, and makes no job of it", async ({
   await expect(page.getByRole("alert")).toContainText("';'");
   await expect(page.locator(".cm-lintRange-error")).toBeVisible();
   await expect(page.locator(".cm-lint-marker-error")).toBeVisible();
+  await page.getByRole("tab", { name: "Jobs" }).click();
   await expect(page.getByRole("cell", { name: "No jobs" })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -90,6 +100,7 @@ test("marks a mistake as it is typed, finishes a word, says what a gate is, and 
       errors.push(message.text());
   });
   await openRunPage(page, "chien@example.com");
+  await createFile(page, "typed");
   await writeCircuit(page, ["qubit[2] pair;", "hadamard   pair[0];"]);
 
   await page.keyboard.type("cx pai");
@@ -107,11 +118,61 @@ test("marks a mistake as it is typed, finishes a word, says what a gate is, and 
   expect(errors).toEqual([]);
 });
 
+test("lets two write in one file at once, who see each other", async ({
+  browser,
+}) => {
+  const [chien, lise] = await Promise.all([
+    openWindow(browser, "chien@example.com"),
+    openWindow(browser, "lisa@example.com"),
+  ]);
+  const id = await createProject(browser, "Pairs", "chien@example.com");
+  const added = await chien.request.post(`/api/v1/projects/${id}/members`, {
+    headers: { Origin: CLOUD_URL },
+    data: { email: "lisa@example.com" },
+  });
+  expect(added.ok()).toBe(true);
+  await chooseProject(chien, "Pairs");
+  await createFile(chien, "shared");
+  await chooseProject(lise, "Pairs");
+  await lise.getByRole("button", { name: "shared.qasm", exact: true }).click();
+
+  await writeCircuit(chien, ["OPENQASM 3.0;"]);
+  const ofLise = lise.locator(".cm-content");
+  await expect(ofLise).toContainText("OPENQASM 3.0;");
+  await expect(lise.locator(".cm-other-name")).toHaveText("chien");
+
+  await ofLise.click();
+  await lise.keyboard.press("ControlOrMeta+End");
+  await lise.keyboard.type("qubit q;");
+  await expect(chien.locator(".cm-content")).toContainText("qubit q;");
+  await expect(chien.locator(".cm-other-name")).toHaveText("lisa");
+  await chien.context().close();
+  await lise.context().close();
+});
+
+async function openWindow(browser: Browser, email: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await openRunPage(page, email);
+  return page;
+}
+
 async function openRunPage(page: Page, email: string) {
   await logIn(page, email);
   const isListening = page.waitForResponse("/api/v1/events");
   await page.goto("/run");
   await isListening;
+}
+
+async function chooseProject(page: Page, name: string) {
+  await page.getByRole("combobox", { name: "Project" }).click();
+  await page.getByRole("option", { name }).click();
+}
+
+async function createFile(page: Page, name: string) {
+  await page.getByRole("button", { name: "New file" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("tab", { name: `${name}.qasm` })).toBeVisible();
 }
 
 /** Types the circuit in place of the one that is there. Escape closes what the editor suggests. */

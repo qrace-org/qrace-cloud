@@ -13,6 +13,10 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a file that is uploaded has to be OpenQASM 3, or the line and the reason are told. A folder is downloaded as a
   `.zip`.
 - **Cloud**: versions of a file, with who made each and a message. A job names the version that it ran.
+- **Pages**: Run is an editor for the files of a project, with folders, tabs, and results below or beside them. Files save
+  themselves, and several people see each other write. It had one circuit at a time, which was gone with the tab.
+- **Pages**: a job's circuits are saved to files, also several at once. Before, one circuit could be put into the editor.
+- **Pages**: the browser remembers whether the menu is collapsed.
 - **Pages**: the editor of a circuit marks a mistake as it is typed, finishes the circuit's own names, shows what a name is under
   the pointer, and formats with Shift+Alt+F. It marked mistakes only once the circuit was run.
 

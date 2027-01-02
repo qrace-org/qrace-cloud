@@ -50,7 +50,8 @@ verb. `fixtures/styleguide-baseline.txt` beside it lists what broke a rule befor
 `lib/api/schema.d.ts` is made from `api/openapi/openapi.json` by `npm run generate:api`, and is never edited. A page that asks for
 something that the cloud lacks does not build.
 
-What is neither the cloud's nor part of the address, such as whether the page is dark, is in the store of `lib/app-state.ts`.
+What is neither the cloud's nor part of the address, such as whether the page is dark, is in the store of `lib/app-state.ts`, or in
+one of the page that alone needs it.
 
 ## What a cloud lets its pages do
 
@@ -68,9 +69,20 @@ which has it do without.
 look is in the file of the component.
 
 `lib/qasm/language-server.ts` gives that editor [qrace's language server](https://qrace-org.github.io/qrace/sdk/reference/language-server.html),
-which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly, so a circuit goes
-to the cloud only when it is run. What only the chip can say, such as that it has too few qubits, comes from the cloud
-then.
+which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
+can say, such as that it has too few qubits, comes from the cloud once the circuit is run.
+
+## The editor of the page Run
+
+- **`pages/run/components/workspace.tsx`** joins the parts: the list of files, the editors of those that are open, and the panel with
+  results and jobs. `react-resizable-panels` makes them as wide as one drags them.
+- **`pages/run/run-page-state.ts`** is what the browser remembers of it, such as which files are open and where the panel is. The
+  address says which job is open.
+- **`lib/shared-file/content.ts`** keeps an editor and its file in the cloud the same, a second after the last key, with
+  `@codemirror/collab`. [The cloud](../cloud/design.md#files) puts the changes of all who write in one order.
+- **`lib/shared-file/cursors.ts`** shows where the others write.
+- **A file that is open keeps its editor** while another is in front, and so what can be undone. It is asked for once it is shown.
+- **Run** saves the file, keeps a version of it, and makes a job that names that version. Without room for one, it runs all the same.
 
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.
 

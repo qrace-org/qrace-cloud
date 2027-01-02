@@ -11,7 +11,8 @@
 // that they have been altered from the originals.
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { client } from "./client";
+import { client, CloudError } from "./client";
+import { createVersion, type FileAddress, type OpenFileVersion } from "./files";
 import type { components } from "./schema";
 import { findNextSkip, LIMIT } from "./whole-list";
 
@@ -88,10 +89,15 @@ export function getEstimateQuery({ job_id: id, status }: Job) {
  *
  * @param run - the circuit
  * @param projectId - the project whose time it takes
+ * @param fileId - the file that the circuit is in, whose version the job then names
  * @returns the id of the job
  * @throws FaultyCircuitError if the chip would not run it
  */
-export async function createJob(run: Run, projectId: string): Promise<string> {
+export async function createJob(
+  run: Run,
+  projectId: string,
+  fileId?: string,
+): Promise<string> {
   const params = {
     circuits: [{ name: run.name, qasm: run.qasm }],
     shots: run.shots,
@@ -100,9 +106,18 @@ export async function createJob(run: Run, projectId: string): Promise<string> {
   };
   const faults = await findFaults(run.chip, projectId, params);
   if (faults.length > 0) throw new FaultyCircuitError(faults);
+  const version = fileId
+    ? await tryToCreateVersion({ projectId, fileId })
+    : undefined;
+  // another member may have written in it just now: what was kept is what runs
+  if (version) params.circuits[0].qasm = version.content;
 
   const { data } = await client.POST("/jobs", {
-    body: { device: run.chip, project_id: projectId },
+    body: {
+      device: run.chip,
+      project_id: projectId,
+      file_version_id: version?.id,
+    },
   });
   const { job_id, access_token } = data!;
   try {
@@ -166,6 +181,18 @@ interface SentFile {
 interface Params {
   circuits: { name: string; qasm: string }[];
   shots: number;
+}
+
+/** Keeps what a file is as a version, unless there is no room for it: then a job runs without naming one. */
+async function tryToCreateVersion(
+  address: FileAddress,
+): Promise<OpenFileVersion | undefined> {
+  try {
+    return await createVersion(address);
+  } catch (error) {
+    if (error instanceof CloudError && error.status === 409) return undefined;
+    throw error;
+  }
 }
 
 async function findFaults(

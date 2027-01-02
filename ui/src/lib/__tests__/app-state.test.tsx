@@ -10,19 +10,21 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { expect, it } from "vitest";
 import { useAppStore } from "../app-state";
 
-it("keeps the project and the theme in storage", () => {
-  const { chooseProject, toggleIsDark } = useAppStore.getState();
+it("keeps the project, the menu and the theme in storage", () => {
+  const { chooseProject, toggleIsDark, toggleIsMenuExpanded } =
+    useAppStore.getState();
 
   chooseProject("user-1", "project-1");
   toggleIsDark();
+  toggleIsMenuExpanded();
 
   const stored = JSON.parse(localStorage.getItem("app-state")!);
   expect(stored.state).toEqual({
     choice: { userId: "user-1", projectId: "project-1" },
     isDark: true,
+    isMenuExpanded: false,
   });
 });

@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, SquarePen } from "lucide-react";
+import { Download, FilePlus2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorText } from "@/components/ui/error-text";
@@ -25,12 +25,11 @@ import {
   type Run,
 } from "@/lib/api/jobs";
 
-/** The buttons of a job: to edit its circuit, to download all that it measured, and to cancel or delete it. */
-export function JobActions({ job, onEdit, onDeleted }: Props) {
+/** The buttons of a job: to keep its circuits as files, to download all that it measured, and to cancel or delete it. */
+export function JobActions({ job, onKeep, onDeleted }: Props) {
   const queryClient = useQueryClient();
-  const editing = useMutation({
-    mutationFn: () => getRuns(job),
-    onSuccess: ([run]) => onEdit(run),
+  const keeping = useMutation({
+    mutationFn: async () => onKeep(await getRuns(job)),
   });
 
   const name = getJobName(job);
@@ -46,16 +45,16 @@ export function JobActions({ job, onEdit, onDeleted }: Props) {
 
   return (
     <div className="grid gap-3">
-      <ErrorText error={editing.error} />
+      <ErrorText error={keeping.error} />
       <div className="flex flex-wrap justify-end gap-2">
-        {job.circuits_url && job.circuit_count === 1 && (
+        {job.circuits_url && (
           <Button
             variant="outline"
-            onClick={() => editing.mutate()}
-            disabled={editing.isPending}
+            onClick={() => keeping.mutate()}
+            disabled={keeping.isPending}
           >
-            <SquarePen className="mr-2 h-4 w-4" />
-            Edit
+            <FilePlus2 className="mr-2 h-4 w-4" />
+            Save to files
           </Button>
         )}
         {job.download_url && (
@@ -96,7 +95,7 @@ export function JobActions({ job, onEdit, onDeleted }: Props) {
 
 interface Props {
   job: Job;
-  /** Called with the circuit of the job, to write another one from it. */
-  onEdit: (run: Run) => void;
+  /** Called with the circuits of the job, to keep them as files. */
+  onKeep: (runs: Run[]) => Promise<void>;
   onDeleted: () => void;
 }

@@ -13,7 +13,7 @@
 import type { Run } from "@/lib/api/jobs";
 
 /** Writes a program that runs the circuit with the toolkit qrace. A token is to be put in. */
-export function writePython({ chip, qasm, shots }: Run): string {
+export function writePython({ chip, qasm, shots }: Omit<Run, "name">): string {
   return `from qrace import Provider, QuantumCircuit, transpile
 
 provider = Provider("${window.location.origin}/api/v1", "<token>")

@@ -12,9 +12,10 @@
 
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { watchChanges } from "@/lib/api/events";
+import { useAppStore } from "@/lib/app-state";
 import { cn } from "@/lib/utils";
 import { Footer } from "../footer";
 import { Announcement } from "./components/announcement";
@@ -24,7 +25,7 @@ import { Topbar } from "./components/topbar";
 /** The bars around every page that one signs in for. While they are there, the pages hear of what changes. */
 export function Dashboard() {
   const queryClient = useQueryClient();
-  const [isExpanded, setIsExpanded] = useState(true);
+  const { isMenuExpanded: isExpanded, toggleIsMenuExpanded } = useAppStore();
 
   useEffect(() => watchChanges(queryClient), [queryClient]);
 
@@ -32,7 +33,7 @@ export function Dashboard() {
     <div className="quantum-grid min-h-screen bg-background">
       <Sidebar
         isExpanded={isExpanded}
-        onToggle={() => setIsExpanded(!isExpanded)}
+        onToggle={toggleIsMenuExpanded}
       />
       <div
         className={cn(
