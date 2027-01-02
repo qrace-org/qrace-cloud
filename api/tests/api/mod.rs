@@ -20,6 +20,7 @@ mod jobs;
 mod logins;
 mod openapi;
 mod operator;
+mod passphrases;
 mod privacy;
 mod registrations;
 mod requests;

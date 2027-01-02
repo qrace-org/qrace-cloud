@@ -17,9 +17,11 @@ use sqlx::Row;
 use sqlx::any::AnyRow;
 use uuid::Uuid;
 
+use crate::libs::crypto::PublicKey;
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 use crate::services::accounts::error::AccountError;
+use crate::services::accounts::keys::make_token_keys;
 use crate::services::accounts::secret::{generate_secret, hash_secret};
 use crate::services::accounts::users::{User, Users, read_user};
 
@@ -73,10 +75,12 @@ impl Tokens {
         let secret = format!("{PREFIX}{}", generate_secret());
         let now = Utc::now();
         let id = Uuid::new_v4().to_string();
+        let keys = project_id.map(|_| make_token_keys(&id, &secret));
+        let (public_key, sealed_key) = keys.unzip();
         let inserted = sqlx::query(
             // In one statement, so that a member who is taken out meanwhile gets none.
-            "INSERT INTO tokens (id, hash, title, user_id, project_id, created_at, expires_at) \
-             SELECT $1, $2, $3, users.id, $5, $6, $7 FROM users WHERE users.id = $4 AND ($5 IS NULL OR EXISTS \
+            "INSERT INTO tokens (id, hash, title, user_id, project_id, created_at, expires_at, public_key, sealed_key) \
+             SELECT $1, $2, $3, users.id, $5, $6, $7, $8, $9 FROM users WHERE users.id = $4 AND ($5 IS NULL OR EXISTS \
              (SELECT 1 FROM project_members WHERE project_id = $5 AND user_id = $4))",
         )
         .bind(&id)
@@ -86,6 +90,8 @@ impl Tokens {
         .bind(project_id)
         .bind(to_millis(now))
         .bind(to_millis(now + lifetime))
+        .bind(public_key.as_ref().map(PublicKey::as_str))
+        .bind(sealed_key)
         .execute(self.db.pool())
         .await?;
         if inserted.rows_affected() == 0 {

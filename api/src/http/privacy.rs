@@ -90,6 +90,8 @@ pub struct PersonalData {
     logins: Vec<Login>,
     /// When each of the browsers that they are signed in with will be signed out.
     sessions_end_at: Vec<DateTime<Utc>>,
+    /// When they last chose their passphrase, if they have one. The cloud has neither that nor the keys it opens in the clear.
+    passphrase_set_at: Option<DateTime<Utc>>,
     /// Those that they are a member of.
     projects: Vec<Project>,
     /// Those of their own project, and those that they changed last in others that they are in.
@@ -220,6 +222,7 @@ pub async fn get_my_data(
             })
             .collect(),
         sessions_end_at: shared.sessions.list_ends(id).await?,
+        passphrase_set_at: shared.keys.find_set_time(id).await?,
         projects: convert(shared.projects.list(Some(id), 0, ALL).await?),
         files: convert(shared.files.list_of_user(id).await?),
         file_versions: convert(shared.files.list_versions_of_user(id).await?),

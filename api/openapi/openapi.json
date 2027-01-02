@@ -2726,6 +2726,415 @@
         }
       }
     },
+    "/me/passphrase": {
+      "get": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Tells whether one has a passphrase, and has given it in this browser.",
+        "operationId": "get_passphrase",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassphraseState"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Changes one's passphrase. The recovery code stays, and other browsers ask for the new passphrase.",
+        "operationId": "change_passphrase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassphraseChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Sets one's first passphrase, and gives the recovery code for it.",
+        "operationId": "set_passphrase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Passphrase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Deletes one's passphrase and one's keys, as for somebody who has lost the recovery code too. What only they opened is lost.",
+        "operationId": "delete_passphrase",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/passphrase/recovery": {
+      "post": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Sets another passphrase with the recovery code, in place of one that is lost. It gives the next code, as that one is used up.",
+        "operationId": "recover",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recovery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/passphrase/recovery-code": {
+      "post": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Gives another recovery code for one's passphrase. The one before opens nothing then.",
+        "operationId": "renew_recovery_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Passphrase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/passphrase/unlock": {
+      "post": {
+        "tags": [
+          "passphrase"
+        ],
+        "summary": "Takes one's passphrase in this browser, which then opens what is encrypted until it is signed out.",
+        "operationId": "unlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Passphrase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Unlocked"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/statistics": {
       "put": {
         "tags": [
@@ -8285,6 +8694,57 @@
           }
         }
       },
+      "Passphrase": {
+        "type": "object",
+        "description": "A passphrase.",
+        "required": [
+          "passphrase"
+        ],
+        "properties": {
+          "passphrase": {
+            "type": "string",
+            "description": "From 15 to 1000 characters, if it is a new one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PassphraseChange": {
+        "type": "object",
+        "description": "Another passphrase in place of the one that a user has.",
+        "required": [
+          "current",
+          "passphrase"
+        ],
+        "properties": {
+          "current": {
+            "type": "string",
+            "description": "The one they have."
+          },
+          "passphrase": {
+            "type": "string",
+            "description": "The new one, from 15 to 1000 characters."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PassphraseState": {
+        "type": "object",
+        "description": "What a browser may know of its user's passphrase.",
+        "required": [
+          "is_set",
+          "is_unlocked"
+        ],
+        "properties": {
+          "is_set": {
+            "type": "boolean",
+            "description": "Whether they have one."
+          },
+          "is_unlocked": {
+            "type": "boolean",
+            "description": "Whether it was given in this browser since that signed in."
+          }
+        }
+      },
       "PersonalData": {
         "type": "object",
         "description": "All that a cloud holds about a user. The circuits of each job and what it measured are at the addresses given with it.",
@@ -8357,6 +8817,14 @@
             "items": {
               "$ref": "#/components/schemas/Notice"
             }
+          },
+          "passphrase_set_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When they last chose their passphrase, if they have one. The cloud has neither that nor the keys it opens in the clear."
           },
           "projects": {
             "type": "array",
@@ -9065,6 +9533,38 @@
               "type": "string"
             },
             "description": "What it calibrates, in order."
+          }
+        }
+      },
+      "Recovery": {
+        "type": "object",
+        "description": "Another passphrase in place of one that is lost.",
+        "required": [
+          "recovery_code",
+          "passphrase"
+        ],
+        "properties": {
+          "passphrase": {
+            "type": "string",
+            "description": "The new one, from 15 to 1000 characters."
+          },
+          "recovery_code": {
+            "type": "string",
+            "description": "In capitals or not, with or without what stands between its groups."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecoveryCode": {
+        "type": "object",
+        "description": "What opens the keys of a user in place of their passphrase, once.",
+        "required": [
+          "recovery_code"
+        ],
+        "properties": {
+          "recovery_code": {
+            "type": "string",
+            "description": "It is shown this once, as the cloud does not keep it."
           }
         }
       },

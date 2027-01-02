@@ -167,6 +167,11 @@ function Collected() {
           versions with your messages, and who made or changed each last.
         </li>
         <li>
+          <b>Passphrase:</b> if you set one, when you chose it, and the keys
+          that it opens, encrypted. We store neither the passphrase nor the
+          recovery code.
+        </li>
+        <li>
           <b>Notifications:</b> what we told you, what you have read of it, and
           what you want no email about.
         </li>
