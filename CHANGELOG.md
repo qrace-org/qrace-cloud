@@ -15,6 +15,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: versions of a file, with who made each and a message. A job names the version that it ran.
 - **Pages**: Run is an editor for the files of a project, with folders, tabs, and results below or beside them. Files save
   themselves, and several people see each other write. It had one circuit at a time, which was gone with the tab.
+- **Pages**: circuits are uploaded as files, by a button or by dropping them on the list, and files and folders downloaded.
 - **Pages**: a job's circuits are saved to files, also several at once. Before, one circuit could be put into the editor.
 - **Pages**: the browser remembers whether the menu is collapsed.
 - **Pages**: the editor of a circuit marks a mistake as it is typed, finishes the circuit's own names, shows what a name is under

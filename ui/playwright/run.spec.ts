@@ -10,6 +10,7 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+import { readFile } from "node:fs/promises";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { CLOUD_URL } from "./cloud/addresses";
 import { logIn } from "./utils/login";
@@ -118,6 +119,31 @@ test("marks a mistake as it is typed, finishes a word, says what a gate is, and 
   expect(errors).toEqual([]);
 });
 
+test("uploads circuits but nothing else, and downloads them", async ({
+  page,
+}) => {
+  await openRunPage(page, "ida@example.com");
+
+  await page.getByLabel("Files to upload").setInputFiles([
+    { name: "flip.qasm", mimeType: "", buffer: toBuffer(FLIP_CIRCUIT) },
+    { name: "code.qasm", mimeType: "", buffer: toBuffer(["import os as o"]) },
+  ]);
+
+  await expect(page.getByRole("alert")).toContainText("code.qasm: line 1");
+  await expect(page.getByRole("button", { name: /\.qasm/ })).toHaveCount(2);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "More: flip.qasm" }).click();
+  await page.getByRole("menuitem", { name: "Download" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("flip.qasm");
+  expect(await readFile(await download.path(), "utf8")).toBe(
+    FLIP_CIRCUIT.join("\n"),
+  );
+  const archiving = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download all" }).click();
+  expect((await archiving).suggestedFilename()).toBe("files.zip");
+});
+
 test("lets two write in one file at once, who see each other", async ({
   browser,
 }) => {
@@ -161,6 +187,10 @@ async function openRunPage(page: Page, email: string) {
   const isListening = page.waitForResponse("/api/v1/events");
   await page.goto("/run");
   await isListening;
+}
+
+function toBuffer(lines: string[]): Buffer {
+  return Buffer.from(lines.join("\n"));
 }
 
 async function chooseProject(page: Page, name: string) {

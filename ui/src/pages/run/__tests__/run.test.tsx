@@ -246,6 +246,24 @@ it("makes, renames and deletes a file", async () => {
   );
 });
 
+it("uploads files, and says why one is refused", async () => {
+  answers["POST /projects/1/files"] = {
+    detail: "expected ';'",
+    line: 2,
+  };
+  refused["POST /projects/1/files"] = 422;
+  renderPage();
+
+  await userEvent.upload(
+    await screen.findByLabelText("Files to upload"),
+    new File(["import numpy as np"], "not.qasm"),
+  );
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "not.qasm: line 2: expected ';'",
+  );
+});
+
 it("shows nothing without a project", async () => {
   answers["GET /projects"] = { data: [] };
   renderPage();

@@ -63,6 +63,7 @@ interface Actions {
   /** Called with the folder that a new file is to be in. */
   onNew: (folder: string) => void;
   onRename: (entry: Entry) => void;
+  onDownload: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
 }
 
@@ -128,7 +129,13 @@ interface RowProps {
   menu: ReactNode;
 }
 
-function EntryMenu({ entry, onNew, onRename, onDelete }: MenuProps) {
+function EntryMenu({
+  entry,
+  onNew,
+  onRename,
+  onDownload,
+  onDelete,
+}: MenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -149,6 +156,9 @@ function EntryMenu({ entry, onNew, onRename, onDelete }: MenuProps) {
         )}
         <DropdownMenuItem onSelect={() => onRename(entry)}>
           Rename
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onDownload(entry)}>
+          Download
         </DropdownMenuItem>
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"

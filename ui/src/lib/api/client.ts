@@ -18,10 +18,12 @@ export class CloudError extends Error {
   /**
    * @param status - the answer's HTTP status
    * @param message - what is wrong, for a person to read
+   * @param line - the line of the circuit that is wrong, from 1
    */
   constructor(
     readonly status: number,
     message: string,
+    readonly line?: number,
   ) {
     super(message);
   }
@@ -54,5 +56,5 @@ async function parseError(response: Response): Promise<CloudError> {
   // what stands between a browser and the cloud may answer with a page of its own
   const body = await response.json().catch(() => undefined);
   const message = body?.detail ?? `the cloud answered ${response.status}`;
-  return new CloudError(response.status, message);
+  return new CloudError(response.status, message, body?.line);
 }

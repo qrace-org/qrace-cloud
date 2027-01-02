@@ -52,6 +52,12 @@ export async function getFile(address: FileAddress): Promise<OpenFile> {
   return data!;
 }
 
+/** The address of a folder as a `.zip`, or of all files of a project. */
+export function getArchiveAddress(projectId: string, folder = ""): string {
+  const query = folder && `?folder=${encodeURIComponent(folder)}`;
+  return `/api/v1/projects/${projectId}/files/archive${query}`;
+}
+
 /** Keeps a new file. One with something in it has to be OpenQASM 3. */
 export async function createFile(
   projectId: string,
