@@ -4,13 +4,15 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## Run
 
-- A button **Circuit** beside **Python** draws the file in front, next to the editor, and again as one types. The language server, which
-  runs in the browser already, gives the SVG of qrace's `draw_svg`, light or dark. Where there is nothing to draw, as in a file with
-  errors or a loop on what is measured, the button is disabled and its tooltip says why.
+- A button **Circuit** beside **Python** splits the editor: the file on the left, its circuit on the right, drawn again as one types, for
+  version 2027.2.0. While the file has an error, the last circuit stays, dimmed. Where nothing can be drawn, as of a loop on what is
+  measured, the pane says why. The language server, which runs in the browser already, gives the SVG of qrace's `draw_svg`.
 - A program of pulses alone has an empty circuit. It is drawn as its pulses over time, with a line for each port.
-- Tutorials on OpenQASM 3 and OpenPulse, beside the editor: a lesson on one side and its program on the other, with a check of each step
-  and one's progress. They run on a simulated chip. Each lesson is a folder of Markdown and programs that the tests run, so that lessons
-  can move to a repository of their own once there are many.
+- Tutorials on OpenQASM 3 and OpenPulse, in the same split: the file on the left, the tutorial on the right, for version 2027.2.0 with
+  the first few. A tutorial suggests and never checks or limits what one writes. Its programs are copied or opened as files, and
+  run on any chip that one may use. It stays open while one goes on with ideas of one's own.
+- Each tutorial is for beginners, intermediates or experts, and is a folder of Markdown and programs, which the tests run. Once there
+  are many, they can move to a repository of their own.
 
 ## The cloud
 
