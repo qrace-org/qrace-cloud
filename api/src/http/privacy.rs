@@ -92,9 +92,9 @@ pub struct PersonalData {
     sessions_end_at: Vec<DateTime<Utc>>,
     /// Those that they are a member of.
     projects: Vec<Project>,
-    /// Those of their own project, and those of others that they changed last.
+    /// Those of their own project, and those that they changed last in others that they are in.
     files: Vec<ProjectFile>,
-    /// The versions of files that they made, in any project.
+    /// The versions of files that they made, in any project that they are in.
     file_versions: Vec<OpenFileVersion>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,

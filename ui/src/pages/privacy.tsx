@@ -128,7 +128,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
           You have the right to see, correct, export and delete your data, to
           restrict its use, and to object to it. You can export your data and
           delete your account in Settings. The export names the chips that were
-          offline, as your bookings on them are missing in it.
+          offline, as your bookings on them are missing in it. It has no files
+          of projects that you have left.
         </p>
         {contact && (
           <p>

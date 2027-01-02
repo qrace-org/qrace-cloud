@@ -131,7 +131,7 @@ impl Files {
         rows.iter().map(read_open_version).collect()
     }
 
-    /// Lists the versions that a user made, with what is in them.
+    /// Lists the versions that a user made in the projects that they are in, with what is in them.
     ///
     /// # Errors
     ///
@@ -141,7 +141,9 @@ impl Files {
         user_id: &str,
     ) -> Result<Vec<OpenVersion>, FileError> {
         let statement = format!(
-            "SELECT {COLUMNS}, content FROM {TABLES} WHERE author_id = $1 ORDER BY file_versions.created_at"
+            "SELECT {COLUMNS}, content FROM {TABLES} WHERE author_id = $1 \
+             AND project_id IN (SELECT project_id FROM project_members WHERE user_id = $1) \
+             ORDER BY file_versions.created_at"
         );
         let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
             .bind(user_id)

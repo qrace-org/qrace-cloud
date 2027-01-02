@@ -2228,9 +2228,9 @@ export interface components {
             bookings: components["schemas"]["DeviceBookings"][];
             /** @description What they have changed for others or in projects. */
             changes: components["schemas"]["Change"][];
-            /** @description The versions of files that they made, in any project. */
+            /** @description The versions of files that they made, in any project that they are in. */
             file_versions: components["schemas"]["OpenFileVersion"][];
-            /** @description Those of their own project, and those of others that they changed last. */
+            /** @description Those of their own project, and those that they changed last in others that they are in. */
             files: components["schemas"]["ProjectFile"][];
             jobs: components["schemas"]["Job"][];
             logins: components["schemas"]["Login"][];
