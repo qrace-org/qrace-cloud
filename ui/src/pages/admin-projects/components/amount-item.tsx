@@ -47,7 +47,7 @@ export function AmountItem({ label, text, ...form }: Props) {
           type="button"
           aria-label={`Add ${label.toLowerCase()}`}
           aria-expanded={isAdding}
-          className="ml-3 rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ml-3 rounded-sm text-link underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setIsAdding(!isAdding)}
         >
           Add

@@ -49,7 +49,7 @@ export function NextBookings({ device }: Props) {
             <li key={booking.id} className="flex justify-between gap-4">
               <BookingTimes booking={booking} />
               {booking.user_id === me.id && (
-                <span className="font-medium text-primary">You</span>
+                <span className="font-medium text-link">You</span>
               )}
             </li>
           ))}

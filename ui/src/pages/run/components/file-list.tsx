@@ -106,7 +106,7 @@ export function FileList({ projectId, list, activeId }: Props) {
       className={cn(
         "flex h-full flex-col text-sm",
         isDropping &&
-          "bg-accent outline-dashed outline-2 -outline-offset-4 outline-primary",
+          "bg-accent outline-dashed outline-2 -outline-offset-4 outline-ring",
       )}
       onDragOver={(event) => {
         event.preventDefault();

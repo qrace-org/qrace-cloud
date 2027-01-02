@@ -129,7 +129,7 @@ function Handle({ label }: { label: string }) {
   return (
     <Separator
       aria-label={label}
-      className="bg-border outline-none transition-colors hover:bg-primary focus-visible:bg-ring aria-[orientation=horizontal]:h-px aria-[orientation=vertical]:w-px"
+      className="bg-border outline-none transition-colors hover:bg-ring focus-visible:bg-ring aria-[orientation=horizontal]:h-px aria-[orientation=vertical]:w-px"
     />
   );
 }

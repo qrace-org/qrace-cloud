@@ -29,7 +29,7 @@ const PADDING = 4;
 const NEUTRAL_BOX = "bg-card text-muted-foreground";
 const BOXES: Partial<Record<Status, string>> = {
   successful: "border-success/40 bg-success/10",
-  executing: "border-primary bg-card ring-4 ring-primary/15",
+  executing: "border-ring bg-card ring-4 ring-ring/15",
   "partly failed": "border-signal/60 bg-card",
   failed: "border-destructive bg-destructive/15 text-destructive",
   cancelled: "border-dashed bg-card text-muted-foreground",
@@ -128,7 +128,7 @@ function NodeButton({
       className={cn(
         "flex h-full w-full items-center gap-2 rounded-md border px-2.5 text-left text-xs font-medium transition-shadow hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         BOXES[status] ?? NEUTRAL_BOX,
-        isSelected && "outline outline-2 outline-offset-1 outline-primary",
+        isSelected && "outline outline-2 outline-offset-1 outline-ring",
       )}
     >
       <StatusIcon status={status} className="h-3.5 w-3.5 shrink-0" />

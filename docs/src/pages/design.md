@@ -102,7 +102,8 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
 
 - **Tailwind**, with the parts of [shadcn/ui](https://ui.shadcn.com) copied to `components/ui/`, to be changed there.
 - **Colours have names** such as `bg-background`, from `tailwind.config.js` and `index.css`, and are never written out. The
-  class `dark` on the document changes them all.
+  class `dark` on the document changes them all. `primary` is for what is filled, as a button. Text has `link` and an outline has
+  `ring`, as `primary` is too dim for them in the dark.
 - **Green is for the main action, for focus and for what is chosen**, orange (`signal`) for the rare thing to notice, and red
   for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
   are shades of the logo's two colours.
