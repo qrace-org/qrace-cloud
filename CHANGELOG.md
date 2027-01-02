@@ -11,6 +11,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: the owner of a project changes its name and description on the page Projects. Before, only the API let them.
 - **Pages**: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
   and nothing said so.
+- **Pages**: the button Circuit in Run shows the circuit of a file beside it, drawn again as one types. It is drawn in the browser.
 - **Cloud**, **Pages**: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It is for encrypted projects,
   which are still to come, and encrypts nothing yet.
 - **Cloud**, **Pages**: the files of an encrypted project are stored so that only its members can open them, and one who has left opens

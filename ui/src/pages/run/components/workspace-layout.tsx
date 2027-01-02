@@ -14,19 +14,20 @@ import { type ReactNode, useEffect } from "react";
 import {
   Group,
   Panel,
-  Separator,
   useDefaultLayout,
   usePanelRef,
 } from "react-resizable-panels";
 import { useIsPhone } from "@/hooks/use-is-phone";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
+import { ResizeHandle } from "./resize-handle";
 
 /** Puts the parts of the Run page beside each other, as wide as one drags them. On a phone they are below each other. */
 export function WorkspaceLayout({ toolbar, side, editor, panel }: Props) {
   const isPhone = useIsPhone();
   const {
     isSideShown,
+    splitView,
     isPanelShown,
     isPanelRight,
     isPanelFull,
@@ -52,7 +53,9 @@ export function WorkspaceLayout({ toolbar, side, editor, panel }: Props) {
       <div className="grid grid-cols-1 gap-4">
         {toolbar}
         {isSideShown && <Frame>{side}</Frame>}
-        <Frame className="h-[60dvh]">{editor}</Frame>
+        <Frame className={splitView ? "h-[100dvh]" : "h-[60dvh]"}>
+          {editor}
+        </Frame>
         {isPanelShown && <Frame>{panel}</Frame>}
       </div>
     );
@@ -68,7 +71,7 @@ export function WorkspaceLayout({ toolbar, side, editor, panel }: Props) {
               <Panel id="side" defaultSize="18%" minSize="180px" maxSize="40%">
                 {side}
               </Panel>
-              <Handle label="Resize files" />
+              <ResizeHandle label="Resize files" />
             </>
           )}
           <Panel id="work" minSize="40%">
@@ -90,7 +93,7 @@ export function WorkspaceLayout({ toolbar, side, editor, panel }: Props) {
               </Panel>
               {isPanelShown && (
                 <>
-                  <Handle label="Resize panel" />
+                  <ResizeHandle label="Resize panel" />
                   <Panel id="panel" defaultSize="45%" minSize="15%">
                     {panel}
                   </Panel>
@@ -122,14 +125,4 @@ function Frame({ className, children }: FrameProps) {
 interface FrameProps {
   className?: string;
   children: ReactNode;
-}
-
-/** The line between two parts, by which they are made wider, also with the arrow keys. */
-function Handle({ label }: { label: string }) {
-  return (
-    <Separator
-      aria-label={label}
-      className="bg-border outline-none transition-colors hover:bg-ring focus-visible:bg-ring aria-[orientation=horizontal]:h-px aria-[orientation=vertical]:w-px"
-    />
-  );
 }

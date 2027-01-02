@@ -72,6 +72,10 @@ look is in `lib/qasm/editor-theme.ts`.
 which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
 can say, such as that it has too few qubits, comes from the cloud once the circuit is run.
 
+`lib/qasm/draw-circuit.ts` has the same server draw a circuit, so nothing of it leaves the page. The page does not take the SVG as it
+comes: it copies the shapes and the words of it, each with the attributes on a list, so that no text of a circuit becomes markup or
+a script.
+
 ## The editor of the page Run
 
 - **`pages/run/components/workspace.tsx`** joins the parts: the list of files, the editors of those that are open, and the panel with
@@ -87,6 +91,10 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
 - **`lib/shared-file/cursors.ts`** shows where the others write.
 - **A file that is open keeps its editor** while another is in front, and so what can be undone. It is asked for once it is shown.
 - **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.
+- **`SplitPane`** is what one opens beside the editor, or below it on a phone: one thing at a time, which `run-page-state.ts` names.
+- **`CircuitView`** draws the file in front in it, again after each pause in typing. The files that it includes are put in place of
+  their `include` first, and it draws again once one of them changes. While there is a mistake, it keeps the last circuit, dimmed,
+  and where there is no circuit it says why.
 - **`lib/qasm/includes.ts`** finds the files that a circuit includes, each beside the one that includes it, as `qrace` does on a disk.
   A chip gets them by name, so two files of one name in different folders cannot both be included.
 - **The job of somebody else** shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.

@@ -58,6 +58,17 @@ export async function getFile(
   return data!;
 }
 
+/** What is in a file, to read only. It is asked for again once the cloud tells of a change. */
+export function getContentQuery(address: FileAddress) {
+  return queryOptions({
+    queryKey: ["file-content", address.fileId],
+    queryFn: async () => (await getFile(address)).content,
+    staleTime: Infinity,
+    // it may be of an encrypted project
+    gcTime: 60_000,
+  });
+}
+
 /** The address of a folder as a `.zip`, or of all files of a project. */
 export function getArchiveAddress(projectId: string, folder = ""): string {
   const query = folder && `?folder=${encodeURIComponent(folder)}`;

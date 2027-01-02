@@ -13,6 +13,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/** What may be beside the editor. */
+export type SplitView = "circuit";
 export type PanelTab = "results" | "jobs" | "calibration";
 
 /** The files that are open in a project, by their ids, and which of them is in front. */
@@ -36,6 +38,10 @@ interface RunPageState {
   toggleSide: () => void;
   isHistoryShown: boolean;
   toggleHistory: () => void;
+  /** What is beside the editor, if anything is. */
+  splitView: SplitView | null;
+  /** Shows something beside the editor, also if the panel had their place, or nothing. */
+  setSplitView: (view: SplitView | null) => void;
   isPanelShown: boolean;
   togglePanel: () => void;
   isPanelRight: boolean;
@@ -87,6 +93,12 @@ export const useRunPageStore = create<RunPageState>()(
       isHistoryShown: true,
       toggleHistory: () =>
         set((state) => ({ isHistoryShown: !state.isHistoryShown })),
+      splitView: null,
+      setSplitView: (splitView) =>
+        set((state) => ({
+          splitView,
+          isPanelFull: state.isPanelFull && !splitView,
+        })),
       isPanelShown: true,
       togglePanel: () =>
         set((state) => ({

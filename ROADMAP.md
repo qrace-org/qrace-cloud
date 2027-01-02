@@ -4,10 +4,7 @@ What is left to do. The commit that finishes an item deletes it here, and one th
 
 ## Run
 
-- A button **Circuit** beside **Python** splits the editor: the file on the left, its circuit on the right, drawn again as one types, for
-  version 2027.2.0. While the file has an error, the last circuit stays, dimmed. Where nothing can be drawn, as of a loop on what is
-  measured, the pane says why. The language server, which runs in the browser already, gives the SVG of qrace's `draw_svg`.
-- A program of pulses alone has an empty circuit. It is drawn as its pulses over time, with a line for each port.
+- A program of pulses alone has no circuit, as **Circuit** says. It is drawn there as its pulses over time, with a line for each port.
 - Tutorials on OpenQASM 3 and OpenPulse, in the same split: the file on the left, the tutorial on the right, for version 2027.2.0 with
   the first few. A tutorial suggests and never checks or limits what one writes. Its programs are copied or opened as files, and
   run on any chip that one may use. It stays open while one goes on with ideas of one's own.

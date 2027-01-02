@@ -11,7 +11,11 @@
 // that they have been altered from the originals.
 
 import { expect, it } from "vitest";
-import { findIncludedFiles, findIncludedNames } from "../includes";
+import {
+  findIncludedFiles,
+  findIncludedNames,
+  insertIncludedFiles,
+} from "../includes";
 
 const FILES: Record<string, string> = {
   "lib/gates.qasm": 'include "more.qasm";',
@@ -61,4 +65,43 @@ it("refuses a name that stands for two files", async () => {
   const finding = findIncludedFiles("pairs/bell.qasm", qasm, again);
 
   await expect(finding).rejects.toThrow("pairs/gates.qasm and lib/gates.qasm");
+});
+
+it("puts a file and what it includes in place of its line, and keeps the lines after it", () => {
+  const qasm = 'include "stdgates.inc";\ninclude "a.qasm";\nqubit q;\na q;';
+  const files = [
+    {
+      name: "a.qasm",
+      path: "a.qasm",
+      text: 'OPENQASM 3.0; // a comment\ninclude "b.qasm";\n/* why */ @note\ngate a t {\n  b t;\n}',
+    },
+    { name: "b.qasm", path: "b.qasm", text: "gate b t { h t; }" },
+  ];
+
+  const joined = insertIncludedFiles(qasm, files);
+
+  expect(joined.split("\n").map((line) => line.trim())).toEqual([
+    'include "stdgates.inc";',
+    "gate b t { h t; } gate a t { b t; }",
+    "qubit q;",
+    "a q;",
+  ]);
+});
+
+it("puts a file there once, also one that includes itself", () => {
+  const text = 'include "a.qasm"; gate a t { h t; }';
+  const qasm = 'include "a.qasm"; include "a.qasm"; // include "a.qasm";';
+
+  const joined = insertIncludedFiles(qasm, [
+    { name: "a.qasm", path: "a.qasm", text },
+  ]);
+
+  expect(joined.match(/gate a/g)).toHaveLength(1);
+  expect(joined).toMatch('// include "a.qasm";');
+});
+
+it("leaves a file that is not there as it is", () => {
+  expect(insertIncludedFiles('include "c.qasm";', [])).toBe(
+    'include "c.qasm";',
+  );
 });

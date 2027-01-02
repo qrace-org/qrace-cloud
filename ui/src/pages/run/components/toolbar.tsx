@@ -38,8 +38,15 @@ export function Toolbar({
   isFileOpen,
   getCircuit,
 }: Props) {
-  const { isSideShown, toggleSide, isPanelShown, togglePanel } =
-    useRunPageStore();
+  const {
+    isSideShown,
+    toggleSide,
+    splitView,
+    setSplitView,
+    isPanelShown,
+    togglePanel,
+  } = useRunPageStore();
+  const isCircuitShown = splitView === "circuit";
   const settings = form.watch();
   const chip = chips.find(({ name }) => name === settings.chip);
   const status = chip && getDeviceStatus(chip);
@@ -109,7 +116,19 @@ export function Toolbar({
         {status && status !== "online" && <StatusBadge status={status} />}
         <div className="ml-auto flex items-center gap-2">
           {isFileOpen && (
-            <PythonDialog settings={settings} getCircuit={getCircuit} />
+            <>
+              <Button
+                id="show-circuit"
+                type="button"
+                variant="outline"
+                className="aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                aria-pressed={isCircuitShown}
+                onClick={() => setSplitView(isCircuitShown ? null : "circuit")}
+              >
+                Circuit
+              </Button>
+              <PythonDialog settings={settings} getCircuit={getCircuit} />
+            </>
           )}
           <IconButton
             type="button"

@@ -10,7 +10,8 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import type { EditorView } from "@codemirror/view";
+import type { Text } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui/error-text";
@@ -55,6 +56,8 @@ interface EditorProps {
   path: string;
   chip?: Device;
   onView: (view: EditorView | null) => void;
+  /** Gets what is in the file, at first and after each change, also one of somebody else. */
+  onText: (doc: Text) => void;
   onState: (state: SaveState) => void;
   onRun: () => void;
   onSave: () => void;
@@ -67,6 +70,7 @@ function LoadedEditor({
   path,
   chip,
   onView,
+  onText,
   onState,
   onRun,
   onSave,
@@ -75,17 +79,25 @@ function LoadedEditor({
 }: EditorProps & { file: OpenFile }) {
   const onStateRef = useRef(onState);
   onStateRef.current = onState;
+  const onTextRef = useRef(onText);
+  onTextRef.current = onText;
   const errors = useMemo(() => findErrors(failure), [failure]);
   const [extension] = useState(() => [
     connectContent(address, file, (state) => onStateRef.current(state)),
     connectCursors(address),
+    EditorView.updateListener.of(
+      ({ docChanged, state }) => docChanged && onTextRef.current(state.doc),
+    ),
   ]);
 
   return (
     <QasmEditor
       initialValue={file.content}
       extension={extension}
-      onView={onView}
+      onView={(view) => {
+        onView(view);
+        if (view) onText(view.state.doc);
+      }}
       onRun={onRun}
       onSave={onSave}
       numberOfQubits={chip?.number_of_qubits}
