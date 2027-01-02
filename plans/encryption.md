@@ -53,8 +53,14 @@ in a browser.
 - **Passphrase.** One for a user, and not one for each project. Who sets it gets a recovery code, which is shown once and opens the private
   key too. Whoever has a copy of the database can try passphrases on it, so a short one is refused, and trying is made slow
   with Argon2id.
-- **Signed in.** Each browser asks for the passphrase once. The session then has a copy of the private key, encrypted with the secret in its
-  cookie. So each request brings what opens the contents, and nothing open is kept between two.
+- **Passkeys.** One opens one's projects with a passphrase or with a passkey, whichever one chooses first, and can add the other later, and
+  as many passkeys as one likes. A password manager or a device keeps a passkey. The private key is stored once more for each, encrypted
+  with what the extension `prf` of WebAuthn gives. Not every browser and password manager has it: a passkey without it is not added, and
+  the page says why. Each way in comes with the one recovery code, which opens the private key once. It is then used up, and the next one
+  is shown. One can also have it made anew. To remove the last passkey of somebody without a passphrase is to delete their passphrase,
+  with the same refusal. A passkey is for one domain: once a cloud has moved to another, those without a passphrase need the recovery code.
+- **Signed in.** Each browser asks for the passphrase or a passkey once. The session then has a copy of the private key, encrypted with the
+  secret in its cookie. So each request brings what opens the contents, and nothing open is kept between two.
 - **A secret gives two values that have nothing to do with each other.** The cloud stores the SHA-256 of each cookie, token and job's token, to
   know them again. What encrypts is derived from the secret in another way, with HKDF. If it were that hash, the database would open
   everything.
@@ -183,6 +189,7 @@ A step that is done is taken out, and the others keep their numbers.
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
 | 6 | What the world is told | README, documentation, the descriptions of the packages and repositories | Each promise has beside it what is not protected |
+| 7 | Passkeys | Cloud, pages | In a browser with a virtual authenticator, somebody without a passphrase opens an encrypted project with a passkey. One without `prf` is refused, and a removed one opens nothing. A recovery code opens once, and the next one is shown |
 
 **The test that it is true** is `api/tests/traces.rs`. It puts a rare word into a file, a circuit's name and a comment of a program, makes
 errors that quote it, and measures a known pattern. It runs the jobs on a twin, and stops the programs at each stage, as if the power had
@@ -190,7 +197,7 @@ failed. Then it looks for the word and the pattern in every file and database of
 PostgreSQL, and in what the programs have logged, and finds neither. The same test without encryption finds both. Whatever
 stores more, as the calibrations do, is added to it.
 
-Before step 6, someone who knows cryptography and has not written it reviews it. The privacy policy changes with the steps.
+Step 7 comes before step 6. Before step 6, someone who knows cryptography and has not written it reviews it. The privacy policy changes with the steps.
 
 ## Chosen here, and open to change
 

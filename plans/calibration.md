@@ -194,6 +194,7 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 | 6 | 5a: it is in qrace too |
 | 7 | 5b, and a release of qrace with 6 |
 | 8 | 7 |
+| Encryption 7, passkeys | 5b |
 | Encryption 6 | All the others, and the review that its plan names |
 
 - **A release of qrace** is one that is on crates.io. A candidate of qrace-cloud takes the toolkit from there, and a candidate of the
