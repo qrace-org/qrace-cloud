@@ -70,6 +70,7 @@ test("shows chips and one's last job", async ({ page }) => {
   await expect(page.getByRole("cell", { name: "No jobs" })).toBeVisible();
 
   await page.getByRole("main").getByRole("link", { name: "Run" }).click();
+  await page.getByRole("button", { name: "Example" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByText("Successful").first()).toBeVisible({ timeout: 30_000 });
   await page.getByRole("link", { name: "Dashboard" }).first().click();
