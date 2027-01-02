@@ -97,7 +97,11 @@ impl Shared {
         self.tell_of_owning(project).await?;
         for request in self.requests.list_to_join(&project.id).await? {
             self.notices.delete_of_request(&request.id).await?;
-            self.tell_of_request(&request).await?;
+            // The one before them may have added somebody without an answer to their request.
+            let user_id = &request.user_id;
+            if !self.projects.is_member(&project.id, user_id).await? {
+                self.tell_of_request(&request).await?;
+            }
         }
         Ok(())
     }

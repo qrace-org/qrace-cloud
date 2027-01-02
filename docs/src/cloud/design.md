@@ -196,7 +196,7 @@ stays without their name until it deletes them by its own settings, after 14 day
 that is offline is asked when it is back. Whatever breaks off is done again within the hour.
 
 The owner of a project that others may need gives it to another member first. If they do not, an administrator disables them, and then
-gives it to a member, or deletes it if nobody else is in it. The last administrator stays. What was
+gives it to a member who is not, or deletes it if there is none. The last administrator stays. What was
 changed and by which id stays in the table `audit` for its time, where the id leads to nobody any more.
 
 An operator chooses how long the cloud keeps things: [accounts that nobody uses](configuration.md#privacy), jobs, requests,

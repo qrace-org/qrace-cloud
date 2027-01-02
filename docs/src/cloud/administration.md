@@ -51,7 +51,7 @@ Someone is in the list once they have signed in.
 - **Role** makes them an administrator, or takes that back.
 - **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
 - **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
-  that they own come first: disable the user, and transfer each to another member, or delete it if there is none.
+  that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.
 
 ## What administrators can read
 

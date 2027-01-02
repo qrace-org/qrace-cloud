@@ -293,8 +293,13 @@ async fn a_new_owner_hears_who_waits_to_join() {
     let new = json!({"name": "Notes", "owner_email": "ada@example.com"});
     let project = root.change(POST, "/api/v1/projects", &new).await.json();
     let wish = json!({"kind": "membership", "project_id": project["id"]});
-    let request = ask_for(&eve, wish).await;
+    let request = ask_for(&eve, wish.clone()).await;
     let path = format!("/api/v1/projects/{}", read(&project["id"]));
+    // Whoever was added without an answer to their request does not wait any more.
+    let liv = shared.sign_in("liv").await;
+    ask_for(&liv, wish).await;
+    let email = json!({"email": "liv@example.com"});
+    ada.change(POST, &format!("{path}/members"), &email).await;
     let ben_id = ben.get("/api/v1/me").await.json()["id"].clone();
 
     ada.change(Method::PATCH, &path, &json!({"owner_id": ben_id}))
