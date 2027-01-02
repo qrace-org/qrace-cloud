@@ -108,6 +108,22 @@ it("takes the key of the project only once its code was compared", async () => {
   expect(sent).toEqual([["PUT /projects/1/encryption/key", { code: CODE }]]);
 });
 
+it("shows the code of another key that the project has got meanwhile", async () => {
+  encryption = { ...encryption, obstacle: "unaccepted", project_code: CODE };
+  status = 409;
+  renderLock();
+  await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+  const dialog = await screen.findByRole("dialog");
+  encryption = { ...encryption, project_code: "WXYZ" };
+
+  const accept = within(dialog).getByRole("button", { name: "Accept" });
+  await userEvent.click(accept);
+
+  expect(await within(dialog).findByRole("alert")).toBeVisible();
+  await vi.waitFor(() => expect(dialog).toHaveTextContent("WXYZ"));
+  expect(dialog).not.toHaveTextContent(CODE);
+});
+
 it("asks nothing about a project that is not encrypted", () => {
   renderLock(false);
 

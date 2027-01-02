@@ -137,8 +137,12 @@ function ProjectCode({ projectId, code }: ProjectCodeProps) {
   const queryClient = useQueryClient();
 
   async function handleAccept() {
-    await acceptKey(projectId, code);
-    await queryClient.invalidateQueries(getEncryptionQuery(projectId));
+    try {
+      await acceptKey(projectId, code);
+    } finally {
+      // if it is refused, the project has another key now
+      await queryClient.invalidateQueries(getEncryptionQuery(projectId));
+    }
   }
 
   return (

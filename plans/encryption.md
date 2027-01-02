@@ -166,6 +166,8 @@ The files have this already. Each step that encrypts more has a test of it.
 
 - **What is lost stays lost.** Without the passphrase and the recovery code, a project with one member cannot be opened again by anybody. In
   others, a member gives the key again.
+- It is lost as well if the last member who can open it leaves, or is deleted, before another one is confirmed. Whether the cloud refuses that
+  or the pages only warn is to be decided before step 5. A deletion of oneself is never refused for it.
 - An administrator cannot help with a job from its contents. They see its number and when it failed, and its owner sends them the
   error.
 

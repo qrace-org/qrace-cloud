@@ -248,7 +248,7 @@ The codes are compared by telephone or side by side, and not in the cloud. A cod
 the same one.
 
 **Whoever leaves opens nothing that comes later.** `project_keys` has a list of who was given the key, encrypted with it. If one of them is
-no member any more, or has another public key, the next request of a member makes a new key before anything else. The
+no member any more, has come back since, or has another public key, the next request of a member makes a new key before anything else. The
 old one is stored encrypted with the new one, so what was there stays readable. A member takes a new key only if the one that
 they noted can be reached from it. Nobody writes with the old one: a request that was under way gets the status 409.
 
@@ -263,7 +263,8 @@ What it does not protect from:
   too, a project looks as if it were not encrypted.
 - **Who has left and can write to the database** knows the old key. Until the new one is made, they can change who is given it.
 - **What stays readable** are the names and members of projects, the times and lengths of files, and who changed them.
-- **A project whose members have all lost their passphrase and recovery code** is lost.
+- **A project that nobody can open any more** is lost: its members have all lost their passphrase and recovery code, or the last one who
+  could open it has left before another was confirmed.
 
 ## Statistics
 

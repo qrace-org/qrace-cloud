@@ -31,6 +31,7 @@ use crate::services::accounts::error::AccountError;
 pub struct OpenProject {
     id: String,
     keys: Option<KeyRing>,
+    is_renewed: bool,
 }
 
 /// Why somebody cannot open what is in an encrypted project.
@@ -60,6 +61,8 @@ pub struct Encryption {
     pub project_code: Option<String>,
     /// The members who wait for the project's key, if the one who asks can give it to them.
     pub waiting: Vec<WaitingMember>,
+    /// Whether the project has got another key just now, whose code the others do not know yet.
+    pub is_renewed: bool,
 }
 
 /// A member who has not got the project's key.
@@ -88,6 +91,17 @@ pub struct Member<'a> {
 
 /// Who was given the key of a project, with the public key that it was encrypted for.
 type Holders = HashMap<String, String>;
+
+/// The members of a project, by their ids.
+type Members = HashMap<String, MemberKeys>;
+
+/// What the database has of the keys of a member.
+struct MemberKeys {
+    /// Theirs, if they have a passphrase.
+    public: Option<String>,
+    /// Whether they have the project's key, as they have not if they left and came back.
+    is_given: bool,
+}
 
 /// What the database has of a project's keys.
 struct KeptKeys {
@@ -131,6 +145,12 @@ impl OpenProject {
     #[must_use]
     pub fn is_encrypted(&self) -> bool {
         self.keys.is_some()
+    }
+
+    /// Whether it has got another key as it was opened, which its members who look are to be told of.
+    #[must_use]
+    pub fn is_renewed(&self) -> bool {
+        self.is_renewed
     }
 
     /// Writes a content as the project stores it. The label says what it is, and is needed to read it.
@@ -191,7 +211,7 @@ impl ProjectKeys {
         Self { db }
     }
 
-    /// Encrypts what comes into a project, which has nothing in it. Its other members wait until they are confirmed.
+    /// Encrypts what comes into a project, which must have nothing in it: what is there would not open any more. Its other members wait until they are confirmed.
     ///
     /// No page and no route does this yet.
     ///
@@ -230,7 +250,11 @@ impl ProjectKeys {
         check_member(&mut connection, member).await?;
         let Some(kept) = find_kept(&mut connection, member.project_id).await? else {
             check_keyless(&mut connection, member).await?;
-            return Ok(OpenProject { id, keys: None });
+            return Ok(OpenProject {
+                id,
+                keys: None,
+                is_renewed: false,
+            });
         };
         let Some(pair) = member.pair else {
             return Err(AccountError::Closed(
@@ -245,6 +269,7 @@ impl ProjectKeys {
                 return Ok(OpenProject {
                     id,
                     keys: Some(keys),
+                    is_renewed: false,
                 });
             }
         }
@@ -254,6 +279,7 @@ impl ProjectKeys {
         transaction.commit().await?;
         Ok(OpenProject {
             id,
+            is_renewed: keys.generation() > kept.older.len() + 1,
             keys: Some(keys),
         })
     }
@@ -264,14 +290,17 @@ impl ProjectKeys {
     ///
     /// Fails if they are no member, or if the database does.
     pub async fn describe(&self, member: Member<'_>) -> Result<Encryption, AccountError> {
-        let (obstacle, keys) = match self.open(member).await {
+        let (obstacle, keys, is_renewed) = match self.open(member).await {
             Ok(OpenProject { keys: None, .. }) => return Ok(Encryption::default()),
-            Ok(OpenProject { keys, .. }) => (None, keys),
-            Err(AccountError::Closed(obstacle)) => (Some(obstacle), None),
+            Ok(OpenProject {
+                keys, is_renewed, ..
+            }) => (None, keys, is_renewed),
+            Err(AccountError::Closed(obstacle)) => (Some(obstacle), None, false),
             Err(error) => return Err(error),
         };
         let mut encryption = Encryption {
             is_encrypted: true,
+            is_renewed,
             obstacle,
             ..Encryption::default()
         };
@@ -310,6 +339,7 @@ impl ProjectKeys {
         let public = members
             .get(user_id)
             .ok_or(AccountError::NotFound("member"))?
+            .public
             .clone()
             .ok_or_else(|| AccountError::Conflict("they have no passphrase yet".to_owned()))?;
         let public = PublicKey::from(public);
@@ -607,17 +637,22 @@ fn open_known(member: Member<'_>, pair: &KeyPair, known: &str) -> Option<(usize,
 async fn list_members(
     connection: &mut AnyConnection,
     project_id: &str,
-) -> Result<HashMap<String, Option<String>>, AccountError> {
+) -> Result<Members, AccountError> {
     let rows = sqlx::query(
-        "SELECT project_members.user_id, public_key FROM project_members \
+        "SELECT project_members.user_id, public_key, \
+         CASE WHEN sealed_key IS NULL AND known_key IS NULL THEN 0 ELSE 1 END AS is_given FROM project_members \
          LEFT JOIN user_keys ON user_keys.user_id = project_members.user_id WHERE project_id = $1",
     )
     .bind(project_id)
     .fetch_all(connection)
     .await?;
-    let members = rows
-        .iter()
-        .map(|row| Ok((row.try_get("user_id")?, row.try_get("public_key")?)));
+    let members = rows.iter().map(|row| {
+        let keys = MemberKeys {
+            public: row.try_get("public_key")?,
+            is_given: row.try_get::<i64, _>("is_given")? != 0,
+        };
+        Ok((row.try_get("user_id")?, keys))
+    });
     Ok(members.collect::<Result<_, sqlx::Error>>()?)
 }
 
@@ -628,7 +663,10 @@ async fn list_waiting(
     keys: &KeyRing,
 ) -> Result<Vec<WaitingMember>, AccountError> {
     let kept = find_kept(connection, project_id).await?;
-    let holders = open_holders(keys, &kept.ok_or_else(changed_meanwhile)?, project_id)?;
+    let kept = kept
+        .filter(|kept| kept.older.len() + 1 == keys.generation())
+        .ok_or_else(changed_meanwhile)?;
+    let holders = open_holders(keys, &kept, project_id)?;
     let rows = sqlx::query(
         "SELECT users.id, email, public_key FROM project_members JOIN users ON users.id = project_members.user_id \
          LEFT JOIN user_keys ON user_keys.user_id = users.id WHERE project_id = $1 ORDER BY email",
@@ -686,16 +724,18 @@ async fn find_closed(
     })
 }
 
-/// Whether somebody has the key of a project who is no member any more, or whose own keys are others now.
-fn has_leaver(holders: &Holders, members: &HashMap<String, Option<String>>) -> bool {
+/// Whether somebody has the key of a project who is no member any more, has come back since, or has other keys of their own now.
+fn has_leaver(holders: &Holders, members: &Members) -> bool {
     !holders
         .iter()
         .all(|(user_id, public)| is_holder(user_id, public, members))
 }
 
-/// Whether somebody who was given a key is still a member, and still has the key that it was encrypted for.
-fn is_holder(user_id: &str, public: &str, members: &HashMap<String, Option<String>>) -> bool {
-    members.get(user_id).and_then(Option::as_deref) == Some(public)
+/// Whether somebody who was given a key has been a member since, and still has the key that it was encrypted for.
+fn is_holder(user_id: &str, public: &str, members: &Members) -> bool {
+    members
+        .get(user_id)
+        .is_some_and(|keys| keys.is_given && keys.public.as_deref() == Some(public))
 }
 
 /// Whether two codes are the same, however one is typed.

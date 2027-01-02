@@ -136,7 +136,13 @@ impl Shared {
             Err(accounts::AccountError::Closed(_)) if caller.session.is_none() => {
                 Err(ApiError::Locked(accounts::Obstacle::Program.describe()))
             }
-            opened => Ok(opened?),
+            opened => {
+                let project = opened?;
+                if project.is_renewed() {
+                    Self::log_untold(self.tell_members(project_id).await);
+                }
+                Ok(project)
+            }
         }
     }
 
@@ -156,6 +162,7 @@ impl Shared {
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
     )
 )]
 pub async fn get_encryption(
@@ -169,7 +176,11 @@ pub async fn get_encryption(
         user_id: &session.user.id,
         pair: pair.as_ref(),
     };
-    Ok(Json(shared.project_keys.describe(member).await?.into()))
+    let encryption = shared.project_keys.describe(member).await?;
+    if encryption.is_renewed {
+        Shared::log_untold(shared.tell_members(&project_id).await);
+    }
+    Ok(Json(encryption.into()))
 }
 
 /// Gives a new member what opens an encrypted project, once one has compared the code of their key with them.

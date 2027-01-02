@@ -64,8 +64,12 @@ function ConfirmButton({ projectId, member, code }: ConfirmButtonProps) {
   const queryClient = useQueryClient();
 
   async function handleConfirm() {
-    await confirmMember(projectId, member.user_id, code);
-    await queryClient.invalidateQueries(getEncryptionQuery(projectId));
+    try {
+      await confirmMember(projectId, member.user_id, code);
+    } finally {
+      // if it is refused, they have another key now
+      await queryClient.invalidateQueries(getEncryptionQuery(projectId));
+    }
   }
 
   return (

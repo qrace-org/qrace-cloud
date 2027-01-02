@@ -250,6 +250,27 @@ async fn a_project_gets_another_key_after_an_account_was_deleted() {
 }
 
 #[tokio::test]
+async fn who_leaves_and_comes_back_is_confirmed_again() {
+    let encrypted = Encrypted::create().await;
+    let bob = encrypted.add_confirmed("bob@example.com").await;
+    let (id, projects) = (&encrypted.project.id, &encrypted.accounts.projects);
+
+    // Nobody opens the project in between.
+    projects.remove_member(id, &bob.user.id).await.unwrap();
+    projects.add_member(id, &bob.user.id).await.unwrap();
+    let opened = encrypted.open(&bob).await;
+    let waiting = encrypted.describe(&encrypted.ada).await.waiting;
+
+    assert_eq!(read_obstacle(opened), Some(Obstacle::Unconfirmed));
+    assert_eq!(waiting.len(), 1);
+    encrypted.confirm(&bob).await;
+    let code = encrypted.describe(&bob).await.project_code.unwrap();
+    let member = bob.as_member(&encrypted.project);
+    encrypted.keys.accept(member, &code).await.unwrap();
+    assert!(encrypted.open(&bob).await.unwrap().is_encrypted());
+}
+
+#[tokio::test]
 async fn who_begins_with_other_keys_is_confirmed_again() {
     let encrypted = Encrypted::create().await;
     let mut bob = encrypted.add_confirmed("bob@example.com").await;

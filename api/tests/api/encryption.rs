@@ -353,6 +353,24 @@ async fn who_deletes_themselves_or_is_deleted_leaves_no_key_and_the_others_open_
 }
 
 #[tokio::test]
+async fn members_who_look_are_told_of_another_key() {
+    let shared = SharedCloud::start().await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    let eve_id = add_member(&id, &ada, "eve", &eve).await;
+    let address = shared.cloud.serve().await;
+    let member = format!("/api/v1/projects/{id}/members/{eve_id}");
+    eve.change(Method::DELETE, &member, &json!({})).await;
+    let mut events = watch(address, &ada.cookie).await.bytes_stream();
+
+    let encryption = format!("/api/v1/projects/{id}/encryption");
+    ada.get(&encryption).await;
+
+    let told = read_change(&events.next().await.unwrap().unwrap());
+    assert_eq!(told, json!({"kind": "project", "id": id}));
+}
+
+#[tokio::test]
 async fn what_somebody_changes_in_the_database_is_not_taken_for_what_members_wrote() {
     let shared = SharedCloud::start().await;
     let ada = sign_in(&shared, "ada").await;
