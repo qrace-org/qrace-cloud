@@ -183,7 +183,7 @@
 <p>A cloud reads one file, <code>cloud.toml</code> in the folder it is started in, or the one that <code>--config</code> or <code>QRACE_CLOUD_CONFIG</code> names:</p>
 <pre><code class="language-shell">qrace-cloud start --config /etc/qrace-cloud/cloud.toml
 </code></pre>
-<p><a href="https://github.com/qrace-org/qrace-cloud/blob/main/api/examples/cloud.toml"><code>examples/cloud.toml</code></a> has every setting, with what it does. A setting that a cloud does not know is
+<p><a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/api/examples/cloud.toml"><code>examples/cloud.toml</code></a> has every setting, with what it does. A setting that a cloud does not know is
 an error, so a misspelt one is not passed over. Let nobody but the cloud read the file: it holds secrets.</p>
 <h2 id="signing-in"><a class="header" href="#signing-in">Signing in</a></h2>
 <p>People sign in with a provider: their university, their company, Google, Microsoft or GitHub. A cloud keeps no passwords. Each
@@ -264,7 +264,7 @@ and, from <code>[retention]</code>, for how long. What the cloud cannot know, yo
 </tbody>
 </table>
 </div>
-<p>The <a href="https://github.com/qrace-org/qrace-cloud/blob/main/api/examples/cloud.toml">example</a> has a value to start from for each. The policy leaves out what is not set, and the cloud
+<p>The <a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/api/examples/cloud.toml">example</a> has a value to start from for each. The policy leaves out what is not set, and the cloud
 names it in its log when it starts. Which values are right for you is a question for whoever answers for data protection where
 you are, not for the cloud.</p>
 <p>The cloud does not delete its log, so <code>log_days</code> has to be what you set where the log is kept, such as <code>MaxRetentionSec</code> of

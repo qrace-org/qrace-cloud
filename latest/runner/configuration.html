@@ -185,7 +185,7 @@ from, as <a href="deployment.html#install-as-a-service">Deployment</a> says. Cha
 a recalibration writes apart, in <code>/var/lib/qrace-runner/&lt;name&gt;</code>.</p>
 <h2 id="the-files"><a class="header" href="#the-files">The files</a></h2>
 <p><code>runner.env</code> has every setting, with what it does and its recommended value. It is also in the repository, as
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/env.example"><code>env.example</code></a>. These settings name the other files:</p>
+<a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/runner/examples/env.example"><code>env.example</code></a>. These settings name the other files:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -202,7 +202,7 @@ a recalibration writes apart, in <code>/var/lib/qrace-runner/&lt;name&gt;</code>
 </tbody>
 </table>
 </div>
-<p>The <a href="https://github.com/qrace-org/qrace-cloud/tree/main/runner/examples">examples</a> have a comment on what is not obvious. A setting can also be given in the
+<p>The <a href="https://github.com/qrace-org/qrace-cloud/tree/v2027.1.0/runner/examples">examples</a> have a comment on what is not obvious. A setting can also be given in the
 environment, which <a href="deployment.html#serve-several-devices-from-one-process">overrides the file</a>.</p>
 <h3 id="the-instruments"><a class="header" href="#the-instruments">The instruments</a></h3>
 <p>The runner plays on <a href="https://docs.qblox.com">Qblox</a> clusters, and sets the currents of couplers with a Qblox SPI rack.</p>
@@ -329,7 +329,7 @@ couplers, as on a chip whose couplers are parked by hand.</p>
 1000 shots in each of two circuits, the job puts 1.8e-5 on that frame.</p>
 <p>The device publishes the limits to the cloud as its <code>pulse_limits</code>, so that users can read them
 before they write a job.</p>
-<p><a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> has such a section, commented out. Its values are
+<p><a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> has such a section, commented out. Its values are
 placeholders: choose yours for the chip, its fridge and its amplifiers. <code>qrace-runner check-gate-level</code> warns of a device without limits.</p>
 <h2 id="simulated-devices"><a class="header" href="#simulated-devices">Simulated devices</a></h2>
 <p><code>qrace-runner provision</code> makes an instance with a simulated chip, of one qubit or of two and their coupler:</p>

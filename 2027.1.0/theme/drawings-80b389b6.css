@@ -1,0 +1,33 @@
+/* Written by tools/drawings: do not change it here. */
+:is(html.light, html.rust) .drawing {
+  --ink: #1d2733;
+  --soft: #566270;
+  --line: #7a8794;
+  --paper: #fff;
+  --group: #f3f5f8;
+  --edge: #cbd2da;
+  --sdk: #dcebfd;
+  --control: #d6f1e6;
+  --runner: #e8e1fb;
+  --cloud: #fbdfe7;
+  --other: #e9edf1;
+}
+
+:is(html.coal, html.navy, html.ayu) .drawing {
+  --ink: #e8edf3;
+  --soft: #a9b5c2;
+  --line: #8895a3;
+  --paper: #1b222b;
+  --group: #222b36;
+  --edge: #435060;
+  --sdk: #1f4468;
+  --control: #1d5443;
+  --runner: #46397a;
+  --cloud: #6b3048;
+  --other: #37424f;
+}
+
+.drawing {
+  display: block;
+  margin: 1.5em auto;
+}

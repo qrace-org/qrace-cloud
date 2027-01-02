@@ -183,7 +183,7 @@
                         <h1 id="qrace-cloud"><a class="header" href="#qrace-cloud"><img src="logo.svg" width="40" align="absmiddle" alt=""> qrace-cloud</a></h1>
 <p><a href="https://github.com/qrace-org/qrace-cloud/actions/workflows/tests.yml?query=branch%3Amain"><img src="https://github.com/qrace-org/qrace-cloud/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
 <a href="https://github.com/qrace-org/qrace-cloud/releases"><img src="https://img.shields.io/github/v/release/qrace-org/qrace-cloud?include_prereleases" alt="Release"></a>
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/LICENSE"><img src="https://img.shields.io/github/license/qrace-org/qrace-cloud" alt="License"></a></p>
+<a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/LICENSE"><img src="https://img.shields.io/github/license/qrace-org/qrace-cloud" alt="License"></a></p>
 <p>Quantum computers for many people, at one address. They sign in, choose a chip, book it and send it circuits, from the web pages or
 from their programs. The “qrace” in the name is read <em>/kreɪs/</em>, and rhymes with “grace”.</p>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 330" width="760" height="330" role="img" aria-label="People in browsers, their programs and the runners of the chips all connect to the cloud. It keeps people, projects and jobs in a database, and circuits and results in files.">
@@ -290,7 +290,7 @@ chip.</p>
 <p>To build and send circuits from a program, use the toolkit <a href="https://github.com/qrace-org/qrace">qrace</a>.</p>
 <h2 id="credits-and-licence"><a class="header" href="#credits-and-licence">Credits and licence</a></h2>
 <p>qrace-cloud is made by <a href="https://chalmersnextlabs.se">Chalmers Next Labs AB</a> and builds on
-<a href="#credits">the work of many others</a>. It is under the <a href="https://github.com/qrace-org/qrace-cloud/blob/main/LICENSE">Apache License 2.0</a>. Write to
+<a href="#credits">the work of many others</a>. It is under the <a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/LICENSE">Apache License 2.0</a>. Write to
 contact@quantum.chalmersnextlabs.se.</p>
 <p>It was sponsored by the <a href="https://kaw.wallenberg.org/en">Knut and Alice Wallenberg Foundation</a> under the
 <a href="https://www.chalmers.se/en/centres/wacqt/">Wallenberg Center for Quantum Technology (WACQT)</a> at
@@ -686,7 +686,7 @@ Jobs that they have go on meanwhile.</li>
 <p>A cloud reads one file, <code>cloud.toml</code> in the folder it is started in, or the one that <code>--config</code> or <code>QRACE_CLOUD_CONFIG</code> names:</p>
 <pre><code class="language-shell">qrace-cloud start --config /etc/qrace-cloud/cloud.toml
 </code></pre>
-<p><a href="https://github.com/qrace-org/qrace-cloud/blob/main/api/examples/cloud.toml"><code>examples/cloud.toml</code></a> has every setting, with what it does. A setting that a cloud does not know is
+<p><a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/api/examples/cloud.toml"><code>examples/cloud.toml</code></a> has every setting, with what it does. A setting that a cloud does not know is
 an error, so a misspelt one is not passed over. Let nobody but the cloud read the file: it holds secrets.</p>
 <h2 id="signing-in"><a class="header" href="#signing-in">Signing in</a></h2>
 <p>People sign in with a provider: their university, their company, Google, Microsoft or GitHub. A cloud keeps no passwords. Each
@@ -767,7 +767,7 @@ and, from <code>[retention]</code>, for how long. What the cloud cannot know, yo
 </tbody>
 </table>
 </div>
-<p>The <a href="https://github.com/qrace-org/qrace-cloud/blob/main/api/examples/cloud.toml">example</a> has a value to start from for each. The policy leaves out what is not set, and the cloud
+<p>The <a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/api/examples/cloud.toml">example</a> has a value to start from for each. The policy leaves out what is not set, and the cloud
 names it in its log when it starts. Which values are right for you is a question for whoever answers for data protection where
 you are, not for the cloud.</p>
 <p>The cloud does not delete its log, so <code>log_days</code> has to be what you set where the log is kept, such as <code>MaxRetentionSec</code> of
@@ -1144,7 +1144,7 @@ device’s runner says whose they are.</li>
 </ul>
 <h2 id="the-api"><a class="header" href="#the-api">The API</a></h2>
 <p>It is below <code>/api/v1</code>, and describes itself in OpenAPI at <code>/api/v1/openapi.json</code>. The description is also in the repository,
-in <a href="https://github.com/qrace-org/qrace-cloud/blob/main/api/openapi/openapi.json"><code>api/openapi/openapi.json</code></a>, where a test keeps it right.</p>
+in <a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/api/openapi/openapi.json"><code>api/openapi/openapi.json</code></a>, where a test keeps it right.</p>
 <p><code>server.pages</code> may name a folder of web pages, which are served beside the API and use nothing else. <a href="#design-of-the-pages">Those of
 this repository</a> are in its package.</p>
 <p>Such pages have one at <code>/login</code>, on which people choose how to sign in. A login that fails leads there, with a code of the
@@ -1340,7 +1340,7 @@ from, as <a href="#install-as-a-service">Deployment</a> says. Change them for yo
 a recalibration writes apart, in <code>/var/lib/qrace-runner/&lt;name&gt;</code>.</p>
 <h2 id="the-files"><a class="header" href="#the-files">The files</a></h2>
 <p><code>runner.env</code> has every setting, with what it does and its recommended value. It is also in the repository, as
-<a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/env.example"><code>env.example</code></a>. These settings name the other files:</p>
+<a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/runner/examples/env.example"><code>env.example</code></a>. These settings name the other files:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1357,7 +1357,7 @@ a recalibration writes apart, in <code>/var/lib/qrace-runner/&lt;name&gt;</code>
 </tbody>
 </table>
 </div>
-<p>The <a href="https://github.com/qrace-org/qrace-cloud/tree/main/runner/examples">examples</a> have a comment on what is not obvious. A setting can also be given in the
+<p>The <a href="https://github.com/qrace-org/qrace-cloud/tree/v2027.1.0/runner/examples">examples</a> have a comment on what is not obvious. A setting can also be given in the
 environment, which <a href="#serve-several-devices-from-one-process">overrides the file</a>.</p>
 <h3 id="the-instruments"><a class="header" href="#the-instruments">The instruments</a></h3>
 <p>The runner plays on <a href="https://docs.qblox.com">Qblox</a> clusters, and sets the currents of couplers with a Qblox SPI rack.</p>
@@ -1484,7 +1484,7 @@ couplers, as on a chip whose couplers are parked by hand.</p>
 1000 shots in each of two circuits, the job puts 1.8e-5 on that frame.</p>
 <p>The device publishes the limits to the cloud as its <code>pulse_limits</code>, so that users can read them
 before they write a job.</p>
-<p><a href="https://github.com/qrace-org/qrace-cloud/blob/main/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> has such a section, commented out. Its values are
+<p><a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/runner/examples/runner_config.example.toml"><code>runner_config.example.toml</code></a> has such a section, commented out. Its values are
 placeholders: choose yours for the chip, its fridge and its amplifiers. <code>qrace-runner check-gate-level</code> warns of a device without limits.</p>
 <h2 id="simulated-devices"><a class="header" href="#simulated-devices">Simulated devices</a></h2>
 <p><code>qrace-runner provision</code> makes an instance with a simulated chip, of one qubit or of two and their coupler:</p>
@@ -3808,7 +3808,7 @@ written anew.</li>
 <li><code>mdbook serve docs</code> shows the site while you write.</li>
 </ul>
 <h2 id="notices"><a class="header" href="#notices">Notices</a></h2>
-<p>Each package has the licence and <a href="https://github.com/qrace-org/qrace-cloud/blob/main/NOTICE">NOTICE</a>, which holds the notices of the code that its program is derived from and of
+<p>Each package has the licence and <a href="https://github.com/qrace-org/qrace-cloud/blob/v2027.1.0/NOTICE">NOTICE</a>, which holds the notices of the code that its program is derived from and of
 the libraries it is built with. Write it again when a <code>Cargo.lock</code> changes, or the CI fails:</p>
 <pre><code class="language-shell">python3 tools/notice/write_notice.py
 </code></pre>

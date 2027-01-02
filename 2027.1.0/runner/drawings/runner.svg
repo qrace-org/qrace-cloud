@@ -1,0 +1,63 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" role="img" aria-label="The API takes jobs from the cloud and registered clients and keeps them in a database. A heavy worker for each device runs them on its instruments, and light workers make their results ready and tell the cloud.">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="400" rx="12"/>
+<rect class="box cloud" x="40" y="20" width="200" height="54" rx="8"/>
+<text class="name" x="140" y="43">qrace-cloud</text>
+<text class="soft" x="140" y="61">if one shares the devices</text>
+<rect class="box sdk" x="520" y="20" width="200" height="54" rx="8"/>
+<text class="name" x="620" y="43">Registered clients</text>
+<text class="soft" x="620" y="61">send jobs themselves</text>
+<rect class="box group" x="16" y="130" width="728" height="176" rx="12"/>
+<text class="name left" x="30" y="152">qrace-runner</text>
+<rect class="box runner" x="40" y="166" width="180" height="54" rx="8"/>
+<text class="name" x="130" y="189">Heavy worker</text>
+<text class="soft" x="130" y="207">one for each device</text>
+<rect class="box runner" x="290" y="166" width="180" height="54" rx="8"/>
+<text class="name" x="380" y="189">API</text>
+<text class="soft" x="380" y="207">HTTP, port 8010</text>
+<rect class="box runner" x="540" y="166" width="180" height="54" rx="8"/>
+<text class="name" x="630" y="189">Light workers</text>
+<text class="soft" x="630" y="207">for every device</text>
+<rect class="box plain" x="110" y="252" width="610" height="40" rx="8"/>
+<text class="name" x="415" y="277">The SQL database, and the files of each device</text>
+<rect class="box other" x="40" y="340" width="248" height="48" rx="8"/>
+<text class="name" x="164" y="360">Clusters and SPI rack</text>
+<text class="soft" x="164" y="378">or their twin</text>
+<path class="line" d="M620 74 L620 104 L430 104 L430 166"/>
+<path class="tip" d="M430 166 L425.5 157 L434.5 157Z"/>
+<text class="soft halo" x="525" y="108">signed requests</text>
+<path class="line" d="M190 74 L190 104 L330 104 L330 166"/>
+<path class="tip" d="M330 166 L325.5 157 L334.5 157Z"/>
+<text class="soft halo" x="262" y="108">signed requests</text>
+<path class="line" d="M80 130 L80 74"/>
+<path class="tip" d="M80 74 L84.5 83 L75.5 83Z"/>
+<text class="soft halo" x="80" y="106">events</text>
+<path class="line" d="M72 220 L72 340"/>
+<path class="tip" d="M72 340 L67.5 331 L76.5 331Z"/>
+<path class="line" d="M160 220 L160 252"/>
+<path class="tip" d="M160 252 L155.5 243 L164.5 243Z"/>
+<path class="tip" d="M160 220 L164.5 229 L155.5 229Z"/>
+<path class="line" d="M380 220 L380 252"/>
+<path class="tip" d="M380 252 L375.5 243 L384.5 243Z"/>
+<path class="tip" d="M380 220 L384.5 229 L375.5 229Z"/>
+<path class="line" d="M630 220 L630 252"/>
+<path class="tip" d="M630 252 L625.5 243 L634.5 243Z"/>
+<path class="tip" d="M630 220 L634.5 229 L625.5 229Z"/>
+</svg>

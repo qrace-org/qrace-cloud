@@ -1,0 +1,79 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" width="760" height="560" role="img" aria-label="On one laptop, the SDK, a runner and the simulated chip. In one laboratory, a computer beside the instruments with the runner, and the SDK on others with keys. With a cloud, qrace-cloud between programs and several runners.">
+<style>
+.drawing{--ink:#1d2733;--soft:#566270;--line:#7a8794;--paper:#fff;--group:#f3f5f8;--edge:#cbd2da;--sdk:#dcebfd;--control:#d6f1e6;--runner:#e8e1fb;--cloud:#fbdfe7;--other:#e9edf1;max-width:100%;height:auto;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px}
+@media (prefers-color-scheme:dark){.drawing{--ink:#e8edf3;--soft:#a9b5c2;--line:#8895a3;--paper:#1b222b;--group:#222b36;--edge:#435060;--sdk:#1f4468;--control:#1d5443;--runner:#46397a;--cloud:#6b3048;--other:#37424f}}
+.drawing .paper{fill:var(--paper)}
+.drawing text{fill:var(--ink);text-anchor:middle}
+.drawing .name{font-weight:600}
+.drawing .soft{fill:var(--soft);font-size:12px}
+.drawing .left{text-anchor:start}
+.drawing .box{stroke:var(--line);stroke-width:1}
+.drawing .group{fill:var(--group);stroke:var(--edge)}
+.drawing .line{fill:none;stroke:var(--line);stroke-width:1.6}
+.drawing .dashed{stroke-dasharray:5 4}
+.drawing .tip{fill:var(--line)}
+.drawing .halo{stroke:var(--paper);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+.drawing .on-group{stroke:var(--group)}
+.drawing .sdk{fill:var(--sdk)}.drawing .control{fill:var(--control)}
+.drawing .runner{fill:var(--runner)}.drawing .cloud{fill:var(--cloud)}.drawing .other{fill:var(--other)}.drawing .plain{fill:var(--paper)}
+</style>
+<rect class="paper" width="760" height="560" rx="12"/>
+<text class="name left" x="20" y="30">One laptop, to learn and to test</text>
+<rect class="box group" x="16" y="42" width="728" height="98" rx="12"/>
+<text class="name left" x="30" y="64">Your laptop</text>
+<rect class="box sdk" x="36" y="74" width="190" height="52" rx="8"/>
+<text class="name" x="131" y="96">Your program</text>
+<text class="soft" x="131" y="114">with qrace-sdk</text>
+<rect class="box runner" x="286" y="74" width="190" height="52" rx="8"/>
+<text class="name" x="381" y="96">qrace-runner</text>
+<text class="soft" x="381" y="114">for this computer only</text>
+<rect class="box control" x="536" y="74" width="190" height="52" rx="8"/>
+<text class="name" x="631" y="96">qrace-twin</text>
+<text class="soft" x="631" y="114">a simulated chip</text>
+<path class="line" d="M226 100 L286 100"/>
+<path class="tip" d="M286 100 L277 104.5 L277 95.5Z"/>
+<path class="line" d="M476 100 L536 100"/>
+<path class="tip" d="M536 100 L527 104.5 L527 95.5Z"/>
+<text class="name left" x="20" y="184">One laboratory, whose people have keys</text>
+<rect class="box sdk" x="36" y="212" width="190" height="60" rx="8"/>
+<text class="name" x="131" y="238">Their computers</text>
+<text class="soft" x="131" y="256">with qrace-sdk</text>
+<rect class="box group" x="270" y="196" width="474" height="92" rx="12"/>
+<text class="name left" x="284" y="218">The computer beside the instruments</text>
+<rect class="box runner" x="286" y="226" width="190" height="52" rx="8"/>
+<text class="name" x="381" y="248">qrace-runner</text>
+<text class="soft" x="381" y="266">a service</text>
+<rect class="box other" x="536" y="226" width="190" height="52" rx="8"/>
+<text class="name" x="631" y="248">Cluster and SPI rack</text>
+<text class="soft" x="631" y="266">on its network and a cable</text>
+<path class="line" d="M226 242 L286 242"/>
+<path class="tip" d="M286 242 L277 246.5 L277 237.5Z"/>
+<text class="soft halo" x="250" y="246">keys</text>
+<path class="line" d="M476 252 L536 252"/>
+<path class="tip" d="M536 252 L527 256.5 L527 247.5Z"/>
+<text class="name left" x="20" y="334">A cloud, with accounts and several chips</text>
+<rect class="box sdk" x="36" y="410" width="160" height="60" rx="8"/>
+<text class="name" x="116" y="436">Their computers</text>
+<text class="soft" x="116" y="454">with qrace-sdk</text>
+<rect class="box cloud" x="276" y="410" width="190" height="60" rx="8"/>
+<text class="name" x="371" y="436">qrace-cloud</text>
+<text class="soft" x="371" y="454">on the internet</text>
+<rect class="box group" x="520" y="346" width="224" height="90" rx="12"/>
+<text class="name left" x="534" y="368">Beside one chip</text>
+<rect class="box runner" x="536" y="374" width="190" height="50" rx="8"/>
+<text class="name" x="631" y="395">qrace-runner</text>
+<text class="soft" x="631" y="413">and its chip</text>
+<rect class="box group" x="520" y="450" width="224" height="90" rx="12"/>
+<text class="name left" x="534" y="472">Beside another</text>
+<rect class="box runner" x="536" y="478" width="190" height="50" rx="8"/>
+<text class="name" x="631" y="499">qrace-runner</text>
+<text class="soft" x="631" y="517">and its chip</text>
+<path class="line" d="M196 440 L276 440"/>
+<path class="tip" d="M276 440 L267 444.5 L267 435.5Z"/>
+<text class="soft halo" x="236" y="444">tokens</text>
+<path class="line" d="M536 399 L494 399 L494 430 L466 429.8"/>
+<path class="tip" d="M466 429.8 L475 425.4 L475 434.4Z"/>
+<path class="line" d="M536 503 L494 503 L494 450 L466 450.2"/>
+<path class="tip" d="M466 450.2 L475 445.6 L475 454.6Z"/>
+<text class="soft" x="320" y="500">The runners connect to it, and open no port</text>
+</svg>
