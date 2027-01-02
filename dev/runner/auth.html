@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -197,6 +197,8 @@
 <tr><td><code>x-request-id</code></td><td>a new random id</td></tr>
 <tr><td><code>x-timestamp</code></td><td>the seconds since 1970</td></tr>
 <tr><td><code>x-signature</code></td><td>the signature of <code>&lt;x-id&gt;-&lt;x-request-id&gt;-&lt;x-timestamp&gt;</code></td></tr>
+<tr><td><code>x-qrace-job-key</code></td><td>for the cloud’s requests only: the public key for <a href="cloud.html#jobs-of-encrypted-projects">encrypted jobs</a>, in base64</td></tr>
+<tr><td><code>x-qrace-job-key-signature</code></td><td>the signature of <code>&lt;x-id&gt;-&lt;x-request-id&gt;-&lt;x-timestamp&gt;-&lt;x-qrace-job-key&gt;</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -214,6 +216,7 @@ signature is of another key, is too old, or was used before.</p>
 <tr><td><code>x-qrace-request-id</code></td><td>a new random id</td></tr>
 <tr><td><code>x-qrace-timestamp</code></td><td>the seconds since 1970</td></tr>
 <tr><td><code>x-qrace-is-admin</code></td><td><code>True</code> if the user is an administrator of the cloud</td></tr>
+<tr><td><code>x-qrace-is-calibrator</code></td><td><code>True</code> if the user has leave to calibrate the device, in a request that needs it</td></tr>
 <tr><td><code>x-qrace-signature</code></td><td>the signature</td></tr>
 </tbody>
 </table>
@@ -221,7 +224,7 @@ signature is of another key, is too old, or was used before.</p>
 <ul>
 <li>What is signed is
 <code>&lt;x-qrace-user-id&gt;|&lt;x-qrace-request-id&gt;|&lt;x-qrace-timestamp&gt;|&lt;x-qrace-is-admin, or empty&gt;|&lt;HTTP method&gt;|&lt;URL path&gt;</code>, so no
-request can be made an administrator’s or moved to another route on its way.</li>
+request can be made an administrator’s or moved to another route on its way. With <code>x-qrace-is-calibrator</code>, <code>|True</code> follows.</li>
 <li>The runner checks it with the key in <code>QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH</code>. It refuses a timestamp that is in the future or
 older than <code>QRACE_RUNNER_CLOUD_NONCE_TTL</code> seconds.</li>
 <li>It takes each <code>x-qrace-request-id</code> once. It writes the id to its database before the route runs, so a request cannot be
@@ -231,8 +234,8 @@ repeated while it is under way, nor after a restart.</li>
 <h2 id="job-tokens"><a class="header" href="#job-tokens">Job tokens</a></h2>
 <p>The cloud sends the circuits of a job with a token for that job alone.</p>
 <ul>
-<li>It asks for one with <code>POST /token</code>, naming the user and the job’s id. The runner adds the user if it does not know them.</li>
-<li>The token is a JWT: its <code>sub</code> is the user’s id, its <code>job</code> the job’s id, and it expires after <code>QRACE_RUNNER_JWT_TTL</code> seconds. The
+<li>It asks for one with <code>POST /token</code>, naming the user, the job’s id and its project. The runner adds the user if it does not know them.</li>
+<li>The token is a JWT: its <code>sub</code> is the user’s id, its <code>job</code> the job’s id, its <code>project</code> the project’s, and it expires after <code>QRACE_RUNNER_JWT_TTL</code> seconds. The
 runner signs it with <code>QRACE_RUNNER_JWT_SECRET</code> and encrypts it with the cloud’s public key, so that only the cloud can read it.</li>
 <li><code>POST /jobs</code> takes it as <code>Authorization: Bearer &lt;token&gt;</code>, with the job file. The runner refuses the file if its <code>job_id</code> is
 not the token’s job, or if the job exists already.</li>
@@ -289,8 +292,8 @@ mended, with the reason in the log. The file, the keys and the folders they are 
 </div>
 <p>A client may name the user a request is for, in <code>x-client-user</code>. Users of one client do not see each other’s jobs. The
 runner trusts the client to name the right one, as it does the cloud. It keeps them as <code>client:&lt;client&gt;:&lt;user&gt;</code>, or
-<code>client:&lt;client&gt;</code> where none is named, so they never meet the cloud’s users. The cloud is not told of their jobs, but its
-administrators can see and cancel a job whose id they know.</p>
+<code>client:&lt;client&gt;</code> where none is named, so they never meet the cloud’s users. The cloud is not told of their jobs, but whoever
+runs it can see and cancel a job whose id they know.</p>
 <p>There is no limit on how many jobs a client may submit.</p>
 <h3 id="how-a-client-signs-a-request"><a class="header" href="#how-a-client-signs-a-request">How a client signs a request</a></h3>
 <div class="table-wrapper">
@@ -354,8 +357,12 @@ A laboratory can <a href="cloud.html#what-the-cloud-can-do">keep its cloud</a> f
 <tr><td><code>/static-properties</code>, <code>/dynamic-properties</code></td><td>cloud or client</td><td>the device’s properties and calibration</td></tr>
 <tr><td><code>POST /token</code></td><td>cloud</td><td>a job token; creates the user if new</td></tr>
 <tr><td><code>DELETE /users/{user_id}</code></td><td>cloud admin</td><td>erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it</td></tr>
+<tr><td><code>DELETE /users/{user_id}/calibration</code></td><td>cloud admin</td><td>deletes the user’s bookings for calibration that have not ended, once their leave is taken back</td></tr>
 <tr><td><code>/bookings</code></td><td>cloud</td><td>create, list, <code>PUT /{booking_id}</code> moves one to other times, <code>/{booking_id}/cancel</code>, <code>/config</code></td></tr>
+<tr><td><code>/bookings/{booking_id}/approve</code>, <code>/decline</code></td><td>cloud admin</td><td>decides on a <a href="booking_and_queuing.html#bookings-for-calibration">booking for calibration</a></td></tr>
+<tr><td><code>DELETE /projects/{project_id}/bookings</code></td><td>cloud admin</td><td>deletes the bookings for a project that have not ended, once it is deleted</td></tr>
 <tr><td><code>/jobs</code></td><td>job token, cloud or client</td><td><code>POST</code> uploads (token or client); <code>GET</code> lists, <code>GET</code>/<code>DELETE /{job_id}</code> (cloud or client); <code>/{job_id}/cancel</code> (any)</td></tr>
+<tr><td><code>PUT /jobs/{job_id}/key</code></td><td>cloud</td><td>the key of an <a href="cloud.html#jobs-of-encrypted-projects">encrypted job</a>, once the runner has restarted; 412 if it is for another run of the runner, as for an upload</td></tr>
 <tr><td><code>POST /jobs/check</code></td><td>cloud or client</td><td>what is <a href="executors.html">wrong with circuits</a>, without a job</td></tr>
 <tr><td><code>/logfiles/{job_id}</code></td><td>job token or client</td><td>the job’s <a href="executors.html#the-results-file">results file</a></td></tr>
 <tr><td><code>/recalibration</code></td><td>cloud admin</td><td><code>/init</code>, <code>/cancel</code>, <code>/recipes</code>, <code>/recipes/{name}/run</code>, <code>/runs</code>, <code>/runs/{run_id}/nodes</code>, <code>/runs/{run_id}/nodes/{place}/results</code>, <code>/runs/{run_id}/cancel</code></td></tr>

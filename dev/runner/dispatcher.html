@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -278,7 +278,9 @@ moving it from the queued step to the working step.</p>
 <ul>
 <li>The job’s row holds the job as JSON (<code>data</code>) and the columns the dispatcher queries:
 <code>stage</code>, <code>status</code>, <code>user_id</code>, <code>created_at</code>, <code>estimated_duration</code>, <code>claimed_at</code>,
-<code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>.</li>
+<code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>. A job of an
+<a href="cloud.html#jobs-of-encrypted-projects">encrypted project</a> also has <code>sealed_key</code>, and <code>sealed_for</code>, the public key of the run of the
+runner that opens it. A claim passes over a job that is for another run, until the cloud gives its key again.</li>
 <li>A job that fails at any stage is marked <code>failed</code> with its reason, logged to the job
 supervisor log and sent to the cloud.</li>
 <li>The cloud hears about a job when it fails or is cancelled, when it gets its results and at <code>FINAL_W</code>. It is not told of the
@@ -447,6 +449,9 @@ failed, oldest first. Every one of them has its <code>estimated_duration</code> 
 <text class="soft halo" x="640" y="345">no</text>
 </svg>
 <ul>
+<li><strong>The booker</strong> is a <code>Holder</code> (<code>src/services/bookings/holder.rs</code>): a user, or a project if the booking is for one. A project
+holds the jobs that are run for it, whoever sends them. The runner knows a project by its id only, which the cloud puts in
+the token of each job.</li>
 <li><strong>Idle</strong> counts from the later of the booking’s start and the end of the booker’s last
 execution in it (<code>executed_at</code>, or, for one that failed or was cancelled, when it ended).
 The booker is never idle while one of their jobs executes.</li>
@@ -463,6 +468,10 @@ active booker, not marked <code>force_normal_queue</code>, that is longer than t
 fails at once. The booker can then book longer or resubmit with <code>force_normal_queue</code>. A job
 preprocessed before the booking starts is not checked; if it does not fit, it waits.</li>
 <li>A job still running when its booking ends runs to completion.</li>
+<li><strong>In a booking for calibration</strong> no job of others runs, and those of the booker only if it is for <code>ordinary</code> jobs too. A
+recalibration is not claimed in one, nor if the last of its recipe that finished took longer than the time until the next
+one (<code>claim_due</code> of <code>src/services/recalibration/store.rs</code>). A booking that is still pending when it starts is deleted by the
+workers, and the queue takes no notice of it until then.</li>
 </ul>
 <h2 id="waking-the-workers"><a class="header" href="#waking-the-workers">Waking the workers</a></h2>
 <p>A worker with nothing to do waits (<code>src/libs/scheduler/wakeups.rs</code>) on a UDP
@@ -541,6 +550,7 @@ drains every datagram that arrived, so a burst of wake-ups costs one pass.</p>
 <tr><td>a recalibration scheduled</td><td>API</td><td>heavy</td></tr>
 <tr><td>a device switched on</td><td>API</td><td>heavy</td></tr>
 <tr><td>a job executed</td><td>heavy worker</td><td>light</td></tr>
+<tr><td>the key of an encrypted job given again</td><td>API</td><td>heavy and light</td></tr>
 </tbody>
 </table>
 </div>
@@ -572,6 +582,7 @@ its timeout.</p>
 <tr><td>The API hangs</td><td><code>qrace-runner start</code> kills the API after 3 missed <code>/health</code> checks in a row, and stops the workers for systemd to restart the runner.</td></tr>
 <tr><td><code>qrace-runner start</code> itself hangs</td><td>systemd’s watchdog (<code>WatchdogSec=60s</code> in <code>qrace-runner@.service</code>) restarts it.</td></tr>
 <tr><td>A worker died mid-stage</td><td>The next pass of any worker fails the job once its working stage is older than that stage’s limit.</td></tr>
+<tr><td>An encrypted job waits for its key too long, at any stage</td><td>The same: each pass fails it after <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>.</td></tr>
 <tr><td>A job waits in <code>EXEC_Q</code> too long</td><td>Each pass fails jobs older than <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code> (a day by default).</td></tr>
 </tbody>
 </table>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -199,7 +199,7 @@ The socket stays open.</p>
 <tr><th>Event</th><th><code>data</code></th><th>Sent by</th><th>When</th></tr>
 </thead>
 <tbody>
-<tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
+<tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, <code>is_calibration_allowed</code> if the cloud’s users may book it for calibration, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
 <tr><td><code>recalibrated</code></td><td><code>DeviceCalibration</code>, with the frames and <code>defcal</code>s of a device that takes pulse-level jobs</td><td>heavy worker</td><td>at start, right after <code>initialized</code>; after each recalibration</td></tr>
 <tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job; the API, if it is cancelled</td><td>when it fails or is cancelled; when it gets its results; at <code>FINAL_W</code></td></tr>
 <tr><td><code>switched_off</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/off</code></td></tr>
@@ -207,6 +207,9 @@ The socket stays open.</p>
 </tbody>
 </table>
 </div>
+<p>The <code>Job</code> of an <a href="cloud.html#jobs-of-encrypted-projects">encrypted project</a> has <code>sealed_result</code> in place of <code>result</code>, and <code>sealed_reason</code> in place
+of a <code>failure_reason</code> or <code>cancellation_reason</code> that may quote its circuits. Both are texts that only the key of the job opens. A
+reason of the runner’s own, such as that a stage timed out, stays as it is.</p>
 <p>The cloud never sends requests on the socket. It only answers the runner’s events.</p>
 <h2 id="the-connections"><a class="header" href="#the-connections">The connections</a></h2>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 290" width="760" height="290" role="img" aria-label="Each process of the runner that serves the device loke has a socket of its own to the cloud.">

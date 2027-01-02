@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -187,9 +187,10 @@ own instead, follow the <a href="quick-start.html">quick start</a>.</p>
 and simulated devices.</p>
 <ol>
 <li>
-<p>Install the package. It asks for a first instance: its name (which becomes its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device
-and its port.</p>
-<pre><code class="language-shell">sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
+<p>Check the package with the release’s <code>SHA256SUMS</code>, and install it. It asks for a first instance: its name (which becomes its
+<code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device and its port.</p>
+<pre><code class="language-shell">sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
 </code></pre>
 </li>
 <li>
@@ -199,6 +200,7 @@ and their coupler). <code>--port</code> overrides the default.</p>
 <pre><code class="language-shell">sudo qrace-runner provision lab1
 sudo qrace-runner provision sim1 --device sim_2q --port 8001
 </code></pre>
+<p><code>--twin-of &lt;env file&gt;</code> in place of <code>--device</code> makes the <a href="configuration.html#digital-twins">digital twin</a> of a real device.</p>
 <p><code>--folder</code> makes an instance of your own in a folder in place of a service, with no need of root:
 see the <a href="quick-start.html">quick start</a>.</p>
 </li>
@@ -233,6 +235,28 @@ journalctl -u qrace-runner@lab1 -f
 </table>
 </div>
 <p>An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too.</p>
+<h3 id="let-an-older-simulated-chip-take-pulses"><a class="header" href="#let-an-older-simulated-chip-take-pulses">Let an older simulated chip take pulses</a></h3>
+<p>A simulated chip that was made with 2027.1.0 refuses pulse-level jobs, also after an upgrade, as its config sets no
+<a href="configuration.html#pulse-level-limits">limits</a>. Add these lines to the end of <code>/etc/qrace-runner/&lt;name&gt;/runner_config.toml</code>:</p>
+<pre><code class="language-toml">[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6
+</code></pre>
+<p>Then restart it:</p>
+<pre><code class="language-shell">sudo systemctl restart qrace-runner@&lt;name&gt;
+</code></pre>
+<p>These limits are as wide as the instruments play, so they are for simulated chips alone.</p>
+<h3 id="encrypt-the-swap-space"><a class="header" href="#encrypt-the-swap-space">Encrypt the swap space</a></h3>
+<p>The key that opens the jobs of <a href="cloud.html#jobs-of-encrypted-projects">encrypted projects</a> and what they measure are in memory only, which the
+computer may write to its swap space. Turn that off, or encrypt it with a key that is made at each start, in <code>/etc/crypttab</code>:</p>
+<pre><code class="language-text">swap  /dev/&lt;partition&gt;  /dev/urandom  swap,cipher=aes-xts-plain64,size=512
+</code></pre>
+<p>and use <code>/dev/mapper/swap</code> in <code>/etc/fstab</code>. The service turns off core dumps itself.</p>
 <h3 id="delete-an-instance"><a class="header" href="#delete-an-instance">Delete an instance</a></h3>
 <p>This stops the instance <code>lab1</code> and deletes all that it keeps: its key, its calibration, and its bookings, jobs and results. It
 touches no other instance and no other program. A PostgreSQL database that <code>QRACE_RUNNER_BOOKING_DB_URL</code> names is dropped apart. The

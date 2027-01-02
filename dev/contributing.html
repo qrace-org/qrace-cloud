@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -195,6 +195,7 @@ contact@quantum.chalmersnextlabs.se.</p>
 <tr><td><code>runner</code></td><td>The runner, <code>qrace-runner</code>: runs jobs on a chip and calibrates it. In Rust</td></tr>
 <tr><td><code>docs</code></td><td>The documentation, one <a href="https://rust-lang.github.io/mdBook/">mdBook</a> for all three</td></tr>
 <tr><td><code>tools</code></td><td>The packages, the version, the notices and the drawings</td></tr>
+<tr><td><code>plans</code></td><td>What is planned in detail, for items of the roadmap that are too long for it</td></tr>
 </tbody>
 </table>
 </div>
@@ -232,14 +233,30 @@ schedule.</p>
 <tr><td><code>api</code>, <code>runner</code></td><td><code>cargo fmt --all --check</code>, <code>cargo clippy --all-targets --locked -- -D warnings</code>, <code>cargo test --locked</code></td></tr>
 <tr><td><code>api</code>, if a statement of SQL changes</td><td><code>scripts/test-postgres.sh</code>, which runs the tests again on PostgreSQL, in a container</td></tr>
 <tr><td><code>runner</code>, if the executor changes</td><td><code>cargo test --release --locked executor::recalibration -- --ignored</code>, a calibration through every node</td></tr>
+<tr><td><code>api</code>, <code>runner</code>, if what they store or log of a job changes</td><td><code>cargo test --locked traces -- --ignored</code> in <code>api</code>, which looks for it at each stage of a job, as below</td></tr>
 <tr><td><code>docs</code></td><td><code>docs/build.sh</code>, which also checks the links and the drawings</td></tr>
 </tbody>
 </table>
 </div>
-<p><strong>The pages in a browser</strong> are tested against a cloud and a runner, which the tests start:</p>
+<p><strong>The pages in a browser</strong> are tested against a cloud and a runner, which the tests start. This runs all three in the images of
+the CI, so it needs only Docker and the built pages:</p>
+<pre><code class="language-shell">(cd ui &amp;&amp; npm ci &amp;&amp; npm run build)
+ui/playwright/docker.sh
+</code></pre>
+<p>The name of a test after it, as <code>run</code> or <code>bookings</code>, runs that one only. If a test fails, its trace is in <code>ui/test-results</code>, and
+what the cloud and the runner logged is in <code>ui/test-results/programs</code>. To do without Docker, install the browser and build the
+programs:</p>
 <pre><code class="language-shell">cd ui
 npx playwright install chromium
 QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run e2e
+</code></pre>
+<p><strong>What is stored of an encrypted project</strong> is tested with both programs too. The test ends them at each stage of a job, as if the
+power had failed, and looks for the circuits and results in all that they have written. It needs the runner of the checkout, or the
+folder of another that <code>QRACE_PROGRAMS</code> names, and about a minute. <code>scripts/test-postgres.sh traces -- --ignored</code> has both use
+PostgreSQL:</p>
+<pre><code class="language-shell">(cd runner &amp;&amp; cargo build --locked &amp;&amp; pkg/share.sh target/debug/share/qrace-runner)
+cd api
+cargo test --locked traces -- --ignored
 </code></pre>
 <p><strong>The pictures of the pages</strong> in the documentation are taken of the same cloud, in about five minutes, with <code>npm run pictures</code>
 instead of <code>npm run e2e</code>. It needs <a href="https://ffmpeg.org">ffmpeg</a>. Take them again when a page that they show looks different.</p>
@@ -267,8 +284,19 @@ new token is shown once.</li>
 readers.</li>
 <li><strong>Data</strong> goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says “No tokens”.</li>
 <li><strong>Numbers and times</strong> are short: “2 h”, “5 min ago”. There is no full stop after labels and short messages.</li>
-<li><strong>The privacy policy</strong> is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
-others or logged changes it too.</li>
+<li><strong>The privacy policy</strong> is a document, so it has sentences and paragraphs, as only the tutorials do beside it. Who changes what is
+kept about people, sent to others or logged changes it too.</li>
+</ul>
+<h3 id="tutorials"><a class="header" href="#tutorials">Tutorials</a></h3>
+<p>Each tutorial of the page Run is a folder in <code>ui/tutorials</code>, in the order of their names. Its <code>README.md</code> begins with its level
+(<code>beginner</code>, <code>intermediate</code> or <code>expert</code>) and its title, and ends with “Ideas to try”. A link to one of its programs that is a
+paragraph by itself shows the program.</p>
+<ul>
+<li>It suggests, and never checks or limits what people write.</li>
+<li>Its programs need two qubits at most, so that they run on any chip. Where a chip matters, as in the names of frames, the text
+says what to change.</li>
+<li><code>ui/playwright/tutorials.spec.ts</code> runs every program on the simulated chip. Give it the outcome that the text promises.</li>
+<li>Have somebody of its level read it and try its ideas before it is merged.</li>
 </ul>
 <h2 id="the-cloud"><a class="header" href="#the-cloud">The cloud</a></h2>
 <ul>
@@ -351,7 +379,7 @@ why. No attribution footers.</li>
 <code>Added</code>, <code>Changed</code> or <code>Fixed</code>, with the others of its part: cloud, runner, pages. It says in one or two sentences what changed
 and what one would have hit before. The reasoning goes in the commit’s body.</li>
 <li><a href="roadmap.html">ROADMAP.md</a> lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
-or leaves a gap adds it.</li>
+or leaves a gap adds it. A long item has a page in <code>plans</code>, which goes with it.</li>
 <li>Branches are merged, and never squashed. <a href="credits.html">CREDITS.md</a> keeps every name in it, also when what they wrote is
 written anew.</li>
 </ul>
@@ -380,8 +408,10 @@ tools/package/check.sh
 and GitLab does not. On a Mac, <code>tools/package/build.sh</code>, <code>tools/package/pack.sh Darwin</code> and
 <code>tools/package/check-archive.sh</code> do the same for the archive for macOS.</p>
 <h2 id="releases"><a class="header" href="#releases">Releases</a></h2>
-<p>The pages, the cloud and the runner have one version, <code>{year}.{minor}.{patch}</code> without leading zeros. It is not the toolkit’s.
-<code>.github/workflows/release.yml</code> makes a release for the tag <code>v&lt;version&gt;</code>:</p>
+<p>The pages, the cloud and the runner have one version, <code>{year}.{month}.{patch}</code> without leading zeros. It is not the toolkit’s.
+A cloud and a runner of the same year and month work together, so a change to what they tell each other comes with the first
+release of a month, never with a later patch.</p>
+<p><code>.github/workflows/release.yml</code> makes a release for the tag <code>v&lt;version&gt;</code>:</p>
 <ol>
 <li>Take the toolkit from crates.io, by its version, in <code>runner/Cargo.toml</code>: a release that takes it from a commit is refused.</li>
 <li>Give all three the version with <code>tools/version.sh &lt;version&gt;</code>, and its changes a section with a date in the

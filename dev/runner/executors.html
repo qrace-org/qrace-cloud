@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -380,7 +380,12 @@ points = results["circuit0_measurement1"]  # the second measurement of the job's
 </table>
 </div>
 <p>A variable’s attributes name its <code>circuit</code>, <code>qubit</code> and <code>clbit</code>, and the <code>frequency</code> in Hz and the <code>start</code> in seconds of a trace. The file’s own are the job’s <code>job_id</code>, <code>tuid</code>,
-<code>meas_level</code>, <code>meas_return</code> and <code>shots</code>, and its <code>circuits</code>, each with its measurements as pairs of a qubit and a bit.</p>
+<code>meas_level</code>, <code>meas_return</code> and <code>shots</code>, and its <code>circuits</code>, each with its measurements as pairs of a qubit and a bit. <code>device</code> is the
+name of the chip, and <code>twin_of</code> that of the real one if the job ran on its <a href="configuration.html#digital-twins">digital twin</a>.</p>
+<h3 id="encrypted-jobs"><a class="header" href="#encrypted-jobs">Encrypted jobs</a></h3>
+<p>For a job of an <a href="cloud.html#jobs-of-encrypted-projects">encrypted project</a>, the executor gets the key of the job. It encrypts with it the
+preprocessed experiments, each line of the experiment’s <code>log.txt</code>, and the results file, which is made in memory and written
+encrypted from its first byte. A file is in pieces of 64 KiB, each encrypted by itself with its number (<code>src/libs/crypto/sealed_file.rs</code>).</p>
 <h2 id="simulated-devices"><a class="header" href="#simulated-devices">Simulated devices</a></h2>
 <p>A runner config’s <code>[simulator.chip]</code> section puts a simulated chip behind the device’s dummy
 cluster. The chip has true parameters that the device’s calibration does not see, so the

@@ -38,7 +38,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -263,7 +263,7 @@ from their programs. The “qrace” in the name is read <em>/kreɪs/</em>, and 
 <p>A runner connects to the cloud, and never the other way round, so a laboratory opens no port. It also works alone.</p>
 <h2 id="what-it-looks-like"><a class="header" href="#what-it-looks-like">What it looks like</a></h2>
 <p>A circuit runs on a chip, and shows what it measured:</p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened, drawn and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened, drawn and sent, and has its counts and its raw data"></span></label></p>
 <p>An administrator calibrates a chip, sees how each step goes, and opens one to see what it measured:</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/calibration.gif" alt="The page of a calibration: its steps finish one after the other, and two of them show their charts"><span class="img-wrapper"><img src="pages/pictures/calibration.gif" alt="The page of a calibration: its steps finish one after the other, and two of them show their charts"></span></label></p>
 <p>The dashboard has one’s time, chips and jobs:</p>
@@ -380,7 +380,7 @@ runner, and the runner does not know him. The cloud passed the circuit on, kept 
 project that is only his.</p>
 <p>The page <strong>Run</strong> does the same without a program. <strong>Example</strong> gives a circuit, and <strong>Run</strong> sends it. Circuits stay there as
 files, which the members of a project can write together:</p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened and sent, and has its counts and its raw data"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened, drawn and sent, and has its counts and its raw data"><span class="img-wrapper"><img src="pages/pictures/run.gif" alt="The page Run: a circuit is opened, drawn and sent, and has its counts and its raw data"></span></label></p>
 <h2 id="6-give-more-time"><a class="header" href="#6-give-more-time">6. Give more time</a></h2>
 <p>Bob has 60 seconds. For more, he asks on the page <strong>Requests</strong>. Sign in as Ada, the administrator, in another browser or a private
 window:</p>
@@ -496,7 +496,7 @@ runner connects to the cloud, so a laboratory opens no port to the internet. <a 
 laptop.</li>
 </ul>
 <h2 id="which-versions-work-together"><a class="header" href="#which-versions-work-together">Which versions work together</a></h2>
-<p>The cloud and a runner of the same year and minor version work together, as 2027.1.0 and 2027.1.3 do. A runner and its cloud
+<p>The cloud and a runner of the same year and month work together, as 2027.1.0 and 2027.1.3 do. A runner and its cloud
 tell each other their versions when they connect, and both log it if these differ.</p>
 <h2 id="who-may-send-a-job"><a class="header" href="#who-may-send-a-job">Who may send a job</a></h2>
 <p>There are two ways in.</p>
@@ -609,8 +609,9 @@ is recent, has not been sent before and comes from an allowed network.</p>
 <p>How to run a cloud on the internet: on Debian or Ubuntu, as a service behind a proxy that has the certificate. To try one on
 your own computer, follow <a href="#tutorial">the tutorial</a> first.</p>
 <h2 id="1-install-1"><a class="header" href="#1-install-1">1. Install</a></h2>
-<p>Every release has a package:</p>
-<pre><code class="language-shell">sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
+<p>Every release has a package, and a file <code>SHA256SUMS</code> to check it with:</p>
+<pre><code class="language-shell">sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
 </code></pre>
 <p>It adds the program <code>qrace-cloud</code>, the web pages, the service <code>qrace-cloud</code>, an account of its own for it and a configuration,
 and starts nothing. The archive for macOS has the same program and pages, <a href="#try-it-on-a-mac">to try them</a>.</p>
@@ -675,7 +676,7 @@ curl https://cloud.example.com/api/v1/health
 <code>sudo -u qrace-cloud sqlite3 /var/lib/qrace-cloud/cloud.db ".backup '/var/lib/qrace-cloud/backup.db'"</code>. Without the private
 key, every runner has to register again.</li>
 <li><strong>Update</strong> by installing the package of the next version. It changes the database when it starts, and an older version does
-not start with that database again, so back up first. If its minor version is another, update the runners too: the log
+not start with that database again, so back up first. If its year or month is another, update the runners too: the log
 names those that differ.</li>
 <li><strong>Its log</strong> has people’s addresses. The journal keeps it as long as <code>MaxRetentionSec</code> in <code>/etc/systemd/journald.conf</code> says.</li>
 <li><strong>A change of <code>cloud.toml</code></strong> counts after <code>sudo systemctl restart qrace-cloud</code>. Runners connect again by themselves.
@@ -835,29 +836,56 @@ step tells the states apart.</li>
 </li>
 <li><strong>Calibration history</strong> has all that have begun or wait. The name of one leads to its page, with its graph. <strong>Cancel</strong> takes back
 one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.</li>
-<li><strong>Details</strong> has the version of the runner. It is marked if its minor version is not the cloud’s.</li>
+<li><strong>Details</strong> has the version of the runner. It is marked if its year or month is not the cloud’s.</li>
 </ul>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="pages/pictures/calibration.png" alt="A calibration, and what one of its steps found of a qubit"><span class="img-wrapper"><img src="pages/pictures/calibration.png" alt="A calibration, and what one of its steps found of a qubit"></span></label></p>
 <p><a href="#devices">Adding, moving and deleting a chip</a> is on the page <strong>Chips</strong> that everyone has.</p>
 <h2 id="projects"><a class="header" href="#projects">Projects</a></h2>
 <ul>
-<li><strong>New project</strong> needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
-that, in the project itself.</li>
+<li><strong>New project</strong> needs the email of its owner, who must have signed in once. Only the owner lets others into it. Its leave to use
+pulses comes after that, in the project itself.</li>
 <li><strong>Add</strong> beside <strong>Time</strong> gives it more time than it has. A negative amount takes time away.</li>
 <li><strong>Add</strong> beside <strong>Extra storage</strong> lets its members keep more files than <code>max_project_file_bytes</code>.</li>
 <li><strong>Pulses</strong> lets its jobs set the pulses themselves.</li>
 <li><strong>Disable</strong> has its members run no jobs for it until it is enabled again.</li>
 <li><strong>Delete</strong> ends its tokens too, and the time that it has left is lost.</li>
+<li><strong>Transfer</strong>, in the menu of a member, makes them the owner. It is there only if the owner is disabled, and only for members
+who are not. Otherwise the owner does it, and only they change the name, the description and the members.</li>
 </ul>
-<p>Requests for time, storage, projects and pulses are under <strong>Approvals</strong>, which owners of projects have too. An administrator sees there who
-resolved each.</p>
+<h2 id="approvals"><a class="header" href="#approvals">Approvals</a></h2>
+<p>Requests for time, storage, projects, pulses and calibration are under <strong>Approvals</strong>. Owners of projects have that page too, for those
+who want to join. An administrator sees there who resolved each, and no request to join somebody else’s project.</p>
+<p>A <strong>Booking</strong> is there if it is for calibration, with its chip and its time. It holds that time until it starts, and is cancelled if nobody
+approved it by then. Once approved, nothing of others runs in it, and none of the chip’s own calibrations starts in it. To calibrate
+at once, cancel it on the page of the chip’s bookings, also if it has begun. The user is told.</p>
 <h2 id="users"><a class="header" href="#users">Users</a></h2>
 <p>Someone is in the list once they have signed in.</p>
 <ul>
 <li><strong>Role</strong> makes them an administrator, or takes that back.</li>
+<li><strong>Calibration access</strong> says which chips they may book for calibration. It is there for chips whose <a href="#sharing-a-device-through-a-cloud">laboratory</a> allows
+that. Each booking still needs an approval. Taking the access back cancels their bookings for calibration, also one that has begun.</li>
 <li><strong>Disable</strong> signs them out and deletes their tokens, and they cannot sign in until they are enabled again.</li>
-<li><strong>Delete</strong> deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
-others are in need another owner first.</li>
+<li><strong>Delete</strong> deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
+that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.</li>
+</ul>
+<h2 id="what-administrators-can-read"><a class="header" href="#what-administrators-can-read">What administrators can read</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>They see</th><th>They do not see</th></tr>
+</thead>
+<tbody>
+<tr><td>A job</td><td>Whose it is, its chip, project and times, how it ended, how long it ran, and how many circuits and shots it has</td><td>Its name, circuits, results, files and error</td></tr>
+<tr><td>A project</td><td>Its name, description, members, time and storage</td><td>Its files, unless they are a member</td></tr>
+</tbody>
+</table>
+</div>
+<p>They can cancel the job of somebody else, on its page <code>/run?job=&lt;id&gt;</code>, but not delete it. Someone who needs help with a job sends them
+its error.</p>
+<p>Two others can read more, whatever the pages show:</p>
+<ul>
+<li>Whoever runs the server of the cloud can read all that is on it.</li>
+<li>Whoever runs the computer of a chip can read the jobs that run there. Tell your users which computers those are.</li>
 </ul>
 <h2 id="announcements"><a class="header" href="#announcements">Announcements</a></h2>
 <p>An announcement has a title, a message of up to 5000 characters and a severity. It is for everyone, who see it above each page, or
@@ -949,9 +977,11 @@ no port and its network stays closed. Circuits and results pass through the clou
 </div>
 <h2 id="people-projects-and-tokens"><a class="header" href="#people-projects-and-tokens">People, projects and tokens</a></h2>
 <ul>
-<li>A <strong>user</strong> is someone who has signed in. An <strong>administrator</strong> may do everything, and makes others administrators.</li>
-<li>A <strong>project</strong> has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Its owner decides on
-its members, and an administrator on its time. Each user has a project of their own as well.</li>
+<li>A <strong>user</strong> is someone who has signed in. An <strong>administrator</strong> runs the service and makes others administrators. What is another’s own, they
+neither read nor change: <a href="#jobs">jobs</a>, files, and who is in a project.</li>
+<li>A <strong>project</strong> has members, one of whom is its owner, and seconds on the devices, which its jobs use up. Only its owner lets
+others into it, renames it or makes another the owner. An administrator gives it time and storage, and can disable or delete it. If
+its owner is disabled, an administrator makes another of its members the owner. Each user has a project of their own as well.</li>
 <li>A <strong>token</strong> of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
 project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.</li>
 </ul>
@@ -990,6 +1020,8 @@ OpenQASM 3 are left out.</li>
 <li>A bundle has at most 16 MiB, and 64 MiB once it is unpacked. A file whose path has more than 1024 bytes is left out.</li>
 </ul>
 <p>Where each one’s cursor is goes through <code>…/files/&lt;file&gt;/cursor</code> to the others, and is not kept.</p>
+<p>In an <a href="#encrypted-projects">encrypted project</a>, paths, contents, changes and messages are stored encrypted. The cloud opens them for each
+request of a member, so all of the above stays. What is downloaded is not encrypted.</p>
 <h2 id="devices-1"><a class="header" href="#devices-1">Devices</a></h2>
 <p>The runner of a device opens two kinds of WebSockets:</p>
 <ul>
@@ -1039,29 +1071,48 @@ job. Any step may break off, and no job is sent twice:</p>
 there is a link. If the device does not have it ten minutes after it was sent, the job has failed. If the device is not back
 within a week, the job has failed too, and what the device tells of it later still takes its time from the project,
 unless its owner has deleted it by then.</li>
-<li><strong>The device goes away while it has a job</strong>: the job goes on, and the runner tells of it when there is a link again.</li>
+<li><strong>The device goes away while it has a job</strong>: the job goes on, and the runner tells of it when there is a link again. The cloud asks
+then too, as a runner whose power failed has forgotten what it had yet to tell.</li>
 <li><strong>A runner says nothing of a job for ten minutes</strong>: the cloud asks after it.</li>
 <li><strong>A job has ended</strong>: it stays as it ended, whatever its device tells later.</li>
 </ul>
-<p>People see their own jobs, and an administrator sees all. The token of a project shows its user’s jobs of that project.
-Whoever deletes a job deletes it at its device too. The files are in the folder <code>jobs</code> of <code>server.folder</code>. A project whose files
+<p>People see their own jobs. The token of a project shows its user’s jobs of that project. Of the jobs of others, an administrator
+sees what running the service takes: whose a job is, its device and project, its times, how it ended, how long it ran, and how
+many circuits and shots it has. They can cancel it. Its name, circuits, results, files and error are only for its user. In
+<code>api/src/http/jobs.rs</code>, <code>show_outside</code> names each field that an administrator sees, so a new one is hidden until it is added there.</p>
+<p>Whoever runs the server can still read all of it, unless the job is of an <a href="#jobs-of-encrypted-projects">encrypted project</a>. So can
+whoever runs the computer of a device, for the jobs that run there.</p>
+<p>Whoever deletes a job deletes it at its device too. The files are in the folder <code>jobs</code> of <code>server.folder</code>. A project whose files
 have more than <code>limits.max_project_bytes</code> gets no further job until some are deleted.</p>
 <h2 id="bookings-and-upkeep"><a class="header" href="#bookings-and-upkeep">Bookings and upkeep</a></h2>
 <p>A runner keeps the bookings of its device, and its rules hold; the cloud passes on who asks. One that has not started can be
 moved to another time in one step, and stays where it is if the new time is taken. Only someone with a project
 that has time left may book, and only for the next days, or anyone who can sign in could keep a device from the others.
-Everyone sees when a device is booked, and only the one who booked it and administrators see by whom.</p>
+Everyone sees when a device is booked, and whether for a project. Only the one who booked it and administrators see by whom, and
+only the project’s members and administrators see for which.</p>
+<p>A booking for a project is made by a member of it, and the project must have time left. The cloud checks both, as a runner knows no
+projects: it has their ids, of the bookings and of each job.</p>
+<p>A booking has <code>task_types</code>. One with <code>calibration</code> needs leave, which is of a user for a device (table <code>calibrators</code>): a project may
+have thousands of members. The cloud says in what it signs that the user has it, and the runner has the last word. It is <code>pending</code>
+until an administrator approves it, so the cloud makes a request of the kind <code>booking</code> of it. To decide on that asks the runner
+first, so the device must be online. To cancel the booking ends the request, and to withdraw the request cancels the booking. One that
+nobody decided on is declined once it has started, and its user is told.</p>
+<p>Some bookings go whether their device is online or not: those for calibration of a user whose leave is taken back, and those of a project
+that is deleted. The table <code>device_cancellations</code> has what each device has yet to cancel, and a device that is offline is asked when it
+is back.</p>
 <p>Administrators switch a device off and on, and say when it is calibrated. Each is noted in the table <code>audit</code>.</p>
-<p>All of this needs the device to have a link: what cannot be asked now is refused, and does not wait.</p>
+<p>All else here needs the device to have a link: what cannot be asked now is refused, and does not wait.</p>
 <h2 id="requests-and-notices"><a class="header" href="#requests-and-notices">Requests and notices</a></h2>
-<p>Who has no right to something asks for it: a project, more time, more storage, pulses of their own, or access to a project. An
-administrator decides, or for a place the owner of the project. Whoever has the id of a project, which nobody can guess, can
-ask for a place in it, and see its name before that: not its owner, members or time. To grant a request does what it asks for,
+<p>Who has no right to something asks for it: a project, more time, more storage, pulses of their own, access to a project, or leave to book
+a device for calibration. An administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into
+one. Whoever has the id of a project, which nobody can guess, can ask for a place in it, and see its name before that: not its owner,
+members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
 asked is told how much, but not who decided: the API says that to those who may decide. A user asks for at most 20 things a
 day, as each is a mail to someone.</p>
 <p>People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
-no longer, that a project of theirs has little time left, and what an administrator announces. They read it at
+no longer, that they may book a device for calibration or no longer, that a booking of theirs was cancelled, that a project of theirs has little time
+left, and what an administrator announces. They read it at
 <code>/api/v1/notices</code>, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
 With <code>?all=true</code>, administrators see all that was announced, also what is for later or over.</p>
 <p>A mail waits in the database until the server takes it. One that it does not take is tried five times within half an hour.</p>
@@ -1086,19 +1137,134 @@ only what to ask for again, so nothing is shown there that the one who listens m
 </table>
 </div>
 <h2 id="privacy-1"><a class="header" href="#privacy-1">Privacy</a></h2>
-<p>The cloud says at <code>/api/v1/privacy</code> what a <a href="#privacy">privacy policy</a> needs and only its operator knows, and how
-long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
-all of it about themselves at <code>/api/v1/me/data</code>, and deletes it with <code>DELETE /api/v1/me</code>, in a browser only. Their bookings come
-from the devices, and <code>missing_devices</code> names those that did not answer. An administrator can delete a user too.</p>
+<p>The cloud says at <code>/api/v1/privacy</code> what a <a href="#privacy">privacy policy</a> needs and only its operator knows, and
+how long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
+all of it about themselves at <code>/api/v1/me/data</code>, and deletes it with <code>DELETE /api/v1/me</code>, in a browser only. What they wrote in
+a project that they have left is not in it, as only members see its files. Nor is what is in an
+encrypted project that does not open there: <code>locked_projects</code> names it with the reason, and each of its jobs has the reason as
+<code>locked_reason</code>. Their bookings come from the devices, and
+<code>missing_devices</code> names those that did not answer. An administrator can delete a user too.</p>
 <p>Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
 and all else that has their name. What they wrote in the files of other projects stays, without their name. Each device is asked
 to forget them as well: it cancels their jobs that have not ended and deletes their bookings to come. What it has of the others
 stays without their name until it deletes them by its own settings, after 14 days unless its operators chose otherwise. A device
 that is offline is asked when it is back. Whatever breaks off is done again within the hour.</p>
-<p>The owner of a project that others may need gives it to another member first, and the last administrator stays. What was
+<p>The owner of a project that others may need gives it to another member first. If they do not, an administrator disables them, and then
+gives it to a member who is not, or deletes it if there is none. The last administrator stays. What was
 changed and by which id stays in the table <code>audit</code> for its time, where the id leads to nobody any more.</p>
 <p>An operator chooses how long the cloud keeps things: <a href="#privacy">accounts that nobody uses</a>, jobs, requests,
 notices and the audit.</p>
+<h2 id="keys"><a class="header" href="#keys">Keys</a></h2>
+<p>A user can set a passphrase, in a browser only. It gives them a pair of keys, which opens their encrypted projects. The public
+key is stored as it is, and the private one encrypted only, each time in another way:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>With</th><th>Where</th><th>Until</th></tr>
+</thead>
+<tbody>
+<tr><td>The passphrase, through Argon2id</td><td><code>user_keys</code></td><td>It is changed or recovered</td></tr>
+<tr><td>The recovery code, which is shown once</td><td><code>user_keys</code></td><td>It is renewed, or used to recover</td></tr>
+<tr><td>The secret in the cookie of a browser where the passphrase was given</td><td><code>sessions</code></td><td>One signs out there, or the passphrase is changed, recovered or deleted in another browser</td></tr>
+</tbody>
+</table>
+</div>
+<p>The cloud stores neither the passphrase nor the code, so nobody can look them up. Who has lost both deletes the passphrase and sets
+another. The keys are new ones then, and what only the old ones opened is lost. Tokens from before still open their projects. Who was the
+last one who could open a project with other members has its owner delete it or remove the others first, as the cloud refuses to delete
+the passphrase before.</p>
+<p>A token that is for a project has a pair of its own in <code>tokens</code>, whose private key is encrypted with the token. It opens that project
+and no other.</p>
+<p>The database has the SHA-256 of each cookie and token, to know them again. What encrypts is derived from them with HKDF, so that
+hash opens no key. Each encrypted key carries whose it is, and one that is put in place of another is not opened.</p>
+<p>A passphrase has at least 15 characters, as who has a copy of the database can try as many as they like. Each try takes 64 MiB, so
+a user has one at a time, and the cloud four. Whoever runs the cloud and changes its program can read a passphrase as it is given.</p>
+<h3 id="encrypted-projects"><a class="header" href="#encrypted-projects">Encrypted projects</a></h3>
+<p>Its owner <a href="#turning-encryption-on-and-off">turns the encryption on and off</a>, and a new one has it from its start if
+that was asked for.</p>
+<p>An encrypted project has a key, with which its files and the keys of <a href="#jobs-of-encrypted-projects">its jobs</a> are encrypted. Each member has it in <code>project_members</code>, encrypted for them. So a
+request opens the files only if it comes from a member’s browser that was given the passphrase. Any other gets the status 423,
+with what to do about it. A program opens the project with a token that a member made for it in such a browser. A token that is
+for no project, or from before the project was encrypted, does not open it.</p>
+<p>A new member gets the key in two steps, as somebody who can write to the database could put in keys of their own:</p>
+<ol>
+<li>They tell a member the code of their key, who confirms it with <code>PUT /projects/&lt;project&gt;/encryption/members/&lt;user&gt;</code>. The key of
+the project is then encrypted for them.</li>
+<li>The member tells them the code of the project’s key, which they accept with <code>PUT …/encryption/key</code>. They keep a note of it, encrypted
+with their own key.</li>
+</ol>
+<p>The codes are compared by telephone or side by side, and not in the cloud. A code has 80 bits, so nobody finds another key with
+the same one.</p>
+<p><strong>Whoever leaves opens nothing that comes later.</strong> <code>project_keys</code> has a list of the members and tokens that were given the key,
+encrypted with it. If one of them is no member any more, has come back since, has another public key, or is a token that has
+ended, the next request of a member makes a new key before anything else. The old one is stored encrypted with the new one, so
+what was there stays readable. A member takes a new key only if the one that they noted can be reached from it. Nobody writes with
+the old one: a request that was under way gets the status 409.</p>
+<p><strong>Whoever is deleted</strong> leaves no key of theirs: the pair, its copies in browsers, the pairs of their tokens and what opened their projects
+go with them, and it takes no passphrase. The others open all that they could before. The list of who was given the key has the id and the
+public key of the one who is gone until the next request of a member, as only that can open it. If nobody can any more, they stay in
+it, encrypted, until the project is deleted.</p>
+<p>What it does not protect from:</p>
+<ul>
+<li><strong>Who runs the cloud and changes its program</strong>, or reads its memory, sees what members use from then on.</li>
+<li><strong>Who writes to the database</strong> can delete what is there, or put back what was there before. Once they delete the notes
+too, a project looks as if it were not encrypted.</li>
+<li><strong>Who has left and can write to the database</strong> knows the old key. Until the new one is made, they can change who is given it.</li>
+<li><strong>What stays readable</strong> are the names and members of projects, the times and lengths of files, and who changed them. Of a job it is what
+an administrator sees of it, and a reason of the programs’ own, such as that it took too long.</li>
+<li><strong>Who runs the computer of a device</strong> and changes its program, or reads its memory, sees the jobs that run there. So does
+an administrator who connects a computer of their own as a device, once a member sends it a job.</li>
+<li><strong>What memory leaves on a disk.</strong> The packages turn off core dumps. Encrypt the swap space of the server and of each runner,
+<a href="#encrypt-the-swap-space">as its deployment says</a>.</li>
+<li><strong>A project that nobody can open any more</strong> is lost: its members have all lost their passphrase and recovery code, or the last one who
+could open it was deleted before another was confirmed. So that one cannot leave the project, nor be taken out of it, nor delete
+their passphrase, as long as it has other members. Without any, as in a personal project, nobody could be confirmed, so the passphrase
+can be deleted: otherwise who has lost it and the recovery code could never set another. The deletion of an account is never refused.
+<code>/api/v1/me/lost-projects</code> has what either would close, for the page to say so first, and administrators get it at
+<code>/api/v1/users/{id}/lost-projects</code>. The mail before an unused account is deleted names them too.</li>
+</ul>
+<h3 id="turning-encryption-on-and-off"><a class="header" href="#turning-encryption-on-and-off">Turning encryption on and off</a></h3>
+<p><code>PUT /projects/&lt;project&gt;/encryption</code> does it, for the owner in a browser that has their passphrase. It is refused while a job of the
+project waits or runs, or while a device still has what one measured.</p>
+<p>Turned on, the files and the key of the project are written in one transaction, and the paths of deleted files in the audit are
+replaced. Only the owner opens the project then, until they have confirmed the other members. Each job has a key of its own, so the
+jobs follow one by one: what is still in the clear is in the table <code>clear_copies</code>, for the cloud itself and for each device that got the
+job. The cloud encrypts its own within moments, or when a member next opens the project if it was stopped. A device deletes the job, with
+what it measured, as soon as it is online. <code>has_clear_copies</code> of the project is true until all is done.</p>
+<p>Turned off, the jobs come first and the rest in one transaction after them. If that fails, the jobs are encrypted again.</p>
+<p>A new project can be asked for as encrypted. Nobody but its owner can make its key, so it has <code>is_encryption_awaited</code> until they open
+it, and answers everyone with the status 423 before that.</p>
+<p>What this does not reach:</p>
+<ul>
+<li>backups from before, the logs of runners, and what a database or a disk has freed but not written over,</li>
+<li>a job that was deleted or forgotten at the cloud before, which a runner keeps for up to 14 days,</li>
+<li>the own token of a job from before: it gets the status 423, as the cloud does not know it to encrypt the key of the job with it.</li>
+</ul>
+<p>Who wants none of this begins with a new project.</p>
+<h3 id="jobs-of-encrypted-projects"><a class="header" href="#jobs-of-encrypted-projects">Jobs of encrypted projects</a></h3>
+<p>A job of an encrypted project has a key of its own, since its device runs it perhaps hours after its member has gone. The table <code>jobs</code>
+has that key twice: encrypted with the key of the project, and with what the job’s own token gives. So its members’ requests open the
+job, and so does its program. The cloud gives it to the runner too, encrypted with the <a href="#jobs-of-encrypted-projects-1">public key that the runner tells</a>
+as it opens its link.</p>
+<p>What is encrypted with the key of the job is its <code>circuit_name</code>, its <code>result</code>, a reason that may quote its circuits, in <code>sealed_reason</code>,
+and its files below <code>jobs</code>. A file is in pieces of 64 KiB, each encrypted by itself: a part of it is read without the rest, and while the
+rest still comes. The circuits go to the runner encrypted, and what it measured comes back so, and is stored as it comes.</p>
+<ul>
+<li><strong>Who cannot open the project</strong> sees of their own job what an administrator sees of it, with the <code>locked_reason</code>. Its files have the status
+423. That is also so for who has left the project, also with the token of the job.</li>
+<li><strong>A runner that has restarted</strong> has another key, and cannot open the jobs that wait. The cloud gives it their keys
+again at the next request of any member who can open the project. Until then <code>is_waiting_for_key</code> says so, the other jobs go
+first, and the job can be cancelled, without a reason if nobody there can open it.</li>
+<li><strong>A device with another computer</strong> gets no job. <code>project_keys</code> has the fingerprint of the runner of each device that the project
+sent a job to, encrypted with its key. If a device has another one, programs get the status 409 until a member has
+accepted it in a browser, with <code>PUT /projects/&lt;project&gt;/encryption/devices/&lt;device&gt;</code>. Jobs that wait for the old computer
+stay without a key. The first runner of a device that a project meets is believed: compare its fingerprint with the laboratory if
+that matters.</li>
+<li><strong>A runner older than 2027.2</strong>, or one that was not started with <code>qrace-runner start</code>, tells no key, and gets neither such a
+job nor its circuits to check.</li>
+<li><strong>Once the project is deleted</strong>, the contents of its jobs and their keys are too. What its members see of them stays until they delete
+them.</li>
+</ul>
 <h2 id="statistics"><a class="header" href="#statistics">Statistics</a></h2>
 <p><code>/api/v1/statistics/jobs</code> tells an administrator, or a program with the token of one, what the jobs did: on which device,
 when, for how long, with how many circuits and shots, and how it ended. It tells neither whose they were nor what they ran. A
@@ -1132,7 +1298,8 @@ time.</li>
 <li><strong>Whom a request is from</strong> is believed of the proxies in <code>server.trusted_proxies</code> only.</li>
 <li><strong>The log</strong> has each request’s address, method and path, but not what follows the <code>?</code>, which may be a secret. An address is
 personal data: keep the log no longer than you need it.</li>
-<li><strong>A stolen database opens nothing.</strong> Of tokens and sessions it has only hashes, and the cloud’s key is a file beside it.</li>
+<li><strong>A stolen database opens nothing.</strong> Of tokens and sessions it has only hashes, the cloud’s key is a file beside it, and the
+<a href="#keys">keys of users</a> are encrypted.</li>
 <li><strong>A laboratory that is taken over speaks for its own devices only.</strong> Each has a key of its own.</li>
 <li><strong>Other sites cannot act for a user.</strong> A change that a browser asks for has to come from the cloud’s own address, and a login
 has to end in the browser where it began.</li>
@@ -1220,9 +1387,10 @@ own instead, follow the <a href="#quick-start">quick start</a>.</p>
 and simulated devices.</p>
 <ol>
 <li>
-<p>Install the package. It asks for a first instance: its name (which becomes its <code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device
-and its port.</p>
-<pre><code class="language-shell">sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
+<p>Check the package with the release’s <code>SHA256SUMS</code>, and install it. It asks for a first instance: its name (which becomes its
+<code>QRACE_RUNNER_DEFAULT_PREFIX</code>), its device and its port.</p>
+<pre><code class="language-shell">sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./qrace-runner_&lt;version&gt;_amd64.deb
 </code></pre>
 </li>
 <li>
@@ -1232,6 +1400,7 @@ and their coupler). <code>--port</code> overrides the default.</p>
 <pre><code class="language-shell">sudo qrace-runner provision lab1
 sudo qrace-runner provision sim1 --device sim_2q --port 8001
 </code></pre>
+<p><code>--twin-of &lt;env file&gt;</code> in place of <code>--device</code> makes the <a href="#digital-twins">digital twin</a> of a real device.</p>
 <p><code>--folder</code> makes an instance of your own in a folder in place of a service, with no need of root:
 see the <a href="#quick-start">quick start</a>.</p>
 </li>
@@ -1266,6 +1435,28 @@ journalctl -u qrace-runner@lab1 -f
 </table>
 </div>
 <p>An upgrade restarts the instances that run, and changes none of these files. Removing the package leaves them too.</p>
+<h3 id="let-an-older-simulated-chip-take-pulses"><a class="header" href="#let-an-older-simulated-chip-take-pulses">Let an older simulated chip take pulses</a></h3>
+<p>A simulated chip that was made with 2027.1.0 refuses pulse-level jobs, also after an upgrade, as its config sets no
+<a href="#pulse-level-limits">limits</a>. Add these lines to the end of <code>/etc/qrace-runner/&lt;name&gt;/runner_config.toml</code>:</p>
+<pre><code class="language-toml">[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6
+</code></pre>
+<p>Then restart it:</p>
+<pre><code class="language-shell">sudo systemctl restart qrace-runner@&lt;name&gt;
+</code></pre>
+<p>These limits are as wide as the instruments play, so they are for simulated chips alone.</p>
+<h3 id="encrypt-the-swap-space"><a class="header" href="#encrypt-the-swap-space">Encrypt the swap space</a></h3>
+<p>The key that opens the jobs of <a href="#jobs-of-encrypted-projects-1">encrypted projects</a> and what they measure are in memory only, which the
+computer may write to its swap space. Turn that off, or encrypt it with a key that is made at each start, in <code>/etc/crypttab</code>:</p>
+<pre><code class="language-text">swap  /dev/&lt;partition&gt;  /dev/urandom  swap,cipher=aes-xts-plain64,size=512
+</code></pre>
+<p>and use <code>/dev/mapper/swap</code> in <code>/etc/fstab</code>. The service turns off core dumps itself.</p>
 <h3 id="delete-an-instance"><a class="header" href="#delete-an-instance">Delete an instance</a></h3>
 <p>This stops the instance <code>lab1</code> and deletes all that it keeps: its key, its calibration, and its bookings, jobs and results. It
 touches no other instance and no other program. A PostgreSQL database that <code>QRACE_RUNNER_BOOKING_DB_URL</code> names is dropped apart. The
@@ -1490,6 +1681,8 @@ placeholders: choose yours for the chip, its fridge and its amplifiers. <code>qr
 <p><code>qrace-runner provision</code> makes an instance with a simulated chip, of one qubit or of two and their coupler:</p>
 <pre><code class="language-shell">qrace-runner provision sim_2q --device sim_2q --folder .
 </code></pre>
+<p>It takes pulse-level jobs, within <a href="#pulse-level-limits">limits</a> as wide as its instruments play. The cloud still says which projects
+may send them.</p>
 <p>A section <code>[simulator.chip]</code> in <code>runner_config.toml</code> makes a device a simulated one. It has the true values of the chip, which the
 calibration does not see, so the calibration can be a little off, as that of a real chip is. The runner compiles jobs for the dummy
 cluster as it does for a real one, and <a href="https://qrace-org.github.io/qrace/latest/control/reference/twin.html">the toolkit’s twin</a>
@@ -1534,6 +1727,20 @@ q13 = 0.1e9
 </code></pre>
 <p><code>instruments.yml</code> then lists one cluster, and dummies only. The hardware config wires the port <code>:mw</code> and <code>:res</code> of each qubit and <code>:fl</code> of
 each coupler to the chip, and the frequencies of the qubits must be within reach of their local oscillators.</p>
+<h3 id="digital-twins"><a class="header" href="#digital-twins">Digital twins</a></h3>
+<p>A simulated device can be the digital twin of a real one, to try on it what is to run there:</p>
+<pre><code class="language-toml">[general_config]
+name = "loke-twin"
+twin_of = "loke"            # the name of the real device
+simulator = true
+</code></pre>
+<p>The pages and the results files then say that it is one, and the cloud keeps that with each of its jobs. It is a device of its own, with its
+own queue, bookings and calibration, so it takes no time on the real one.</p>
+<p><code>--twin-of</code> makes one from the configs and the calibration of the real device:</p>
+<pre><code class="language-shell">qrace-runner provision loke-twin --twin-of loke/runner.env --folder . --port 8001
+</code></pre>
+<p>Its chip has the frequencies, pulses and coherence times of that calibration. What no calibration measures, such as the noise of the readout,
+is an example, and its comment in <code>runner_config.toml</code> says so. Set those values, then calibrate the twin.</p>
 <h3 id="what-is-simulated"><a class="header" href="#what-is-simulated">What is simulated</a></h3>
 <ul>
 <li><strong>Qubits</strong> are transmons of three levels, with a frequency, an anharmonicity, a Rabi frequency, a T1 and a T2, and a <code>phase_direction</code> if
@@ -1598,23 +1805,42 @@ alone. It writes the cloud’s address and public key into its settings, <code>Q
 <p>To move a chip to another computer, make a <strong>New token</strong> on its page and register there. The old computer is refused as soon as
 the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. When no
 job is waiting, <a href="#delete-an-instance">delete the instance</a> there: nobody tells it any more which users to forget.</p>
-<p>The two tell each other their versions in the header <code>x-qrace-version</code> as the link is opened. If the year or the minor version
-differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.</p>
+<p>The two tell each other their versions in the header <code>x-qrace-version</code> as the link is opened. If the year or the month
+differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install versions of the same year and month.</p>
 <p>A link that is lost is opened again after a second, and then ever later, up to <code>QRACE_RUNNER_CLOUD_MAX_RECONNECTION_DELAY</code>.
 A cloud without <code>https</code> is refused, but for one on the same machine.</p>
 <p>A device has one cloud, and a private key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
 at another within five minutes. Make a new key before you register it at another cloud.</p>
+<h2 id="jobs-of-encrypted-projects-1"><a class="header" href="#jobs-of-encrypted-projects-1">Jobs of encrypted projects</a></h2>
+<p>The contents of a job can be <a href="#jobs-of-encrypted-projects">encrypted</a>, so that only the members of its project read
+them. <code>qrace-runner start</code> makes a pair of keys whenever it starts, and tells the cloud the public one, <a href="#how-the-cloud-knows-the-runner">signed</a>, as
+it opens the link. The cloud sends such a job with its circuits encrypted, and with the key of the job encrypted for that pair:</p>
+<pre><code class="language-json">{"job_id": "52e7…", "sealed_key": "…", "sealed_for": "&lt;the public key&gt;", "sealed_file": "&lt;the job file, encrypted, in base64&gt;"}
+</code></pre>
+<p>The runner opens it in memory, to check, compile and play it. It stores and sends back encrypted what it has of it: the upload, the
+<a href="#encrypted-jobs">preprocessed experiments</a>, the results file and the log of the experiment, and the result and a reason that quotes
+the circuits. Its own log says which job failed and at which stage. Who asks for the results file gets it encrypted.</p>
+<ul>
+<li><strong>The private key is in memory only.</strong> <code>qrace-runner start</code> gives it to the API and the workers through a pipe, again when one of them
+restarts. An API or a worker that is started by hand has none, and takes no such job.</li>
+<li><strong>After a restart</strong> of the whole runner, the jobs that wait cannot be opened. The cloud gives their keys again, with <code>PUT /jobs/{job_id}/key</code>,
+once a member is back. Until then the others go first, and a job fails after
+<code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>. What had run is kept, and is worked out once the key is there.</li>
+<li><strong>What stays readable</strong>: whose a job is, its times, its number of circuits and shots, the lengths of its files and how it ended.</li>
+<li><strong>Who runs this computer</strong> and changes the program, or reads its memory, can read the jobs that run from then on. The
+package turns off core dumps. <a href="#encrypt-the-swap-space">Encrypt the swap space</a>, as memory may be written there.</li>
+</ul>
 <h2 id="what-the-cloud-can-do"><a class="header" href="#what-the-cloud-can-do">What the cloud can do</a></h2>
 <p>A runner believes its cloud. The cloud says who a user is, whether they are an administrator and
-whether they may send pulses. So whoever runs the cloud, or breaks into it, can</p>
+whether they may send pulses or calibrate. So whoever runs the cloud, or breaks into it, can</p>
 <ul>
 <li>run any job, with pulses too, within the limits of the device’s configuration,</li>
-<li>see every job and what it measured, and cancel and delete it, also those of <a href="#access">clients with keys</a>,</li>
-<li>see and cancel every booking,</li>
+<li>see every job and what it measured, unless it is encrypted, and cancel and delete it, also those of <a href="#access">clients with keys</a>,</li>
+<li>see and cancel every booking, and approve those for calibration,</li>
 <li>add and delete users,</li>
 <li>switch the device off and on, and recalibrate it.</li>
 </ul>
-<p>Two <a href="#configuration-1">settings</a> of the runner say what it may not do:</p>
+<p>Three <a href="#configuration-1">settings</a> of the runner say what it may not do:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1623,6 +1849,7 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can<
 <tbody>
 <tr><td><code>QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED</code></td><td>Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of <a href="#access">clients with keys</a></td></tr>
 <tr><td><code>QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED</code></td><td>It cannot run jobs with pulses</td></tr>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED</code>, which it is unless you set it</td><td>None of its users can book the device <a href="#bookings-for-calibration">for calibration</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -1658,6 +1885,8 @@ sends a ping every 20 seconds.</p>
 <tr><td><code>x-request-id</code></td><td>a new random id</td></tr>
 <tr><td><code>x-timestamp</code></td><td>the seconds since 1970</td></tr>
 <tr><td><code>x-signature</code></td><td>the signature of <code>&lt;x-id&gt;-&lt;x-request-id&gt;-&lt;x-timestamp&gt;</code></td></tr>
+<tr><td><code>x-qrace-job-key</code></td><td>for the cloud’s requests only: the public key for <a href="#jobs-of-encrypted-projects-1">encrypted jobs</a>, in base64</td></tr>
+<tr><td><code>x-qrace-job-key-signature</code></td><td>the signature of <code>&lt;x-id&gt;-&lt;x-request-id&gt;-&lt;x-timestamp&gt;-&lt;x-qrace-job-key&gt;</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -1675,6 +1904,7 @@ signature is of another key, is too old, or was used before.</p>
 <tr><td><code>x-qrace-request-id</code></td><td>a new random id</td></tr>
 <tr><td><code>x-qrace-timestamp</code></td><td>the seconds since 1970</td></tr>
 <tr><td><code>x-qrace-is-admin</code></td><td><code>True</code> if the user is an administrator of the cloud</td></tr>
+<tr><td><code>x-qrace-is-calibrator</code></td><td><code>True</code> if the user has leave to calibrate the device, in a request that needs it</td></tr>
 <tr><td><code>x-qrace-signature</code></td><td>the signature</td></tr>
 </tbody>
 </table>
@@ -1682,7 +1912,7 @@ signature is of another key, is too old, or was used before.</p>
 <ul>
 <li>What is signed is
 <code>&lt;x-qrace-user-id&gt;|&lt;x-qrace-request-id&gt;|&lt;x-qrace-timestamp&gt;|&lt;x-qrace-is-admin, or empty&gt;|&lt;HTTP method&gt;|&lt;URL path&gt;</code>, so no
-request can be made an administrator’s or moved to another route on its way.</li>
+request can be made an administrator’s or moved to another route on its way. With <code>x-qrace-is-calibrator</code>, <code>|True</code> follows.</li>
 <li>The runner checks it with the key in <code>QRACE_RUNNER_CLOUD_PUBLIC_KEY_PATH</code>. It refuses a timestamp that is in the future or
 older than <code>QRACE_RUNNER_CLOUD_NONCE_TTL</code> seconds.</li>
 <li>It takes each <code>x-qrace-request-id</code> once. It writes the id to its database before the route runs, so a request cannot be
@@ -1692,8 +1922,8 @@ repeated while it is under way, nor after a restart.</li>
 <h2 id="job-tokens"><a class="header" href="#job-tokens">Job tokens</a></h2>
 <p>The cloud sends the circuits of a job with a token for that job alone.</p>
 <ul>
-<li>It asks for one with <code>POST /token</code>, naming the user and the job’s id. The runner adds the user if it does not know them.</li>
-<li>The token is a JWT: its <code>sub</code> is the user’s id, its <code>job</code> the job’s id, and it expires after <code>QRACE_RUNNER_JWT_TTL</code> seconds. The
+<li>It asks for one with <code>POST /token</code>, naming the user, the job’s id and its project. The runner adds the user if it does not know them.</li>
+<li>The token is a JWT: its <code>sub</code> is the user’s id, its <code>job</code> the job’s id, its <code>project</code> the project’s, and it expires after <code>QRACE_RUNNER_JWT_TTL</code> seconds. The
 runner signs it with <code>QRACE_RUNNER_JWT_SECRET</code> and encrypts it with the cloud’s public key, so that only the cloud can read it.</li>
 <li><code>POST /jobs</code> takes it as <code>Authorization: Bearer &lt;token&gt;</code>, with the job file. The runner refuses the file if its <code>job_id</code> is
 not the token’s job, or if the job exists already.</li>
@@ -1750,8 +1980,8 @@ mended, with the reason in the log. The file, the keys and the folders they are 
 </div>
 <p>A client may name the user a request is for, in <code>x-client-user</code>. Users of one client do not see each other’s jobs. The
 runner trusts the client to name the right one, as it does the cloud. It keeps them as <code>client:&lt;client&gt;:&lt;user&gt;</code>, or
-<code>client:&lt;client&gt;</code> where none is named, so they never meet the cloud’s users. The cloud is not told of their jobs, but its
-administrators can see and cancel a job whose id they know.</p>
+<code>client:&lt;client&gt;</code> where none is named, so they never meet the cloud’s users. The cloud is not told of their jobs, but whoever
+runs it can see and cancel a job whose id they know.</p>
 <p>There is no limit on how many jobs a client may submit.</p>
 <h3 id="how-a-client-signs-a-request"><a class="header" href="#how-a-client-signs-a-request">How a client signs a request</a></h3>
 <div class="table-wrapper">
@@ -1815,8 +2045,12 @@ A laboratory can <a href="#what-the-cloud-can-do">keep its cloud</a> from admini
 <tr><td><code>/static-properties</code>, <code>/dynamic-properties</code></td><td>cloud or client</td><td>the device’s properties and calibration</td></tr>
 <tr><td><code>POST /token</code></td><td>cloud</td><td>a job token; creates the user if new</td></tr>
 <tr><td><code>DELETE /users/{user_id}</code></td><td>cloud admin</td><td>erases the user: deletes them and their bookings that have not ended, keeps their ended bookings and jobs without them, and cancels their jobs that have not ended. It answers while the device is offline, and succeeds for an unknown user, so that the cloud can repeat it</td></tr>
+<tr><td><code>DELETE /users/{user_id}/calibration</code></td><td>cloud admin</td><td>deletes the user’s bookings for calibration that have not ended, once their leave is taken back</td></tr>
 <tr><td><code>/bookings</code></td><td>cloud</td><td>create, list, <code>PUT /{booking_id}</code> moves one to other times, <code>/{booking_id}/cancel</code>, <code>/config</code></td></tr>
+<tr><td><code>/bookings/{booking_id}/approve</code>, <code>/decline</code></td><td>cloud admin</td><td>decides on a <a href="#bookings-for-calibration">booking for calibration</a></td></tr>
+<tr><td><code>DELETE /projects/{project_id}/bookings</code></td><td>cloud admin</td><td>deletes the bookings for a project that have not ended, once it is deleted</td></tr>
 <tr><td><code>/jobs</code></td><td>job token, cloud or client</td><td><code>POST</code> uploads (token or client); <code>GET</code> lists, <code>GET</code>/<code>DELETE /{job_id}</code> (cloud or client); <code>/{job_id}/cancel</code> (any)</td></tr>
+<tr><td><code>PUT /jobs/{job_id}/key</code></td><td>cloud</td><td>the key of an <a href="#jobs-of-encrypted-projects-1">encrypted job</a>, once the runner has restarted; 412 if it is for another run of the runner, as for an upload</td></tr>
 <tr><td><code>POST /jobs/check</code></td><td>cloud or client</td><td>what is <a href="#executors">wrong with circuits</a>, without a job</td></tr>
 <tr><td><code>/logfiles/{job_id}</code></td><td>job token or client</td><td>the job’s <a href="#the-results-file">results file</a></td></tr>
 <tr><td><code>/recalibration</code></td><td>cloud admin</td><td><code>/init</code>, <code>/cancel</code>, <code>/recipes</code>, <code>/recipes/{name}/run</code>, <code>/runs</code>, <code>/runs/{run_id}/nodes</code>, <code>/runs/{run_id}/nodes/{place}/results</code>, <code>/runs/{run_id}/cancel</code></td></tr>
@@ -1829,7 +2063,7 @@ routes also check that the user owns it, or is an admin.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="bookings-and-the-queue"><a class="header" href="#bookings-and-the-queue">Bookings and the queue</a></h1>
 <p>A chip runs one job at a time. Jobs run in the order in which they come, until somebody books the chip: during a booking, the jobs
-of the one who booked it go first.</p>
+of the one who booked it go first, or, if it is for a project, the jobs of that project.</p>
 <p>People book on the <a href="#4-sign-in">pages of a cloud</a> or <a href="#book-from-a-program">from a program</a>. The runner keeps the
 bookings, so its rules hold whoever asks. A program with <a href="#registered-clients">a key of the runner</a> cannot book.</p>
 <h2 id="book-from-a-program"><a class="header" href="#book-from-a-program">Book from a program</a></h2>
@@ -1860,6 +2094,7 @@ list, move and cancel bookings.</p>
 <h3 id="booking-the-chip"><a class="header" href="#booking-the-chip">Booking the chip</a></h3>
 <ul>
 <li>A booking has a start and an end. It starts now or later, and overlaps no other booking.</li>
+<li>It is for the one who books, or for one of their projects that has time left. Any member can book for a project.</li>
 <li>It can be moved or cancelled until it starts, by the one who booked it or by an administrator. If the new time is refused, it stays
 where it is.</li>
 <li>Its length, and how many a user has a day, are limited by the runner’s settings:</li>
@@ -1872,7 +2107,7 @@ where it is.</li>
 <tbody>
 <tr><td><code>QRACE_RUNNER_MIN_TIME_SLOT_LENGTH</code></td><td>120</td><td>The shortest booking, in seconds</td></tr>
 <tr><td><code>QRACE_RUNNER_MAX_TIME_SLOT_LENGTH</code></td><td>21600</td><td>The longest booking, in seconds: 6 hours</td></tr>
-<tr><td><code>QRACE_RUNNER_MAX_SLOTS_PER_DAY</code></td><td>1</td><td>How many bookings a user has on a day, in UTC. One that runs past midnight counts on both days</td></tr>
+<tr><td><code>QRACE_RUNNER_MAX_SLOTS_PER_DAY</code></td><td>1</td><td>How many bookings a user has on a day, in UTC, those for projects included. One that runs past midnight counts on both days</td></tr>
 <tr><td><code>QRACE_RUNNER_MAX_IDLE_TIME</code></td><td>900</td><td>After how many seconds without a job of the booker’s the chip runs those of others</td></tr>
 <tr><td><code>QRACE_RUNNER_PAST_BOOKING_DAYS</code></td><td>not set; 365 in the <code>runner.env</code> of <code>provision</code></td><td>How many days after its end a booking is deleted. Without it, bookings stay</td></tr>
 </tbody>
@@ -1885,8 +2120,9 @@ oldest that the bookings allow.</p>
 <h4 id="when-nobody-has-booked-the-chip"><a class="header" href="#when-nobody-has-booked-the-chip">When nobody has booked the chip</a></h4>
 <p>A job runs if it ends before the next booking starts. One that is too long for that waits, and shorter ones overtake it.</p>
 <h4 id="during-a-booking"><a class="header" href="#during-a-booking">During a booking</a></h4>
+<p>Here the booker’s jobs are, in a booking for a project, those that any member runs for that project, and no others of theirs.</p>
 <ol>
-<li>The booker’s jobs run first, if they end before the booking does.</li>
+<li>The booker’s jobs run first, the oldest before the others, if they end before the booking does.</li>
 <li>Everybody else’s wait. Once the booker has had no job running for <code>QRACE_RUNNER_MAX_IDLE_TIME</code>, they run too, one at a time, if they
 end before the next booking starts.</li>
 <li>As soon as the booker has a job ready again, it is next. A job that is running is never stopped for another.</li>
@@ -1900,16 +2136,29 @@ above. It is an estimate:</p>
 <li>Before a job is compiled, its length is known only roughly, from its circuits and shots.</li>
 <li>There is none while the chip is calibrated. Calibrations that are due later are not counted.</li>
 </ul>
+<h3 id="bookings-for-calibration"><a class="header" href="#bookings-for-calibration">Bookings for calibration</a></h3>
+<p>A booking says what it is for with <code>task_types</code>: <code>ordinary</code> jobs, as it is unless it says otherwise, <code>calibration</code>, or both.</p>
+<ul>
+<li>One for calibration needs leave, which the administrators of the cloud give, and
+<code>QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true</code> at the runner.</li>
+<li>It is <code>pending</code> until an administrator approves it. It holds its time meanwhile, and is deleted if nobody has approved it by its
+start. One that is moved has to be approved again.</li>
+<li>Nothing of others runs in it, also while the booker is idle. The booker’s own jobs run if it is for <code>ordinary</code> too.</li>
+<li>None of the chip’s <a href="#recalibrations">recalibrations</a> starts in it. None starts before it either if the last of the same recipe took
+longer than what is left until the booking.</li>
+<li>An administrator can cancel it while it is under way, to recalibrate at once. It also ends if the booker’s leave is taken back.</li>
+</ul>
 <h3 id="jobs-that-fail"><a class="header" href="#jobs-that-fail">Jobs that fail</a></h3>
 <p>Some jobs fail instead of running:</p>
 <ul>
-<li><strong>Too long for the booking.</strong> A job of the booker that is compiled during their booking fails if it is longer than what is left. They
-can book longer, or send it with <code>force_normal_queue=true</code>, and it waits like everybody else’s.</li>
+<li><strong>Too long for the booking.</strong> A job of the booker that is compiled during their booking fails if it is longer than what is left. Send
+it again once the booking is over.</li>
 <li><strong>Too long in the queue.</strong> A job that has waited longer than <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>, a day by default, fails.</li>
 </ul>
 <h3 id="recalibrations"><a class="header" href="#recalibrations">Recalibrations</a></h3>
-<p><a href="#calibrators">Recalibrations</a> run when there is no job that may run. They do not look at the bookings: one can
-start during a booking, and the next job of the booker then waits for its end.</p>
+<p><a href="#calibrators">Recalibrations</a> run when there is no job that may run. They look at the bookings
+<a href="#bookings-for-calibration">for calibration</a> only: one can start during another booking, and the next job of the booker then waits
+for its end.</p>
 <h2 id="in-the-api"><a class="header" href="#in-the-api">In the API</a></h2>
 <p>A runner describes its API at <code>/docs</code>. These are the routes for bookings and jobs; <a href="#who-may-call-what">Access</a> says who may
 call each, and how a request is signed.</p>
@@ -1924,6 +2173,7 @@ call each, and how a request is signed.</p>
 <tr><td><code>GET /bookings/config</code></td><td>Gives the limits of a booking</td></tr>
 <tr><td><code>PUT /bookings/{booking_id}</code></td><td>Moves a booking</td></tr>
 <tr><td><code>POST /bookings/{booking_id}/cancel</code></td><td>Cancels a booking</td></tr>
+<tr><td><code>POST /bookings/{booking_id}/approve</code>, <code>/decline</code></td><td>Decides on a booking for calibration. To approve it, the body has its <code>start_utc</code> and <code>end_utc</code>, so that nobody approves others than they have seen</td></tr>
 <tr><td><code>POST /token</code></td><td>Makes the token with which a cloud sends one job</td></tr>
 <tr><td><code>POST /jobs/check</code></td><td>Checks circuits, and makes no job of them</td></tr>
 <tr><td><code>POST /jobs</code></td><td>Sends a job</td></tr>
@@ -1938,21 +2188,34 @@ call each, and how a request is signed.</p>
 <h3 id="examples"><a class="header" href="#examples">Examples</a></h3>
 <p>These show what is sent and what is answered. The headers that sign a request are left out, as each request needs
 <a href="#how-the-runner-knows-the-cloud">its own signature</a>.</p>
-<p><strong>Book the chip</strong>, with <code>POST /bookings</code>:</p>
-<pre><code class="language-json">{"start_utc": "2027-01-18T09:00:00Z", "end_utc": "2027-01-18T10:00:00Z"}
+<p><strong>Book the chip</strong>, with <code>POST /bookings</code>. One for the booker alone has no <code>scope</code> and no <code>project_id</code>:</p>
+<pre><code class="language-json">{
+  "start_utc": "2027-01-18T09:00:00Z",
+  "end_utc": "2027-01-18T10:00:00Z",
+  "scope": "project",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11"
+}
 </code></pre>
-<p>The answer has the booking’s length in seconds too:</p>
+<p>The answer has the booking’s length in seconds too. Its <code>scope</code> is <code>individual</code> if it is for the booker alone:</p>
 <pre><code class="language-json">{
   "id": "68530559-b54d-4ffe-9f3b-d17bbf141c43",
   "device_name": "sim_2q",
   "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11",
+  "scope": "project",
   "start_utc": "2027-01-18T09:00:00Z",
   "end_utc": "2027-01-18T10:00:00Z",
-  "total_duration": 3600.0
+  "total_duration": 3600.0,
+  "task_types": ["ordinary"],
+  "status": "approved"
 }
 </code></pre>
-<p><strong>Get the token of a job</strong>, with <code>POST /token</code>. The cloud chooses the job’s id:</p>
-<pre><code class="language-json">{"user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420", "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c"}
+<p><strong>Get the token of a job</strong>, with <code>POST /token</code>. The cloud chooses the job’s id, and names the project that the job is run for:</p>
+<pre><code class="language-json">{
+  "user_id": "105f22e1-6b2a-4b0e-a8a1-0c35309cb420",
+  "job_id": "17be2242-ebd1-46c4-b249-8bbe018d321c",
+  "project_id": "6f0c1c5e-3a53-4be1-9d5b-0d2f6a1f7c11"
+}
 </code></pre>
 <p>The <code>access_token</code> of the answer is encrypted, and <a href="#job-tokens">the cloud decrypts it</a> with its private key:</p>
 <pre><code class="language-json">{"access_token": "kVb3Qx0iGm4...", "token_type": "bearer"}
@@ -2246,6 +2509,7 @@ tables.</li>
 │       ├── executor/           # running circuits on the clusters or the twin
 │       ├── calibrator/         # recalibration with qrace-tuner
 │       ├── results/            # result files, memory, discrimination
+│       ├── crypto/             # what the jobs of encrypted projects are encrypted with
 │       ├── cloud/              # the client of the cloud, the keys, and the events kept for it
 │       ├── db/                 # the SQL database: connection, statements, migrations, locks
 │       ├── config/             # each device's settings and config files
@@ -2588,7 +2852,12 @@ points = results["circuit0_measurement1"]  # the second measurement of the job's
 </table>
 </div>
 <p>A variable’s attributes name its <code>circuit</code>, <code>qubit</code> and <code>clbit</code>, and the <code>frequency</code> in Hz and the <code>start</code> in seconds of a trace. The file’s own are the job’s <code>job_id</code>, <code>tuid</code>,
-<code>meas_level</code>, <code>meas_return</code> and <code>shots</code>, and its <code>circuits</code>, each with its measurements as pairs of a qubit and a bit.</p>
+<code>meas_level</code>, <code>meas_return</code> and <code>shots</code>, and its <code>circuits</code>, each with its measurements as pairs of a qubit and a bit. <code>device</code> is the
+name of the chip, and <code>twin_of</code> that of the real one if the job ran on its <a href="#digital-twins">digital twin</a>.</p>
+<h3 id="encrypted-jobs"><a class="header" href="#encrypted-jobs">Encrypted jobs</a></h3>
+<p>For a job of an <a href="#jobs-of-encrypted-projects-1">encrypted project</a>, the executor gets the key of the job. It encrypts with it the
+preprocessed experiments, each line of the experiment’s <code>log.txt</code>, and the results file, which is made in memory and written
+encrypted from its first byte. A file is in pieces of 64 KiB, each encrypted by itself with its number (<code>src/libs/crypto/sealed_file.rs</code>).</p>
 <h2 id="simulated-devices-1"><a class="header" href="#simulated-devices-1">Simulated devices</a></h2>
 <p>A runner config’s <code>[simulator.chip]</code> section puts a simulated chip behind the device’s dummy
 cluster. The chip has true parameters that the device’s calibration does not see, so the
@@ -2736,7 +3005,9 @@ moving it from the queued step to the working step.</p>
 <ul>
 <li>The job’s row holds the job as JSON (<code>data</code>) and the columns the dispatcher queries:
 <code>stage</code>, <code>status</code>, <code>user_id</code>, <code>created_at</code>, <code>estimated_duration</code>, <code>claimed_at</code>,
-<code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>.</li>
+<code>executed_at</code>, <code>is_booking_excluded</code> and <code>results_file</code>. A job of an
+<a href="#jobs-of-encrypted-projects-1">encrypted project</a> also has <code>sealed_key</code>, and <code>sealed_for</code>, the public key of the run of the
+runner that opens it. A claim passes over a job that is for another run, until the cloud gives its key again.</li>
 <li>A job that fails at any stage is marked <code>failed</code> with its reason, logged to the job
 supervisor log and sent to the cloud.</li>
 <li>The cloud hears about a job when it fails or is cancelled, when it gets its results and at <code>FINAL_W</code>. It is not told of the
@@ -2905,6 +3176,9 @@ failed, oldest first. Every one of them has its <code>estimated_duration</code> 
 <text class="soft halo" x="640" y="345">no</text>
 </svg>
 <ul>
+<li><strong>The booker</strong> is a <code>Holder</code> (<code>src/services/bookings/holder.rs</code>): a user, or a project if the booking is for one. A project
+holds the jobs that are run for it, whoever sends them. The runner knows a project by its id only, which the cloud puts in
+the token of each job.</li>
 <li><strong>Idle</strong> counts from the later of the booking’s start and the end of the booker’s last
 execution in it (<code>executed_at</code>, or, for one that failed or was cancelled, when it ended).
 The booker is never idle while one of their jobs executes.</li>
@@ -2921,6 +3195,10 @@ active booker, not marked <code>force_normal_queue</code>, that is longer than t
 fails at once. The booker can then book longer or resubmit with <code>force_normal_queue</code>. A job
 preprocessed before the booking starts is not checked; if it does not fit, it waits.</li>
 <li>A job still running when its booking ends runs to completion.</li>
+<li><strong>In a booking for calibration</strong> no job of others runs, and those of the booker only if it is for <code>ordinary</code> jobs too. A
+recalibration is not claimed in one, nor if the last of its recipe that finished took longer than the time until the next
+one (<code>claim_due</code> of <code>src/services/recalibration/store.rs</code>). A booking that is still pending when it starts is deleted by the
+workers, and the queue takes no notice of it until then.</li>
 </ul>
 <h2 id="waking-the-workers"><a class="header" href="#waking-the-workers">Waking the workers</a></h2>
 <p>A worker with nothing to do waits (<code>src/libs/scheduler/wakeups.rs</code>) on a UDP
@@ -2999,6 +3277,7 @@ drains every datagram that arrived, so a burst of wake-ups costs one pass.</p>
 <tr><td>a recalibration scheduled</td><td>API</td><td>heavy</td></tr>
 <tr><td>a device switched on</td><td>API</td><td>heavy</td></tr>
 <tr><td>a job executed</td><td>heavy worker</td><td>light</td></tr>
+<tr><td>the key of an encrypted job given again</td><td>API</td><td>heavy and light</td></tr>
 </tbody>
 </table>
 </div>
@@ -3030,6 +3309,7 @@ its timeout.</p>
 <tr><td>The API hangs</td><td><code>qrace-runner start</code> kills the API after 3 missed <code>/health</code> checks in a row, and stops the workers for systemd to restart the runner.</td></tr>
 <tr><td><code>qrace-runner start</code> itself hangs</td><td>systemd’s watchdog (<code>WatchdogSec=60s</code> in <code>qrace-runner@.service</code>) restarts it.</td></tr>
 <tr><td>A worker died mid-stage</td><td>The next pass of any worker fails the job once its working stage is older than that stage’s limit.</td></tr>
+<tr><td>An encrypted job waits for its key too long, at any stage</td><td>The same: each pass fails it after <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>.</td></tr>
 <tr><td>A job waits in <code>EXEC_Q</code> too long</td><td>Each pass fails jobs older than <code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code> (a day by default).</td></tr>
 </tbody>
 </table>
@@ -3152,7 +3432,7 @@ The socket stays open.</p>
 <tr><th>Event</th><th><code>data</code></th><th>Sent by</th><th>When</th></tr>
 </thead>
 <tbody>
-<tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
+<tr><td><code>initialized</code></td><td><code>Device</code>: the device’s properties, with the <code>pulse_limits</code> of a device that takes pulse-level jobs, <code>is_calibration_allowed</code> if the cloud’s users may book it for calibration, and the days for which it keeps a job that has ended, <code>job_days</code>, and a past booking, <code>past_booking_days</code></td><td>heavy worker</td><td>at start, after loading the executor</td></tr>
 <tr><td><code>recalibrated</code></td><td><code>DeviceCalibration</code>, with the frames and <code>defcal</code>s of a device that takes pulse-level jobs</td><td>heavy worker</td><td>at start, right after <code>initialized</code>; after each recalibration</td></tr>
 <tr><td><code>job_updated</code></td><td><code>Job</code>, whole</td><td>the worker running the job; the API, if it is cancelled</td><td>when it fails or is cancelled; when it gets its results; at <code>FINAL_W</code></td></tr>
 <tr><td><code>switched_off</code></td><td><code>{"date"}</code></td><td>API</td><td>on <code>POST /switch/off</code></td></tr>
@@ -3160,6 +3440,9 @@ The socket stays open.</p>
 </tbody>
 </table>
 </div>
+<p>The <code>Job</code> of an <a href="#jobs-of-encrypted-projects-1">encrypted project</a> has <code>sealed_result</code> in place of <code>result</code>, and <code>sealed_reason</code> in place
+of a <code>failure_reason</code> or <code>cancellation_reason</code> that may quote its circuits. Both are texts that only the key of the job opens. A
+reason of the runner’s own, such as that a stage timed out, stays as it is.</p>
 <p>The cloud never sends requests on the socket. It only answers the runner’s events.</p>
 <h2 id="the-connections"><a class="header" href="#the-connections">The connections</a></h2>
 <svg class="drawing" xmlns="http://www.w3.org/2000/svg" viewbox="0 0 760 290" width="760" height="290" role="img" aria-label="Each process of the runner that serves the device loke has a socket of its own to the cloud.">
@@ -3462,6 +3745,9 @@ look is in <code>lib/qasm/editor-theme.ts</code>.</p>
 <p><code>lib/qasm/language-server.ts</code> gives that editor <a href="https://qrace-org.github.io/qrace/sdk/reference/language-server.html">qrace’s language server</a>,
 which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
 can say, such as that it has too few qubits, comes from the cloud once the circuit is run.</p>
+<p><code>lib/qasm/draw-circuit.ts</code> has the same server draw a circuit, so nothing of it leaves the page. The page does not take the SVG as it
+comes: it copies the shapes and the words of it, each with the attributes on a list, so that no text of a circuit becomes markup or
+a script.</p>
 <h2 id="the-editor-of-the-page-run"><a class="header" href="#the-editor-of-the-page-run">The editor of the page Run</a></h2>
 <ul>
 <li><strong><code>pages/run/components/workspace.tsx</code></strong> joins the parts: the list of files, the editors of those that are open, and the panel with
@@ -3477,19 +3763,29 @@ compares whole lines.</li>
 <li><strong><code>lib/shared-file/cursors.ts</code></strong> shows where the others write.</li>
 <li><strong>A file that is open keeps its editor</strong> while another is in front, and so what can be undone. It is asked for once it is shown.</li>
 <li><strong>Two circuits are compared</strong> by <code>@codemirror/merge</code>, in a shadow root as well.</li>
+<li><strong><code>SplitPane</code></strong> is what one opens beside the editor, or below it on a phone: one thing at a time, which <code>run-page-state.ts</code> names.</li>
+<li><strong><code>CircuitView</code></strong> draws the file in front in it, again after each pause in typing. The files that it includes are put in place of
+their <code>include</code> first, and it draws again once one of them changes. While there is a mistake, it keeps the last circuit, dimmed,
+and where there is no circuit it says why.</li>
+<li><strong><code>TutorialsView</code></strong> shows the tutorials in it, from the folders in <code>ui/tutorials</code>. <code>tutorials.ts</code> reads them as the pages are built.
+A tutorial suggests: it never checks or limits what one writes, and stays open as one goes on. Its programs are opened as new files.</li>
+<li><strong><code>lib/markdown.ts</code></strong> reads the little of Markdown that they use, as elements of the page and never as HTML.</li>
 <li><strong><code>lib/qasm/includes.ts</code></strong> finds the files that a circuit includes, each beside the one that includes it, as <code>qrace</code> does on a disk.
 A chip gets them by name, so two files of one name in different folders cannot both be included.</li>
+<li><strong>The job of somebody else</strong> shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.</li>
 <li><strong>The raw data of a job</strong> comes one measurement at a time, and only once it is asked for, as its file may be large. <code>components/charts/</code>
 has the charts that calibrations draw with too.</li>
 <li><strong>Run</strong> saves the file, has the chip’s cloud check it, keeps a version of it, and makes a job that names that version. Without room
 for one, or if another member has changed the file since it was checked, the job names none.</li>
+<li><strong><code>StorageWarning</code></strong> is above the editor for as long as another version of the file in front has no room.</li>
 </ul>
 <p><code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
 <h2 id="how-it-looks"><a class="header" href="#how-it-looks">How it looks</a></h2>
 <ul>
 <li><strong>Tailwind</strong>, with the parts of <a href="https://ui.shadcn.com">shadcn/ui</a> copied to <code>components/ui/</code>, to be changed there.</li>
 <li><strong>Colours have names</strong> such as <code>bg-background</code>, from <code>tailwind.config.js</code> and <code>index.css</code>, and are never written out. The
-class <code>dark</code> on the document changes them all.</li>
+class <code>dark</code> on the document changes them all. <code>primary</code> is for what is filled, as a button. Text has <code>link</code> and an outline has
+<code>ring</code>, as <code>primary</code> is too dim for them in the dark.</li>
 <li><strong>Green is for the main action, for focus and for what is chosen</strong>, orange (<code>signal</code>) for the rare thing to notice, and red
 for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
 are shades of the logo’s two colours.</li>
@@ -3506,10 +3802,14 @@ opens it, so other pages link to it and people can send each other the link.</li
 row opens the panel at the side with more of it.</li>
 <li><strong>A list may be longer than the cloud gives at once</strong>, which is 200 entries. <code>getWholeList</code> reads it whole. Jobs and calibrations
 only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.</li>
+<li><strong>Who is in a project</strong> is in <code>ProjectMembers</code>, for its members and for administrators. Only the owner can change it there, and an
+administrator can transfer the project if its owner is disabled.</li>
 <li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.</li>
 <li><strong>A page</strong> begins with a <code>PageHeader</code>, which has the one main button at its right.</li>
 <li><strong>One’s own personal project</strong> is called “Personal” everywhere, and that of somebody else by their email, as in the cloud.
 <code>projectsQuery</code> and <code>useNamedRequests</code> see to it.</li>
+<li><strong>What is encrypted</strong> has a lock behind its name, which <code>ProjectName</code> and <code>JobLock</code> show. Nothing of a project has one while
+something of it is still in the clear somewhere. <code>ProjectLock</code> stands in place of what one cannot open yet, and says what to do.</li>
 <li><strong>A word that not everyone knows</strong>, such as T1, has an <code>InfoTooltip</code> beside it. The words that several pages explain are in
 <code>lib/explanations.ts</code>.</li>
 <li><strong>An icon that stands alone</strong> is an <code>IconButton</code>, whose <code>aria-label</code> is also its tooltip.</li>
@@ -3533,20 +3833,162 @@ signs in with an email of its own. <code>playwright/cloud/start.ts</code> starts
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="roadmap"><a class="header" href="#roadmap">Roadmap</a></h1>
 <p>What is left to do. The commit that finishes an item deletes it here, and one that finds or leaves a gap adds it.</p>
+<h2 id="run"><a class="header" href="#run">Run</a></h2>
+<ul>
+<li>A program of pulses alone has no circuit, as <strong>Circuit</strong> says. It is drawn there as its pulses over time, with a line for each port.</li>
+<li>More tutorials. Once there are many, they can move to a repository of their own.</li>
+</ul>
 <h2 id="the-cloud"><a class="header" href="#the-cloud">The cloud</a></h2>
 <ul>
 <li>A cloud is one process. Several would share the links of the runners, over the database or a queue.</li>
 </ul>
+<h2 id="calibration-by-users"><a class="header" href="#calibration-by-users">Calibration by users</a></h2>
+<ul>
+<li>Users calibrate the chips they have leave for, in bookings made for it, and keep what they find. The steps, in order, are in
+<a href="https://github.com/qrace-org/qrace-cloud/blob/main/plans/calibration.md">the plan</a>, for version 2027.2.0.</li>
+</ul>
+<h2 id="privacy-2"><a class="header" href="#privacy-2">Privacy</a></h2>
+<ul>
+<li>Projects that choose it are encrypted: their files, circuits, calibrations and results can be opened only by their members, at the
+cloud and at the runner. The steps are in <a href="https://github.com/qrace-org/qrace-cloud/blob/main/plans/encryption.md">the plan</a>, for version 2027.2.0.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to qrace-cloud are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a
-Changelog</a>, and versions are <code>{year}.{minor}.{patch}</code>, with <code>-rc.{number}</code> for a
+Changelog</a>, and versions are <code>{year}.{month}.{patch}</code>, with <code>-rc.{number}</code> for a
 candidate. An entry starts with the part it is about: the cloud, the runner or the pages.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h2 id="202720-rc1---2027-01-02"><a class="header" href="#202720-rc1---2027-01-02">[2027.2.0-rc.1] - 2027-01-02</a></h2>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li>
+<p><strong>Pages</strong>: the owner of a project changes its name and description on the page Projects. Before, only the API let them.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
+and nothing said so.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the button Circuit in Run shows the circuit of a file beside it, drawn again as one types. It is drawn in the browser.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the editor of Run completes the names of a chip’s frames, such as <code>q12_drive</code>, if the chip takes pulses.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run has tutorials beside the editor, from a first circuit to pulses of one’s own. Their programs open as new files.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: a new simulated chip takes pulse-level jobs. Before, it refused them until its operator set pulse limits. One that was made
+with 2027.1.0 still refuses them: add these lines to the end of its <code>runner_config.toml</code> and restart it.</p>
+<pre><code class="language-toml">[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6
+</code></pre>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It opens one’s encrypted
+projects.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: the files of an encrypted project are stored so that only its members can open them, and one who has left opens
+nothing new.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>: each release has a file <code>SHA256SUMS</code>, to check its packages with. Before, one compared them by eye with what
+GitHub shows.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>: a token that a member makes for an encrypted project opens it, until the token ends. Before, no token did.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>: the circuits, results and errors of a job of an encrypted project are stored so that only its members open them,
+at the runner too. A runner older than 2027.2 gets no such job.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>: the owner of a project turns its encryption on and off, with all that is in it. Its jobs from before are encrypted at the cloud, and
+deleted at their chips as soon as each is online.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: whoever asks for a new project can have it encrypted from its start. Nothing is stored in it before its owner has
+opened it.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the owner of a project switches its encryption on and off on the page Projects, which says for which chips it waits.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: a lock is beside the name of each encrypted project and job, and above the files in Run.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the privacy policy says what is kept about keys and for how long, and that whoever runs the server cannot read the files and
+jobs of encrypted projects from what is stored.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run asks before it sends a job of an encrypted project to a chip that has another computer, and says why a job does not open
+or for what it waits.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: the last member who can open an encrypted project cannot leave it, nor delete their passphrase, before another one
+is confirmed. Whoever deletes an account, and the owner of one that is about to be deleted as unused, is told which projects nobody can
+open afterwards.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>, <strong>Pages</strong>: a chip can be booked for a project, and the jobs of all its members then go first. Before, only the
+jobs of the one who booked it did.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: with <code>QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true</code>, users with leave book the chip for calibration. Once approved, no job
+of others and no recalibration starts in such a booking. It is <code>false</code> unless set.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: an administrator gives a user leave to book a chip for calibration, by a request or on the page Users, and approves
+each such booking. Both are offered only for chips whose laboratories allow it, and taking it back cancels the bookings.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: a simulated device with <code>twin_of</code> is the digital twin of a real one, and <code>qrace-runner provision --twin-of</code> makes it from that
+one’s configs and calibration. The results files have the attributes <code>device</code> and <code>twin_of</code>.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
+where one chooses what to run on.</p>
+</li>
+</ul>
+<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<ul>
+<li><strong>Cloud</strong>, <strong>Runner</strong>: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.</li>
+<li><strong>Runner</strong>: it tells the cloud a public key as it opens its link, and has the new route <code>PUT /jobs/{job_id}/key</code>. A job of an encrypted
+project has <code>sealed_result</code> and <code>sealed_reason</code> in its events and its record.</li>
+<li><strong>Cloud</strong>: administrators see of another’s job only whose it is, its chip, project, times, size and how it ended, and can cancel
+it. The job then says so. Before, they read and deleted its circuits, results, files and errors.</li>
+<li><strong>Cloud</strong>: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
+let themselves in.</li>
+<li><strong>Cloud</strong>: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its
+members. Before, administrators renamed any project and gave it to anyone.</li>
+<li><strong>Cloud</strong>: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.</li>
+<li><strong>Cloud</strong>, <strong>Runner</strong>: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
+Before, it asked for the same minor version, which their versions do not have.</li>
+<li><strong>Cloud</strong>: who booked a chip is told if an administrator cancels the booking. Before, it was gone without a word.</li>
+<li><strong>Pages</strong>: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li><strong>Runner</strong>: a circuit that declares a register twice is told that <code>'q' is declared already</code>. Before, it was told of more qubits than
+it has.</li>
+<li><strong>Cloud</strong>: the bookings of a project are cancelled once it is deleted. Before, they held the chip until whoever made them cancelled them.</li>
+<li><strong>Cloud</strong>: whoever has left a project no longer gets its files with the data about themselves. Before, they got those that they had
+changed last, and the versions that they had made.</li>
+<li><strong>Cloud</strong>: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed
+pending for up to ten minutes.</li>
+<li><strong>Pages</strong>: Run is disabled until the editor has the file. Before, a click on it did nothing meanwhile, and did not say so.</li>
+</ul>
 <h2 id="202710---2027-01-02"><a class="header" href="#202710---2027-01-02">[2027.1.0] - 2027-01-02</a></h2>
 <p>The first release. The pages come from tergite-frontend’s dashboard, the cloud from its server MSS, and the runner
 from tergite-backend.</p>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><strong>Cloud</strong>: many chips behind one address, for people who sign in with their organization. It has projects with time on
 the chips, bookings, requests, notices and a documented HTTP API. The runners connect to it, and open no port.</li>
@@ -3640,6 +4082,7 @@ contact@quantum.chalmersnextlabs.se.</p>
 <tr><td><code>runner</code></td><td>The runner, <code>qrace-runner</code>: runs jobs on a chip and calibrates it. In Rust</td></tr>
 <tr><td><code>docs</code></td><td>The documentation, one <a href="https://rust-lang.github.io/mdBook/">mdBook</a> for all three</td></tr>
 <tr><td><code>tools</code></td><td>The packages, the version, the notices and the drawings</td></tr>
+<tr><td><code>plans</code></td><td>What is planned in detail, for items of the roadmap that are too long for it</td></tr>
 </tbody>
 </table>
 </div>
@@ -3677,14 +4120,30 @@ schedule.</p>
 <tr><td><code>api</code>, <code>runner</code></td><td><code>cargo fmt --all --check</code>, <code>cargo clippy --all-targets --locked -- -D warnings</code>, <code>cargo test --locked</code></td></tr>
 <tr><td><code>api</code>, if a statement of SQL changes</td><td><code>scripts/test-postgres.sh</code>, which runs the tests again on PostgreSQL, in a container</td></tr>
 <tr><td><code>runner</code>, if the executor changes</td><td><code>cargo test --release --locked executor::recalibration -- --ignored</code>, a calibration through every node</td></tr>
+<tr><td><code>api</code>, <code>runner</code>, if what they store or log of a job changes</td><td><code>cargo test --locked traces -- --ignored</code> in <code>api</code>, which looks for it at each stage of a job, as below</td></tr>
 <tr><td><code>docs</code></td><td><code>docs/build.sh</code>, which also checks the links and the drawings</td></tr>
 </tbody>
 </table>
 </div>
-<p><strong>The pages in a browser</strong> are tested against a cloud and a runner, which the tests start:</p>
+<p><strong>The pages in a browser</strong> are tested against a cloud and a runner, which the tests start. This runs all three in the images of
+the CI, so it needs only Docker and the built pages:</p>
+<pre><code class="language-shell">(cd ui &amp;&amp; npm ci &amp;&amp; npm run build)
+ui/playwright/docker.sh
+</code></pre>
+<p>The name of a test after it, as <code>run</code> or <code>bookings</code>, runs that one only. If a test fails, its trace is in <code>ui/test-results</code>, and
+what the cloud and the runner logged is in <code>ui/test-results/programs</code>. To do without Docker, install the browser and build the
+programs:</p>
 <pre><code class="language-shell">cd ui
 npx playwright install chromium
 QRACE_PROGRAMS="$PWD/../api/target/debug:$PWD/../runner/target/debug" npm run e2e
+</code></pre>
+<p><strong>What is stored of an encrypted project</strong> is tested with both programs too. The test ends them at each stage of a job, as if the
+power had failed, and looks for the circuits and results in all that they have written. It needs the runner of the checkout, or the
+folder of another that <code>QRACE_PROGRAMS</code> names, and about a minute. <code>scripts/test-postgres.sh traces -- --ignored</code> has both use
+PostgreSQL:</p>
+<pre><code class="language-shell">(cd runner &amp;&amp; cargo build --locked &amp;&amp; pkg/share.sh target/debug/share/qrace-runner)
+cd api
+cargo test --locked traces -- --ignored
 </code></pre>
 <p><strong>The pictures of the pages</strong> in the documentation are taken of the same cloud, in about five minutes, with <code>npm run pictures</code>
 instead of <code>npm run e2e</code>. It needs <a href="https://ffmpeg.org">ffmpeg</a>. Take them again when a page that they show looks different.</p>
@@ -3712,8 +4171,19 @@ new token is shown once.</li>
 readers.</li>
 <li><strong>Data</strong> goes in columns, as Type, Project and Amount, and never in a sentence. An empty list says “No tokens”.</li>
 <li><strong>Numbers and times</strong> are short: “2 h”, “5 min ago”. There is no full stop after labels and short messages.</li>
-<li><strong>The privacy policy</strong> is a document, so it alone has sentences and paragraphs. Who changes what is kept about people, sent to
-others or logged changes it too.</li>
+<li><strong>The privacy policy</strong> is a document, so it has sentences and paragraphs, as only the tutorials do beside it. Who changes what is
+kept about people, sent to others or logged changes it too.</li>
+</ul>
+<h3 id="tutorials"><a class="header" href="#tutorials">Tutorials</a></h3>
+<p>Each tutorial of the page Run is a folder in <code>ui/tutorials</code>, in the order of their names. Its <code>README.md</code> begins with its level
+(<code>beginner</code>, <code>intermediate</code> or <code>expert</code>) and its title, and ends with “Ideas to try”. A link to one of its programs that is a
+paragraph by itself shows the program.</p>
+<ul>
+<li>It suggests, and never checks or limits what people write.</li>
+<li>Its programs need two qubits at most, so that they run on any chip. Where a chip matters, as in the names of frames, the text
+says what to change.</li>
+<li><code>ui/playwright/tutorials.spec.ts</code> runs every program on the simulated chip. Give it the outcome that the text promises.</li>
+<li>Have somebody of its level read it and try its ideas before it is merged.</li>
 </ul>
 <h2 id="the-cloud-1"><a class="header" href="#the-cloud-1">The cloud</a></h2>
 <ul>
@@ -3796,7 +4266,7 @@ why. No attribution footers.</li>
 <code>Added</code>, <code>Changed</code> or <code>Fixed</code>, with the others of its part: cloud, runner, pages. It says in one or two sentences what changed
 and what one would have hit before. The reasoning goes in the commit’s body.</li>
 <li><a href="#roadmap">ROADMAP.md</a> lists only what is left to do. The commit that finishes an item deletes it there, and one that finds
-or leaves a gap adds it.</li>
+or leaves a gap adds it. A long item has a page in <code>plans</code>, which goes with it.</li>
 <li>Branches are merged, and never squashed. <a href="#credits">CREDITS.md</a> keeps every name in it, also when what they wrote is
 written anew.</li>
 </ul>
@@ -3825,8 +4295,10 @@ tools/package/check.sh
 and GitLab does not. On a Mac, <code>tools/package/build.sh</code>, <code>tools/package/pack.sh Darwin</code> and
 <code>tools/package/check-archive.sh</code> do the same for the archive for macOS.</p>
 <h2 id="releases"><a class="header" href="#releases">Releases</a></h2>
-<p>The pages, the cloud and the runner have one version, <code>{year}.{minor}.{patch}</code> without leading zeros. It is not the toolkit’s.
-<code>.github/workflows/release.yml</code> makes a release for the tag <code>v&lt;version&gt;</code>:</p>
+<p>The pages, the cloud and the runner have one version, <code>{year}.{month}.{patch}</code> without leading zeros. It is not the toolkit’s.
+A cloud and a runner of the same year and month work together, so a change to what they tell each other comes with the first
+release of a month, never with a later patch.</p>
+<p><code>.github/workflows/release.yml</code> makes a release for the tag <code>v&lt;version&gt;</code>:</p>
 <ol>
 <li>Take the toolkit from crates.io, by its version, in <code>runner/Cargo.toml</code>: a release that takes it from a commit is refused.</li>
 <li>Give all three the version with <code>tools/version.sh &lt;version&gt;</code>, and its changes a section with a date in the

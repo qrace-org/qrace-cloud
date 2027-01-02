@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -221,23 +221,42 @@ alone. It writes the cloud’s address and public key into its settings, <code>Q
 <p>To move a chip to another computer, make a <strong>New token</strong> on its page and register there. The old computer is refused as soon as
 the token is used, and what it has stays on it: the bookings, the recalibration schedule and its copies of the jobs. When no
 job is waiting, <a href="deployment.html#delete-an-instance">delete the instance</a> there: nobody tells it any more which users to forget.</p>
-<p>The two tell each other their versions in the header <code>x-qrace-version</code> as the link is opened. If the year or the minor version
-differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install the same minor version of both.</p>
+<p>The two tell each other their versions in the header <code>x-qrace-version</code> as the link is opened. If the year or the month
+differs, as in 2027.1.0 and 2027.2.0, both logs have a warning: install versions of the same year and month.</p>
 <p>A link that is lost is opened again after a second, and then ever later, up to <code>QRACE_RUNNER_CLOUD_MAX_RECONNECTION_DELAY</code>.
 A cloud without <code>https</code> is refused, but for one on the same machine.</p>
 <p>A device has one cloud, and a private key that no other cloud knows: a cloud that is broken into could use what the runner signs for it
 at another within five minutes. Make a new key before you register it at another cloud.</p>
+<h2 id="jobs-of-encrypted-projects"><a class="header" href="#jobs-of-encrypted-projects">Jobs of encrypted projects</a></h2>
+<p>The contents of a job can be <a href="../cloud/design.html#jobs-of-encrypted-projects">encrypted</a>, so that only the members of its project read
+them. <code>qrace-runner start</code> makes a pair of keys whenever it starts, and tells the cloud the public one, <a href="auth.html#how-the-cloud-knows-the-runner">signed</a>, as
+it opens the link. The cloud sends such a job with its circuits encrypted, and with the key of the job encrypted for that pair:</p>
+<pre><code class="language-json">{"job_id": "52e7…", "sealed_key": "…", "sealed_for": "&lt;the public key&gt;", "sealed_file": "&lt;the job file, encrypted, in base64&gt;"}
+</code></pre>
+<p>The runner opens it in memory, to check, compile and play it. It stores and sends back encrypted what it has of it: the upload, the
+<a href="executors.html#encrypted-jobs">preprocessed experiments</a>, the results file and the log of the experiment, and the result and a reason that quotes
+the circuits. Its own log says which job failed and at which stage. Who asks for the results file gets it encrypted.</p>
+<ul>
+<li><strong>The private key is in memory only.</strong> <code>qrace-runner start</code> gives it to the API and the workers through a pipe, again when one of them
+restarts. An API or a worker that is started by hand has none, and takes no such job.</li>
+<li><strong>After a restart</strong> of the whole runner, the jobs that wait cannot be opened. The cloud gives their keys again, with <code>PUT /jobs/{job_id}/key</code>,
+once a member is back. Until then the others go first, and a job fails after
+<code>QRACE_RUNNER_MAX_EXECUTION_QUEUE_TIME</code>. What had run is kept, and is worked out once the key is there.</li>
+<li><strong>What stays readable</strong>: whose a job is, its times, its number of circuits and shots, the lengths of its files and how it ended.</li>
+<li><strong>Who runs this computer</strong> and changes the program, or reads its memory, can read the jobs that run from then on. The
+package turns off core dumps. <a href="deployment.html#encrypt-the-swap-space">Encrypt the swap space</a>, as memory may be written there.</li>
+</ul>
 <h2 id="what-the-cloud-can-do"><a class="header" href="#what-the-cloud-can-do">What the cloud can do</a></h2>
 <p>A runner believes its cloud. The cloud says who a user is, whether they are an administrator and
-whether they may send pulses. So whoever runs the cloud, or breaks into it, can</p>
+whether they may send pulses or calibrate. So whoever runs the cloud, or breaks into it, can</p>
 <ul>
 <li>run any job, with pulses too, within the limits of the device’s configuration,</li>
-<li>see every job and what it measured, and cancel and delete it, also those of <a href="auth.html">clients with keys</a>,</li>
-<li>see and cancel every booking,</li>
+<li>see every job and what it measured, unless it is encrypted, and cancel and delete it, also those of <a href="auth.html">clients with keys</a>,</li>
+<li>see and cancel every booking, and approve those for calibration,</li>
 <li>add and delete users,</li>
 <li>switch the device off and on, and recalibrate it.</li>
 </ul>
-<p>Two <a href="configuration.html">settings</a> of the runner say what it may not do:</p>
+<p>Three <a href="configuration.html">settings</a> of the runner say what it may not do:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -246,6 +265,7 @@ whether they may send pulses. So whoever runs the cloud, or breaks into it, can<
 <tbody>
 <tr><td><code>QRACE_RUNNER_IS_CLOUD_ADMIN_ALLOWED</code></td><td>Its administrators cannot switch or recalibrate the device, or change the bookings and jobs of <a href="auth.html">clients with keys</a></td></tr>
 <tr><td><code>QRACE_RUNNER_IS_CLOUD_PULSE_ALLOWED</code></td><td>It cannot run jobs with pulses</td></tr>
+<tr><td><code>QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED</code>, which it is unless you set it</td><td>None of its users can book the device <a href="booking_and_queuing.html#bookings-for-calibration">for calibration</a></td></tr>
 </tbody>
 </table>
 </div>

@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -206,29 +206,56 @@ step tells the states apart.</li>
 </li>
 <li><strong>Calibration history</strong> has all that have begun or wait. The name of one leads to its page, with its graph. <strong>Cancel</strong> takes back
 one that waits, or stops the one that runs before its next step. The chip then keeps the parameters that it had.</li>
-<li><strong>Details</strong> has the version of the runner. It is marked if its minor version is not the cloud’s.</li>
+<li><strong>Details</strong> has the version of the runner. It is marked if its year or month is not the cloud’s.</li>
 </ul>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../pages/pictures/calibration.png" alt="A calibration, and what one of its steps found of a qubit"><span class="img-wrapper"><img src="../pages/pictures/calibration.png" alt="A calibration, and what one of its steps found of a qubit"></span></label></p>
 <p><a href="configuration.html#devices">Adding, moving and deleting a chip</a> is on the page <strong>Chips</strong> that everyone has.</p>
 <h2 id="projects"><a class="header" href="#projects">Projects</a></h2>
 <ul>
-<li><strong>New project</strong> needs the email of its owner, who must have signed in once. Its members and its leave to use pulses come after
-that, in the project itself.</li>
+<li><strong>New project</strong> needs the email of its owner, who must have signed in once. Only the owner lets others into it. Its leave to use
+pulses comes after that, in the project itself.</li>
 <li><strong>Add</strong> beside <strong>Time</strong> gives it more time than it has. A negative amount takes time away.</li>
 <li><strong>Add</strong> beside <strong>Extra storage</strong> lets its members keep more files than <code>max_project_file_bytes</code>.</li>
 <li><strong>Pulses</strong> lets its jobs set the pulses themselves.</li>
 <li><strong>Disable</strong> has its members run no jobs for it until it is enabled again.</li>
 <li><strong>Delete</strong> ends its tokens too, and the time that it has left is lost.</li>
+<li><strong>Transfer</strong>, in the menu of a member, makes them the owner. It is there only if the owner is disabled, and only for members
+who are not. Otherwise the owner does it, and only they change the name, the description and the members.</li>
 </ul>
-<p>Requests for time, storage, projects and pulses are under <strong>Approvals</strong>, which owners of projects have too. An administrator sees there who
-resolved each.</p>
+<h2 id="approvals"><a class="header" href="#approvals">Approvals</a></h2>
+<p>Requests for time, storage, projects, pulses and calibration are under <strong>Approvals</strong>. Owners of projects have that page too, for those
+who want to join. An administrator sees there who resolved each, and no request to join somebody else’s project.</p>
+<p>A <strong>Booking</strong> is there if it is for calibration, with its chip and its time. It holds that time until it starts, and is cancelled if nobody
+approved it by then. Once approved, nothing of others runs in it, and none of the chip’s own calibrations starts in it. To calibrate
+at once, cancel it on the page of the chip’s bookings, also if it has begun. The user is told.</p>
 <h2 id="users"><a class="header" href="#users">Users</a></h2>
 <p>Someone is in the list once they have signed in.</p>
 <ul>
 <li><strong>Role</strong> makes them an administrator, or takes that back.</li>
+<li><strong>Calibration access</strong> says which chips they may book for calibration. It is there for chips whose <a href="../runner/cloud.html">laboratory</a> allows
+that. Each booking still needs an approval. Taking the access back cancels their bookings for calibration, also one that has begun.</li>
 <li><strong>Disable</strong> signs them out and deletes their tokens, and they cannot sign in until they are enabled again.</li>
-<li><strong>Delete</strong> deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Projects that
-others are in need another owner first.</li>
+<li><strong>Delete</strong> deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
+that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.</li>
+</ul>
+<h2 id="what-administrators-can-read"><a class="header" href="#what-administrators-can-read">What administrators can read</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>They see</th><th>They do not see</th></tr>
+</thead>
+<tbody>
+<tr><td>A job</td><td>Whose it is, its chip, project and times, how it ended, how long it ran, and how many circuits and shots it has</td><td>Its name, circuits, results, files and error</td></tr>
+<tr><td>A project</td><td>Its name, description, members, time and storage</td><td>Its files, unless they are a member</td></tr>
+</tbody>
+</table>
+</div>
+<p>They can cancel the job of somebody else, on its page <code>/run?job=&lt;id&gt;</code>, but not delete it. Someone who needs help with a job sends them
+its error.</p>
+<p>Two others can read more, whatever the pages show:</p>
+<ul>
+<li>Whoever runs the server of the cloud can read all that is on it.</li>
+<li>Whoever runs the computer of a chip can read the jobs that run there. Tell your users which computers those are.</li>
 </ul>
 <h2 id="announcements"><a class="header" href="#announcements">Announcements</a></h2>
 <p>An announcement has a title, a message of up to 5000 characters and a severity. It is for everyone, who see it above each page, or

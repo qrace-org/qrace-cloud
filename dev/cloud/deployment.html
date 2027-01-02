@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -183,8 +183,9 @@
 <p>How to run a cloud on the internet: on Debian or Ubuntu, as a service behind a proxy that has the certificate. To try one on
 your own computer, follow <a href="../tutorial.html">the tutorial</a> first.</p>
 <h2 id="1-install"><a class="header" href="#1-install">1. Install</a></h2>
-<p>Every release has a package:</p>
-<pre><code class="language-shell">sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
+<p>Every release has a package, and a file <code>SHA256SUMS</code> to check it with:</p>
+<pre><code class="language-shell">sha256sum --check --ignore-missing SHA256SUMS
+sudo apt install ./qrace-cloud_&lt;version&gt;_amd64.deb
 </code></pre>
 <p>It adds the program <code>qrace-cloud</code>, the web pages, the service <code>qrace-cloud</code>, an account of its own for it and a configuration,
 and starts nothing. The archive for macOS has the same program and pages, <a href="../runner/deployment.html#try-it-on-a-mac">to try them</a>.</p>
@@ -249,7 +250,7 @@ curl https://cloud.example.com/api/v1/health
 <code>sudo -u qrace-cloud sqlite3 /var/lib/qrace-cloud/cloud.db ".backup '/var/lib/qrace-cloud/backup.db'"</code>. Without the private
 key, every runner has to register again.</li>
 <li><strong>Update</strong> by installing the package of the next version. It changes the database when it starts, and an older version does
-not start with that database again, so back up first. If its minor version is another, update the runners too: the log
+not start with that database again, so back up first. If its year or month is another, update the runners too: the log
 names those that differ.</li>
 <li><strong>Its log</strong> has people’s addresses. The journal keeps it as long as <code>MaxRetentionSec</code> in <code>/etc/systemd/journald.conf</code> says.</li>
 <li><strong>A change of <code>cloud.toml</code></strong> counts after <code>sudo systemctl restart qrace-cloud</code>. Runners connect again by themselves.

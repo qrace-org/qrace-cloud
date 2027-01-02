@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -239,6 +239,9 @@ look is in <code>lib/qasm/editor-theme.ts</code>.</p>
 <p><code>lib/qasm/language-server.ts</code> gives that editor <a href="https://qrace-org.github.io/qrace/sdk/reference/language-server.html">qrace’s language server</a>,
 which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
 can say, such as that it has too few qubits, comes from the cloud once the circuit is run.</p>
+<p><code>lib/qasm/draw-circuit.ts</code> has the same server draw a circuit, so nothing of it leaves the page. The page does not take the SVG as it
+comes: it copies the shapes and the words of it, each with the attributes on a list, so that no text of a circuit becomes markup or
+a script.</p>
 <h2 id="the-editor-of-the-page-run"><a class="header" href="#the-editor-of-the-page-run">The editor of the page Run</a></h2>
 <ul>
 <li><strong><code>pages/run/components/workspace.tsx</code></strong> joins the parts: the list of files, the editors of those that are open, and the panel with
@@ -254,19 +257,29 @@ compares whole lines.</li>
 <li><strong><code>lib/shared-file/cursors.ts</code></strong> shows where the others write.</li>
 <li><strong>A file that is open keeps its editor</strong> while another is in front, and so what can be undone. It is asked for once it is shown.</li>
 <li><strong>Two circuits are compared</strong> by <code>@codemirror/merge</code>, in a shadow root as well.</li>
+<li><strong><code>SplitPane</code></strong> is what one opens beside the editor, or below it on a phone: one thing at a time, which <code>run-page-state.ts</code> names.</li>
+<li><strong><code>CircuitView</code></strong> draws the file in front in it, again after each pause in typing. The files that it includes are put in place of
+their <code>include</code> first, and it draws again once one of them changes. While there is a mistake, it keeps the last circuit, dimmed,
+and where there is no circuit it says why.</li>
+<li><strong><code>TutorialsView</code></strong> shows the tutorials in it, from the folders in <code>ui/tutorials</code>. <code>tutorials.ts</code> reads them as the pages are built.
+A tutorial suggests: it never checks or limits what one writes, and stays open as one goes on. Its programs are opened as new files.</li>
+<li><strong><code>lib/markdown.ts</code></strong> reads the little of Markdown that they use, as elements of the page and never as HTML.</li>
 <li><strong><code>lib/qasm/includes.ts</code></strong> finds the files that a circuit includes, each beside the one that includes it, as <code>qrace</code> does on a disk.
 A chip gets them by name, so two files of one name in different folders cannot both be included.</li>
+<li><strong>The job of somebody else</strong> shows an administrator whose it is and how large, and can only be cancelled, as the cloud gives no more of it.</li>
 <li><strong>The raw data of a job</strong> comes one measurement at a time, and only once it is asked for, as its file may be large. <code>components/charts/</code>
 has the charts that calibrations draw with too.</li>
 <li><strong>Run</strong> saves the file, has the chip’s cloud check it, keeps a version of it, and makes a job that names that version. Without room
 for one, or if another member has changed the file since it was checked, the job names none.</li>
+<li><strong><code>StorageWarning</code></strong> is above the editor for as long as another version of the file in front has no room.</li>
 </ul>
 <p><code>EventCalendar</code> is FullCalendar 7, which brings its styles as files. <code>event-calendar.css</code> gives it the colours of the pages.</p>
 <h2 id="how-it-looks"><a class="header" href="#how-it-looks">How it looks</a></h2>
 <ul>
 <li><strong>Tailwind</strong>, with the parts of <a href="https://ui.shadcn.com">shadcn/ui</a> copied to <code>components/ui/</code>, to be changed there.</li>
 <li><strong>Colours have names</strong> such as <code>bg-background</code>, from <code>tailwind.config.js</code> and <code>index.css</code>, and are never written out. The
-class <code>dark</code> on the document changes them all.</li>
+class <code>dark</code> on the document changes them all. <code>primary</code> is for what is filled, as a button. Text has <code>link</code> and an outline has
+<code>ring</code>, as <code>primary</code> is too dim for them in the dark.</li>
 <li><strong>Green is for the main action, for focus and for what is chosen</strong>, orange (<code>signal</code>) for the rare thing to notice, and red
 for errors and for what destroys, as Delete, Remove and Leave. Text reaches a contrast of 4.5 to 1, light and dark, so these
 are shades of the logo’s two colours.</li>
@@ -283,10 +296,14 @@ opens it, so other pages link to it and people can send each other the link.</li
 row opens the panel at the side with more of it.</li>
 <li><strong>A list may be longer than the cloud gives at once</strong>, which is 200 entries. <code>getWholeList</code> reads it whole. Jobs and calibrations
 only ever get more, so their tables load the next part once one comes to the last page, searches or sorts.</li>
+<li><strong>Who is in a project</strong> is in <code>ProjectMembers</code>, for its members and for administrators. Only the owner can change it there, and an
+administrator can transfer the project if its owner is disabled.</li>
 <li><strong>What only administrators see</strong> is below <code>/admin</code>, where <code>AdminOnly</code> keeps others out, and in the group “Administration” of the menu.</li>
 <li><strong>A page</strong> begins with a <code>PageHeader</code>, which has the one main button at its right.</li>
 <li><strong>One’s own personal project</strong> is called “Personal” everywhere, and that of somebody else by their email, as in the cloud.
 <code>projectsQuery</code> and <code>useNamedRequests</code> see to it.</li>
+<li><strong>What is encrypted</strong> has a lock behind its name, which <code>ProjectName</code> and <code>JobLock</code> show. Nothing of a project has one while
+something of it is still in the clear somewhere. <code>ProjectLock</code> stands in place of what one cannot open yet, and says what to do.</li>
 <li><strong>A word that not everyone knows</strong>, such as T1, has an <code>InfoTooltip</code> beside it. The words that several pages explain are in
 <code>lib/explanations.ts</code>.</li>
 <li><strong>An icon that stands alone</strong> is an <code>IconButton</code>, whose <code>aria-label</code> is also its tooltip.</li>

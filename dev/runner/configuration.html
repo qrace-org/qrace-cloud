@@ -37,7 +37,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "../searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-02cf59c3.js"></script>
@@ -335,6 +335,8 @@ placeholders: choose yours for the chip, its fridge and its amplifiers. <code>qr
 <p><code>qrace-runner provision</code> makes an instance with a simulated chip, of one qubit or of two and their coupler:</p>
 <pre><code class="language-shell">qrace-runner provision sim_2q --device sim_2q --folder .
 </code></pre>
+<p>It takes pulse-level jobs, within <a href="#pulse-level-limits">limits</a> as wide as its instruments play. The cloud still says which projects
+may send them.</p>
 <p>A section <code>[simulator.chip]</code> in <code>runner_config.toml</code> makes a device a simulated one. It has the true values of the chip, which the
 calibration does not see, so the calibration can be a little off, as that of a real chip is. The runner compiles jobs for the dummy
 cluster as it does for a real one, and <a href="https://qrace-org.github.io/qrace/latest/control/reference/twin.html">the toolkit’s twin</a>
@@ -379,6 +381,20 @@ q13 = 0.1e9
 </code></pre>
 <p><code>instruments.yml</code> then lists one cluster, and dummies only. The hardware config wires the port <code>:mw</code> and <code>:res</code> of each qubit and <code>:fl</code> of
 each coupler to the chip, and the frequencies of the qubits must be within reach of their local oscillators.</p>
+<h3 id="digital-twins"><a class="header" href="#digital-twins">Digital twins</a></h3>
+<p>A simulated device can be the digital twin of a real one, to try on it what is to run there:</p>
+<pre><code class="language-toml">[general_config]
+name = "loke-twin"
+twin_of = "loke"            # the name of the real device
+simulator = true
+</code></pre>
+<p>The pages and the results files then say that it is one, and the cloud keeps that with each of its jobs. It is a device of its own, with its
+own queue, bookings and calibration, so it takes no time on the real one.</p>
+<p><code>--twin-of</code> makes one from the configs and the calibration of the real device:</p>
+<pre><code class="language-shell">qrace-runner provision loke-twin --twin-of loke/runner.env --folder . --port 8001
+</code></pre>
+<p>Its chip has the frequencies, pulses and coherence times of that calibration. What no calibration measures, such as the noise of the readout,
+is an example, and its comment in <code>runner_config.toml</code> says so. Set those values, then calibrate the twin.</p>
 <h3 id="what-is-simulated"><a class="header" href="#what-is-simulated">What is simulated</a></h3>
 <ul>
 <li><strong>Qubits</strong> are transmons of three levels, with a frequency, an anharmonicity, a Rabi frequency, a T1 and a T2, and a <code>phase_direction</code> if

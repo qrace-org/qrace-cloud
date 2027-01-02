@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0298a1c8.js";
+            window.path_to_searchindex_js = "searchindex-b11c4b71.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-02cf59c3.js"></script>
@@ -181,13 +181,140 @@
                     <main>
                         <h1 id="changelog"><a class="header" href="#changelog">Changelog</a></h1>
 <p>All notable changes to qrace-cloud are listed here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a
-Changelog</a>, and versions are <code>{year}.{minor}.{patch}</code>, with <code>-rc.{number}</code> for a
+Changelog</a>, and versions are <code>{year}.{month}.{patch}</code>, with <code>-rc.{number}</code> for a
 candidate. An entry starts with the part it is about: the cloud, the runner or the pages.</p>
 <h2 id="unreleased"><a class="header" href="#unreleased">[Unreleased]</a></h2>
+<h2 id="202720-rc1---2027-01-02"><a class="header" href="#202720-rc1---2027-01-02">[2027.2.0-rc.1] - 2027-01-02</a></h2>
+<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<ul>
+<li>
+<p><strong>Pages</strong>: the owner of a project changes its name and description on the page Projects. Before, only the API let them.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
+and nothing said so.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the button Circuit in Run shows the circuit of a file beside it, drawn again as one types. It is drawn in the browser.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the editor of Run completes the names of a chip’s frames, such as <code>q12_drive</code>, if the chip takes pulses.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run has tutorials beside the editor, from a first circuit to pulses of one’s own. Their programs open as new files.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: a new simulated chip takes pulse-level jobs. Before, it refused them until its operator set pulse limits. One that was made
+with 2027.1.0 still refuses them: add these lines to the end of its <code>runner_config.toml</code> and restart it.</p>
+<pre><code class="language-toml">[pulse_limits]
+max_amplitude = { drive = 1.0, readout = 1.0, coupler = 1.0 }
+max_frequency_offset = 400e6
+max_energy_per_shot = { drive = 1e-4, readout = 1e-4, coupler = 1e-4 }
+max_energy_per_job = { drive = 10.0, readout = 10.0, coupler = 10.0 }
+max_pulse_duration = 500e-6
+max_samples_per_waveform = 16384
+max_capture_duration = 16e-6
+</code></pre>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It opens one’s encrypted
+projects.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: the files of an encrypted project are stored so that only its members can open them, and one who has left opens
+nothing new.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>: each release has a file <code>SHA256SUMS</code>, to check its packages with. Before, one compared them by eye with what
+GitHub shows.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>: a token that a member makes for an encrypted project opens it, until the token ends. Before, no token did.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>: the circuits, results and errors of a job of an encrypted project are stored so that only its members open them,
+at the runner too. A runner older than 2027.2 gets no such job.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>: the owner of a project turns its encryption on and off, with all that is in it. Its jobs from before are encrypted at the cloud, and
+deleted at their chips as soon as each is online.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: whoever asks for a new project can have it encrypted from its start. Nothing is stored in it before its owner has
+opened it.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the owner of a project switches its encryption on and off on the page Projects, which says for which chips it waits.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: a lock is beside the name of each encrypted project and job, and above the files in Run.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: the privacy policy says what is kept about keys and for how long, and that whoever runs the server cannot read the files and
+jobs of encrypted projects from what is stored.</p>
+</li>
+<li>
+<p><strong>Pages</strong>: Run asks before it sends a job of an encrypted project to a chip that has another computer, and says why a job does not open
+or for what it waits.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: the last member who can open an encrypted project cannot leave it, nor delete their passphrase, before another one
+is confirmed. Whoever deletes an account, and the owner of one that is about to be deleted as unused, is told which projects nobody can
+open afterwards.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Runner</strong>, <strong>Pages</strong>: a chip can be booked for a project, and the jobs of all its members then go first. Before, only the
+jobs of the one who booked it did.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: with <code>QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true</code>, users with leave book the chip for calibration. Once approved, no job
+of others and no recalibration starts in such a booking. It is <code>false</code> unless set.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: an administrator gives a user leave to book a chip for calibration, by a request or on the page Users, and approves
+each such booking. Both are offered only for chips whose laboratories allow it, and taking it back cancels the bookings.</p>
+</li>
+<li>
+<p><strong>Runner</strong>: a simulated device with <code>twin_of</code> is the digital twin of a real one, and <code>qrace-runner provision --twin-of</code> makes it from that
+one’s configs and calibration. The results files have the attributes <code>device</code> and <code>twin_of</code>.</p>
+</li>
+<li>
+<p><strong>Cloud</strong>, <strong>Pages</strong>: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
+where one chooses what to run on.</p>
+</li>
+</ul>
+<h3 id="changed"><a class="header" href="#changed">Changed</a></h3>
+<ul>
+<li><strong>Cloud</strong>, <strong>Runner</strong>: the services of the packages write no core dumps, which would have the contents and keys of encrypted projects.</li>
+<li><strong>Runner</strong>: it tells the cloud a public key as it opens its link, and has the new route <code>PUT /jobs/{job_id}/key</code>. A job of an encrypted
+project has <code>sealed_result</code> and <code>sealed_reason</code> in its events and its record.</li>
+<li><strong>Cloud</strong>: administrators see of another’s job only whose it is, its chip, project, times, size and how it ended, and can cancel
+it. The job then says so. Before, they read and deleted its circuits, results, files and errors.</li>
+<li><strong>Cloud</strong>: only the owner of a project adds and removes members and decides on requests to join. Before, administrators did too, and could
+let themselves in.</li>
+<li><strong>Cloud</strong>: only the owner of a project renames and transfers it. If they are disabled, an administrator can give it to another of its
+members. Before, administrators renamed any project and gave it to anyone.</li>
+<li><strong>Cloud</strong>: a new owner of a project is told of the requests to join it that wait. Before, only the one before them was.</li>
+<li><strong>Cloud</strong>, <strong>Runner</strong>: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
+Before, it asked for the same minor version, which their versions do not have.</li>
+<li><strong>Cloud</strong>: who booked a chip is told if an administrator cancels the booking. Before, it was gone without a word.</li>
+<li><strong>Pages</strong>: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.</li>
+</ul>
+<h3 id="fixed"><a class="header" href="#fixed">Fixed</a></h3>
+<ul>
+<li><strong>Runner</strong>: a circuit that declares a register twice is told that <code>'q' is declared already</code>. Before, it was told of more qubits than
+it has.</li>
+<li><strong>Cloud</strong>: the bookings of a project are cancelled once it is deleted. Before, they held the chip until whoever made them cancelled them.</li>
+<li><strong>Cloud</strong>: whoever has left a project no longer gets its files with the data about themselves. Before, they got those that they had
+changed last, and the versions that they had made.</li>
+<li><strong>Cloud</strong>: a job that ended just before its runner lost its power is shown as ended as soon as the runner is back. Before, it stayed
+pending for up to ten minutes.</li>
+<li><strong>Pages</strong>: Run is disabled until the editor has the file. Before, a click on it did nothing meanwhile, and did not say so.</li>
+</ul>
 <h2 id="202710---2027-01-02"><a class="header" href="#202710---2027-01-02">[2027.1.0] - 2027-01-02</a></h2>
 <p>The first release. The pages come from tergite-frontend’s dashboard, the cloud from its server MSS, and the runner
 from tergite-backend.</p>
-<h3 id="added"><a class="header" href="#added">Added</a></h3>
+<h3 id="added-1"><a class="header" href="#added-1">Added</a></h3>
 <ul>
 <li><strong>Cloud</strong>: many chips behind one address, for people who sign in with their organization. It has projects with time on
 the chips, bookings, requests, notices and a documented HTTP API. The runners connect to it, and open no port.</li>
