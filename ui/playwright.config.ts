@@ -24,6 +24,8 @@ export default defineConfig({
   webServer: {
     command: "node playwright/cloud/start.ts",
     wait: { stdout: /The cloud is ready/ },
+    // beside the traces of the tests that fail, which the CI keeps too
+    env: { QRACE_LOGS: "test-results/programs", QRACE_RUNNER_LOG_LEVEL: "INFO" },
     // it stops its programs and deletes what they kept
     gracefulShutdown: { signal: "SIGTERM", timeout: 30_000 },
   },

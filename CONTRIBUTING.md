@@ -67,8 +67,9 @@ the CI, so it needs only Docker and the built pages:
 ui/playwright/docker.sh
 ```
 
-The name of a test after it, as `run` or `bookings`, runs that one only. To do without Docker, install the
-browser and build the programs:
+The name of a test after it, as `run` or `bookings`, runs that one only. If a test fails, its trace is in `ui/test-results`, and
+what the cloud and the runner logged is in `ui/test-results/programs`. To do without Docker, install the browser and build the
+programs:
 
 ```shell
 cd ui

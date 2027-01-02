@@ -17,15 +17,25 @@
  *   node playwright/cloud/start.ts [address that people type, if it is not the cloud's own]
  *
  * It needs the programs `qrace-cloud` and `qrace-runner`, from the `PATH`, or from the folders that `QRACE_PROGRAMS` names as
- * `PATH` does.
+ * `PATH` does. If `QRACE_LOGS` names a folder, it gets what the programs log, and at the end the runner's databases, which say
+ * how far each job came.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { basename, delimiter, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ADMINISTRATOR,
@@ -43,6 +53,7 @@ const DEVICE = "sim_2q";
 // asks whether the runner is there, before anyone signs in
 const WATCHER = "watcher@example.com";
 const START_SECONDS = 60;
+const LOGS = process.env.QRACE_LOGS && resolve(process.env.QRACE_LOGS);
 
 const folder = mkdtempSync(join(tmpdir(), "qrace-ui-"));
 const path = [process.env.QRACE_PROGRAMS, process.env.PATH];
@@ -62,6 +73,7 @@ process.on("SIGTERM", () => stop(0));
 // the terminal was closed
 process.on("SIGHUP", () => stop(0));
 
+if (LOGS) mkdirSync(LOGS, { recursive: true });
 try {
   await start(process.argv[2] ?? CLOUD_URL);
 } catch (error) {
@@ -171,14 +183,22 @@ function runToEnd(name: string, ...words: string[]): string {
 function startProgram(name: string, ...words: string[]): ChildProcess {
   const program = spawn(name, words, {
     ...options,
-    stdio: ["ignore", "inherit", "inherit"],
+    stdio: ["ignore", "pipe", "pipe"],
   });
+  program.stdout.on("data", (text) => log(name, text));
+  program.stderr.on("data", (text) => log(name, text));
   program.on("error", console.error);
   program.on("close", () => {
     if (programs.has(program)) stop(1);
   });
   programs.add(program);
   return program;
+}
+
+/** Shows what a program says, and keeps it if somebody wants the logs. */
+function log(name: string, text: Buffer) {
+  process.stdout.write(text);
+  if (LOGS) appendFileSync(join(LOGS, `${name}.log`), text);
 }
 
 /** Asks `address` until its answer is the one that is waited for. */
@@ -201,7 +221,20 @@ async function stop(status: number) {
   if (isStopping) return;
   isStopping = true;
   await Promise.all([...programs].map(end));
+  if (LOGS) keepRunnerFiles(LOGS);
   process.exit(status);
+}
+
+/** Copies the runner's log of failed jobs and its databases, before its folder goes. */
+function keepRunnerFiles(logs: string) {
+  // the start may have failed before there was one
+  if (!existsSync(join(folder, DEVICE))) return;
+  const paths = readdirSync(join(folder, DEVICE), { recursive: true });
+  for (const path of paths.map(String)) {
+    if (/\.(log|db|db-wal)$/.test(path)) {
+      copyFileSync(join(folder, DEVICE, path), join(logs, basename(path)));
+    }
+  }
 }
 
 async function end(program: ChildProcess) {
