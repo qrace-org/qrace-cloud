@@ -98,8 +98,8 @@ pub struct PersonalData {
     files: Vec<ProjectFile>,
     /// The versions of files that they made, in any project that they are in.
     file_versions: Vec<OpenFileVersion>,
-    /// The ids of their encrypted projects that this browser cannot open, so that their files are missing here.
-    locked_projects: Vec<String>,
+    /// Their encrypted projects that do not open here, so that their files are missing.
+    locked_projects: Vec<LockedProject>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,
     /// Those that are over too, as long as the runner of the device keeps them.
@@ -119,7 +119,15 @@ struct OwnFiles {
     projects: Vec<accounts::Project>,
     files: Vec<files::OpenFile>,
     versions: Vec<files::OpenVersion>,
-    locked_projects: Vec<String>,
+    locked_projects: Vec<LockedProject>,
+}
+
+/// An encrypted project whose files are missing in what one gets about oneself.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LockedProject {
+    project_id: String,
+    /// Why it does not open, and what one can do about it.
+    reason: String,
 }
 
 /// A file, and the project that it is in.
@@ -307,20 +315,45 @@ impl Shared {
             locked_projects: Vec::new(),
         };
         for project in &own.projects {
-            match self.open_project(caller, &project.id).await {
-                Ok(open) => {
-                    own.files.extend(self.files.list_of_user(&open, id).await?);
-                    let versions = self.files.list_versions_of_user(&open, id).await?;
+            let reason = match self.collect_files_of(caller, &project.id).await {
+                Ok((files, versions)) => {
+                    own.files.extend(files);
                     own.versions.extend(versions);
+                    continue;
                 }
-                Err(ApiError::Locked(_)) => own.locked_projects.push(project.id.clone()),
+                Err(ApiError::Locked(reason)) => reason.to_owned(),
+                // All else that is theirs is not to be missing for it.
+                Err(ApiError::Broken(what)) => {
+                    tracing::error!(
+                        "{what} cannot be decrypted, and is missing in the data of {id}"
+                    );
+                    "it cannot be decrypted: ask an administrator to read the log".to_owned()
+                }
                 Err(error) => return Err(error),
-            }
+            };
+            own.locked_projects.push(LockedProject {
+                project_id: project.id.clone(),
+                reason,
+            });
         }
         own.files
             .sort_by(|one, other| one.file.path.cmp(&other.file.path));
         own.versions.sort_by_key(|open| open.version.created_at);
         Ok(own)
+    }
+
+    /// Collects what a user wrote in one project, or nothing of it if some does not open.
+    async fn collect_files_of(
+        &self,
+        caller: &Caller,
+        project_id: &str,
+    ) -> Result<(Vec<files::OpenFile>, Vec<files::OpenVersion>), ApiError> {
+        let open = self.open_project(caller, project_id).await?;
+        let id = &caller.user.id;
+        Ok((
+            self.files.list_of_user(&open, id).await?,
+            self.files.list_versions_of_user(&open, id).await?,
+        ))
     }
 
     /// Gets the bookings of a user from each device, and the names of those that did not answer.

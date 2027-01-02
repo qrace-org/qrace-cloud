@@ -1908,6 +1908,12 @@ export interface components {
             fitted?: number[] | null;
             measured: number[];
         };
+        /** @description An encrypted project whose files are missing in what one gets about oneself. */
+        LockedProject: {
+            project_id: string;
+            /** @description Why it does not open, and what one can do about it. */
+            reason: string;
+        };
         /** @description How a user signs in. */
         Login: {
             /** @description The email that this login last gave them. */
@@ -2397,8 +2403,8 @@ export interface components {
             /** @description Those of their own project, and those that they changed last in others that they are in. */
             files: components["schemas"]["ProjectFile"][];
             jobs: components["schemas"]["Job"][];
-            /** @description The ids of their encrypted projects that this browser cannot open, so that their files are missing here. */
-            locked_projects: string[];
+            /** @description Their encrypted projects that do not open here, so that their files are missing. */
+            locked_projects: components["schemas"]["LockedProject"][];
             logins: components["schemas"]["Login"][];
             /** @description The devices that did not answer, so that their bookings are missing here. */
             missing_devices: string[];

@@ -7857,6 +7857,23 @@
           }
         }
       },
+      "LockedProject": {
+        "type": "object",
+        "description": "An encrypted project whose files are missing in what one gets about oneself.",
+        "required": [
+          "project_id",
+          "reason"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it does not open, and what one can do about it."
+          }
+        }
+      },
       "Login": {
         "type": "object",
         "description": "How a user signs in.",
@@ -9266,9 +9283,9 @@
           "locked_projects": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LockedProject"
             },
-            "description": "The ids of their encrypted projects that this browser cannot open, so that their files are missing here."
+            "description": "Their encrypted projects that do not open here, so that their files are missing."
           },
           "logins": {
             "type": "array",

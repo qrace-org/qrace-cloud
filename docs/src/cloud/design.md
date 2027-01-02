@@ -190,8 +190,8 @@ only what to ask for again, so nothing is shown there that the one who listens m
 The cloud says at `/api/v1/privacy` what a [privacy policy](configuration.md#privacy) needs and only its operator knows, and
 how long it holds things. Its pages make the policy of it. A new kind of data about people changes the policy too. A user gets
 all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. What they wrote in
-a project that they have left is not in it, as only members see its files. `locked_projects` names the encrypted ones that they have
-to unlock first. Their bookings come from the devices, and
+a project that they have left is not in it, as only members see its files. Nor is what is in an
+encrypted project that does not open there, which `locked_projects` names with the reason. Their bookings come from the devices, and
 `missing_devices` names those that did not answer. An administrator can delete a user too.
 
 Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it,
@@ -251,6 +251,10 @@ the same one.
 no member any more, or has another public key, the next request of a member makes a new key before anything else. The
 old one is stored encrypted with the new one, so what was there stays readable. A member takes a new key only if the one that
 they noted can be reached from it. Nobody writes with the old one: a request that was under way gets the status 409.
+
+**Whoever is deleted** leaves no key of theirs: the pair, its copies in browsers, the pairs of their tokens and what opened their projects
+go with them, and it takes no passphrase. The others open all that they could before. The list of who was given the key has the id and the
+public key of the one who is gone until the next request of a member, as only that can open it.
 
 What it does not protect from:
 

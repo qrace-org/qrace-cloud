@@ -32,6 +32,18 @@ const KEPT: [&str; 7] = [
     "SELECT body FROM notices",
 ];
 
+/// Whatever the database has of the keys of users.
+const KEYS: [&str; 8] = [
+    "SELECT public_key FROM user_keys",
+    "SELECT sealed_by_passphrase FROM user_keys",
+    "SELECT sealed_by_recovery_code FROM user_keys",
+    "SELECT sealed_key FROM sessions WHERE sealed_key IS NOT NULL",
+    "SELECT public_key FROM tokens WHERE public_key IS NOT NULL",
+    "SELECT sealed_key FROM tokens WHERE sealed_key IS NOT NULL",
+    "SELECT sealed_key FROM project_members WHERE sealed_key IS NOT NULL",
+    "SELECT known_key FROM project_members WHERE known_key IS NOT NULL",
+];
+
 /// Signs in somebody, who sets a passphrase.
 async fn sign_in<'a>(shared: &'a SharedCloud, name: &str) -> Browser<'a> {
     let browser = shared.sign_in(name).await;
@@ -222,7 +234,12 @@ async fn an_encrypted_project_is_locked_without_the_passphrase_and_for_programs(
         assert_eq!(answer.status, StatusCode::LOCKED, "{}", answer.body);
     }
     assert!(program.body.contains("browser only"), "{}", program.body);
-    assert_eq!(data["locked_projects"], json!([id]));
+    let reason = "the project is encrypted: give your passphrase in this browser";
+    let missing = json!([{"project_id": id, "reason": reason}]);
+    assert_eq!(data["locked_projects"], missing);
+    let of_program = shared.cloud.get_with(&token, "/api/v1/me/data").await;
+    let reason = &of_program.json()["locked_projects"][0]["reason"];
+    assert!(reason.as_str().unwrap().contains("browser only"));
     assert_eq!(data["files"], json!([]));
     assert_eq!(later.get(&path).await.status, StatusCode::OK);
     let data = later.get("/api/v1/me/data").await.json();
@@ -256,6 +273,83 @@ async fn members_who_look_are_told_when_somebody_has_other_keys_or_is_locked() {
     let encryption = format!("/api/v1/projects/{id}/encryption");
     let seen = ada.get(&encryption).await.json();
     assert!(seen["waiting"][0]["code"].is_string(), "{seen}");
+}
+
+#[tokio::test]
+async fn ones_data_have_what_one_wrote_in_an_encrypted_project_and_name_what_does_not_open() {
+    let shared = SharedCloud::start().await;
+    let (ada, eve) = (sign_in(&shared, "ada").await, sign_in(&shared, "eve").await);
+    let id = create_project(&shared, &ada).await;
+    add_member(&id, &ada, "eve", &eve).await;
+    let (of_ada, of_eve) = (Folder::open_of(&ada, &id), Folder::open_of(&eve, &id));
+    of_ada.add_file("ada.qasm", "h q;").await;
+    let file = of_eve.add_file("eve.qasm", "x q;").await;
+    let versions = format!("{file}/versions");
+    let message = json!({"message": SECRET});
+    of_eve.ask(Method::POST, &versions, message).await;
+
+    let data = eve.get("/api/v1/me/data").await.json();
+
+    assert_eq!(data["files"].as_array().unwrap().len(), 1, "{data}");
+    assert_eq!(data["files"][0]["path"], "eve.qasm");
+    assert_eq!(data["files"][0]["content"], "x q;");
+    assert_eq!(data["file_versions"][0]["message"], SECRET);
+    assert_eq!(data["locked_projects"], json!([]));
+    shared.cloud.run_sql("UPDATE files SET content = ''").await;
+    let data = eve.get("/api/v1/me/data").await;
+    assert_eq!(data.status, StatusCode::OK, "{}", data.body);
+    let missing = &data.json()["locked_projects"][0];
+    assert_eq!(missing["project_id"], json!(id));
+    let reason = missing["reason"].as_str().unwrap();
+    assert!(reason.contains("cannot be decrypted"), "{reason}");
+}
+
+#[tokio::test]
+async fn who_deletes_themselves_or_is_deleted_leaves_no_key_and_the_others_open_all() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = sign_in(&shared, "ada").await;
+    let id = create_project(&shared, &ada).await;
+    let of_ada = Folder::open_of(&ada, &id);
+    for is_by_administrator in [false, true] {
+        let before = shared.cloud.read_texts(&KEYS).await;
+        let eve = sign_in(&shared, "eve").await;
+        let eve_id = add_member(&id, &ada, "eve", &eve).await;
+        eve.create_token(Some(&id)).await;
+        let old = Folder::open_of(&eve, &id);
+        let old = old.add_file("eve.qasm", "x q;").await;
+        let mut own = shared.cloud.read_texts(&KEYS).await;
+        own.retain(|key| !before.contains(key));
+        // The pair with its two encryptions, its copy in the browser, the pair of the token, and the note of the project's key.
+        assert_eq!(own.len(), 7, "{own:?}");
+
+        // Whoever has lost the passphrase has only a browser that is locked.
+        let later = shared.sign_in("eve").await;
+        let (browser, path) = if is_by_administrator {
+            (&root, format!("/api/v1/users/{eve_id}"))
+        } else {
+            (&later, "/api/v1/me".to_owned())
+        };
+        let deleted = browser.change(Method::DELETE, &path, &json!({})).await;
+
+        assert_eq!(deleted.status, 204, "{}", deleted.body);
+        let left = shared.cloud.read_texts(&KEYS).await;
+        assert!(left.iter().all(|key| !own.contains(key)), "{left:?}");
+        assert_eq!(of_ada.read(&old).await["content"], "x q;");
+        let new = of_ada.add_file("new.qasm", "h q;").await;
+        let path = format!("/api/v1/projects/{id}/files{new}");
+        assert_eq!(eve.get(&path).await.status, StatusCode::UNAUTHORIZED);
+        let again = shared.sign_in("eve").await;
+        assert_eq!(again.get(&path).await.status, StatusCode::NOT_FOUND);
+        let generation = if is_by_administrator { "3." } else { "2." };
+        let latest = ["SELECT content FROM files ORDER BY created_at DESC"];
+        let latest = shared.cloud.read_texts(&latest).await;
+        assert!(latest[0].starts_with(generation), "{latest:?}");
+        for file in [&old, &new] {
+            of_ada.ask(Method::DELETE, file, json!({})).await;
+        }
+        again.change(Method::DELETE, "/api/v1/me", &json!({})).await;
+    }
 }
 
 #[tokio::test]

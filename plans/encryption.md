@@ -149,6 +149,19 @@ the page says which chip is offline.
 Some of what is from before stays readable: old backups, errors in the logs of the runners until those are deleted, and what a database has
 freed but not yet written over. The page says so once, before. Who wants none of it begins with a new project.
 
+## What people can do with their data
+
+It is the same as in a project that is not encrypted:
+
+- **A copy.** `GET /me/data` has what one wrote and measured, readable. What does not open in that browser is named there with the
+  reason, and never left out without a word.
+- **Deletion.** With a user go all their keys: the pair, its copies in browsers, those of tokens, and what opened projects and jobs. It takes no
+  passphrase, so one who has lost everything can be deleted, by themselves or by an administrator.
+- **The others** open all that they could before. The one who is gone opens nothing new.
+- **The privacy policy** says what is kept about keys, and for how long.
+
+The files have this already. Each step that encrypts more has a test of it.
+
 ## What it costs
 
 - **What is lost stays lost.** Without the passphrase and the recovery code, a project with one member cannot be opened again by anybody. In
@@ -162,8 +175,8 @@ A step that is done is taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 4 | Jobs, at the cloud and the runner, and tokens that open their project | Cloud, runner | The test below passes |
-| 5 | The switch and the locks | Pages | A browser test finds the lock in each of the places above, and none in a project that is not encrypted |
+| 4 | Jobs, at the cloud and the runner, and tokens that open their project | Cloud, runner | The test below passes, one gets a copy of one's jobs, and nothing of their keys stays once one is deleted |
+| 5 | The switch and the locks | Pages | A browser test finds the lock in each of the places above, and none in a project that is not encrypted. The privacy policy says what is kept about keys, and for how long |
 | 6 | What the world is told | README, documentation, the descriptions of the packages and repositories | Each promise has beside it what is not protected |
 
 **The test that it is true** puts a rare word into a file, a circuit's name and a comment of a program, makes an error that quotes it, and
