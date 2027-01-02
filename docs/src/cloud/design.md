@@ -205,8 +205,8 @@ notices and the audit.
 
 ## Keys
 
-A user can set a passphrase, in a browser only. It gives them a pair of keys, for what will be encrypted for them. Nothing is
-encrypted with it yet. The public key is stored as it is, and the private one encrypted only, each time in another way:
+A user can set a passphrase, in a browser only. It gives them a pair of keys, which opens their encrypted projects. The public
+key is stored as it is, and the private one encrypted only, each time in another way:
 
 | With | Where | Until |
 | --- | --- | --- |
@@ -224,6 +224,38 @@ hash opens no key. Each encrypted key carries whose it is, and one that is put i
 
 A passphrase has at least 15 characters, as who has a copy of the database can try as many as they like. Each try takes 64 MiB, so
 a user has one at a time, and the cloud four. Whoever runs the cloud and changes its program can read a passphrase as it is given.
+
+### Encrypted projects
+
+Nothing turns encryption on yet: no route and no page does, only the tests.
+
+An encrypted project has a key, with which its files are encrypted. Each member has it in `project_members`, encrypted for them. So a
+request opens the files only if it comes from a member's browser that was given the passphrase. Any other gets the status 423,
+with what to do about it. A program with a token gets it too, as tokens do not open such projects yet.
+
+A new member gets the key in two steps, as somebody who can write to the database could put in keys of their own:
+
+1. They tell a member the code of their key, who confirms it with `PUT /projects/<project>/encryption/members/<user>`. The key of
+   the project is then encrypted for them.
+2. The member tells them the code of the project's key, which they accept with `PUT …/encryption/key`. They keep a note of it, encrypted
+   with their own key.
+
+The codes are compared by telephone or side by side, and not in the cloud. A code has 80 bits, so nobody finds another key with
+the same one.
+
+**Whoever leaves opens nothing that comes later.** `project_keys` has a list of who was given the key, encrypted with it. If one of them is
+no member any more, or has another public key, the next request of a member makes a new key before anything else. The
+old one is stored encrypted with the new one, so what was there stays readable. A member takes a new key only if the one that
+they noted can be reached from it. Nobody writes with the old one: a request that was under way gets the status 409.
+
+What it does not protect from:
+
+- **Who runs the cloud and changes its program**, or reads its memory, sees what members use from then on.
+- **Who writes to the database** can delete what is there, or put back what was there before. Once they delete the notes
+  too, a project looks as if it were not encrypted.
+- **Who has left and can write to the database** knows the old key. Until the new one is made, they can change who is given it.
+- **What stays readable** are the names and members of projects, the times and lengths of files, and who changed them.
+- **A project whose members have all lost their passphrase and recovery code** is lost.
 
 ## Statistics
 

@@ -27,7 +27,7 @@ const FOR_OWNER: &str = "only the owner of the project may do that";
 
 /// Begins what reads projects with [`read_project`].
 const SELECT: &str = "SELECT projects.*, (SELECT COUNT(*) FROM project_members WHERE project_id = projects.id) \
-    AS member_count FROM projects";
+    AS member_count, (SELECT COUNT(*) FROM project_keys WHERE project_id = projects.id) AS key_count FROM projects";
 
 /// A group of users with time on the devices.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +43,8 @@ pub struct Project {
     pub is_active: bool,
     /// Whether its jobs may have pulses of their own.
     pub is_pulse_allowed: bool,
+    /// Whether only its members can open what is in it.
+    pub is_encrypted: bool,
     /// The time left on the devices, which its last job may have made negative.
     pub qpu_seconds: f64,
     /// What it may keep as files beyond the limit that each project has.
@@ -633,6 +635,7 @@ fn read_project(row: &AnyRow) -> Result<Project, sqlx::Error> {
         is_personal: row.try_get::<i64, _>("is_personal")? != 0,
         is_active: row.try_get::<i64, _>("is_active")? != 0,
         is_pulse_allowed: row.try_get::<i64, _>("is_pulse_allowed")? != 0,
+        is_encrypted: row.try_get::<i64, _>("key_count")? != 0,
         qpu_seconds: to_seconds(row.try_get("qpu_us")?),
         extra_file_bytes: row.try_get("extra_file_bytes")?,
         member_count: row.try_get("member_count")?,

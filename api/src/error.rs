@@ -38,6 +38,9 @@ pub enum ApiError {
     /// The one who asks may not do it.
     #[error("{0}")]
     Forbidden(String),
+    /// It is encrypted, and the one who asks has still to do something to open it.
+    #[error("{0}")]
+    Locked(&'static str),
     /// It cannot be done as things are.
     #[error("{0}")]
     Conflict(String),
@@ -64,6 +67,9 @@ pub enum ApiError {
     /// A fault of the cloud, which is logged and not told.
     #[error(transparent)]
     Internal(DbError),
+    /// Something encrypted that does not open, which is logged and not told either.
+    #[error("{0} cannot be decrypted: somebody may have changed the database")]
+    Broken(String),
     /// A fault with the files of the jobs, which is logged and not told either.
     #[error("the files of the jobs: {0}")]
     Files(String),
@@ -109,6 +115,8 @@ impl From<AccountError> for ApiError {
                     "signing in with {provider} does not work now: try again later"
                 ))
             }
+            AccountError::Closed(obstacle) => Self::Locked(obstacle.describe()),
+            AccountError::Broken(what) => Self::Broken(what),
             AccountError::Database(error) => error.into(),
         }
     }
@@ -192,6 +200,7 @@ impl IntoResponse for ApiError {
             Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::Unknown => StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
+            Self::Locked(_) => StatusCode::LOCKED,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::Gone(_) => StatusCode::GONE,
             Self::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
@@ -199,7 +208,9 @@ impl IntoResponse for ApiError {
             Self::BadGateway(_) => StatusCode::BAD_GATEWAY,
             Self::Unavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::TooMany(_) => StatusCode::TOO_MANY_REQUESTS,
-            Self::Internal(_) | Self::Files(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Internal(_) | Self::Broken(_) | Self::Files(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
         };
         let detail = if status == StatusCode::INTERNAL_SERVER_ERROR {
             tracing::error!("{self}");
