@@ -1417,11 +1417,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Lets a user calibrate a device, in bookings that an administrator approves. They are told. For administrators. */
+        /** Lets a user book a device for calibration. An administrator approves each booking. They are told. For administrators. */
         put: operations["grant_calibration"];
         post?: never;
         /**
-         * Lets a user calibrate a device no more, and cancels their bookings for that, also one that is under way, as soon as the device is
+         * Lets a user book a device for calibration no more, and cancels their bookings for that, also one that is under way, as soon as the device is
          *     online. They are told. For administrators.
          */
         delete: operations["take_back_calibration"];
@@ -2726,6 +2726,8 @@ export interface components {
                 number
             ][];
             description?: string | null;
+            /** @description Whether users with leave may book it for calibration. */
+            is_calibration_allowed?: boolean;
             /** @description Whether it simulates a chip. */
             is_simulator: boolean;
             /**

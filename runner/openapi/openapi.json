@@ -778,6 +778,12 @@
             "default": null,
             "title": "Is Active"
           },
+          "is_calibration_allowed": {
+            "default": false,
+            "description": "Whether users of the cloud may book it for calibration",
+            "title": "Is Calibration Allowed",
+            "type": "boolean"
+          },
           "is_online": {
             "title": "Is Online",
             "type": "boolean"

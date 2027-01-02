@@ -572,7 +572,7 @@ impl Requests {
                 }
                 if self.calibrators.may_calibrate(&user.id, device).await? {
                     return Err(AccountError::Conflict(format!(
-                        "you may calibrate {device} already"
+                        "you may book {device} for calibration already"
                     )));
                 }
                 Ok(())

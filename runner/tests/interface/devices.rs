@@ -56,6 +56,24 @@ async fn a_cloud_that_may_send_no_pulses_is_told_so() {
 }
 
 #[tokio::test]
+async fn a_cloud_is_told_whether_its_users_may_calibrate() {
+    for (settings, told) in [
+        (vec![], Value::Null),
+        (
+            vec![("IS_CLOUD_CALIBRATION_ALLOWED", "true".to_owned())],
+            Value::Bool(true),
+        ),
+    ] {
+        let api = TestApi::with(0, |_| settings.clone()).await;
+
+        let _worker = start_heavy_worker(&api).await;
+
+        let device = &api.cloud.sent_events()[0]["data"];
+        assert_eq!(device["is_calibration_allowed"], told);
+    }
+}
+
+#[tokio::test]
 async fn only_the_heavy_worker_publishes_the_device_and_its_calibration() {
     for device in 0..DEVICES.len() {
         let api = TestApi::of(device).await;

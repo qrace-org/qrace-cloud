@@ -45,6 +45,13 @@ export const devicesQuery = queryOptions({
     }),
 });
 
+/** The chips that one can ask to calibrate, as their laboratories allow it. */
+export const calibrationChipsQuery = queryOptions({
+  ...devicesQuery,
+  select: (chips) =>
+    chips.filter(({ is_calibration_allowed }) => is_calibration_allowed),
+});
+
 export function getDeviceQuery(name: string) {
   return queryOptions({
     queryKey: ["devices", name],

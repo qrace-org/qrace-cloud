@@ -6720,7 +6720,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Lets a user calibrate a device, in bookings that an administrator approves. They are told. For administrators.",
+        "summary": "Lets a user book a device for calibration. An administrator approves each booking. They are told. For administrators.",
         "operationId": "grant_calibration",
         "parameters": [
           {
@@ -6768,7 +6768,7 @@
         "tags": [
           "users"
         ],
-        "summary": "Lets a user calibrate a device no more, and cancels their bookings for that, also one that is under way, as soon as the device is\nonline. They are told. For administrators.",
+        "summary": "Lets a user book a device for calibration no more, and cancels their bookings for that, also one that is under way, as soon as the device is\nonline. They are told. For administrators.",
         "operationId": "take_back_calibration",
         "parameters": [
           {
@@ -10425,6 +10425,10 @@
               "string",
               "null"
             ]
+          },
+          "is_calibration_allowed": {
+            "type": "boolean",
+            "description": "Whether users with leave may book it for calibration."
           },
           "is_simulator": {
             "type": "boolean",

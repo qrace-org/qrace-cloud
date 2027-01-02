@@ -20,10 +20,16 @@ import { TwinBadge } from "@/components/ui/twin-badge";
 import { devicesQuery } from "@/lib/api/devices";
 import { type User, updateCalibrationAccess } from "@/lib/api/users";
 
-/** Shows which chips a user may calibrate, and lets them or takes it back, after a question. Without a chip, nothing. */
+/** Shows which chips a user may calibrate, and lets them or takes it back, after a question. Without a chip that allows
+ * it, nothing. */
 export function CalibrationAccess({ user }: Props) {
   const queryClient = useQueryClient();
-  const { data: chips = [] } = useQuery(devicesQuery);
+  const { data = [] } = useQuery(devicesQuery);
+  // leave that somebody has can be taken back anywhere
+  const chips = data.filter(
+    ({ name, is_calibration_allowed }) =>
+      is_calibration_allowed || user.may_calibrate.includes(name),
+  );
   const [asked, setAsked] = useState("");
   const [isAsking, setIsAsking] = useState(false);
   const granting = useMutation({

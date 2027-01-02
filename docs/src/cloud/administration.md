@@ -55,8 +55,8 @@ at once, cancel it on the page of the chip's bookings, also if it has begun. The
 Someone is in the list once they have signed in.
 
 - **Role** makes them an administrator, or takes that back.
-- **Calibration access** says which chips they may book for calibration, once the [laboratory](../runner/cloud.md) of the chip allows it.
-  Each booking still needs an approval. Taking the access back cancels their bookings for calibration, also one that has begun.
+- **Calibration access** says which chips they may book for calibration. It is there for chips whose [laboratory](../runner/cloud.md) allows
+  that. Each booking still needs an approval. Taking the access back cancels their bookings for calibration, also one that has begun.
 - **Disable** signs them out and deletes their tokens, and they cannot sign in until they are enabled again.
 - **Delete** deletes their jobs, tokens, requests, bookings and personal project. Only records without their name stay. Other projects
   that they own come first: disable the user, and transfer each to a member who is not disabled, or delete it if there is none.

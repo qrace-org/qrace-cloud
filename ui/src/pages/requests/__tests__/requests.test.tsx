@@ -35,7 +35,7 @@ const ANSWERS: Record<string, unknown> = {
     ],
   },
   "/requests": { data: [] },
-  "/devices": { data: [{ name: "loke" }, { name: "thor" }] },
+  "/devices": { data: [{ name: "loke" }, { name: "thor", is_calibration_allowed: true }] },
   "/projects/42/name": { id: "42", name: "Physics" },
 };
 const sent: unknown[] = [];
@@ -104,13 +104,28 @@ it("asks to calibrate a chip", async () => {
   renderAt("/requests?new=calibration");
   (await screen.findByRole("combobox", { name: "Chip" })).focus();
   await userEvent.keyboard("{Enter}");
-  await userEvent.click(await screen.findByRole("option", { name: "thor" }));
+  const thor = await screen.findByRole("option", { name: "thor" });
+  expect(screen.queryByRole("option", { name: "loke" })).not.toBeInTheDocument();
+  await userEvent.click(thor);
   await userEvent.type(screen.getByLabelText("Reason"), "A thesis");
 
   await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
   const wish = { kind: "calibration", device: "thor" };
   await vi.waitFor(() => expect(sent).toEqual([{ reason: "A thesis", wish }]));
+});
+
+it("does not offer calibration if no chip allows it", async () => {
+  const chips = ANSWERS["/devices"];
+  ANSWERS["/devices"] = { data: [{ name: "loke" }] };
+  renderAt("/requests?new=time");
+  (await screen.findByRole("combobox", { name: "Type" })).focus();
+
+  await userEvent.keyboard("{Enter}");
+
+  expect(await screen.findByRole("option", { name: "Pulse access" })).toBeVisible();
+  expect(screen.queryByRole("option", { name: "Calibration access" })).not.toBeInTheDocument();
+  ANSWERS["/devices"] = chips;
 });
 
 it("sends nothing until it has all that a new project needs", async () => {

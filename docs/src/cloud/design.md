@@ -171,8 +171,8 @@ All else here needs the device to have a link: what cannot be asked now is refus
 
 ## Requests and notices
 
-Who has no right to something asks for it: a project, more time, more storage, pulses of their own, access to a project, or leave to calibrate
-a device. An administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into
+Who has no right to something asks for it: a project, more time, more storage, pulses of their own, access to a project, or leave to book
+a device for calibration. An administrator decides. For a place only the owner of the project does, so that no administrator lets themselves into
 one. Whoever has the id of a project, which nobody can guess, can ask for a place in it, and see its name before that: not its owner,
 members or time. To grant a request does what it asks for,
 in the same step, so a granted project is there. An administrator may give another time than was asked for, and the one who
@@ -180,7 +180,7 @@ asked is told how much, but not who decided: the API says that to those who may 
 day, as each is a mail to someone.
 
 People are told what concerns them: a request that waits for them, what became of their own, that they are in a project now or
-no longer, that they may calibrate a device or no longer, that a booking of theirs was cancelled, that a project of theirs has little time
+no longer, that they may book a device for calibration or no longer, that a booking of theirs was cancelled, that a project of theirs has little time
 left, and what an administrator announces. They read it at
 `/api/v1/notices`, and get it by mail too if the cloud has a mail server and they have not refused mail of that kind.
 With `?all=true`, administrators see all that was announced, also what is for later or over.

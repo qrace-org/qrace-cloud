@@ -40,6 +40,9 @@ pub struct Device {
     pub coupling_dict: IndexMap<String, Value>,
     pub characterized: bool,
     pub open_pulse: bool,
+    /// whether users of the cloud may book it for calibration; its settings say so, not its config
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_calibration_allowed: bool,
     pub meas_map: Vec<Vec<i64>>,
     pub description: Option<String>,
     pub number_of_couplers: i64,
@@ -85,6 +88,7 @@ impl Device {
             coupling_dict: get_coupling_dict(config),
             characterized: general.characterized,
             open_pulse: general.open_pulse,
+            is_calibration_allowed: false,
             meas_map: device.meas_map.clone(),
             description: Some(general.description.clone()),
             number_of_couplers: general.num_couplers,
