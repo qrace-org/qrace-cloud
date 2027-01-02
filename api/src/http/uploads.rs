@@ -109,6 +109,7 @@ impl FromRequestParts<Arc<Shared>> for TokenJob {
         (status = 401, body = ErrorBody),
         (status = 409, body = ErrorBody),
         (status = 413, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]
@@ -146,6 +147,7 @@ pub async fn upload_circuits(
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 409, body = ErrorBody),
+        (status = 423, body = ErrorBody),
         (status = 503, body = ErrorBody),
     )
 )]

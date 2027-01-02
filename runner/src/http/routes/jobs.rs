@@ -394,9 +394,9 @@ fn open_key(pair: &KeyPair, job_id: &str, key: &SealedKey) -> Result<JobKey, Api
 fn hide_from_log(error: ApiError) -> ApiError {
     match error {
         ApiError::Status(status, message) => ApiError::Quoting(status, message),
-        ApiError::Unexpected(_) | ApiError::Internal(_) => {
-            ApiError::Internal("circuits that are encrypted could not be checked".to_owned())
-        }
+        ApiError::Unexpected(_) | ApiError::Internal(_) => ApiError::Internal(
+            "circuits could not be checked, and why is not logged, as it may quote them".to_owned(),
+        ),
         error => error,
     }
 }

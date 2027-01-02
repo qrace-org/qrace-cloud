@@ -44,8 +44,9 @@ const MAX_SILENCE: TimeDelta = TimeDelta::minutes(10);
 /// How many files come from a device at once.
 const MAX_DOWNLOADS: usize = 3;
 
-/// The longest that a device tells of a job, in bytes: it has every shot of every circuit.
-pub const MAX_UPDATE: usize = 256 * 1024 * 1024;
+/// The longest that a device tells of a job, in bytes: it has every shot of every circuit. An encrypted result of 256 MiB takes a third
+/// more.
+pub const MAX_UPDATE: usize = 342 * 1024 * 1024;
 
 /// Takes the circuits of jobs to their devices, once, and fetches what they measured, which is done again if it breaks off.
 #[derive(Debug)]
