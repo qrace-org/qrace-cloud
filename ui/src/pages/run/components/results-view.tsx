@@ -14,15 +14,23 @@ import { useQuery } from "@tanstack/react-query";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { ProjectFile } from "@/lib/api/files";
-import { getJobName, getJobQuery, type Run } from "@/lib/api/jobs";
+import {
+  getJobName,
+  getJobQuery,
+  type Job,
+  type JobResult,
+  type Run,
+} from "@/lib/api/jobs";
 import { formatSeconds } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
 import { CountsView } from "./counts-view";
 import { EstimatedStart } from "./estimated-start";
 import { JobActions } from "./job-actions";
+import { RawView } from "./raw-view";
 
 /** Shows a job: how far it is, what it measured or why it failed, and what one can do with it. */
 export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
@@ -95,7 +103,9 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
             {job.failure_reason}
           </p>
         )}
-        {job.result && <CountsView key={job.job_id} result={job.result} />}
+        {job.result && (
+          <OutcomeTabs key={job.job_id} job={job} result={job.result} />
+        )}
       </div>
     </div>
   );
@@ -107,4 +117,32 @@ interface Props {
   files: ProjectFile[];
   onKeep: (runs: Run[]) => Promise<void>;
   onDeleted: () => void;
+}
+
+/** Shows the counts of a job and what they were told from, or that alone if no outcomes were asked for. */
+function OutcomeTabs({ job, result }: OutcomeTabsProps) {
+  if (!job.download_url) return <CountsView result={result} />;
+  if ((result.meas_level ?? 2) < 2) {
+    return <RawView jobId={job.job_id} result={result} />;
+  }
+
+  return (
+    <Tabs defaultValue="counts">
+      <TabsList>
+        <TabsTrigger value="counts">Counts</TabsTrigger>
+        <TabsTrigger value="raw">Raw</TabsTrigger>
+      </TabsList>
+      <TabsContent value="counts">
+        <CountsView result={result} />
+      </TabsContent>
+      <TabsContent value="raw">
+        <RawView jobId={job.job_id} result={result} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+interface OutcomeTabsProps {
+  job: Job;
+  result: JobResult;
 }

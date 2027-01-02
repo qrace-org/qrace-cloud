@@ -16,12 +16,15 @@ import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
 import type { RecalibrationResult } from "@/lib/api/calibrations";
+import {
+  AXIS_TEXT,
+  formatTick,
+  getSeriesColor,
+} from "@/components/charts/style";
 import { formatCalibrationName } from "@/lib/calibration-names";
 import { choosePrefix, formatQuantity } from "@/lib/units";
 import { cn } from "@/lib/utils";
-import { AXIS_TEXT, formatTick } from "./axes";
 import { SweepLegend } from "./sweep-legend";
-import { getLineColor } from "./sweep-lines";
 
 type Sweep = NonNullable<RecalibrationResult["sweep"]>;
 
@@ -96,7 +99,10 @@ export function SweepChart({ sweep, found, label }: Props) {
             className="[&_line]:stroke-border"
           />
           {pointed !== undefined && (
-            <VerticalLine x={xScale(points[pointed])} className="stroke-border" />
+            <VerticalLine
+              x={xScale(points[pointed])}
+              className="stroke-border"
+            />
           )}
           {found !== undefined && (
             <VerticalLine
@@ -106,7 +112,7 @@ export function SweepChart({ sweep, found, label }: Props) {
             />
           )}
           {lines.map(({ measured, fitted }, index) => (
-            <g key={index} className={getLineColor(index)}>
+            <g key={index} className={getSeriesColor(index)}>
               {/* without a curve, a thin line leads the eye from dot to dot */}
               <polyline
                 points={(fitted ?? measured)
@@ -187,7 +193,7 @@ function PointedValues({ sweep, place }: PointedProps) {
             <span
               className={cn(
                 "h-2 w-2 rounded-full bg-current",
-                getLineColor(index),
+                getSeriesColor(index),
               )}
             />
           )}

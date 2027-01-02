@@ -14,13 +14,17 @@ import { AxisBottom, AxisLeft } from "@visx/axis";
 import { useParentSize } from "@visx/responsive";
 import { scaleLinear } from "@visx/scale";
 import { useId } from "react";
-import type { RecalibrationResult } from "@/lib/api/calibrations";
 import { cn } from "@/lib/utils";
-import { AXIS_TEXT, formatTick } from "./axes";
-import { getLineColor } from "./sweep-lines";
+import { AXIS_TEXT, formatTick, getSeriesColor } from "./style";
 
-type Shots = NonNullable<RecalibrationResult["shots"]>;
-type Point = Shots["states"][number]["points"][number];
+/** What was measured in a shot: I and Q. */
+export type Point = number[];
+
+/** Points that belong together, and what they are. */
+export interface PointGroup {
+  name: string;
+  points: Point[];
+}
 
 const HEIGHT = 280;
 const MARGIN = { top: 8, right: 16, bottom: 42, left: 52 };
@@ -28,13 +32,13 @@ const TICK_COUNT = 4;
 /** How much of the chart is left empty around the shots. */
 const PADDING = 0.05;
 
-/** Draws the single shots of a qubit in the IQ plane, coloured by the state it was prepared in, and the lines that part the states. */
-export function ShotsChart({ shots, label }: Props) {
+/** Draws the single shots of a qubit in the IQ plane, each group in a colour of its own, and the lines that part them. */
+export function IqChart({ groups, boundaries = [], label }: Props) {
   const { parentRef, width } = useParentSize();
   const clipId = useId();
   const plotWidth = Math.max(width - MARGIN.left - MARGIN.right, 0);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const points = shots.states.flatMap(({ points }) => points);
+  const points = groups.flatMap(({ points }) => points);
   const [iDomain, qDomain] = getDomains(points, plotWidth / plotHeight);
   const xScale = scaleLinear<number>({
     domain: iDomain,
@@ -57,8 +61,8 @@ export function ShotsChart({ shots, label }: Props) {
               height={plotHeight}
             />
           </clipPath>
-          {shots.states.map(({ state, points }, index) => (
-            <g key={state} className={getLineColor(index)}>
+          {groups.map(({ name, points }, index) => (
+            <g key={name} className={getSeriesColor(index)}>
               {points.map(([i, q], place) => (
                 <circle
                   key={place}
@@ -72,7 +76,7 @@ export function ShotsChart({ shots, label }: Props) {
             </g>
           ))}
           <g clipPath={`url(#${clipId})`}>
-            {shots.boundaries.map(([start, end], index) => (
+            {boundaries.map(([start, end], index) => (
               <line
                 key={index}
                 x1={xScale(start[0])}
@@ -112,18 +116,19 @@ export function ShotsChart({ shots, label }: Props) {
       </div>
       <figcaption>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground [&>li]:flex [&>li]:items-center [&>li]:gap-1.5">
-          {shots.states.map(({ state }, index) => (
-            <li key={state}>
-              <span
-                className={cn(
-                  "h-2 w-2 rounded-full bg-current",
-                  getLineColor(index),
-                )}
-              />
-              <span>State {state}</span>
-            </li>
-          ))}
-          {shots.boundaries.length > 0 && (
+          {groups.length > 1 &&
+            groups.map(({ name }, index) => (
+              <li key={name}>
+                <span
+                  className={cn(
+                    "h-2 w-2 rounded-full bg-current",
+                    getSeriesColor(index),
+                  )}
+                />
+                <span>{name}</span>
+              </li>
+            ))}
+          {boundaries.length > 0 && (
             <li>
               <span className="w-4 border-t border-dashed border-foreground" />
               Boundary
@@ -136,7 +141,9 @@ export function ShotsChart({ shots, label }: Props) {
 }
 
 interface Props {
-  shots: Shots;
+  groups: PointGroup[];
+  /** The ends of each line. */
+  boundaries?: Point[][];
   /** What the chart shows, for those who do not see it. */
   label: string;
 }
@@ -151,7 +158,8 @@ function getDomains(points: Point[], aspect: number): [Point, Point] {
     qRange[1] - qRange[0],
     (iRange[1] - iRange[0]) / (aspect || 1),
   );
-  const half = (height / 2) * (1 + 2 * PADDING);
+  // A single point has no height.
+  const half = (height / 2) * (1 + 2 * PADDING) || 1;
   return [
     getDomainAround(iRange, half * aspect),
     getDomainAround(qRange, half),

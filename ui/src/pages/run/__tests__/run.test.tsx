@@ -66,6 +66,13 @@ const JOB = {
     circuits: [{ name: "flip", num_clbits: 1 }],
   },
 };
+const MEASUREMENT = {
+  name: "circuit0_measurement0",
+  circuit: "flip",
+  circuit_index: 0,
+  qubit: "q0",
+  clbit: 0,
+};
 const ANSWERS: Record<string, unknown> = {
   "GET /me": { id: "grace" },
   "GET /projects": {
@@ -81,6 +88,13 @@ const ANSWERS: Record<string, unknown> = {
   "GET /devices": { data: [CHIP] },
   "GET /jobs": { data: [JOB] },
   "GET /jobs/7": JOB,
+  "GET /jobs/7/measurements": [MEASUREMENT],
+  "GET /jobs/7/measurements/circuit0_measurement0": {
+    i: [0.9, 1.1, 1, -1],
+    q: [0, 0.1, -0.1, 0],
+    count: 4,
+    stride: 1,
+  },
   "GET /jobs/7/circuits": {
     job_id: "7",
     params: { circuits: [{ name: "flip", qasm: "x q[0];" }], shots: 4 },
@@ -335,6 +349,17 @@ it("does not ask to delete a job that ends while one is asked to cancel it", asy
   await vi.waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
+});
+
+it("draws the shots that the counts of a job were told from", async () => {
+  const user = userEvent.setup();
+  renderPage("/?job=7");
+
+  await user.click(await screen.findByRole("tab", { name: "Raw" }));
+
+  const chart = await screen.findByRole("img", { name: "flip · q0 → bit 0" });
+  expect(chart.querySelectorAll("circle")).toHaveLength(4);
+  expect(screen.getByText("Outcome 1")).toBeVisible();
 });
 
 it("says why a job failed", async () => {

@@ -14,18 +14,9 @@ import type { RecalibrationResult } from "@/lib/api/calibrations";
 import { formatCalibrationName } from "@/lib/calibration-names";
 import { formatQuantity } from "@/lib/units";
 
-export type Line = NonNullable<
-  RecalibrationResult["sweep"]
->["lines"][number];
+export type Line = NonNullable<RecalibrationResult["sweep"]>["lines"][number];
 
 // a sweep has three lines at most
-const LINE_COLORS = ["text-chart-1", "text-chart-2", "text-chart-3"];
-
-/** The class that colours a line of a sweep. */
-export function getLineColor(index: number): string {
-  return LINE_COLORS[index];
-}
-
 /** Writes what sets a line apart, as "State 1". */
 export function describeLine({ at }: Line): string {
   return at

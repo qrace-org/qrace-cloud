@@ -17,6 +17,13 @@ export const AXIS_TEXT = {
   fill: undefined,
 };
 
+const SERIES_COLORS = ["text-chart-1", "text-chart-2", "text-chart-3"];
+
+/** The class that colours a line or a group of points, by its place among the others. */
+export function getSeriesColor(index: number): string {
+  return SERIES_COLORS[index];
+}
+
 /** Writes a number of an axis. */
 export function formatTick(value: number): string {
   return value.toLocaleString("en", { maximumSignificantDigits: 5 });

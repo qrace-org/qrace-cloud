@@ -10,8 +10,9 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+import { getSeriesColor } from "@/components/charts/style";
 import { cn } from "@/lib/utils";
-import { describeLine, getLineColor, type Line } from "./sweep-lines";
+import { describeLine, type Line } from "./sweep-lines";
 
 /** Says what the dots and the lines of a sweep are. */
 export function SweepLegend({ lines, isFoundShown }: Props) {
@@ -35,7 +36,7 @@ export function SweepLegend({ lines, isFoundShown }: Props) {
             <span
               className={cn(
                 "h-2 w-2 rounded-full bg-current",
-                getLineColor(index),
+                getSeriesColor(index),
               )}
             />
             <span>{describeLine(line)}</span>

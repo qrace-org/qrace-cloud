@@ -19,10 +19,10 @@ import {
   type RecalibrationNode,
   type RecalibrationResult,
 } from "@/lib/api/calibrations";
+import { IqChart } from "@/components/charts/iq-chart";
 import { formatCalibrationName } from "@/lib/calibration-names";
 import { formatMeasured } from "@/lib/units";
 import { cn } from "@/lib/utils";
-import { ShotsChart } from "./shots-chart";
 import { SweepChart } from "./sweep-chart";
 
 type FoundValue = RecalibrationResult["values"][number];
@@ -68,8 +68,12 @@ export function NodeResults({ device, recalibrationId, node, place }: Props) {
         />
       )}
       {result.shots && (
-        <ShotsChart
-          shots={result.shots}
+        <IqChart
+          groups={result.shots.states.map(({ state, points }) => ({
+            name: `State ${state}`,
+            points,
+          }))}
+          boundaries={result.shots.boundaries}
           label={`Single shots of ${result.element}`}
         />
       )}
