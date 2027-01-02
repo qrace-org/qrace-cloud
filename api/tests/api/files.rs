@@ -13,6 +13,7 @@
 //! The files of projects.
 
 use std::io::{Cursor, Read};
+use std::net::SocketAddr;
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
@@ -20,8 +21,9 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 use zip::ZipArchive;
 
-use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::browser::{Browser, ORIGIN, SharedCloud, read_change, watch};
 use crate::utils::cloud::Answer;
+use crate::utils::git::run_git;
 
 const BELL: &str = "OPENQASM 3.0;\nqubit[2] q;\n";
 
@@ -65,6 +67,21 @@ impl<'a> Folder<'a> {
             .get(&format!("{}{file}", self.path))
             .await
             .json()
+    }
+
+    /// Asks for the bundle of the files, or sends one.
+    async fn ask_for_bundle(&self, address: SocketAddr, bundle: Option<Vec<u8>>) -> Vec<u8> {
+        let url = format!("http://{address}{}/bundle", self.path);
+        let client = reqwest::Client::new();
+        let request = match bundle {
+            Some(bundle) => client.post(url).body(bundle),
+            None => client.get(url),
+        };
+        let request = request
+            .header("cookie", &self.browser.cookie)
+            .header("origin", ORIGIN);
+        let answer = request.send().await.unwrap();
+        answer.bytes().await.unwrap().to_vec()
     }
 
     async fn list_paths(&self) -> Vec<String> {
@@ -274,6 +291,86 @@ async fn a_folder_comes_as_an_archive() {
     assert_eq!(content, BELL);
     drop(bell);
     assert_eq!((part.len(), all.len()), (1, 2));
+}
+
+#[tokio::test]
+async fn the_history_goes_to_git_and_comes_back() {
+    let shared = SharedCloud::start().await;
+    let (ada, grace) = (shared.sign_in("ada").await, shared.sign_in("grace").await);
+    let (folder, other) = (Folder::open(&ada).await, Folder::open(&grace).await);
+    let address = shared.cloud.serve().await;
+    let computer = tempfile::tempdir().unwrap();
+    let git = |arguments: &[&str]| run_git(computer.path(), arguments);
+    // So long that git keeps a version as its difference from the next.
+    let (long, longer) = ("x q[0];\n".repeat(200), "x q[0];\n".repeat(201));
+    let bell = folder.add_file("pairs/bell.qasm", &long).await;
+    let versions = format!("{bell}/versions");
+    let start = json!({"message": "Start"});
+    folder.ask(Method::POST, &versions, start).await;
+    let content = json!({"content": longer});
+    folder
+        .ask(Method::PUT, &format!("{bell}/content"), content)
+        .await;
+    folder
+        .ask(Method::POST, &versions, json!({"message": ""}))
+        .await;
+    folder.add_file("new.qasm", "qubit q;\n").await;
+
+    let bundle = folder.ask_for_bundle(address, None).await;
+    std::fs::write(computer.path().join("files.bundle"), bundle).unwrap();
+    git(&["clone", "--quiet", "files.bundle", "cloned"]);
+    let in_clone = |arguments: &[&str]| git(&[&["-C", "cloned"], arguments].concat());
+    in_clone(&["fsck", "--strict"]);
+    let log = in_clone(&["log", "--format=%an: %s"]);
+    std::fs::write(computer.path().join("cloned/code.qasm"), "import os as o").unwrap();
+    in_clone(&["add", "."]);
+    in_clone(&["commit", "--quiet", "--message=Add code"]);
+    in_clone(&["bundle", "create", "--quiet", "../back.bundle", "--all"]);
+    let back = std::fs::read(computer.path().join("back.bundle")).unwrap();
+    let taken = other.ask_for_bundle(address, Some(back)).await;
+    let taken: Value = serde_json::from_slice(&taken).unwrap();
+
+    assert_eq!(
+        log.lines().collect::<Vec<_>>(),
+        [
+            "qrace-cloud: Change what has no version yet",
+            "ada: Change pairs/bell.qasm",
+            "ada: Start"
+        ]
+    );
+    assert_eq!(other.list_paths().await, ["new.qasm", "pairs/bell.qasm"]);
+    assert_eq!(taken["refused"][0]["path"], "code.qasm", "{taken}");
+    assert_eq!(taken["refused"][0]["line"], 1, "{taken}");
+    let bell = format!("/{}", taken["files"][1]["id"].as_str().unwrap());
+    assert_eq!(other.read(&bell).await["content"], longer);
+    let versions = other.read(&format!("{bell}/versions")).await;
+    let versions = versions["data"].as_array().unwrap();
+    let messages: Vec<_> = versions.iter().map(|version| &version["message"]).collect();
+    assert_eq!(messages, ["Change pairs/bell.qasm", "Start"]);
+    let first = format!("{bell}/versions/{}", versions[1]["id"].as_str().unwrap());
+    assert_eq!(other.read(&first).await["content"], long);
+}
+
+#[tokio::test]
+async fn what_is_no_whole_bundle_is_refused() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let address = shared.cloud.serve().await;
+    let no_pack = "# v2 git bundle\n\nPACK".as_bytes();
+    let part = b"# v2 git bundle\n-0123456789012345678901234567890123456789 Start\n\n";
+
+    for (bundle, reason) in [
+        (&b"PK\x03\x04"[..], "the file is no git bundle"),
+        (no_pack, "the git bundle is damaged"),
+        (part, "does not have the whole history"),
+    ] {
+        let answer = folder.ask_for_bundle(address, Some(bundle.to_vec())).await;
+
+        let answer = String::from_utf8(answer).unwrap();
+        assert!(answer.contains(reason), "{answer}");
+    }
+    assert!(folder.list_paths().await.is_empty());
 }
 
 #[tokio::test]

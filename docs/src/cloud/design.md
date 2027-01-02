@@ -52,6 +52,16 @@ A **version** is what a file was at a time, with a message if its author gave on
 a job that names a `file_version_id` says later which version it ran. The job has a copy of its circuits all the same, so it
 stays as it is when the file or the version is deleted. A file takes its versions with it.
 
+**Git** has the same history in a repository. `GET …/files/bundle` gives one in a single file, a
+[bundle](https://git-scm.com/docs/git-bundle), which `git clone files.bundle` reads. It has a commit for each version, and one
+more for what has changed since. A commit names its author without their email, as a repository is soon where everyone can read
+it. `POST …/files/bundle` takes one in, as `git bundle create files.bundle --all` makes it:
+
+- Of its branches, only the one in use is read. Its `.qasm` files become files, and the commits that changed them versions.
+- A file that is no OpenQASM 3, or whose path is taken, is in `refused` with the reason. Of the versions, those that are no
+  OpenQASM 3 are left out.
+- A bundle has at most 16 MiB, and 64 MiB once it is unpacked.
+
 Where each one's cursor is goes through `…/files/<file>/cursor` to the others, and is not kept.
 
 ## Devices
@@ -264,5 +274,6 @@ The cloud is the crate `qrace-cloud`, in the folder `api`:
 | `src/services/jobs` | Jobs, their files, and their way to a device and back |
 | `src/services/notices` | What people are told, and its mail |
 | `src/libs/db` | The database, in SQLite or PostgreSQL. Its tables are in `migrations` |
+| `src/libs/git` | Git repositories in one file |
 | `tests` | One program. `tests/utils` has a database for each test, and a provider that signs in whom a test says |
 | `pkg` | The package for Debian and Ubuntu, with the service |

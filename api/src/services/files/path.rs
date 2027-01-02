@@ -15,7 +15,7 @@
 use super::error::FileError;
 
 /// What the name of every file ends in.
-const SUFFIX: &str = ".qasm";
+pub const SUFFIX: &str = ".qasm";
 /// The longest path, in letters.
 const MAX_LENGTH: usize = 200;
 /// What Windows allows in no name. A folder that is downloaded may end there.
@@ -62,6 +62,10 @@ fn check_name(name: &str) -> Result<(), FileError> {
         return Err(FileError::Invalid(format!(
             "{name:?} is no name of a file or folder"
         )));
+    }
+    // It is where git keeps what it knows of a folder.
+    if name.eq_ignore_ascii_case(".git") {
+        return Err(FileError::Invalid(format!("{name:?} is git's own")));
     }
     if name.contains(is_forbidden) {
         return Err(FileError::Invalid(format!(

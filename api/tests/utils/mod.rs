@@ -16,5 +16,6 @@ pub mod accounts;
 pub mod browser;
 pub mod cloud;
 pub mod database;
+pub mod git;
 pub mod login;
 pub mod runner;

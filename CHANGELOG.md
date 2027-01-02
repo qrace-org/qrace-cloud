@@ -13,6 +13,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**: a file that is uploaded has to be OpenQASM 3, or the line and the reason are told. A folder is downloaded as a
   `.zip`.
 - **Cloud**: versions of a file, with who made each and a message. A job names the version that it ran.
+- **Cloud**: the files of a project and their versions go to git and come from it, as a bundle at `/projects/{id}/files/bundle`.
 - **Cloud**: a user asks for more storage for the files of a project, which an administrator grants or gives unasked.
 - **Cloud**: a job tells its measurements one by one, at `/jobs/{id}/measurements`, with at most 2000 of the shots. Before, one had to
   download the whole `.npz` file.

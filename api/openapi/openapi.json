@@ -3521,6 +3521,123 @@
         }
       }
     },
+    "/projects/{id}/files/bundle": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gets the files of a project with their versions as a git bundle, which `git clone` reads.",
+        "operationId": "get_bundle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Adds the circuits of a git repository to a project, each with a version for every commit that changed it.",
+        "description": "The body is a bundle, as `git bundle create files.bundle --all` makes it. A file that is no OpenQASM 3, or whose path is\ntaken, is refused, and the others are kept.",
+        "operationId": "add_bundle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleFiles"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{id}/files/{file_id}": {
       "get": {
         "tags": [
@@ -5441,6 +5558,28 @@
             "type": "number",
             "format": "double",
             "description": "In seconds."
+          }
+        }
+      },
+      "BundleFiles": {
+        "type": "object",
+        "description": "What became of the circuits in a bundle.",
+        "required": [
+          "files",
+          "refused"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            }
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefusedFile"
+            }
           }
         }
       },
@@ -8861,6 +9000,31 @@
               "type": "string"
             },
             "description": "What it calibrates, in order."
+          }
+        }
+      },
+      "RefusedFile": {
+        "type": "object",
+        "description": "A file that was not taken.",
+        "required": [
+          "path",
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Where it is no OpenQASM 3, from 1.",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string"
           }
         }
       },

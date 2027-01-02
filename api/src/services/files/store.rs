@@ -20,13 +20,15 @@ use uuid::Uuid;
 use super::check::check_circuit;
 use super::error::FileError;
 use super::file::{File, NewFile, OpenFile};
+use super::history::PastVersion;
 use super::path::{check_file_path, check_folder_path};
+use super::versions::insert_version;
 use crate::libs::db::Db;
 use crate::libs::db::time::{from_millis, to_millis};
 
 const COLUMNS: &str = "id, project_id, path, bytes, revision, created_at, updated_at";
 /// How many files a project may have.
-const MAX_FILES: i64 = 1000;
+pub(super) const MAX_FILES: usize = 1000;
 /// The longest content of a file, in bytes.
 const MAX_BYTES: i64 = 1 << 20;
 
@@ -152,16 +154,31 @@ impl Files {
     ///
     /// Fails if the path is none or is taken, if the content is no circuit, or if the project has no room.
     pub async fn create(&self, new: &NewFile<'_>, max_bytes: i64) -> Result<File, FileError> {
+        self.create_with_versions(new, &[], max_bytes).await
+    }
+
+    /// Creates a file as [`Files::create`] does, with what it was before, the oldest first. They are all kept or none.
+    ///
+    /// # Errors
+    ///
+    /// Fails as that does.
+    pub async fn create_with_versions(
+        &self,
+        new: &NewFile<'_>,
+        versions: &[PastVersion],
+        max_bytes: i64,
+    ) -> Result<File, FileError> {
         check_file_path(new.path)?;
         let content = unify_line_ends(new.content);
         check_content(&content)?;
         check_circuit(&content)?;
         let bytes = count_length(&content);
+        let version_bytes: i64 = versions.iter().map(|v| count_length(&v.content)).sum();
         let id = Uuid::new_v4().to_string();
-        let now = to_millis(Utc::now());
         let mut transaction = self.begin_change(new.project_id).await?;
         check_count(&mut transaction, new.project_id).await?;
-        check_room(&mut transaction, new.project_id, bytes, max_bytes).await?;
+        let added_bytes = bytes + version_bytes;
+        check_room(&mut transaction, new.project_id, added_bytes, max_bytes).await?;
         sqlx::query(
             "INSERT INTO files (id, project_id, path, content, bytes, revision, writer_id, created_at, updated_at) \
              VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $7)",
@@ -172,13 +189,16 @@ impl Files {
         .bind(&content)
         .bind(bytes)
         .bind(new.user_id)
-        .bind(now)
+        .bind(to_millis(Utc::now()))
         .execute(&mut *transaction)
         .await
         .map_err(path_conflict)?;
-        let created = find_file(&mut transaction, new.project_id, &id).await?;
+        let created = find_file(&mut transaction, new.project_id, &id).await?.file;
+        for version in versions {
+            insert_version(&mut transaction, &created, new.user_id, version).await?;
+        }
         transaction.commit().await?;
-        Ok(created.file)
+        Ok(created)
     }
 
     /// Gives a file another path, which may be in another folder.
@@ -355,7 +375,7 @@ async fn check_count(connection: &mut AnyConnection, project_id: &str) -> Result
         .bind(project_id)
         .fetch_one(connection)
         .await?;
-    if count >= MAX_FILES {
+    if usize::try_from(count).is_ok_and(|count| count >= MAX_FILES) {
         return Err(FileError::Conflict(format!(
             "a project has at most {MAX_FILES} files"
         )));

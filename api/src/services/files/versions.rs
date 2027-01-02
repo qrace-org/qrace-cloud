@@ -18,6 +18,8 @@ use sqlx::{AnyConnection, Row};
 use uuid::Uuid;
 
 use super::error::FileError;
+use super::file::{File, OpenFile};
+use super::history::PastVersion;
 use super::store::{Files, check_room, count_length, find_file};
 use crate::libs::db::time::{from_millis, to_millis};
 
@@ -62,9 +64,7 @@ impl Files {
         max_bytes: i64,
     ) -> Result<OpenVersion, FileError> {
         let mut transaction = self.begin_change(project_id).await?;
-        let content = find_file(&mut transaction, project_id, file_id)
-            .await?
-            .content;
+        let OpenFile { file, content } = find_file(&mut transaction, project_id, file_id).await?;
         let last = find_last(&mut transaction, file_id).await?;
         if let Some(last) = last
             && last.content == content
@@ -74,21 +74,12 @@ impl Files {
         }
         let bytes = count_length(&content);
         check_room(&mut transaction, project_id, bytes, max_bytes).await?;
-        let id = Uuid::new_v4().to_string();
-        sqlx::query(
-            "INSERT INTO file_versions (id, file_id, project_id, content, bytes, message, author_id, created_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-        )
-        .bind(&id)
-        .bind(file_id)
-        .bind(project_id)
-        .bind(&content)
-        .bind(bytes)
-        .bind(message)
-        .bind(author_id)
-        .bind(to_millis(Utc::now()))
-        .execute(&mut *transaction)
-        .await?;
+        let version = PastVersion {
+            content,
+            message: message.to_owned(),
+            created_at: Utc::now(),
+        };
+        let id = insert_version(&mut transaction, &file, author_id, &version).await?;
         transaction.commit().await?;
         self.get_version(project_id, file_id, &id).await
     }
@@ -117,6 +108,26 @@ impl Files {
             .fetch_all(self.db().pool())
             .await?;
         rows.iter().map(read_version).collect()
+    }
+
+    /// Lists the versions of all files of a project with what is in them, the oldest first.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the database does.
+    pub async fn list_versions_of_project(
+        &self,
+        project_id: &str,
+    ) -> Result<Vec<OpenVersion>, FileError> {
+        let statement = format!(
+            "SELECT {COLUMNS}, content FROM {TABLES} WHERE project_id = $1 \
+             ORDER BY file_versions.created_at, file_versions.id DESC"
+        );
+        let rows = sqlx::query(sqlx::AssertSqlSafe(statement))
+            .bind(project_id)
+            .fetch_all(self.db().pool())
+            .await?;
+        rows.iter().map(read_open_version).collect()
     }
 
     /// Lists the versions that a user made, with what is in them.
@@ -205,6 +216,31 @@ impl Files {
         }
         Ok(())
     }
+}
+
+/// Keeps a version of a file, and gives its id. Whether there is room for it is for the caller to look at.
+pub(super) async fn insert_version(
+    connection: &mut AnyConnection,
+    file: &File,
+    author_id: &str,
+    version: &PastVersion,
+) -> Result<String, FileError> {
+    let id = Uuid::new_v4().to_string();
+    sqlx::query(
+        "INSERT INTO file_versions (id, file_id, project_id, content, bytes, message, author_id, created_at) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(&id)
+    .bind(&file.id)
+    .bind(&file.project_id)
+    .bind(&version.content)
+    .bind(count_length(&version.content))
+    .bind(&version.message)
+    .bind(author_id)
+    .bind(to_millis(version.created_at))
+    .execute(connection)
+    .await?;
+    Ok(id)
 }
 
 /// Finds the newest version of a file, if it has one.

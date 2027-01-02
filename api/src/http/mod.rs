@@ -15,6 +15,7 @@
 mod auth;
 mod body;
 mod bookings;
+mod bundles;
 mod caller;
 mod cookies;
 mod devices;
@@ -481,8 +482,10 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
 /// The routes of files, which may be large and take their time.
 fn list_file_routes() -> OpenApiRouter<Arc<Shared>> {
     OpenApiRouter::new()
+        .routes(routes!(bundles::get_bundle, bundles::add_bundle))
+        .layer(DefaultBodyLimit::max(bundles::MAX_BUNDLE_BYTES))
         .routes(routes!(jobs::check_circuits))
-        // Of the route above alone.
+        // Of the route above alone, as those before it have their own.
         .layer(DefaultBodyLimit::max(MAX_CHECK_BYTES))
         .routes(routes!(uploads::upload_circuits))
         .routes(routes!(uploads::get_data))

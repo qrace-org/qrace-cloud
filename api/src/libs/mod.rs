@@ -13,3 +13,4 @@
 //! What the services use but are not about.
 
 pub mod db;
+pub mod git;
