@@ -254,7 +254,8 @@ they noted can be reached from it. Nobody writes with the old one: a request tha
 
 **Whoever is deleted** leaves no key of theirs: the pair, its copies in browsers, the pairs of their tokens and what opened their projects
 go with them, and it takes no passphrase. The others open all that they could before. The list of who was given the key has the id and the
-public key of the one who is gone until the next request of a member, as only that can open it.
+public key of the one who is gone until the next request of a member, as only that can open it. If nobody can any more, they stay in
+it, encrypted, until the project is deleted.
 
 What it does not protect from:
 
