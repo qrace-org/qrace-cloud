@@ -12,6 +12,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: Run warns when the storage of a project is full, with a link to ask for more. Before, a file then ran without a version
   and nothing said so.
 - **Pages**: the button Circuit in Run shows the circuit of a file beside it, drawn again as one types. It is drawn in the browser.
+- **Runner**: a new simulated chip takes pulse-level jobs. Before, it refused them until its operator set pulse limits.
 - **Cloud**, **Pages**: one sets a passphrase in Settings, and comes back with a recovery code if it is lost. It is for encrypted projects,
   which are still to come, and encrypts nothing yet.
 - **Cloud**, **Pages**: the files of an encrypted project are stored so that only its members can open them, and one who has left opens

@@ -14,10 +14,12 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::process::Command;
 
+use qrace_runner::libs::circuits::defcals::add_pulse_calibration;
 use qrace_runner::libs::config;
 use qrace_runner::libs::config::device_parameters::{
-    ChipConfig, Device, DeviceCalibration, GeneralConfig, PhaseDirection, RunnerConfig,
+    ChipConfig, Device, DeviceCalibration, FrameKind, GeneralConfig, PhaseDirection, RunnerConfig,
     SimulatorConfig,
 };
 use serde_json::{Value, json};
@@ -123,6 +125,36 @@ fn qubits_out_of_the_order_of_their_numbers_are_refused() {
             .contains("not in the order of their numbers"),
         "{error}"
     );
+}
+
+#[test]
+fn a_new_simulated_chip_takes_pulses_on_all_its_frames() {
+    let folder = tempfile::tempdir().unwrap();
+    let share = folder.path().join("share");
+    let status = Command::new("sh")
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/pkg/share.sh"))
+        .arg(&share)
+        .status()
+        .unwrap();
+    assert!(status.success());
+
+    for (settings, seed, frames) in [
+        ("runner_config.simq1.toml", "sim_1q.seed.toml", 2),
+        ("runner_config.simq2.toml", "sim_2q.seed.toml", 5),
+    ] {
+        let examples = share.join("examples");
+        let config =
+            RunnerConfig::from_toml(&examples.join(settings), &examples.join(seed)).unwrap();
+
+        let calibration = DeviceCalibration::from_config(&config).unwrap();
+        let calibration = add_pulse_calibration(calibration, &config, None).unwrap();
+
+        assert_eq!(calibration.frames.unwrap().len(), frames, "{settings}");
+        let limits = config.pulse_limits.unwrap();
+        for kind in [FrameKind::Drive, FrameKind::Readout, FrameKind::Coupler] {
+            assert_eq!(limits.max_amplitude[&kind], 1.0);
+        }
+    }
 }
 
 /// The config of the simulated device of two qubits with the device config's values set

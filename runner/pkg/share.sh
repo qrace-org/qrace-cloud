@@ -29,9 +29,13 @@ mkdir -p "$folder/examples"
 install -m 0755 pkg/provision.sh "$folder/"
 install -m 0644 examples/env.example "$folder/"
 install -m 0644 examples/*.example.* \
-	tests/fixtures/runner_config.simq1.toml tests/fixtures/runner_config.simq2.toml \
 	tests/fixtures/sim_1q.seed.toml tests/fixtures/sim_2q.seed.toml \
 	tests/fixtures/dummy-hardware-config.json tests/fixtures/dummy-instruments.yml \
 	tests/fixtures/chip_calib_device_config.toml tests/fixtures/chip_node_config.toml \
 	tests/fixtures/dummy_spi_config.calib.toml \
 	"$folder/examples/"
+for chip in simq1 simq2; do
+	cat "tests/fixtures/runner_config.$chip.toml" examples/pulse_limits.simulated.toml \
+		> "$folder/examples/runner_config.$chip.toml"
+	chmod 0644 "$folder/examples/runner_config.$chip.toml"
+done
