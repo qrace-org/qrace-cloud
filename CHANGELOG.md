@@ -6,6 +6,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+### Added
+
+- **Cloud**: the members of a project keep circuits as files, in folders, up to `max_project_file_bytes` together. Several may
+  write in one file at once. Before, a circuit was kept in its jobs only.
+
 ## [2027.1.0-rc.3] - 2027-01-01
 
 ### Changed

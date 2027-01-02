@@ -32,6 +32,7 @@ use utoipa::ToSchema;
 
 use super::Shared;
 use super::caller::Caller;
+use super::files::Selection;
 use crate::error::{ApiError, ErrorBody};
 use crate::services::devices::DeviceError;
 use crate::services::jobs::JobNews;
@@ -59,6 +60,25 @@ pub enum Change {
     /// A project that one is a member of, or was until now: what it is, or who is in it.
     Project {
         id: String,
+    },
+    /// A file of a project that one is a member of.
+    File {
+        project_id: String,
+        /// Left out if several have changed.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        id: Option<String>,
+    },
+    /// Someone writes in a file of a project that one is a member of. This one is all there is to know of it.
+    Cursor {
+        project_id: String,
+        file_id: String,
+        /// The name of their open page.
+        client_id: String,
+        /// Who it is.
+        email: String,
+        /// Left out if they have closed the file.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        selection: Option<Selection>,
     },
     /// A booking of a device was made, changed or cancelled, or a user was deleted who may have had some.
     Booking {
@@ -167,9 +187,16 @@ impl Default for Watchers {
 impl Shared {
     /// Tells the members of a project who look that it has changed.
     pub async fn tell_members(&self, project_id: &str) -> Result<(), ApiError> {
+        let id = project_id.to_owned();
+        self.tell_members_of(project_id, Change::Project { id })
+            .await
+    }
+
+    /// Tells the members of a project who look of something in it.
+    pub async fn tell_members_of(&self, project_id: &str, change: Change) -> Result<(), ApiError> {
         let members = self.projects.list_members(project_id).await?;
         let user_ids = members.into_iter().map(|user| user.id).collect();
-        self.watchers.tell_of_project(project_id, user_ids);
+        self.watchers.tell(Some(user_ids), change);
         Ok(())
     }
 

@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -92,7 +91,8 @@ function Policy({ info }: { info: PrivacyInfo }) {
         <p>
           Administrators see your email, projects, jobs and bookings. Members of
           your projects see your email, and so does whoever may decide on your
-          requests, or on those that you decide on.
+          requests, or on those that you decide on. Members also see the files
+          of the project, and where you write in them.
         </p>
         <p>
           The computers that run the chips receive your jobs and bookings with
@@ -151,6 +151,10 @@ function Collected() {
           they ran.
         </li>
         <li>
+          <b>Files:</b> the circuits that you keep in projects, and who changed
+          each last.
+        </li>
+        <li>
           <b>Notifications:</b> what we told you, what you have read of it, and
           what you want no email about.
         </li>
@@ -159,8 +163,8 @@ function Collected() {
           requests, chips or for other users, and when.
         </li>
         <li>
-          <b>Logs:</b> the IP address, time and page of each request, and the IDs
-          of users and jobs that had a fault.
+          <b>Logs:</b> the IP address, time and page of each request, and the
+          IDs of users and jobs that had a fault.
         </li>
       </ul>
     </Section>
@@ -203,7 +207,7 @@ function Retention({ info }: { info: PrivacyInfo }) {
       "Account",
       formatEnd("you delete it", unused_account_days, "you were last active"),
     ],
-    ["Projects and tokens", "Until they are deleted"],
+    ["Projects, files and tokens", "Until they are deleted"],
     [
       "Bookings",
       formatEnd(
@@ -223,7 +227,11 @@ function Retention({ info }: { info: PrivacyInfo }) {
     ],
     [
       "Notifications",
-      formatEnd("you delete your account", retention.notice_days, "you got them"),
+      formatEnd(
+        "you delete your account",
+        retention.notice_days,
+        "you got them",
+      ),
     ],
     ["Record of changes", formatDays(retention.audit_days)],
     ...(log_days ? [["Logs", formatDays(log_days)]] : []),
@@ -240,10 +248,12 @@ function Retention({ info }: { info: PrivacyInfo }) {
         </p>
       )}
       <p>
-        If you delete your account, your personal project, tokens, jobs,
-        requests and notifications go with it. Other projects that you own need
-        another owner first, or have to be deleted. The record of changes and the
-        logs keep your user ID for their time, without your email.
+        If you delete your account, your personal project with its files, your
+        tokens, jobs, requests and notifications go with it. What you wrote in
+        the files of other projects stays, without your name. Other projects
+        that you own need another owner first, or have to be deleted. The record
+        of changes and the logs keep your user ID for their time, without your
+        email.
       </p>
       <p>
         The computers that run the chips keep copies of your jobs{" "}

@@ -25,6 +25,7 @@ use utoipa::ToSchema;
 use super::Shared;
 use super::bookings::Booking;
 use super::caller::{Admin, Browser, Caller, SignedIn};
+use super::files::OpenFile;
 use super::jobs::Job;
 use super::notices::{Notice, NoticeKind};
 use super::projects::Project;
@@ -37,6 +38,7 @@ use crate::libs::db::DbError;
 use crate::libs::db::time::from_millis;
 use crate::services::accounts::RequestFilter;
 use crate::services::devices::{Device, Properties};
+use crate::services::files;
 use crate::services::jobs::{Data, JobFilter};
 
 /// Who is responsible for what the cloud holds about people, and how long it holds it.
@@ -89,6 +91,8 @@ pub struct PersonalData {
     sessions_end_at: Vec<DateTime<Utc>>,
     /// Those that they are a member of.
     projects: Vec<Project>,
+    /// Those of their own project, and those of others that they changed last.
+    files: Vec<ProjectFile>,
     tokens: Vec<Token>,
     jobs: Vec<Job>,
     /// Those that are over too, as long as the runner of the device keeps them.
@@ -101,6 +105,14 @@ pub struct PersonalData {
     refused_mail: Vec<NoticeKind>,
     /// What they have changed for others or in projects.
     changes: Vec<Change>,
+}
+
+/// A file, and the project that it is in.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ProjectFile {
+    project_id: String,
+    #[serde(flatten)]
+    file: OpenFile,
 }
 
 /// The bookings of a device.
@@ -127,6 +139,15 @@ pub struct Change {
     action: String,
     /// What it was done to.
     subject: String,
+}
+
+impl From<files::OpenFile> for ProjectFile {
+    fn from(open: files::OpenFile) -> Self {
+        Self {
+            project_id: open.file.project_id.clone(),
+            file: open.into(),
+        }
+    }
 }
 
 /// Says who is responsible for what the cloud holds about people, and how long it holds it.
@@ -197,6 +218,7 @@ pub async fn get_my_data(
             .collect(),
         sessions_end_at: shared.sessions.list_ends(id).await?,
         projects: convert(shared.projects.list(Some(id), 0, ALL).await?),
+        files: convert(shared.files.list_of_user(id).await?),
         tokens: convert(shared.tokens.list(&user, 0, ALL).await?),
         jobs: jobs.into_iter().map(|job| shared.show(job)).collect(),
         bookings,

@@ -25,6 +25,26 @@ no port and its network stays closed. Circuits and results pass through the clou
 - A **token** of a user is for one project: it runs its jobs, and sees the devices and their bookings. One that is for no
   project does what its user may do, for scripts, and its jobs name their project. Neither makes other tokens.
 
+## Files
+
+The members of a project keep circuits as files, at `/api/v1/projects/<project>/files`. Only members see them: an administrator
+who is none does not. A path has the folders in it, as `pairs/bell.qasm`, so a folder is there as long as a file is in it. A
+project has at most 1000 files of 1 MiB, and `limits.max_project_file_bytes` for all of them.
+
+Several may write in a file at once, and the cloud puts their changes in order. A file has a `revision`, the number of changes it
+has had. Whoever changes it says to which revision:
+
+1. They send their changes to `POST …/files/<file>/changes`. If the file has that revision still, they are made.
+2. If not, the answer is the status 409. They get what the others changed from `GET …/changes?since=<revision>`, make their own fit
+   that, and send them again.
+
+A change is written as CodeMirror, the editor of the pages, has it: `[3, [1, "b"], 2]` keeps three letters, puts `b` in place of one,
+and keeps two. The pages leave the fitting to its package `@codemirror/collab`. A program that wants to write a whole file puts it at
+`…/files/<file>/content`, and the cloud finds out what has changed. The changes are kept for a day at most, and the last 2000 of a
+project. One who was away for longer gets the status 410, and opens the file anew.
+
+Where each one's cursor is goes through `…/files/<file>/cursor` to the others, and is not kept.
+
 ## Devices
 
 The runner of a device opens two kinds of WebSockets:
@@ -126,6 +146,8 @@ only what to ask for again, so nothing is shown there that the one who listens m
 | `notice` | There is a new notice, or one was read, taken back or is over | The one it is for |
 | `device` | The device `name`, or its calibration | Everyone |
 | `project` | The project `id`, such as its name, its time or who is in it. Not that a job took time from it | Its members, and one who was until now |
+| `file` | The file `id` of the project `project_id`, or several without an `id` | The members of the project |
+| `cursor` | Where `email` writes in the file `file_id`. The event has all there is: nothing is to be asked for | The members of the project |
 | `queue` | How many jobs wait for the device `device`. The cloud looks every five seconds | Everyone |
 | `booking` | The bookings of the device `device`, by one that was made, changed or cancelled here, or by a user who was deleted. Not by one that its runner takes from elsewhere | Everyone |
 | `everything` | So much at once that some of it is not told | |
@@ -137,8 +159,8 @@ long it holds things. Its pages make the policy of it. A new kind of data about 
 all of it about themselves at `/api/v1/me/data`, and deletes it with `DELETE /api/v1/me`, in a browser only. Their bookings come
 from the devices, and `missing_devices` names those that did not answer. An administrator can delete a user too.
 
-Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs, and all else that has
-their name. Each device is asked to forget them as well: it cancels their jobs that have not ended and deletes their bookings
+Who is deleted is shut out first. Then go their jobs with the files, the project that is only theirs with the circuits in it, and
+all else that has their name. What they wrote in the files of other projects stays, without their name. Each device is asked to forget them as well: it cancels their jobs that have not ended and deletes their bookings
 to come. What it has of the others stays without their name until it deletes them by its own settings, after 14 days unless
 its operators chose otherwise. A device that is offline is asked when it is back. Whatever breaks off is done again within the hour.
 

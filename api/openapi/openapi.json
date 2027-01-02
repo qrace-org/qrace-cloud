@@ -3108,6 +3108,665 @@
         }
       }
     },
+    "/projects/{id}/files": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Lists the files of a project that one is a member of.",
+        "operationId": "list_files",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Creates a file. Its name ends in `.qasm`.",
+        "operationId": "create_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Deletes a folder with all that is in it.",
+        "operationId": "delete_folder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "description": "Its path, as `bell` or `bell/pairs`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gives a folder another path, with all that is in it.",
+        "operationId": "rename_folder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Renamed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/{file_id}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gets a file with its content.",
+        "operationId": "get_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenFile"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Deletes a file.",
+        "operationId": "delete_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Gives a file another path.",
+        "operationId": "rename_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/{file_id}/changes": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Lists the changes to a file since a revision, the oldest first. Those of a day ago may be gone.",
+        "operationId": "list_file_changes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FileChange"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "They are not kept any more: get the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Changes a file that others may write in too. It is refused if the file has changed since `revision`: then get the changes\nof the others, and make one's own fit them.",
+        "operationId": "change_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/{file_id}/content": {
+      "put": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Puts something else in a file. Whoever writes in it sees it change.",
+        "operationId": "replace_content",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{id}/files/{file_id}/cursor": {
+      "post": {
+        "tags": [
+          "files"
+        ],
+        "summary": "Shows the others who have a file open where one writes in it. Nothing of it is kept.",
+        "operationId": "show_cursor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CursorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Shown"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/projects/{id}/members": {
       "get": {
         "tags": [
@@ -4569,6 +5228,76 @@
           },
           {
             "type": "object",
+            "description": "A file of a project that one is a member of.",
+            "required": [
+              "project_id",
+              "kind"
+            ],
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Left out if several have changed."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "file"
+                ]
+              },
+              "project_id": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Someone writes in a file of a project that one is a member of. This one is all there is to know of it.",
+            "required": [
+              "project_id",
+              "file_id",
+              "client_id",
+              "email",
+              "kind"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "description": "The name of their open page."
+              },
+              "email": {
+                "type": "string",
+                "description": "Who it is."
+              },
+              "file_id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "cursor"
+                ]
+              },
+              "project_id": {
+                "type": "string"
+              },
+              "selection": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Selection",
+                    "description": "Left out if they have closed the file."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "A booking of a device was made, changed or cancelled, or a user was deleted who may have had some.",
             "required": [
               "device",
@@ -4714,6 +5443,31 @@
           }
         ],
         "description": "A token, with the secret that is shown this once."
+      },
+      "CursorBody": {
+        "type": "object",
+        "description": "Where someone writes in a file.",
+        "required": [
+          "client_id"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The name of their open page."
+          },
+          "selection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Selection",
+                "description": "Left out if they have closed the file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Decision": {
         "type": "object",
@@ -4947,6 +5701,167 @@
             }
           }
         }
+      },
+      "File": {
+        "type": "object",
+        "description": "A circuit in OpenQASM 3 that the members of a project write together.",
+        "required": [
+          "id",
+          "path",
+          "bytes",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The length of its content."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "With its folders, as `bell/pair.qasm`. A folder is there as long as a file is in it."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many changes its content has had."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When its content last changed."
+          }
+        }
+      },
+      "FileChange": {
+        "type": "object",
+        "description": "A change to a file.",
+        "required": [
+          "client_id",
+          "change"
+        ],
+        "properties": {
+          "change": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The JSON of a `ChangeSet` of CodeMirror."
+          },
+          "client_id": {
+            "type": "string"
+          }
+        }
+      },
+      "FileChanges": {
+        "type": "object",
+        "description": "Changes to a file, one after the other.",
+        "required": [
+          "client_id",
+          "revision",
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "description": "Each as the JSON of a `ChangeSet` of CodeMirror: `[3, [1, \"b\"], 2]` keeps three letters, puts `b` in place of one, and\nkeeps two."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "A name for the open page that they were made in, by which it finds its own among those of others."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "That of the file which they were made to."
+          }
+        },
+        "additionalProperties": false
+      },
+      "FileContent": {
+        "type": "object",
+        "description": "What is to be in a file, in place of all that is there.",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FileList": {
+        "type": "object",
+        "description": "The files of a project.",
+        "required": [
+          "files",
+          "used_bytes",
+          "max_bytes"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "description": "By path."
+          },
+          "max_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many they may have together."
+          },
+          "used_bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FilePatch": {
+        "type": "object",
+        "description": "Another path for a file, which may be in another folder.",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FolderPatch": {
+        "type": "object",
+        "description": "Another path for a folder.",
+        "required": [
+          "folder",
+          "path"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "FoundValue": {
         "type": "object",
@@ -5521,6 +6436,22 @@
         },
         "additionalProperties": false
       },
+      "NewFileBody": {
+        "type": "object",
+        "description": "A file to be.",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "NewJobBody": {
         "type": "object",
         "description": "A job to be.",
@@ -5708,6 +6639,25 @@
           "account",
           "announcement"
         ]
+      },
+      "OpenFile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "object",
+            "required": [
+              "content"
+            ],
+            "properties": {
+              "content": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A file with its content."
       },
       "Page_Booking": {
         "type": "object",
@@ -6467,6 +7417,7 @@
           "logins",
           "sessions_end_at",
           "projects",
+          "files",
           "tokens",
           "jobs",
           "bookings",
@@ -6490,6 +7441,13 @@
               "$ref": "#/components/schemas/Change"
             },
             "description": "What they have changed for others or in projects."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectFile"
+            },
+            "description": "Those of their own project, and those of others that they changed last."
           },
           "jobs": {
             "type": "array",
@@ -6683,6 +7641,25 @@
             "description": "The time left on the devices, which its last job may have made negative."
           }
         }
+      },
+      "ProjectFile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OpenFile"
+          },
+          {
+            "type": "object",
+            "required": [
+              "project_id"
+            ],
+            "properties": {
+              "project_id": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "description": "A file, and the project that it is in."
       },
       "ProjectName": {
         "type": "object",
@@ -7415,6 +8392,28 @@
           }
         },
         "additionalProperties": false
+      },
+      "Selection": {
+        "type": "object",
+        "description": "What is selected in a file, in letters from its start as JavaScript counts them. Both are the same at a cursor.",
+        "required": [
+          "anchor",
+          "head"
+        ],
+        "properties": {
+          "anchor": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Where the selection began.",
+            "minimum": 0
+          },
+          "head": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Where it has come to.",
+            "minimum": 0
+          }
+        }
       },
       "Setting": {
         "type": "object",

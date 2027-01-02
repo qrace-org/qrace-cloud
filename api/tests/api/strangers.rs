@@ -79,6 +79,8 @@ async fn what_is_one_persons_is_not_there_for_another() {
     };
     let new = json!({"device": "loke", "project_id": project});
     let job = create("/api/v1/jobs", new, "job_id").await;
+    let new = json!({"path": "pairs/bell.qasm"});
+    let file = create(&format!("/api/v1/projects/{project}/files"), new, "id").await;
     let wish = json!({"kind": "pulses", "project_id": project});
     let new = json!({"wish": wish, "reason": "Please."});
     let request = create("/api/v1/requests", new, "id").await;
@@ -102,15 +104,14 @@ async fn what_is_one_persons_is_not_there_for_another() {
         if !path.contains("{id}") {
             continue;
         }
-        let body = match path.rsplit('/').next().unwrap() {
-            "decision" => json!({"is_granted": true}),
-            "members" => json!({"email": "eve@example.com"}),
-            _ => json!({}),
-        };
-        let filled = path.replace("{id}", id).replace("{user_id}", &ada_id);
+        let filled = path
+            .replace("{id}", id)
+            .replace("{user_id}", &ada_id)
+            .replace("{file_id}", &file);
         for method in methods.as_object().unwrap().keys() {
             let method: Method = method.to_uppercase().parse().unwrap();
-            let filled = format!("/api/v1{filled}");
+            let body = write_body(path, &method);
+            let filled = format!("/api/v1{filled}?folder=pairs&since=0");
             let answer = eve.change(method.clone(), &filled, &body).await;
             let is_for_administrators = ["/users/{id}", "/notices/{id}"].contains(&path.as_str());
             let expected = if is_for_administrators {
@@ -123,6 +124,21 @@ async fn what_is_one_persons_is_not_there_for_another() {
         }
     }
     assert!(count >= 18, "{count} routes were asked");
+}
+
+/// What a route asks for, so that it is not the request that is refused.
+fn write_body(path: &str, method: &Method) -> Value {
+    let name = path.rsplit('/').next().unwrap();
+    match (name, method) {
+        ("files", &Method::PATCH) => json!({"folder": "pairs", "path": "triples"}),
+        ("files" | "{file_id}", _) => json!({"path": "bell.qasm"}),
+        ("content", _) => json!({"content": ""}),
+        ("changes", _) => json!({"client_id": "a", "revision": 0, "changes": []}),
+        ("cursor", _) => json!({"client_id": "a"}),
+        ("decision", _) => json!({"is_granted": true}),
+        ("members", _) => json!({"email": "eve@example.com"}),
+        _ => json!({}),
+    }
 }
 
 fn read_text(value: &Value) -> String {

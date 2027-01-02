@@ -44,6 +44,8 @@ max_data_bytes = 1073741824
 open_jobs_per_project = 100
 # For the files of all its jobs. A project that has more gets no further job until some are deleted.
 max_project_bytes = 10737418240
+# For the circuits that its members keep as files.
+max_project_file_bytes = 20971520
 # How far ahead a device can be booked.
 max_booking_days = 30
 

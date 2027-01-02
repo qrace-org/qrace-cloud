@@ -76,7 +76,8 @@ server at `127.0.0.1`. Without `[mail]`, people read it on the cloud's pages onl
 ## Limits
 
 `[limits]` keeps one user from taking the cloud from the others: the requests of an address, the sizes of files, the jobs that a
-project has waiting, `max_project_bytes` for all that its jobs keep here, and `max_booking_days` for how far ahead a device
+project has waiting, `max_project_bytes` for all that its jobs keep here, `max_project_file_bytes` for the circuits that its members keep as files, and
+`max_booking_days` for how far ahead a device
 can be booked. The runner of a device has [rules of its own](../runner/booking_and_queuing.md) for how long a booking is
 and how many a user has a day.
 

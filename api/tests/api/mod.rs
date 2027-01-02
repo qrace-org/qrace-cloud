@@ -15,6 +15,7 @@
 mod accounts;
 mod devices;
 mod events;
+mod files;
 mod jobs;
 mod logins;
 mod openapi;

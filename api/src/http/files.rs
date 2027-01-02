@@ -1,0 +1,493 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2027
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! The files of projects, for their members.
+
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+
+use super::Shared;
+use super::body::{Body, check_length};
+use super::caller::Caller;
+use super::events::Change;
+use crate::error::{ApiError, ErrorBody};
+use crate::services::accounts::User;
+use crate::services::files::{self, NewChanges, NewFile, TextChange};
+
+const MAX_CLIENT_ID: usize = 100;
+
+/// A circuit in OpenQASM 3 that the members of a project write together.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct File {
+    id: String,
+    /// With its folders, as `bell/pair.qasm`. A folder is there as long as a file is in it.
+    path: String,
+    /// The length of its content.
+    bytes: i64,
+    /// How many changes its content has had.
+    revision: i64,
+    created_at: DateTime<Utc>,
+    /// When its content last changed.
+    updated_at: DateTime<Utc>,
+}
+
+/// A file with its content.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct OpenFile {
+    #[serde(flatten)]
+    file: File,
+    content: String,
+}
+
+/// The files of a project.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FileList {
+    /// By path.
+    files: Vec<File>,
+    used_bytes: i64,
+    /// How many they may have together.
+    max_bytes: i64,
+}
+
+/// A file to be.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewFileBody {
+    path: String,
+    #[serde(default)]
+    content: String,
+}
+
+/// Another path for a file, which may be in another folder.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FilePatch {
+    path: String,
+}
+
+/// Another path for a folder.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FolderPatch {
+    folder: String,
+    path: String,
+}
+
+/// A folder of a project.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Folder {
+    /// Its path, as `bell` or `bell/pairs`.
+    folder: String,
+}
+
+/// What is to be in a file, in place of all that is there.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileContent {
+    content: String,
+}
+
+/// Changes to a file, one after the other.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileChanges {
+    /// A name for the open page that they were made in, by which it finds its own among those of others.
+    client_id: String,
+    /// That of the file which they were made to.
+    revision: i64,
+    /// Each as the JSON of a `ChangeSet` of CodeMirror: `[3, [1, "b"], 2]` keeps three letters, puts `b` in place of one, and
+    /// keeps two.
+    #[schema(value_type = Vec<Vec<Object>>)]
+    changes: Vec<TextChange>,
+}
+
+/// A change to a file.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FileChange {
+    client_id: String,
+    /// The JSON of a `ChangeSet` of CodeMirror.
+    #[schema(value_type = Vec<Object>)]
+    change: TextChange,
+}
+
+/// The revision that someone has seen.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Since {
+    since: i64,
+}
+
+/// Where someone writes in a file.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CursorBody {
+    /// The name of their open page.
+    client_id: String,
+    /// Left out if they have closed the file.
+    selection: Option<Selection>,
+}
+
+/// What is selected in a file, in letters from its start as JavaScript counts them. Both are the same at a cursor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct Selection {
+    /// Where the selection began.
+    anchor: u32,
+    /// Where it has come to.
+    head: u32,
+}
+
+impl From<files::File> for File {
+    fn from(file: files::File) -> Self {
+        Self {
+            id: file.id,
+            path: file.path,
+            bytes: file.bytes,
+            revision: file.revision,
+            created_at: file.created_at,
+            updated_at: file.updated_at,
+        }
+    }
+}
+
+impl From<files::OpenFile> for OpenFile {
+    fn from(open: files::OpenFile) -> Self {
+        Self {
+            file: open.file.into(),
+            content: open.content,
+        }
+    }
+}
+
+impl From<files::Change> for FileChange {
+    fn from(change: files::Change) -> Self {
+        Self {
+            client_id: change.client_id,
+            change: change.change,
+        }
+    }
+}
+
+impl Shared {
+    /// Refuses whoever is no member of a project, also an administrator: what is in its files is not for them.
+    async fn check_member(&self, user: &User, project_id: &str) -> Result<(), ApiError> {
+        if self.projects.is_member(project_id, &user.id).await? {
+            return Ok(());
+        }
+        Err(ApiError::NotFound("project"))
+    }
+
+    /// Tells the members of a project who look that a file has changed, or several for `None`.
+    async fn tell_of_file(&self, project_id: &str, id: Option<&str>) {
+        let change = Change::File {
+            project_id: project_id.to_owned(),
+            id: id.map(str::to_owned),
+        };
+        Self::log_untold(self.tell_members_of(project_id, change).await);
+    }
+}
+
+/// Lists the files of a project that one is a member of.
+#[utoipa::path(
+    get,
+    path = "/projects/{id}/files",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project")),
+    responses((status = 200, body = FileList), (status = 401, body = ErrorBody), (status = 404, body = ErrorBody))
+)]
+pub async fn list_files(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(project_id): Path<String>,
+) -> Result<Json<FileList>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let files = shared.files.list(&project_id).await?;
+    Ok(Json(FileList {
+        files: files.into_iter().map(File::from).collect(),
+        used_bytes: shared.files.count_bytes(&project_id).await?,
+        max_bytes: shared.config.limits.max_project_file_bytes,
+    }))
+}
+
+/// Creates a file. Its name ends in `.qasm`.
+#[utoipa::path(
+    post,
+    path = "/projects/{id}/files",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project")),
+    request_body = NewFileBody,
+    responses(
+        (status = 201, body = File),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn create_file(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(project_id): Path<String>,
+    Body(new): Body<NewFileBody>,
+) -> Result<(StatusCode, Json<File>), ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let new = NewFile {
+        project_id: &project_id,
+        user_id: &caller.user.id,
+        path: &new.path,
+        content: &new.content,
+    };
+    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let file = shared.files.create(&new, max_bytes).await?;
+    shared.tell_of_file(&project_id, Some(&file.id)).await;
+    Ok((StatusCode::CREATED, Json(file.into())))
+}
+
+/// Gives a folder another path, with all that is in it.
+#[utoipa::path(
+    patch,
+    path = "/projects/{id}/files",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project")),
+    request_body = FolderPatch,
+    responses(
+        (status = 204, description = "Renamed"),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn rename_folder(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(project_id): Path<String>,
+    Body(patch): Body<FolderPatch>,
+) -> Result<StatusCode, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    shared
+        .files
+        .rename_folder(&project_id, &patch.folder, &patch.path)
+        .await?;
+    shared.tell_of_file(&project_id, None).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Deletes a folder with all that is in it.
+#[utoipa::path(
+    delete,
+    path = "/projects/{id}/files",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), Folder),
+    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody))
+)]
+pub async fn delete_folder(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path(project_id): Path<String>,
+    Query(Folder { folder }): Query<Folder>,
+) -> Result<StatusCode, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    shared.files.delete_folder(&project_id, &folder).await?;
+    let subject = format!("{project_id} {folder}");
+    shared.note(&caller.user, "delete-folder", &subject).await?;
+    shared.tell_of_file(&project_id, None).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Gets a file with its content.
+#[utoipa::path(
+    get,
+    path = "/projects/{id}/files/{file_id}",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    responses((status = 200, body = OpenFile), (status = 404, body = ErrorBody))
+)]
+pub async fn get_file(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+) -> Result<Json<OpenFile>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    Ok(Json(shared.files.get(&project_id, &id).await?.into()))
+}
+
+/// Gives a file another path.
+#[utoipa::path(
+    patch,
+    path = "/projects/{id}/files/{file_id}",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    request_body = FilePatch,
+    responses(
+        (status = 200, body = File),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn rename_file(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+    Body(patch): Body<FilePatch>,
+) -> Result<Json<File>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let file = shared.files.rename(&project_id, &id, &patch.path).await?;
+    shared.tell_of_file(&project_id, Some(&id)).await;
+    Ok(Json(file.into()))
+}
+
+/// Deletes a file.
+#[utoipa::path(
+    delete,
+    path = "/projects/{id}/files/{file_id}",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    responses((status = 204, description = "Deleted"), (status = 404, body = ErrorBody))
+)]
+pub async fn delete_file(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let file = shared.files.delete(&project_id, &id).await?;
+    let subject = format!("{project_id} {}", file.path);
+    shared.note(&caller.user, "delete-file", &subject).await?;
+    shared.tell_of_file(&project_id, Some(&id)).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Puts something else in a file. Whoever writes in it sees it change.
+#[utoipa::path(
+    put,
+    path = "/projects/{id}/files/{file_id}/content",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    request_body = FileContent,
+    responses(
+        (status = 200, body = File),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn replace_content(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+    Body(new): Body<FileContent>,
+) -> Result<Json<File>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let file = shared
+        .files
+        .replace(&project_id, &id, &caller.user.id, &new.content, max_bytes)
+        .await?;
+    shared.tell_of_file(&project_id, Some(&id)).await;
+    Ok(Json(file.into()))
+}
+
+/// Lists the changes to a file since a revision, the oldest first. Those of a day ago may be gone.
+#[utoipa::path(
+    get,
+    path = "/projects/{id}/files/{file_id}/changes",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path), Since),
+    responses(
+        (status = 200, body = Vec<FileChange>),
+        (status = 404, body = ErrorBody),
+        (status = 410, description = "They are not kept any more: get the file", body = ErrorBody),
+    )
+)]
+pub async fn list_file_changes(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+    Query(Since { since }): Query<Since>,
+) -> Result<Json<Vec<FileChange>>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    let changes = shared.files.list_changes(&project_id, &id, since).await?;
+    Ok(Json(changes.into_iter().map(FileChange::from).collect()))
+}
+
+/// Changes a file that others may write in too. It is refused if the file has changed since `revision`: then get the changes
+/// of the others, and make one's own fit them.
+#[utoipa::path(
+    post,
+    path = "/projects/{id}/files/{file_id}/changes",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    request_body = FileChanges,
+    responses(
+        (status = 200, body = File),
+        (status = 404, body = ErrorBody),
+        (status = 409, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn change_file(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+    Body(new): Body<FileChanges>,
+) -> Result<Json<File>, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    check_length("client_id", &new.client_id, MAX_CLIENT_ID)?;
+    let changes = NewChanges {
+        user_id: &caller.user.id,
+        client_id: &new.client_id,
+        revision: new.revision,
+        changes: &new.changes,
+    };
+    let max_bytes = shared.config.limits.max_project_file_bytes;
+    let file = shared
+        .files
+        .change(&project_id, &id, &changes, max_bytes)
+        .await?;
+    shared.tell_of_file(&project_id, Some(&id)).await;
+    Ok(Json(file.into()))
+}
+
+/// Shows the others who have a file open where one writes in it. Nothing of it is kept.
+#[utoipa::path(
+    post,
+    path = "/projects/{id}/files/{file_id}/cursor",
+    tag = "files",
+    params(("id" = String, Path, description = "The id of the project"), ("file_id" = String, Path)),
+    request_body = CursorBody,
+    responses((status = 204, description = "Shown"), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody))
+)]
+pub async fn show_cursor(
+    State(shared): State<Arc<Shared>>,
+    caller: Caller,
+    Path((project_id, id)): Path<(String, String)>,
+    Body(cursor): Body<CursorBody>,
+) -> Result<StatusCode, ApiError> {
+    shared.check_member(&caller.user, &project_id).await?;
+    check_length("client_id", &cursor.client_id, MAX_CLIENT_ID)?;
+    shared.files.check_exists(&project_id, &id).await?;
+    let change = Change::Cursor {
+        project_id: project_id.clone(),
+        file_id: id,
+        client_id: cursor.client_id,
+        email: caller.user.email,
+        selection: cursor.selection,
+    };
+    shared.tell_members_of(&project_id, change).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

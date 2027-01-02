@@ -107,6 +107,8 @@ pub struct Limits {
     /// What the files of a project's jobs may have together, in bytes. One that has more gets no further job until some are
     /// deleted.
     pub max_project_bytes: i64,
+    /// What the files that the members of a project write may have together, in bytes.
+    pub max_project_file_bytes: i64,
     /// How far ahead a device can be booked, in days.
     pub max_booking_days: u32,
 }
@@ -304,6 +306,7 @@ impl Default for Limits {
             file_seconds: 600,
             open_jobs_per_project: 100,
             max_project_bytes: 10 * 1024 * 1024 * 1024,
+            max_project_file_bytes: 20 * 1024 * 1024,
             max_booking_days: 30,
         }
     }

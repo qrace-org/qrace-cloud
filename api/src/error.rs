@@ -23,6 +23,7 @@ use utoipa::ToSchema;
 use crate::libs::db::DbError;
 use crate::services::accounts::AccountError;
 use crate::services::devices::{DeviceError, Fault};
+use crate::services::files::FileError;
 use crate::services::jobs::JobError;
 use crate::services::notices::NoticeError;
 
@@ -40,6 +41,9 @@ pub enum ApiError {
     /// It cannot be done as things are.
     #[error("{0}")]
     Conflict(String),
+    /// What it asks for was there once.
+    #[error("{0}")]
+    Gone(String),
     /// What it asks for makes no sense.
     #[error("{0}")]
     Invalid(String),
@@ -157,6 +161,20 @@ impl From<JobError> for ApiError {
     }
 }
 
+impl From<FileError> for ApiError {
+    fn from(error: FileError) -> Self {
+        match error {
+            FileError::NotFound("file") => Self::NotFound("such file"),
+            FileError::NotFound("folder") => Self::NotFound("such folder"),
+            FileError::NotFound(what) => Self::NotFound(what),
+            FileError::Invalid(reason) => Self::Invalid(reason),
+            FileError::Conflict(reason) => Self::Conflict(reason),
+            FileError::Gone => Self::Gone(error.to_string()),
+            FileError::Database(error) => error.into(),
+        }
+    }
+}
+
 impl From<NoticeError> for ApiError {
     fn from(error: NoticeError) -> Self {
         match error {
@@ -173,6 +191,7 @@ impl IntoResponse for ApiError {
             Self::Unknown => StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => StatusCode::FORBIDDEN,
             Self::Conflict(_) => StatusCode::CONFLICT,
+            Self::Gone(_) => StatusCode::GONE,
             Self::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::Rejected(status, _) | Self::Faulty(status, _) => status,
             Self::BadGateway(_) => StatusCode::BAD_GATEWAY,

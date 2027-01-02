@@ -14,5 +14,6 @@
 
 pub mod accounts;
 pub mod devices;
+pub mod files;
 pub mod jobs;
 pub mod notices;

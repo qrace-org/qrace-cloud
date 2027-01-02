@@ -1,0 +1,319 @@
+// This code is part of qrace.
+//
+// (C) Copyright Chalmers Next Labs AB 2027
+//
+// This code is licensed under the Apache License, Version 2.0. You may
+// obtain a copy of this license in the LICENSE file in the root directory
+// of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+//
+// Any modifications or derivative works of this code must retain this
+// copyright notice, and modified files need to carry a notice indicating
+// that they have been altered from the originals.
+
+//! The files of projects.
+
+use std::time::Duration;
+
+use axum::http::{Method, StatusCode};
+use futures_util::StreamExt;
+use serde_json::{Value, json};
+
+use crate::utils::browser::{Browser, SharedCloud, read_change, watch};
+use crate::utils::cloud::Answer;
+
+const BELL: &str = "OPENQASM 3.0;\nqubit[2] q;\n";
+
+/// The files of the project that someone has to themselves.
+struct Folder<'a> {
+    browser: &'a Browser<'a>,
+    path: String,
+}
+
+impl<'a> Folder<'a> {
+    async fn open(browser: &'a Browser<'a>) -> Self {
+        let projects = browser.get("/api/v1/projects").await.json();
+        let id = projects["data"][0]["id"].as_str().unwrap();
+        Self::open_of(browser, id)
+    }
+
+    fn open_of(browser: &'a Browser<'a>, project_id: &str) -> Self {
+        let path = format!("/api/v1/projects/{project_id}/files");
+        Self { browser, path }
+    }
+
+    async fn ask(&self, method: Method, rest: &str, body: Value) -> Answer {
+        let path = format!("{}{rest}", self.path);
+        self.browser.change(method, &path, &body).await
+    }
+
+    async fn add(&self, path: &str, content: &str) -> Answer {
+        let new = json!({"path": path, "content": content});
+        self.ask(Method::POST, "", new).await
+    }
+
+    /// Adds a file, and gives the part of its address after that of the folder.
+    async fn add_file(&self, path: &str, content: &str) -> String {
+        let answer = self.add(path, content).await;
+        assert_eq!(answer.status, StatusCode::CREATED, "{}", answer.body);
+        format!("/{}", answer.json()["id"].as_str().unwrap())
+    }
+
+    async fn read(&self, file: &str) -> Value {
+        self.browser
+            .get(&format!("{}{file}", self.path))
+            .await
+            .json()
+    }
+
+    async fn list_paths(&self) -> Vec<String> {
+        let list = self.read("").await;
+        let files = list["files"].as_array().unwrap().iter();
+        files
+            .map(|file| file["path"].as_str().unwrap().to_owned())
+            .collect()
+    }
+}
+
+/// A change by an open page to a revision of a file.
+fn write_change(client_id: &str, revision: i64, change: &Value) -> Value {
+    json!({"client_id": client_id, "revision": revision, "changes": [change]})
+}
+
+#[tokio::test]
+async fn a_file_is_kept_renamed_and_deleted() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", BELL).await;
+
+    let taken = folder.add("bell.qasm", "").await;
+    let no_circuit = folder.add("bell.py", "").await;
+    let path = json!({"path": "pairs/bell.qasm"});
+    let renamed = folder.ask(Method::PATCH, &bell, path).await;
+
+    assert_eq!(taken.status, StatusCode::CONFLICT, "{}", taken.body);
+    assert_eq!(no_circuit.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(renamed.json()["path"], "pairs/bell.qasm");
+    let file = folder.read(&bell).await;
+    assert_eq!(file["content"], BELL);
+    assert_eq!(folder.read("").await["used_bytes"], BELL.len());
+    let deleted = folder.ask(Method::DELETE, &bell, json!({})).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT);
+    assert!(folder.list_paths().await.is_empty());
+}
+
+#[tokio::test]
+async fn a_folder_is_renamed_and_deleted_with_what_is_in_it() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    for path in ["a/b/one.qasm", "a/two.qasm", "ab/three.qasm", "c/two.qasm"] {
+        folder.add_file(path, "").await;
+    }
+
+    let taken = json!({"folder": "a", "path": "c"});
+    let inside = json!({"folder": "a", "path": "a/b"});
+    for body in [taken, inside] {
+        let refused = folder.ask(Method::PATCH, "", body).await;
+        assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.body);
+    }
+    let renamed = json!({"folder": "a", "path": "d/e"});
+    let renamed = folder.ask(Method::PATCH, "", renamed).await;
+
+    assert_eq!(renamed.status, StatusCode::NO_CONTENT, "{}", renamed.body);
+    let paths = folder.list_paths().await;
+    let expected = [
+        "ab/three.qasm",
+        "c/two.qasm",
+        "d/e/b/one.qasm",
+        "d/e/two.qasm",
+    ];
+    assert_eq!(paths, expected);
+    folder.ask(Method::DELETE, "?folder=d", json!({})).await;
+    assert_eq!(folder.list_paths().await, ["ab/three.qasm", "c/two.qasm"]);
+    let missing = folder.ask(Method::DELETE, "?folder=d", json!({})).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn two_who_write_at_once_come_to_the_same_text() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let eve = shared.sign_in("eve").await;
+    let new = json!({"name": "Qubits", "owner_email": "ada@example.com"});
+    let project = root.change(Method::POST, "/api/v1/projects", &new).await;
+    let id = project.json()["id"].as_str().unwrap().to_owned();
+    let of_ada = Folder::open_of(&ada, &id);
+    let of_eve = Folder::open_of(&eve, &id);
+    let bell = of_ada.add_file("bell.qasm", "h q;").await;
+    let changes = format!("{bell}/changes");
+    let hers = write_change("eve's page", 0, &json!([4, [0, "", "y q;"]]));
+
+    let stranger = of_eve.ask(Method::POST, &changes, hers.clone()).await;
+    assert_eq!(stranger.status, StatusCode::NOT_FOUND);
+    let email = json!({"email": "eve@example.com"});
+    let members = format!("/api/v1/projects/{id}/members");
+    ada.change(Method::POST, &members, &email).await;
+    let own = write_change("ada's page", 0, &json!([[1, "x"], 3]));
+    of_ada.ask(Method::POST, &changes, own).await;
+
+    let late = of_eve.ask(Method::POST, &changes, hers).await;
+    assert_eq!(late.status, StatusCode::CONFLICT, "{}", late.body);
+    let missed = of_eve.read(&format!("{changes}?since=0")).await;
+    let expected = json!([{"client_id": "ada's page", "change": [[1, "x"], 3]}]);
+    assert_eq!(missed, expected);
+    let hers = write_change("eve's page", 1, &json!([4, [0, "", "y q;"]]));
+    let saved = of_eve.ask(Method::POST, &changes, hers).await;
+    assert_eq!(saved.json()["revision"], 2, "{}", saved.body);
+    assert_eq!(of_ada.read(&bell).await["content"], "x q;\ny q;");
+}
+
+#[tokio::test]
+async fn a_change_that_does_not_fit_changes_nothing() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    let changes = format!("{bell}/changes");
+
+    for change in [json!([3]), json!([4, [0, "\u{0}"]]), json!([4, [0, "\r"]])] {
+        let body = write_change("page", 0, &change);
+        let refused = folder.ask(Method::POST, &changes, body).await;
+        assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+    }
+    let file = folder.read(&bell).await;
+    assert_eq!(
+        (&file["content"], &file["revision"]),
+        (&json!("h q;"), &json!(0))
+    );
+}
+
+#[tokio::test]
+async fn a_program_puts_other_content_in_a_file() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    let content = json!({"content": "h q;\r\nx q;\r\n"});
+
+    folder
+        .ask(Method::PUT, &format!("{bell}/content"), content)
+        .await;
+
+    assert_eq!(folder.read(&bell).await["content"], "h q;\nx q;\n");
+    let changes = folder.read(&format!("{bell}/changes?since=0")).await;
+    assert_eq!(changes[0]["change"], json!([4, [0, "", "x q;", ""]]));
+}
+
+#[tokio::test]
+async fn a_project_has_no_more_bytes_than_it_may() {
+    let limit = "limits.max_project_file_bytes = 10\n";
+    let shared = SharedCloud::start_with(limit).await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let one = folder.add_file("one.qasm", "12345678").await;
+    let changes = format!("{one}/changes");
+
+    let too_large = folder.add("two.qasm", "123").await;
+    let too_long = write_change("page", 0, &json!([8, [0, "901"]]));
+    let too_long = folder.ask(Method::POST, &changes, too_long).await;
+    let fitting = write_change("page", 0, &json!([8, [0, "90"]]));
+    let fitting = folder.ask(Method::POST, &changes, fitting).await;
+
+    assert_eq!(too_large.status, StatusCode::CONFLICT);
+    assert_eq!(too_long.status, StatusCode::CONFLICT);
+    assert_eq!(fitting.status, StatusCode::OK, "{}", fitting.body);
+    let list = folder.read("").await;
+    assert_eq!(
+        (&list["used_bytes"], &list["max_bytes"]),
+        (&json!(10), &json!(10))
+    );
+}
+
+#[tokio::test]
+async fn an_administrator_who_is_no_member_reads_no_files() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+
+    assert_eq!(root.get(&folder.path).await.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn the_members_hear_what_changes_and_where_others_write() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let eve = shared.sign_in("eve").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    let address = shared.cloud.serve().await;
+    let mut of_ada = watch(address, &ada.cookie).await.bytes_stream();
+    let mut of_eve = watch(address, &eve.cookie).await.bytes_stream();
+
+    let selection = json!({"anchor": 1, "head": 3});
+    let cursor = json!({"client_id": "page", "selection": selection});
+    folder
+        .ask(Method::POST, &format!("{bell}/cursor"), cursor)
+        .await;
+    folder.ask(Method::DELETE, &bell, json!({})).await;
+
+    let shown = read_change(&of_ada.next().await.unwrap().unwrap());
+    assert_eq!(shown["kind"], "cursor");
+    assert_eq!(shown["email"], "ada@example.com");
+    assert_eq!(shown["selection"], selection);
+    let deleted = read_change(&of_ada.next().await.unwrap().unwrap());
+    assert_eq!(deleted["kind"], "file");
+    assert_eq!(deleted["id"], bell[1..]);
+    let nothing = tokio::time::timeout(Duration::from_millis(200), of_eve.next()).await;
+    assert!(nothing.is_err(), "{nothing:?}");
+}
+
+#[tokio::test]
+async fn files_are_in_the_data_of_their_writer_and_go_with_them() {
+    let shared = SharedCloud::start().await;
+    let root = shared.sign_in("root").await;
+    let ada = shared.sign_in("ada").await;
+    let new = json!({"name": "Qubits", "owner_email": "root@example.com"});
+    let project = root.change(Method::POST, "/api/v1/projects", &new).await;
+    let id = project.json()["id"].as_str().unwrap().to_owned();
+    let email = json!({"email": "ada@example.com"});
+    let members = format!("/api/v1/projects/{id}/members");
+    root.change(Method::POST, &members, &email).await;
+    let own = Folder::open(&ada).await;
+    own.add_file("own.qasm", BELL).await;
+    let common = Folder::open_of(&ada, &id);
+    common.add_file("common.qasm", "").await;
+
+    let data = ada.get("/api/v1/me/data").await.json();
+    let files = data["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2, "{files:?}");
+    assert_eq!(files[1]["path"], "own.qasm");
+    assert_eq!(files[1]["content"], BELL);
+    let gone = ada.change(Method::DELETE, "/api/v1/me", &json!({})).await;
+    assert_eq!(gone.status, StatusCode::NO_CONTENT, "{}", gone.body);
+    let kept = Folder::open_of(&root, &id).list_paths().await;
+    assert_eq!(kept, ["common.qasm"]);
+}
+
+#[tokio::test]
+async fn changes_of_a_day_ago_are_forgotten_and_the_file_stays() {
+    let shared = SharedCloud::start().await;
+    let ada = shared.sign_in("ada").await;
+    let folder = Folder::open(&ada).await;
+    let bell = folder.add_file("bell.qasm", "h q;").await;
+    let changes = format!("{bell}/changes");
+    let change = write_change("page", 0, &json!([[4, "x q;"]]));
+    folder.ask(Method::POST, &changes, change).await;
+    shared
+        .cloud
+        .run_sql("UPDATE file_changes SET created_at = created_at - 90000000")
+        .await;
+
+    shared.cloud.cloud.clean_up().await;
+
+    let missed = format!("{}{changes}?since=0", folder.path);
+    assert_eq!(ada.get(&missed).await.status, StatusCode::GONE);
+    assert_eq!(folder.read(&bell).await["content"], "x q;");
+}

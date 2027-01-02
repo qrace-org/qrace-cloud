@@ -728,6 +728,100 @@ export interface paths {
         patch: operations["change_project"];
         trace?: never;
     };
+    "/projects/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the files of a project that one is a member of. */
+        get: operations["list_files"];
+        put?: never;
+        /** Creates a file. Its name ends in `.qasm`. */
+        post: operations["create_file"];
+        /** Deletes a folder with all that is in it. */
+        delete: operations["delete_folder"];
+        options?: never;
+        head?: never;
+        /** Gives a folder another path, with all that is in it. */
+        patch: operations["rename_folder"];
+        trace?: never;
+    };
+    "/projects/{id}/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets a file with its content. */
+        get: operations["get_file"];
+        put?: never;
+        post?: never;
+        /** Deletes a file. */
+        delete: operations["delete_file"];
+        options?: never;
+        head?: never;
+        /** Gives a file another path. */
+        patch: operations["rename_file"];
+        trace?: never;
+    };
+    "/projects/{id}/files/{file_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the changes to a file since a revision, the oldest first. Those of a day ago may be gone. */
+        get: operations["list_file_changes"];
+        put?: never;
+        /**
+         * Changes a file that others may write in too. It is refused if the file has changed since `revision`: then get the changes
+         *     of the others, and make one's own fit them.
+         */
+        post: operations["change_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/files/{file_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts something else in a file. Whoever writes in it sees it change. */
+        put: operations["replace_content"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}/files/{file_id}/cursor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows the others who have a file open where one writes in it. Nothing of it is kept. */
+        post: operations["show_cursor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{id}/members": {
         parameters: {
             query?: never;
@@ -1134,6 +1228,22 @@ export interface components {
             /** @enum {string} */
             kind: "project";
         } | {
+            /** @description Left out if several have changed. */
+            id?: string | null;
+            /** @enum {string} */
+            kind: "file";
+            project_id: string;
+        } | {
+            /** @description The name of their open page. */
+            client_id: string;
+            /** @description Who it is. */
+            email: string;
+            file_id: string;
+            /** @enum {string} */
+            kind: "cursor";
+            project_id: string;
+            selection?: components["schemas"]["Selection"] | null;
+        } | {
             /** @description The name of the device. */
             device: string;
             /** @enum {string} */
@@ -1176,6 +1286,12 @@ export interface components {
         CreatedToken: components["schemas"]["Token"] & {
             /** @description What a program is to show. */
             secret: string;
+        };
+        /** @description Where someone writes in a file. */
+        CursorBody: {
+            /** @description The name of their open page. */
+            client_id: string;
+            selection?: components["schemas"]["Selection"] | null;
         };
         /** @description What is decided on a request. */
         Decision: {
@@ -1282,6 +1398,75 @@ export interface components {
         /** @description What is wrong with circuits. */
         Faults: {
             faults: components["schemas"]["Fault"][];
+        };
+        /** @description A circuit in OpenQASM 3 that the members of a project write together. */
+        File: {
+            /**
+             * Format: int64
+             * @description The length of its content.
+             */
+            bytes: number;
+            /** Format: date-time */
+            created_at: string;
+            id: string;
+            /** @description With its folders, as `bell/pair.qasm`. A folder is there as long as a file is in it. */
+            path: string;
+            /**
+             * Format: int64
+             * @description How many changes its content has had.
+             */
+            revision: number;
+            /**
+             * Format: date-time
+             * @description When its content last changed.
+             */
+            updated_at: string;
+        };
+        /** @description A change to a file. */
+        FileChange: {
+            /** @description The JSON of a `ChangeSet` of CodeMirror. */
+            change: Record<string, never>[];
+            client_id: string;
+        };
+        /** @description Changes to a file, one after the other. */
+        FileChanges: {
+            /**
+             * @description Each as the JSON of a `ChangeSet` of CodeMirror: `[3, [1, "b"], 2]` keeps three letters, puts `b` in place of one, and
+             *     keeps two.
+             */
+            changes: Record<string, never>[][];
+            /** @description A name for the open page that they were made in, by which it finds its own among those of others. */
+            client_id: string;
+            /**
+             * Format: int64
+             * @description That of the file which they were made to.
+             */
+            revision: number;
+        };
+        /** @description What is to be in a file, in place of all that is there. */
+        FileContent: {
+            content: string;
+        };
+        /** @description The files of a project. */
+        FileList: {
+            /** @description By path. */
+            files: components["schemas"]["File"][];
+            /**
+             * Format: int64
+             * @description How many they may have together.
+             */
+            max_bytes: number;
+            /** Format: int64 */
+            used_bytes: number;
+        };
+        /** @description Another path for a file, which may be in another folder. */
+        FilePatch: {
+            path: string;
+        };
+        /** @description Another path for a folder. */
+        FolderPatch: {
+            folder: string;
+            path: string;
         };
         /** @description A value that a step of a calibration found. */
         FoundValue: {
@@ -1493,6 +1678,11 @@ export interface components {
             /** @description Up to 64 of a-z, A-Z, 0-9, `-` and `_`. */
             name: string;
         };
+        /** @description A file to be. */
+        NewFileBody: {
+            content?: string;
+            path: string;
+        };
         /** @description A job to be. */
         NewJobBody: {
             /** @description The `last_calibrated` of the calibration that its circuits were made for. */
@@ -1558,6 +1748,10 @@ export interface components {
          * @enum {string}
          */
         NoticeKind: "request" | "decision" | "membership" | "time" | "account" | "announcement";
+        /** @description A file with its content. */
+        OpenFile: components["schemas"]["File"] & {
+            content: string;
+        };
         /** @description A part of a list. */
         Page_Booking: {
             /** @description Fewer than `limit` at the end of the list. */
@@ -1827,6 +2021,8 @@ export interface components {
             bookings: components["schemas"]["DeviceBookings"][];
             /** @description What they have changed for others or in projects. */
             changes: components["schemas"]["Change"][];
+            /** @description Those of their own project, and those of others that they changed last. */
+            files: components["schemas"]["ProjectFile"][];
             jobs: components["schemas"]["Job"][];
             logins: components["schemas"]["Login"][];
             /** @description The devices that did not answer, so that their bookings are missing here. */
@@ -1891,6 +2087,10 @@ export interface components {
              * @description The time left on the devices, which its last job may have made negative.
              */
             qpu_seconds: number;
+        };
+        /** @description A file, and the project that it is in. */
+        ProjectFile: components["schemas"]["OpenFile"] & {
+            project_id: string;
         };
         /** @description What someone who has the id of a project learns of it. */
         ProjectName: {
@@ -2167,6 +2367,19 @@ export interface components {
              * @description The first time. Now, if it is left out.
              */
             starts_at?: string | null;
+        };
+        /** @description What is selected in a file, in letters from its start as JavaScript counts them. Both are the same at a cursor. */
+        Selection: {
+            /**
+             * Format: int32
+             * @description Where the selection began.
+             */
+            anchor: number;
+            /**
+             * Format: int32
+             * @description Where it has come to.
+             */
+            head: number;
         };
         /** @description A value of what else is swept. */
         Setting: {
@@ -4651,6 +4864,473 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileList"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFileBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_folder: {
+        parameters: {
+            query: {
+                /** @description Its path, as `bell` or `bell/pairs`. */
+                folder: string;
+            };
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rename_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderPatch"];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenFile"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    rename_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilePatch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_file_changes: {
+        parameters: {
+            query: {
+                since: number;
+            };
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileChange"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description They are not kept any more: get the file */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileChanges"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    replace_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileContent"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    show_cursor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CursorBody"];
+            };
+        };
+        responses: {
+            /** @description Shown */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -19,6 +19,7 @@ mod caller;
 mod cookies;
 mod devices;
 mod events;
+mod files;
 mod forgetting;
 mod health;
 mod jobs;
@@ -74,6 +75,7 @@ use crate::services::accounts::{
     AccountError, Erasures, Projects, Requests, Sessions, Tokens, User, Users,
 };
 use crate::services::devices::{CloudKey, Devices, Handshakes, KeyError, Links};
+use crate::services::files::Files;
 use crate::services::jobs::{Courier, JobError, JobFiles, Jobs};
 use crate::services::notices::{MailConfigError, Mailer, Notices};
 
@@ -125,6 +127,7 @@ struct Shared {
     users: Users,
     erasures: Erasures,
     projects: Projects,
+    files: Files,
     tokens: Tokens,
     devices: Devices,
     handshakes: Handshakes,
@@ -239,6 +242,7 @@ impl Cloud {
             users,
             erasures: Erasures::new(db.clone()),
             projects: Projects::new(db.clone()),
+            files: Files::new(db.clone()),
             tokens: Tokens::new(db.clone()),
             devices: Devices::new(db.clone()),
             handshakes: Handshakes::default(),
@@ -415,6 +419,20 @@ fn list_routes() -> OpenApiRouter<Arc<Shared>> {
         .routes(routes!(projects::get_project_name))
         .routes(routes!(projects::list_members, projects::add_member))
         .routes(routes!(projects::remove_member))
+        .routes(routes!(
+            files::list_files,
+            files::create_file,
+            files::rename_folder,
+            files::delete_folder
+        ))
+        .routes(routes!(
+            files::get_file,
+            files::rename_file,
+            files::delete_file
+        ))
+        .routes(routes!(files::replace_content))
+        .routes(routes!(files::list_file_changes, files::change_file))
+        .routes(routes!(files::show_cursor))
         .routes(routes!(tokens::list_tokens, tokens::create_token))
         .routes(routes!(tokens::delete_token))
         .routes(routes!(tokens::get_token_rules))
