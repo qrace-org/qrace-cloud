@@ -162,8 +162,7 @@ A step that is done is taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 3 | Files | Cloud, pages | Two members write together in an encrypted file, and one who has left opens nothing new |
-| 4 | Jobs, at the cloud and the runner | Cloud, runner | The test below passes |
+| 4 | Jobs, at the cloud and the runner, and tokens that open their project | Cloud, runner | The test below passes |
 | 5 | The switch and the locks | Pages | A browser test finds the lock in each of the places above, and none in a project that is not encrypted |
 | 6 | What the world is told | README, documentation, the descriptions of the packages and repositories | Each promise has beside it what is not protected |
 
@@ -173,7 +172,7 @@ looks for the word and the pattern in every file and database of the cloud and t
 neither. It looks into what the programs have logged as well. The same test without encryption finds both.
 
 The switch comes last, so that nobody has a project that is encrypted in some places only. Until then nothing that a user reaches
-encrypts a project, and the tests of steps 3 and 4 turn it on in a way of their own. Step 4 comes before calibrations become jobs,
+encrypts a project, and the tests turn it on in a way of their own. Step 4 comes before calibrations become jobs,
 step 5b of the other plan, so that these are encrypted from their first day.
 
 Before step 6, someone who knows cryptography and has not written it reviews it. The privacy policy changes with the steps.

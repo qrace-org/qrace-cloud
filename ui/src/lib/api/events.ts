@@ -135,7 +135,7 @@ function findChanged(change: Change): QueryFilters[] {
     case "booking":
       return [{ queryKey: getBookingsKey(change.device) }];
     case "project":
-      return [{ queryKey: ["projects"] }];
+      return [{ queryKey: ["projects"] }, { queryKey: ["encryption"] }];
     case "file":
       // an editor that has the file open takes a change of its content by itself
       return change.revision == null
