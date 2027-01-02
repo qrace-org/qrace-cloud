@@ -17,7 +17,7 @@ const BASELINE_FILE = join(
   APP_ROOT,
   "src/__tests__/fixtures/styleguide-baseline.txt",
 );
-const CODE_ROOTS = ["src"];
+const CODE_ROOT = join(APP_ROOT, "src");
 const SKIPPED_DIRS = new Set(["__tests__", "node_modules"]);
 // a new verb is added here in review, never to the baseline
 const VERBS = new Set([
@@ -51,12 +51,15 @@ const PAGES_DIR = "src/pages/";
 
 type Violation = { rule: string; location: string };
 type Module = { name: string; source: ts.SourceFile };
-type Rule = { check: (module: Module) => Violation[]; roots: string[] };
+type Check = (module: Module) => Violation[];
 
 describe("styleguide", () => {
+  const modules = readModules();
+
   it.each(Object.keys(getRules()))("%s has no new violations", (rule) => {
     const baseline = readBaseline();
-    const fresh = findViolations(rule)
+    const fresh = modules
+      .flatMap(getRules()[rule])
       .map(formatViolation)
       .filter((violation) => !baseline.has(violation));
 
@@ -65,8 +68,8 @@ describe("styleguide", () => {
 
   it("baseline lists only current violations", () => {
     const current = new Set(
-      Object.keys(getRules()).flatMap((rule) =>
-        findViolations(rule).map(formatViolation),
+      Object.values(getRules()).flatMap((check) =>
+        modules.flatMap(check).map(formatViolation),
       ),
     );
     const fixed = [...readBaseline()].filter((entry) => !current.has(entry));
@@ -86,7 +89,7 @@ describe("styleguide", () => {
       ].join("\n"),
     );
 
-    const found = Object.values(getRules()).flatMap(({ check }) =>
+    const found = Object.values(getRules()).flatMap((check) =>
       check(sample).map(formatViolation),
     );
 
@@ -105,25 +108,17 @@ describe("styleguide", () => {
   });
 });
 
-function getRules(): Record<string, Rule> {
+function getRules(): Record<string, Check> {
   return {
-    verb: { check: checkVerbs, roots: CODE_ROOTS },
-    boolean: { check: checkBooleans, roots: CODE_ROOTS },
-    "constant-position": { check: checkConstantPositions, roots: CODE_ROOTS },
-    "private-helper-position": {
-      check: checkPrivateHelperPositions,
-      roots: CODE_ROOTS,
-    },
-    "props-position": { check: checkPropsPositions, roots: ["src"] },
-    banner: { check: checkBanners, roots: CODE_ROOTS },
-    "import-layering": { check: checkImportLayering, roots: ["src"] },
-    "fetch-home": { check: checkFetchHome, roots: ["src"] },
+    verb: checkVerbs,
+    boolean: checkBooleans,
+    "constant-position": checkConstantPositions,
+    "private-helper-position": checkPrivateHelperPositions,
+    "props-position": checkPropsPositions,
+    banner: checkBanners,
+    "import-layering": checkImportLayering,
+    "fetch-home": checkFetchHome,
   };
-}
-
-function findViolations(rule: string): Violation[] {
-  const { check, roots } = getRules()[rule];
-  return readModules(roots).flatMap(check);
 }
 
 function formatViolation({ rule, location }: Violation): string {
@@ -140,12 +135,10 @@ function readBaseline(): Set<string> {
   );
 }
 
-function readModules(roots: string[]): Module[] {
-  return roots
-    .flatMap((root) => listSourceFiles(join(APP_ROOT, root)))
-    .map((path) =>
-      parseModule(relative(APP_ROOT, path), readFileSync(path, "utf-8")),
-    );
+function readModules(): Module[] {
+  return listSourceFiles(CODE_ROOT).map((path) =>
+    parseModule(relative(APP_ROOT, path), readFileSync(path, "utf-8")),
+  );
 }
 
 function listSourceFiles(path: string): string[] {
