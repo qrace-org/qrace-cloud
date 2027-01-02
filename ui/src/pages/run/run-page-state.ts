@@ -13,7 +13,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type PanelTab = "results" | "jobs";
+export type PanelTab = "results" | "jobs" | "calibration";
 
 /** The files that are open in a project, by their ids, and which of them is in front. */
 interface OpenFiles {

@@ -26,6 +26,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: all files are downloaded as a git repository too, with their history, and one is uploaded.
 - **Pages**: a job's circuits are saved to files, also several at once. Before, one circuit could be put into the editor.
 - **Pages**: a job shows its raw data: the shots of each qubit in the IQ plane, coloured by their outcome, or the signal over time.
+- **Pages**: an administrator sees the calibration of the chosen chip on the page Run too, as it goes.
 - **Pages**: a file includes others of its project, by their path from its folder. They are sent with it, and a mistake in one is told
   with its name.
 - **Pages**: storage is requested beside what is used of it, and given to a project under Administration.

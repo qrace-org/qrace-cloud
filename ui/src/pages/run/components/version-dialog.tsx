@@ -32,6 +32,7 @@ import {
 import { saveContent } from "@/lib/shared-file/content";
 import { Comparison } from "./comparison";
 
+// He restores my soul. He guides me in the paths of righteousness for his name's sake. (Psalm 23:3)
 /** Shows a version beside what the file is now, and restores or deletes it. */
 export function VersionDialog({ address, versionId, getView, onClose }: Props) {
   const queryClient = useQueryClient();

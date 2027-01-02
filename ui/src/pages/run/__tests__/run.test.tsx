@@ -424,6 +424,37 @@ it("sends the files that a circuit includes", async () => {
   });
 });
 
+it("shows an administrator the last calibration of the chip", async () => {
+  const calibration = {
+    id: "3",
+    status: "finished",
+    started_at: "2027-01-01T12:00:00Z",
+    recipe: "readout",
+  };
+  answers["GET /me"] = { id: "grace", is_admin: true };
+  answers["GET /devices/loke/recalibrations"] = { data: [calibration] };
+  answers["GET /devices/loke/recipes"] = [];
+  answers["GET /devices/loke/recalibrations/3/nodes"] = [];
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("tab", { name: "Calibration" }),
+  );
+
+  const panel = await screen.findByRole("tabpanel", { name: "Calibration" });
+  expect(panel).toHaveTextContent(/loke.*readout/);
+});
+
+it("shows others no calibration", async () => {
+  useRunPageStore.getState().showInPanel("calibration");
+  renderPage();
+
+  const tab = await screen.findByRole("tab", { name: "Results" });
+
+  expect(tab).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("tab", { name: "Calibration" })).toBeNull();
+});
+
 it("writes the same run in Python", async () => {
   renderPage();
 

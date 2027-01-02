@@ -10,45 +10,22 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { CalibrationSummary } from "@/components/calibration/calibration-summary";
 import { CalibrationView } from "@/components/calibration/calibration-view";
+import { useLastCalibration } from "@/components/calibration/use-last-calibration";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { StatusBadge } from "@/components/ui/status-badge";
-import {
-  getRecalibrationName,
-  getRecalibrationsQuery,
-  getRecalibrationStatus,
-  getRecipesQuery,
-} from "@/lib/api/calibrations";
 import type { Device } from "@/lib/api/devices";
-import { CancelButton } from "./cancel-button";
 
 /** Shows the calibration of a chip that is under way, or else the last one, if there was one. */
 export function CalibrationCard({ device }: Props) {
-  const { data = [] } = useInfiniteQuery(getRecalibrationsQuery(device.name));
-  const { data: recipes } = useQuery(getRecipesQuery(device.name));
-  const recalibration =
-    data.find(({ status }) => status === "started") ??
-    data.find(({ started_at }) => started_at);
-  if (!recalibration?.started_at) return null;
-  const name = getRecalibrationName(recalibration, recipes);
+  const recalibration = useLastCalibration(device.name);
+  if (!recalibration) return null;
 
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center gap-3 space-y-0">
         <CardTitle>Calibration</CardTitle>
-        <StatusBadge status={getRecalibrationStatus(recalibration)} />
-        <span className="text-sm text-muted-foreground">
-          {name} · <RelativeTime time={recalibration.started_at} isInText />
-        </span>
-        {recalibration.status === "started" && (
-          <span className="ml-auto">
-            <CancelButton
-              recalibration={{ ...recalibration, name, device: device.name }}
-            />
-          </span>
-        )}
+        <CalibrationSummary chip={device.name} recalibration={recalibration} />
       </CardHeader>
       <CardContent>
         <CalibrationView

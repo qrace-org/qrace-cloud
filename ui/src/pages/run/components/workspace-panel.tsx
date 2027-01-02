@@ -10,25 +10,33 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Maximize2, Minimize2, PanelBottom, PanelRight, X } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsPhone } from "@/hooks/use-is-phone";
+import { meQuery } from "@/lib/api/auth";
 import type { ProjectFile } from "@/lib/api/files";
 import type { Run } from "@/lib/api/jobs";
 import { type PanelTab, useRunPageStore } from "../run-page-state";
+import { CalibrationTab } from "./calibration-tab";
 import { JobsTable } from "./jobs-table";
 import { ResultsView } from "./results-view";
 
-/** What the circuits measured, and the jobs that they were run in: below the editor or on its right. */
+/**
+ * What the circuits measured, the jobs that they were run in, and the calibration of the chip for an administrator: below the
+ * editor or on its right.
+ */
 export function WorkspacePanel({
   projectId,
+  chip,
   jobId,
   files,
   onKeep,
   onDeleted,
 }: Props) {
   const isPhone = useIsPhone();
+  const { data: me } = useSuspenseQuery(meQuery);
   const {
     panelTab,
     showInPanel,
@@ -41,7 +49,8 @@ export function WorkspacePanel({
 
   return (
     <Tabs
-      value={panelTab}
+      // one may have been an administrator when one left
+      value={me.is_admin || panelTab !== "calibration" ? panelTab : "results"}
       onValueChange={(tab) => showInPanel(tab as PanelTab)}
       className="flex h-full flex-col"
     >
@@ -49,6 +58,9 @@ export function WorkspacePanel({
         <TabsList className="mr-auto h-8 bg-transparent p-0">
           <TabsTrigger value="results">Results</TabsTrigger>
           <TabsTrigger value="jobs">Jobs</TabsTrigger>
+          {me.is_admin && (
+            <TabsTrigger value="calibration">Calibration</TabsTrigger>
+          )}
         </TabsList>
         {!isPhone && (
           <>
@@ -96,12 +108,22 @@ export function WorkspacePanel({
       >
         <JobsTable projectId={projectId} />
       </TabsContent>
+      {me.is_admin && chip && (
+        <TabsContent
+          value="calibration"
+          className="mt-0 min-h-0 grow overflow-y-auto p-4"
+        >
+          <CalibrationTab chip={chip} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }
 
 interface Props {
   projectId: string;
+  /** The name of the chosen chip. Empty if there is none. */
+  chip: string;
   /** The job whose results are shown. Null if none is open. */
   jobId: string | null;
   files: ProjectFile[];

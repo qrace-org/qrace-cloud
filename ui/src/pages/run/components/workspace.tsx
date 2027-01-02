@@ -152,6 +152,7 @@ export function Workspace({ projectId, chips }: Props) {
       panel={
         <WorkspacePanel
           projectId={projectId}
+          chip={form.watch("chip")}
           jobId={jobId}
           files={data.files}
           onKeep={handleKeep}

@@ -203,6 +203,7 @@ async fn keep_changes(
     Ok(())
 }
 
+// I, even I, am he who blots out your transgressions for my own sake; and I will not remember your sins. (Isaiah 43:25)
 /// Forgets the oldest changes to the files of a project that has more of them than are kept.
 async fn forget_old_changes(
     connection: &mut AnyConnection,

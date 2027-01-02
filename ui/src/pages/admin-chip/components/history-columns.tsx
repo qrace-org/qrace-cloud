@@ -22,7 +22,7 @@ import {
   type Recalibration,
 } from "@/lib/api/calibrations";
 import { formatSeconds } from "@/lib/time";
-import { CancelButton } from "./cancel-button";
+import { CancelButton } from "@/components/calibration/cancel-button";
 
 /** A calibration, with the name that people know it by, and its chip. */
 export type HistoryRow = Recalibration & { name: string; device: string };
