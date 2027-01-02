@@ -27,13 +27,17 @@ import {
   ChangedComputerError,
   checkComputer,
 } from "@/lib/api/encryption";
-import { getFilesQuery, type ProjectFile } from "@/lib/api/files";
+import {
+  getContentQuery,
+  getFilesQuery,
+  type ProjectFile,
+} from "@/lib/api/files";
 import type { Run } from "@/lib/api/jobs";
 import { useOpenFiles, useRunPageStore } from "../run-page-state";
 import { EditorArea } from "./editor-area";
 import { FileList } from "./file-list";
 import { History } from "./history";
-import { saveCircuits, runFile } from "./run-file";
+import { makeFileReader, runFile, saveCircuits } from "./run-file";
 import { RUN_SCHEMA, type RunSettings } from "./run-schema";
 import { Toolbar } from "./toolbar";
 import { WorkspaceLayout } from "./workspace-layout";
@@ -148,6 +152,7 @@ export function Workspace({ projectId, isEncrypted, chips }: Props) {
           <EditorArea
             projectId={projectId}
             files={openFiles}
+            allFiles={data.files}
             activeFile={activeFile}
             isStorageFull={
               !!activeFile &&
@@ -155,6 +160,11 @@ export function Workspace({ projectId, isEncrypted, chips }: Props) {
             }
             chip={chips.find(({ name }) => name === form.watch("chip"))}
             getView={(id) => views.current.get(id)}
+            readFile={makeFileReader(
+              { files: data.files, views: views.current },
+              ({ id: fileId }) =>
+                queryClient.fetchQuery(getContentQuery({ projectId, fileId })),
+            )}
             onView={(id, view) =>
               view ? views.current.set(id, view) : views.current.delete(id)
             }

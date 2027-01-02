@@ -138,9 +138,12 @@ function findChanged(change: Change): QueryFilters[] {
       return [{ queryKey: ["projects"] }, { queryKey: ["encryption"] }];
     case "file":
       // an editor that has the file open takes a change of its content by itself
-      return change.revision == null
-        ? [{ queryKey: ["files", change.project_id] }]
-        : [];
+      return [
+        { queryKey: ["file-content", change.id] },
+        ...(change.revision == null
+          ? [{ queryKey: ["files", change.project_id] }]
+          : []),
+      ];
     case "everything":
       return [{}];
     default:

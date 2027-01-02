@@ -74,6 +74,19 @@ it("asks again for the bookings of the chip that a change names", () => {
   expect(queries.map(({ queryKey }) => queryKey)).toEqual([["devices", "loke", "bookings"]]);
 });
 
+it("reads a file again after a change of its content, but not the list of files", () => {
+  for (const key of [["files", "1"], ["file-content", "5"], ["file-content", "6"]]) {
+    queryClient.setQueryData(key, "");
+  }
+
+  FakeEventSource.all[0].onmessage({
+    data: JSON.stringify({ kind: "file", project_id: "1", id: "5", revision: 2 }),
+  });
+
+  expect(findStale()).toEqual(["file-content"]);
+  expect(queryClient.getQueryState(["file-content", "6"])!.isInvalidated).toBe(false);
+});
+
 it("asks again how many jobs wait for a chip, but not for its bookings", () => {
   queryClient.setQueryData(["devices", "loke"], {});
   queryClient.setQueryData(["devices", "loke", "bookings"], []);

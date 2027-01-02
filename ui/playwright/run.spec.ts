@@ -150,6 +150,66 @@ test("marks a mistake as it is typed, finishes a word, says what a gate is, and 
   expect(errors).toEqual([]);
 });
 
+test("draws the circuit of a file beside it, as it is typed", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await openRunPage(page, "maud@example.com");
+  await createFile(page, "pair");
+  await writeCircuit(page, ["qubit[2] q;", "h q[0];"]);
+  const button = page.getByRole("button", { name: "Circuit", exact: true });
+  const pane = page.getByRole("region", { name: "Circuit" });
+  const circuit = pane.getByRole("img", { name: "pair.qasm" });
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(circuit.getByText("H", { exact: true })).toBeVisible();
+
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("z q");
+  await expect(circuit).toHaveAccessibleName("pair.qasm, outdated");
+  await expect(circuit.getByText("H", { exact: true })).toBeVisible();
+  await page.keyboard.type("[1];");
+  await expect(circuit).toHaveAccessibleName("pair.qasm");
+  await expect(circuit.getByText("Z", { exact: true })).toBeVisible();
+
+  // below the editor on a phone
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(circuit).toBeVisible();
+  const editorBox = (await page.locator(".cm-editor").boundingBox())!;
+  const circuitBox = (await circuit.boundingBox())!;
+  expect(circuitBox.y).toBeGreaterThan(editorBox.y + editorBox.height);
+
+  await page.getByRole("button", { name: "Close circuit" }).press("Enter");
+  await expect(pane).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("shows a name that looks like markup beside the editor as the words that it is", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("dialog", (dialog) => errors.push(dialog.message()));
+  const name = "<img src=x onerror=alert(1)><script>alert(2)</script>";
+  await openRunPage(page, "maud@example.com");
+  await createFile(page, "hostile");
+  await writeCircuit(page, [`include "${name}";`, "qubit q;", "h q;"]);
+
+  await page.getByRole("button", { name: "Circuit", exact: true }).click();
+
+  const pane = page.getByRole("region", { name: "Circuit" });
+  await expect(pane.getByRole("alert")).toContainText(name);
+  await expect(pane.locator("img, script")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("uploads circuits but nothing else, and downloads them", async ({
   page,
 }) => {

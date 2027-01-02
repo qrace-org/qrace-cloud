@@ -212,6 +212,49 @@ it("makes no job of a circuit that the chip would not run", async () => {
   expect(sent).toEqual(["POST /devices/loke/check"]);
 });
 
+it("shows the circuit of the file in front beside it, until one closes it", async () => {
+  const other = { ...FILE, id: "6", path: "flip.qasm" };
+  answers["GET /projects/1/files"] = { ...FILES, files: [FILE, other] };
+  answers["GET /projects/1/files/6"] = { ...other, content: "x q[0];" };
+  answers["POST /projects/1/files/6/cursor"] = {};
+  useRunPageStore.getState().openFile("1", "6");
+  useRunPageStore.getState().openFile("1", "5");
+  renderPage();
+  await waitForEditor();
+  const file = screen.getByRole("tabpanel", { name: FILE.path });
+  const editor = findEditor(file);
+  const button = screen.getByRole("button", { name: "Circuit" });
+  expect(screen.queryByRole("region", { name: "Circuit" })).toBeNull();
+
+  await userEvent.click(button);
+
+  expect(button).toHaveAttribute("aria-pressed", "true");
+  const circuit = screen.getByRole("region", { name: "Circuit" });
+  expect(within(circuit).getByRole("group")).toBeVisible();
+  // the editor is the same, with what can be undone in it
+  expect(file).toBeInTheDocument();
+  expect(findEditor(file)).toBe(editor);
+  await userEvent.click(screen.getByRole("tab", { name: "flip.qasm" }));
+  expect(screen.getByRole("region", { name: "Circuit" })).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Close circuit" }));
+
+  expect(screen.queryByRole("region", { name: "Circuit" })).toBeNull();
+  expect(button).toHaveFocus();
+});
+
+it("gives the focus to the button Circuit also if the circuit was there from the start", async () => {
+  useRunPageStore.getState().openFile("1", "5");
+  useRunPageStore.getState().setSplitView("circuit");
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Close circuit" }),
+  );
+
+  expect(screen.getByRole("button", { name: "Circuit" })).toHaveFocus();
+});
+
 it("runs nothing on a chip that is offline", async () => {
   answers["GET /devices"] = { data: [{ ...CHIP, is_online: false }] };
   renderPage();

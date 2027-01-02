@@ -57,6 +57,22 @@ export async function runFile(
 }
 
 /**
+ * Makes what reads a file of a project by its path: as it is in its editor, or else in the cloud.
+ *
+ * @param getContent - asks the cloud for one
+ */
+export function makeFileReader(
+  { files, views }: Omit<Project, "id">,
+  getContent: (file: ProjectFile) => Promise<string>,
+): (path: string) => Promise<string | undefined> {
+  return async (path) => {
+    const file = files.find((file) => file.path === path);
+    if (!file) return undefined;
+    return views.get(file.id)?.state.doc.toString() ?? getContent(file);
+  };
+}
+
+/**
  * Keeps circuits as new files of a project, and what they include as far as no file is in its place.
  *
  * @returns a file for each circuit
@@ -94,16 +110,18 @@ export async function saveCircuits(
 
 /** Reads the files that a circuit includes, as they are in the editors or else in the cloud. None if it includes none. */
 async function findIncludes(
-  { id: projectId, files, views }: Project,
+  project: Project,
   path: string,
   qasm: string,
 ): Promise<Run["includes"]> {
-  const included = await findIncludedFiles(path, qasm, async (path) => {
-    const fileId = files.find((file) => file.path === path)?.id;
-    if (!fileId) return undefined;
-    const open = views.get(fileId)?.state.doc.toString();
-    return open ?? (await getFile({ projectId, fileId })).content;
-  });
+  const included = await findIncludedFiles(
+    path,
+    qasm,
+    makeFileReader(project, async ({ id: fileId }) => {
+      const { content } = await getFile({ projectId: project.id, fileId });
+      return content;
+    }),
+  );
   if (included.length === 0) return undefined;
   return Object.fromEntries(included.map(({ name, text }) => [name, text]));
 }
