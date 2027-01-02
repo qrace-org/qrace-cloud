@@ -134,5 +134,5 @@ interface Props {
   /** Whether a file is open, which can be run. */
   isFileOpen: boolean;
   /** Reads what is in the file in front now. */
-  getCircuit: () => string;
+  getCircuit: () => { path: string; qasm: string };
 }

@@ -47,10 +47,11 @@ export function PythonDialog({ settings, getCircuit }: Props) {
 interface Props {
   settings: RunSettings;
   /** Reads the circuit as it is when the dialog opens. */
-  getCircuit: () => string;
+  getCircuit: () => { path: string; qasm: string };
 }
 
 function Program({ settings, getCircuit }: Props) {
-  const code = writePython({ ...settings, qasm: getCircuit() });
+  const { path, qasm } = getCircuit();
+  const code = writePython({ ...settings, qasm }, path);
   return <CopyableCode label="Program" code={code} />;
 }

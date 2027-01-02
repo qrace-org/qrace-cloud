@@ -29,6 +29,8 @@ export interface Run {
   chip: string;
   name: string;
   qasm: string;
+  /** The text of each file that it includes, by the name it is included as. */
+  includes?: Record<string, string>;
   shots: number;
 }
 
@@ -99,7 +101,7 @@ export async function createJob(
   fileId?: string,
 ): Promise<string> {
   const params = {
-    circuits: [{ name: run.name, qasm: run.qasm }],
+    circuits: [{ name: run.name, qasm: run.qasm, includes: run.includes }],
     shots: run.shots,
     meas_level: 2,
     meas_return: "single",
@@ -136,10 +138,11 @@ export async function getRuns(job: Job): Promise<Run[]> {
     params: { path: { id: job.job_id } },
   });
   const { params } = data as unknown as SentFile;
-  return params.circuits.map(({ name = "", qasm = "" }) => ({
+  return params.circuits.map(({ name = "", qasm = "", includes }) => ({
     chip: job.device,
     name,
     qasm,
+    includes,
     shots: params.shots ?? NaN,
   }));
 }
@@ -179,7 +182,7 @@ interface SentFile {
 }
 
 interface Params {
-  circuits: { name: string; qasm: string }[];
+  circuits: Pick<Run, "name" | "qasm" | "includes">[];
   shots: number;
 }
 

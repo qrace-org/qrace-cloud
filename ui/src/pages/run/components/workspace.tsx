@@ -21,14 +21,13 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useSearchParams } from "react-router-dom";
 import type { Device } from "@/lib/api/devices";
-import { createFile, getFilesQuery, type ProjectFile } from "@/lib/api/files";
-import { createJob, type Run } from "@/lib/api/jobs";
-import { findFreePath, getCircuitName } from "@/lib/paths";
-import { saveContent } from "@/lib/shared-file/content";
+import { getFilesQuery, type ProjectFile } from "@/lib/api/files";
+import type { Run } from "@/lib/api/jobs";
 import { useOpenFiles, useRunPageStore } from "../run-page-state";
 import { EditorArea } from "./editor-area";
 import { FileList } from "./file-list";
 import { History } from "./history";
+import { saveCircuits, runFile } from "./run-file";
 import { RUN_SCHEMA, type RunSettings } from "./run-schema";
 import { Toolbar } from "./toolbar";
 import { WorkspaceLayout } from "./workspace-layout";
@@ -64,7 +63,11 @@ export function Workspace({ projectId, chips }: Props) {
 
   const running = useMutation({
     mutationFn: ({ file, settings }: FileRun) =>
-      runFile(projectId, file, views.current.get(file.id)!, settings),
+      runFile(
+        { id: projectId, files: data.files, views: views.current },
+        file,
+        settings,
+      ),
     onSettled: () =>
       Promise.all([
         // a job that its chip refused is there too
@@ -84,13 +87,9 @@ export function Workspace({ projectId, chips }: Props) {
 
   /** Keeps circuits as new files, and opens the first. */
   async function handleKeep(runs: Run[]) {
-    const files = [...data.files];
-    for (const { name, qasm } of runs) {
-      const path = findFreePath(name, files);
-      files.push(await createFile(projectId, path, qasm));
-    }
+    const kept = await saveCircuits(projectId, runs, data.files);
     await queryClient.invalidateQueries({ queryKey: ["files", projectId] });
-    openFile(projectId, files[data.files.length].id);
+    openFile(projectId, kept[0].id);
     form.reset({ chip: runs[0].chip, shots: runs[0].shots });
   }
 
@@ -103,9 +102,10 @@ export function Workspace({ projectId, chips }: Props) {
           onRun={run}
           isRunning={running.isPending}
           isFileOpen={!!activeFile}
-          getCircuit={() =>
-            views.current.get(activeFile!.id)?.state.doc.toString() ?? ""
-          }
+          getCircuit={() => ({
+            path: activeFile!.path,
+            qasm: views.current.get(activeFile!.id)?.state.doc.toString() ?? "",
+          })}
         />
       }
       side={
@@ -178,23 +178,4 @@ function getFirstSettings(chips: Device[]): RunSettings {
   const isThere = chips.some(({ name }) => name === chip);
   const first = chips.find(({ is_online }) => is_online) ?? chips[0];
   return { chip: isThere ? chip : (first?.name ?? ""), shots: shots ?? NaN };
-}
-
-async function runFile(
-  projectId: string,
-  file: ProjectFile,
-  view: EditorView,
-  settings: RunSettings,
-): Promise<string> {
-  const isSaved = await saveContent(view).then(
-    () => true,
-    () => false,
-  );
-  const run = {
-    ...settings,
-    name: getCircuitName(file.path),
-    qasm: view.state.doc.toString(),
-  };
-  // what there is no room for is run all the same
-  return createJob(run, projectId, isSaved ? file.id : undefined);
 }

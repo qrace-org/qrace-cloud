@@ -24,6 +24,7 @@ const FLIP_CIRCUIT = [
   "x q[0];",
   "c[0] = measure q[0];",
 ];
+const FLIP_GATE = "gate flip a { x a; }";
 const BROKEN_CIRCUIT = ["OPENQASM 3.0;", "qubit[1] q;", "x q[0]", "bit[1] c;"];
 // a job is compiled and simulated, which takes seconds
 const RUN_TIMEOUT = 60_000;
@@ -69,6 +70,36 @@ test("runs the example, and lists its job", async ({ page }) => {
   await page.getByRole("tab", { name: "Jobs" }).click();
   const job = page.getByRole("row", { name: /bell/ });
   await expect(job).toContainText("successful");
+});
+
+test("runs a file with another that it includes", async ({ page }) => {
+  test.setTimeout(2 * RUN_TIMEOUT);
+  const flipped = [
+    'include "lib/gates.qasm";',
+    "qubit[1] q;",
+    "bit[1] c;",
+    "flip q[0];",
+    "c[0] = measure q[0];",
+  ];
+  await openRunPage(page, "amalie@example.com");
+  await page.getByLabel("Files to upload").setInputFiles([
+    { name: "gates.qasm", mimeType: "", buffer: toBuffer([FLIP_GATE]) },
+    { name: "flipped.qasm", mimeType: "", buffer: toBuffer(flipped) },
+  ]);
+  await page.getByRole("button", { name: "More: gates.qasm" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("lib/gates.qasm");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "lib", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "flipped.qasm", exact: true }).click();
+
+  await page.getByRole("button", { name: "Run" }).click();
+
+  await expect(page.getByText("Successful")).toBeVisible({
+    timeout: RUN_TIMEOUT,
+  });
 });
 
 test("marks what the chip would not run, and makes no job of it", async ({

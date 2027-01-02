@@ -388,6 +388,28 @@ it("deletes a job once that is confirmed, and closes it", async () => {
   expect(sent).toEqual(["DELETE /jobs/7"]);
 });
 
+it("sends the files that a circuit includes", async () => {
+  const gates = { ...FILE, id: "6", path: "pairs/gates.qasm" };
+  const qasm = 'include "gates.qasm";\nflip q[0];';
+  answers["GET /projects/1/files"] = { ...FILES, files: [FILE, gates] };
+  answers["GET /projects/1/files/5"] = { ...FILE, content: qasm };
+  const flip = "gate flip a { x a; }";
+  answers["GET /projects/1/files/6"] = { ...gates, content: flip };
+  renderPage();
+
+  await runFile();
+
+  await vi.waitFor(() => expect(sent).toContain("POST /uploads"));
+  const check = fetch.mock.calls
+    .map(([request]) => request)
+    .find(({ url }) => url?.endsWith("/check"))!;
+  expect((await check.json()).params.circuits[0]).toEqual({
+    name: "bell",
+    qasm,
+    includes: { "gates.qasm": flip },
+  });
+});
+
 it("writes the same run in Python", async () => {
   renderPage();
 

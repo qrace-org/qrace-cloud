@@ -30,6 +30,16 @@ export function getFolder(path: string): string {
   return path.slice(0, Math.max(path.lastIndexOf("/"), 0));
 }
 
+/** Where a path leads from a folder, as `../lib/gates.qasm` does from `pairs`. */
+export function resolvePath(folder: string, path: string): string {
+  const parts = folder ? folder.split("/") : [];
+  for (const part of path.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part !== ".") parts.push(part);
+  }
+  return parts.join("/");
+}
+
 /** The name of a circuit: that of its file, without what says that it is one. */
 export function getCircuitName(path: string): string {
   const name = getName(path);
