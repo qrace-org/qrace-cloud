@@ -132,6 +132,14 @@ fn arguments_argparse_refuses_exit_with_2() {
         &["help"],
         &["provision"],
         &["provision", "lab1", "--device", "other"],
+        &[
+            "provision",
+            "lab1",
+            "--device",
+            "sim_1q",
+            "--twin-of",
+            "a.env",
+        ],
         &["register", "--token", "qrace_reg_loke.x"],
     ] {
         let error = cli::parse(arguments(line)).expect_err("refused");

@@ -49,7 +49,7 @@ const ANSWERS: Record<string, unknown> = {
   "/users/1/lost-projects": [],
   "/users/2/lost-projects": [],
   "/users/3/lost-projects": [{ id: "7", name: "Qubits", has_others: true }],
-  "/devices": { data: [{ name: "loke" }, { name: "loke-twin" }] },
+  "/devices": { data: [{ name: "loke" }, { name: "loke-twin", is_calibration_allowed: true }, { name: "thor" }] },
 };
 
 beforeEach(() => {
@@ -126,6 +126,7 @@ it("lets a user calibrate one chip, and takes it back after a question", async (
   const twin = screen.getByRole("switch", { name: "Calibration access to loke-twin" });
   expect(real).toBeChecked();
   expect(twin).not.toBeChecked();
+  expect(screen.queryByRole("switch", { name: "Calibration access to thor" })).not.toBeInTheDocument();
 
   await userEvent.click(twin);
   expect(await findChanges()).toEqual([["PUT /users/3/calibration/loke-twin", null]]);

@@ -91,7 +91,7 @@ above. It is an estimate:
 
 A booking says what it is for with `task_types`: `ordinary` jobs, as it is unless it says otherwise, `calibration`, or both.
 
-- One for calibration needs leave to calibrate the chip, which the administrators of the cloud give, and
+- One for calibration needs leave, which the administrators of the cloud give, and
   `QRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true` at the runner.
 - It is `pending` until an administrator approves it. It holds its time meanwhile, and is deleted if nobody has approved it by its
   start. One that is moved has to be approved again.

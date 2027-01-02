@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ChipName } from "@/components/chip-name";
 import { JobLock } from "@/components/job-lock";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
@@ -88,7 +89,9 @@ export function ResultsView({ jobId, files, onKeep, onDeleted }: Props) {
               </button>
             </DetailItem>
           )}
-          <DetailItem label="Chip">{job.device}</DetailItem>
+          <DetailItem label="Chip">
+            <ChipName name={job.device} twinOf={job.twin_of ?? null} />
+          </DetailItem>
           {job.shots && <DetailItem label="Shots">{job.shots}</DetailItem>}
           {job.qpu_seconds != null && (
             <DetailItem label="Time">

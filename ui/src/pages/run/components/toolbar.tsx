@@ -12,6 +12,7 @@
 
 import { PanelBottom, PanelLeft, Play } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
+import { ChipName } from "@/components/chip-name";
 import { Button, IconButton } from "@/components/ui/button";
 import {
   Form,
@@ -77,9 +78,9 @@ export function Toolbar({
                 <SelectInput
                   {...field}
                   placeholder="No chips"
-                  options={chips.map(({ name }) => ({
+                  options={chips.map(({ name, twin_of }) => ({
                     value: name,
-                    text: name,
+                    text: <ChipName name={name} twinOf={twin_of} />,
                   }))}
                 />
               </FormControl>

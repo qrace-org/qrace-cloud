@@ -12,6 +12,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
+import { ChipName } from "@/components/chip-name";
 import { SortHeader } from "@/components/ui/data-table";
 import { RunnerVersion } from "@/components/ui/runner-version";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -27,7 +28,7 @@ export const COLUMNS: ColumnDef<Device>[] = [
         to={`/admin/chips/${encodeURIComponent(original.name)}`}
         className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {original.name}
+        <ChipName name={original.name} twinOf={original.twin_of} />
       </Link>
     ),
   },

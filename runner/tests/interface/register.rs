@@ -118,6 +118,19 @@ fn read_error(output: &Output) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_instance_that_is_there_is_not_registered_as_a_twin() {
+    let lab = Lab::start().await;
+    let fingerprint = PublicKey::from_pem(&read_cloud_key()).unwrap();
+    let fingerprint = fingerprint.fingerprint().unwrap();
+
+    let more = ["--token", TOKEN, "--fingerprint", &fingerprint];
+    let output = lab.register(&[&more[..], &["--twin-of", "thor.env"]].concat());
+
+    assert!(read_error(&output).contains("--twin-of would make no twin"));
+    assert!(lab.registrations.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_runner_shows_its_key_and_keeps_that_of_the_cloud() {
     let lab = Lab::start().await;
     let cloud_key = PublicKey::from_pem(&read_cloud_key()).unwrap();

@@ -16,13 +16,20 @@ import { Question } from "@/components/ui/confirm-dialog";
 import { DetailItem } from "@/components/ui/detail-item";
 import { ErrorText } from "@/components/ui/error-text";
 import { Switch } from "@/components/ui/switch";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { devicesQuery } from "@/lib/api/devices";
 import { type User, updateCalibrationAccess } from "@/lib/api/users";
 
-/** Shows which chips a user may calibrate, and lets them or takes it back, after a question. Without a chip, nothing. */
+/** Shows which chips a user may calibrate, and lets them or takes it back, after a question. Without a chip that allows
+ * it, nothing. */
 export function CalibrationAccess({ user }: Props) {
   const queryClient = useQueryClient();
-  const { data: chips = [] } = useQuery(devicesQuery);
+  const { data = [] } = useQuery(devicesQuery);
+  // leave that somebody has can be taken back anywhere
+  const chips = data.filter(
+    ({ name, is_calibration_allowed }) =>
+      is_calibration_allowed || user.may_calibrate.includes(name),
+  );
   const [asked, setAsked] = useState("");
   const [isAsking, setIsAsking] = useState(false);
   const granting = useMutation({
@@ -46,14 +53,17 @@ export function CalibrationAccess({ user }: Props) {
     <section className="grid gap-3 text-sm">
       <h3 className="font-medium">Calibration access</h3>
       <dl className="grid gap-3">
-        {chips.map(({ name }) => (
+        {chips.map(({ name, twin_of }) => (
           <DetailItem key={name} label={name}>
-            <Switch
-              aria-label={`Calibration access to ${name}`}
-              checked={user.may_calibrate.includes(name)}
-              disabled={granting.isPending}
-              onCheckedChange={(isOn) => handleChange(name, isOn)}
-            />
+            <span className="flex items-center gap-3">
+              {twin_of && <TwinBadge />}
+              <Switch
+                aria-label={`Calibration access to ${name}`}
+                checked={user.may_calibrate.includes(name)}
+                disabled={granting.isPending}
+                onCheckedChange={(isOn) => handleChange(name, isOn)}
+              />
+            </span>
           </DetailItem>
         ))}
       </dl>

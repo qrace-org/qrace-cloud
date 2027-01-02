@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ChipNames } from "@/components/chip-name";
 import { DetailItem } from "@/components/ui/detail-item";
 import { devicesQuery } from "@/lib/api/devices";
 import { getEncryptionQuery } from "@/lib/api/encryption";
@@ -47,14 +48,18 @@ function ClearCopies({ projectId }: { projectId: string }) {
     ({ name, is_online }) =>
       !is_online && encryption?.devices_with_copies.includes(name),
   );
-  const names = offline.map(({ name }) => name).join(", ");
 
   return (
     <DetailItem
       label="Waiting for"
       info="Jobs from before are encrypted, and deleted at their chips as soon as each is online"
     >
-      {names ? `${names} (offline)` : "Jobs"}
+      {offline.length === 0 && "Jobs"}
+      {offline.length > 0 && (
+        <>
+          <ChipNames names={offline.map(({ name }) => name)} /> (offline)
+        </>
+      )}
     </DetailItem>
   );
 }

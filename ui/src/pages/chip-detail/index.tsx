@@ -14,6 +14,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { meQuery } from "@/lib/api/auth";
 import {
   getCalibrationQuery,
@@ -45,6 +46,7 @@ export function ChipDetailPage() {
           <h1 className="text-3xl font-semibold tracking-tight">
             {device.name}
           </h1>
+          {device.twin_of && <TwinBadge />}
           <StatusBadge status={getDeviceStatus(device)} />
           {me.is_admin && (
             <div className="ml-auto flex gap-2">

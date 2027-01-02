@@ -40,7 +40,7 @@ const MIN_TIME_PER_JOB_US: i64 = 10_000_000;
 /// How much news may wait for one who watches.
 const MAX_UNSEEN: usize = 1024;
 /// Every column but the result, which may be long.
-const SHORT_COLUMNS: &str = "id, device, project_id, user_id, calibration_date, is_pulse_allowed, circuit_name, circuit_count, shots, \
+const SHORT_COLUMNS: &str = "id, device, twin_of, project_id, user_id, calibration_date, is_pulse_allowed, circuit_name, circuit_count, shots, \
      meas_level, meas_return, file_id, file_version_id, status, reason, CAST(NULL AS TEXT) AS result, timestamps, qpu_us, delivery, data, created_at, updated_at, \
      sealed_key, token_key, sealed_runner, given_to, sealed_reason";
 pub(super) const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
@@ -49,6 +49,8 @@ pub(super) const HAS_NOT_ENDED: &str = "status IN ('pending', 'executing')";
 #[derive(Debug, Clone)]
 pub struct NewJob<'a> {
     pub device: &'a str,
+    /// The real device, if that is its digital twin.
+    pub twin_of: Option<&'a str>,
     /// The runner of the device. A project that is encrypted needs it.
     pub runner: Option<&'a RunnerKey>,
     pub project: &'a OpenProject,
@@ -144,8 +146,8 @@ impl Jobs {
         let open = format!("(SELECT COUNT(*) FROM jobs WHERE project_id = $8 AND {HAS_NOT_ENDED})");
         let statement = format!(
             "INSERT INTO jobs (id, device, project_id, user_id, token_hash, calibration_date, is_pulse_allowed, \
-             file_id, file_version_id, sealed_key, token_key, sealed_runner, status, delivery, data, created_at, updated_at) \
-             SELECT $1, $2, projects.id, $3, $4, $5, $6, $10, $11, $12, $13, $14, 'pending', 'awaited', 'none', $7, $7 FROM projects \
+             file_id, file_version_id, sealed_key, token_key, sealed_runner, twin_of, status, delivery, data, created_at, updated_at) \
+             SELECT $1, $2, projects.id, $3, $4, $5, $6, $10, $11, $12, $13, $14, $15, 'pending', 'awaited', 'none', $7, $7 FROM projects \
              WHERE projects.id = $8 AND {open} < $9 AND {open} <= qpu_us / {MIN_TIME_PER_JOB_US}"
         );
         let inserted = sqlx::query(sqlx::AssertSqlSafe(statement))
@@ -163,6 +165,7 @@ impl Jobs {
             .bind(seal.as_ref().map(|seal| &seal.by_project))
             .bind(seal.as_ref().map(|seal| &seal.by_token))
             .bind(seal.as_ref().map(|seal| &seal.runner))
+            .bind(new.twin_of)
             .execute(&mut *transaction)
             .await?;
         if inserted.rows_affected() == 0 {
@@ -669,6 +672,7 @@ fn read_job(row: &AnyRow) -> Result<Job, JobError> {
     Ok(Job {
         id: row.try_get("id")?,
         device: row.try_get("device")?,
+        twin_of: row.try_get("twin_of")?,
         project_id: row.try_get("project_id")?,
         user_id: row.try_get("user_id")?,
         calibration_date: row.try_get("calibration_date")?,

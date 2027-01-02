@@ -30,6 +30,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -113,13 +114,14 @@ async function startRunner(): Promise<ChildProcess> {
   return runner;
 }
 
-/** Lets a test stop the runner and start it again, to see what the pages show meanwhile. */
+/** Lets a test stop the runner and start it again, also as a digital twin, to see what the pages show meanwhile. */
 function startControl(runner: ChildProcess) {
   createServer(async (request, response) => {
     if (request.url === "/stop-runner") {
       programs.delete(runner);
       await end(runner);
     } else {
+      configureTwin(request.url === "/start-twin");
       runner = await startRunner();
     }
     response.end();
@@ -174,6 +176,15 @@ function registerRunner() {
   runToEnd(name, ...words, ...own);
   const settings = "\nQRACE_RUNNER_IS_CLOUD_CALIBRATION_ALLOWED=true\n";
   appendFileSync(join(folder, DEVICE, "runner.env"), settings);
+}
+
+/** Makes the chip the digital twin of one named `loke`, or a simulated one of its own. */
+function configureTwin(isTwin: boolean) {
+  const file = join(folder, DEVICE, "runner_config.toml");
+  const section = "[general_config]\n";
+  const line = 'twin_of = "loke"\n';
+  const config = readFileSync(file, "utf-8").replace(line, "");
+  writeFileSync(file, config.replace(section, section + (isTwin ? line : "")));
 }
 
 /** Runs a program to its end, and gives what it printed. */

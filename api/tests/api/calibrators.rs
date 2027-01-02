@@ -153,7 +153,10 @@ async fn only_an_administrator_gives_leave_and_takes_it_back() {
 
     assert_eq!(missing, StatusCode::NOT_FOUND);
     assert_eq!([given, given_twice, taken], [StatusCode::NO_CONTENT; 3]);
-    let titles = ["You may no longer calibrate loke", "You may calibrate loke"];
+    let titles = [
+        "You may no longer book loke for calibration",
+        "You may book loke for calibration",
+    ];
     assert_eq!(list_titles(&ada).await, titles);
 }
 

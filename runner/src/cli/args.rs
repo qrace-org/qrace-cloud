@@ -62,7 +62,8 @@ pub enum Command {
     /// Create an instance of the runner: its settings and its keys, and a service if you are root
     #[command(after_help = "Examples:
   qrace-runner provision sim1 --device sim_2q --folder .
-  sudo qrace-runner provision lab1 --port 8011")]
+  sudo qrace-runner provision lab1 --port 8011
+  sudo qrace-runner provision lab1-twin --twin-of /etc/qrace-runner/lab1/runner.env --port 8012")]
     Provision(ProvisionArgs),
     /// Connect this computer to a cloud, as the runner of a device
     ///
@@ -122,7 +123,7 @@ pub struct RegisterArgs {
     #[arg(long)]
     pub fingerprint: Option<String>,
     /// The settings of an instance that is there already, if they are in no folder of its name.
-    #[arg(long, value_name = "ENV_FILE", conflicts_with_all = ["device", "port", "folder"])]
+    #[arg(long, value_name = "ENV_FILE", conflicts_with_all = ["device", "twin_of", "port", "folder"])]
     pub env_file: Option<PathBuf>,
     #[command(flatten)]
     pub instance: InstanceArgs,
@@ -134,6 +135,10 @@ pub struct InstanceArgs {
     /// The device it is for.
     #[arg(long, value_enum, default_value = "cluster")]
     pub device: ProvisionedDevice,
+    /// Make a digital twin of the device of this instance: a simulated one with its configs, and
+    /// with the chip that its calibration knows.
+    #[arg(long, value_name = "ENV_FILE", conflicts_with = "device")]
+    pub twin_of: Option<PathBuf>,
     /// The port its API listens on; default: 8010.
     #[arg(long)]
     pub port: Option<u16>,

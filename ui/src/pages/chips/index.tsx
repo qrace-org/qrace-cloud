@@ -24,6 +24,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { meQuery } from "@/lib/api/auth";
 import {
   type Device,
@@ -91,8 +92,12 @@ function DeviceCard({ device }: { device: Device }) {
               {device.number_of_qubits === 1 ? "qubit" : "qubits"}
             </span>
           </span>
-          {device.is_simulator && (
-            <span className="text-muted-foreground">Simulator</span>
+          {device.twin_of ? (
+            <TwinBadge />
+          ) : (
+            device.is_simulator && (
+              <span className="text-muted-foreground">Simulator</span>
+            )
           )}
         </CardFooter>
       </Card>

@@ -778,6 +778,12 @@
             "default": null,
             "title": "Is Active"
           },
+          "is_calibration_allowed": {
+            "default": false,
+            "description": "Whether users of the cloud may book it for calibration",
+            "title": "Is Calibration Allowed",
+            "type": "boolean"
+          },
           "is_online": {
             "title": "Is Online",
             "type": "boolean"
@@ -932,6 +938,19 @@
             ],
             "default": null,
             "title": "Qubit Lo Freq"
+          },
+          "twin_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The name of the real device that it is the digital twin of",
+            "title": "Twin Of"
           },
           "version": {
             "title": "Version",

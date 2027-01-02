@@ -186,8 +186,11 @@ fn run_experiments(
         }
         results.insert(experiment.name.clone(), dataset?);
     }
+    let device = &executor.runner_config().general_config;
     Ok(QuantumJob {
         job_id: job_id.to_owned(),
+        device: device.name.clone(),
+        twin_of: device.twin_of.clone(),
         tuid: metadata.tuid.clone(),
         meas_return: native_config.meas_return,
         meas_level: native_config.meas_level,

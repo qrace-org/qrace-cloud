@@ -13,6 +13,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ChipName } from "@/components/chip-name";
 import { ProjectName } from "@/components/project-name";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
@@ -31,7 +32,7 @@ import {
   requestsQuery,
 } from "@/lib/api/requests";
 import { isMissing } from "@/lib/api/client";
-import { devicesQuery } from "@/lib/api/devices";
+import { calibrationChipsQuery } from "@/lib/api/devices";
 import { getProjectNameQuery } from "@/lib/api/projects";
 import { MEBIBYTE } from "@/lib/units";
 import { EXPLANATIONS } from "@/lib/explanations";
@@ -88,7 +89,7 @@ const SCHEMA = z.discriminatedUnion("kind", [
 export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
   const queryClient = useQueryClient();
   const { project, projects } = useCurrentProject();
-  const { data: chips = [] } = useQuery(devicesQuery);
+  const { data: chips = [] } = useQuery(calibrationChipsQuery);
   const isMine = projects.some(({ id }) => id === projectId);
   // another project in its place would get what was meant for this one
   const isLost = !!projectId && !isMine && firstKind !== "membership";
@@ -133,7 +134,14 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
           label="Type"
           info={kind === "pulses" ? EXPLANATIONS.pulses : undefined}
         >
-          {(field) => <SelectInput {...field} options={KINDS} />}
+          {(field) => (
+            <SelectInput
+              {...field}
+              options={KINDS.filter(
+                ({ value }) => value !== "calibration" || chips.length > 0,
+              )}
+            />
+          )}
         </FormRow>
         {(kind === "time" || kind === "storage" || kind === "pulses") && (
           <div className="grid gap-2">
@@ -158,7 +166,10 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
               <SelectInput
                 {...field}
                 placeholder="Select…"
-                options={chips.map(({ name }) => ({ value: name, text: name }))}
+                options={chips.map(({ name, twin_of }) => ({
+                  value: name,
+                  text: <ChipName name={name} twinOf={twin_of} />,
+                }))}
               />
             )}
           </FormRow>

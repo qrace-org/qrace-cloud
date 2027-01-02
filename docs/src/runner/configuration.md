@@ -213,6 +213,29 @@ q13 = 0.1e9
 `instruments.yml` then lists one cluster, and dummies only. The hardware config wires the port `:mw` and `:res` of each qubit and `:fl` of
 each coupler to the chip, and the frequencies of the qubits must be within reach of their local oscillators.
 
+### Digital twins
+
+A simulated device can be the digital twin of a real one, to try on it what is to run there:
+
+```toml
+[general_config]
+name = "loke-twin"
+twin_of = "loke"            # the name of the real device
+simulator = true
+```
+
+The pages and the results files then say that it is one, and the cloud keeps that with each of its jobs. It is a device of its own, with its
+own queue, bookings and calibration, so it takes no time on the real one.
+
+`--twin-of` makes one from the configs and the calibration of the real device:
+
+```shell
+qrace-runner provision loke-twin --twin-of loke/runner.env --folder . --port 8001
+```
+
+Its chip has the frequencies, pulses and coherence times of that calibration. What no calibration measures, such as the noise of the readout,
+is an example, and its comment in `runner_config.toml` says so. Set those values, then calibrate the twin.
+
 ### What is simulated
 
 - **Qubits** are transmons of three levels, with a frequency, an anharmonicity, a Rabi frequency, a T1 and a T2, and a `phase_direction` if

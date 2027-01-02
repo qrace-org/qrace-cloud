@@ -221,7 +221,8 @@ points = results["circuit0_measurement1"]  # the second measurement of the job's
 | `time_1000ns` | the times in seconds of a trace of that length, at a `meas_level` of 0 |
 
 A variable's attributes name its `circuit`, `qubit` and `clbit`, and the `frequency` in Hz and the `start` in seconds of a trace. The file's own are the job's `job_id`, `tuid`,
-`meas_level`, `meas_return` and `shots`, and its `circuits`, each with its measurements as pairs of a qubit and a bit.
+`meas_level`, `meas_return` and `shots`, and its `circuits`, each with its measurements as pairs of a qubit and a bit. `device` is the
+name of the chip, and `twin_of` that of the real one if the job ran on its [digital twin](configuration.md#digital-twins).
 
 ### Encrypted jobs
 

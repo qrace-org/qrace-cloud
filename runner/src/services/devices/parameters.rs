@@ -93,6 +93,7 @@ pub async fn publish(
     let info = Device {
         // the laboratory's own clients may send pulses all the same
         open_pulse: info.open_pulse && settings.is_cloud_pulse_allowed,
+        is_calibration_allowed: settings.is_cloud_calibration_allowed,
         ..info
     };
     for data in [

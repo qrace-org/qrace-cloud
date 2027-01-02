@@ -11,8 +11,10 @@
 // that they have been altered from the originals.
 
 
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { calibrationChipsQuery } from "@/lib/api/devices";
 import { FORM_WISHES, type FormWishKind } from "@/lib/wishes";
 import { NewRequestForm } from "./new-request-form";
 
@@ -23,10 +25,14 @@ import { NewRequestForm } from "./new-request-form";
 export function NewRequestPanel() {
   const [query, setQuery] = useSearchParams();
   const kind = query.get("new") ?? "";
+  const { data: chips = [] } = useQuery(calibrationChipsQuery);
+  const isOffered =
+    Object.keys(FORM_WISHES).includes(kind) &&
+    (kind !== "calibration" || chips.length > 0);
   const close = () => setQuery({}, { replace: true });
 
   return (
-    <Sheet open={Object.keys(FORM_WISHES).includes(kind)} onOpenChange={close}>
+    <Sheet open={isOffered} onOpenChange={close}>
       <SheetContent
         aria-describedby={undefined}
         className="overflow-y-auto sm:max-w-md"

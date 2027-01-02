@@ -200,7 +200,7 @@ it("shows a member whether a project is encrypted, and which chip it waits for",
     },
     "/devices": {
       data: [
-        { name: "loke", is_online: false },
+        { name: "loke", is_online: false, twin_of: "thor" },
         { name: "thor", is_online: true },
       ],
     },
@@ -209,7 +209,8 @@ it("shows a member whether a project is encrypted, and which chip it waits for",
 
   await userEvent.click(await screen.findByText("Chemistry"));
 
-  expect(await screen.findByText("loke (offline)")).toBeVisible();
+  const waited = await screen.findByText(/\(offline\)$/);
+  expect(waited).toHaveTextContent("lokeDigital twin (offline)");
   expect(screen.getByText("Enabled")).toBeVisible();
   expect(screen.queryByRole("switch")).not.toBeInTheDocument();
 });

@@ -25,6 +25,8 @@ and simulated devices.
    sudo qrace-runner provision sim1 --device sim_2q --port 8001
    ```
 
+   `--twin-of <env file>` in place of `--device` makes the [digital twin](configuration.md#digital-twins) of a real device.
+
    `--folder` makes an instance of your own in a folder in place of a service, with no need of root:
    see the [quick start](quick-start.md).
 

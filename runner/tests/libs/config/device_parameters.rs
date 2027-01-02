@@ -297,6 +297,24 @@ fn device_lists_the_gates_gate_level_jobs_compile() {
 }
 
 #[test]
+fn only_a_simulated_device_is_a_twin() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut settings = load_toml(&fixture("runner_config.toml"));
+    settings["general_config"]["simulator"] = false.into();
+    settings["general_config"]["twin_of"] = "loke".into();
+    let file = folder.path().join("runner_config.toml");
+    save_toml(&file, &settings);
+
+    let error = RunnerConfig::from_toml(&file, &fixture("sim_2q.seed.toml")).unwrap_err();
+
+    assert!(
+        error
+            .to_string()
+            .contains("twin_of is for a simulated device")
+    );
+}
+
+#[test]
 fn a_simulator_section_takes_a_chip() {
     let config = load("runner_config.simq2.toml", "dummy_system.seed.toml");
 

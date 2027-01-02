@@ -33,16 +33,7 @@ next begins. What is learnt from it may change the steps that follow.
 | Bookings | For one user or a project. Others' jobs run once the booker was idle for 15 minutes, but never in one for calibration, which needs leave and an approval | `runner/src/services/bookings/`, `runner/src/services/jobs/queue.rs` and `agenda.rs` |
 | Scheduled calibrations | Run when no job may run, and not in a booking for calibration | `runner/src/services/recalibration/run.rs`, `run_due` |
 | Own nodes | In Rust only, with `Graph::add_node`. The program is data, its sweep and its analysis are functions | `qrace-tuner/crates/tuner/src/nodes/mod.rs` in [qrace](https://github.com/qrace-org/qrace) |
-| Twins | A runner with `[simulator.chip]` is a chip of its own. Its pages say "Simulator", but not in the list from which one chooses a chip to run on | `runner/src/libs/executor/twin.rs` |
-
-## 4. The twin, marked as one
-
-- `[general_config]` of a runner gets `twin_of`, with the name of the real chip. The device's properties have it too.
-- Wherever a chip's name is shown, a twin has the badge **Digital twin**: where one chooses a chip, on its page, on its bookings, and on
-  each job, calibration, plot and downloaded file that comes from it.
-- `qrace-runner provision` can begin a twin from the files of the real chip: with the frequencies, pulses and coherence times that its
-  calibration knows. What no calibration measures, such as noise, it leaves with an example and a comment.
-- A twin has its own queue and bookings, so nobody's time on the real chip goes to it.
+| Twins | A runner with `[simulator.chip]` is a chip of its own. With `twin_of` it is the digital twin of a real one: it has a badge wherever its name is shown, and its jobs keep that | `runner/src/libs/executor/twin.rs`, `runner/src/cli/twin.rs` |
 
 ## 5. A calibration is a job
 
@@ -183,7 +174,6 @@ taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 4 | Twins marked as such | Runner, cloud, pages | A browser test finds the badge wherever the twin's name is |
 | 5a | [Limits in the tuner](https://qrace-org.github.io/qrace/latest/tuner/reference/session.html#limits) | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
 | 5b | Calibration as a job, with the tuner's nodes | Runner, cloud, pages | A user calibrates the twin, its own values stay, and the same job outside a booking does not run. Taking back the leave stops one that runs |
 | 5c | Jobs with one's own calibration | Runner, cloud, pages | The same circuit gives better counts with it on a twin whose own calibration is off. A gate with too large an amplitude is refused |

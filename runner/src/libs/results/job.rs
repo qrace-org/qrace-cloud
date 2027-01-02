@@ -51,6 +51,10 @@ pub struct QuantumJob {
     /// where each experiment's acquisitions go, in the order of its experiments
     pub readouts: Vec<CircuitReadout>,
     pub job_id: String,
+    /// the name of the device that ran it
+    pub device: String,
+    /// the name of the real device, if that is a digital twin
+    pub twin_of: Option<String>,
     /// each experiment's acquisitions, by its name, in the experiments' order
     pub results: IndexMap<String, Dataset>,
     /// of each circuit

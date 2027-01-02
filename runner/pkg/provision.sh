@@ -13,7 +13,8 @@
 
 # Creates an instance of the runner: `qrace-runner provision <name> [--device D] [--port P] [--folder F]`,
 # D being cluster, a device on Qblox clusters, or sim_1q or sim_2q, a simulated one with
-# one transmon, or two and their coupler. Writes runner.env, which has every setting with what it does,
+# one transmon, or two and their coupler. The command gives --files, a folder with the configs of a
+# digital twin, which then replace the examples. Writes runner.env, which has every setting with what it does,
 # a key pair and the example configs, and leaves an existing instance alone.
 #
 # As root on Linux it makes a service: <name> is its DEFAULT_PREFIX, which names
@@ -42,11 +43,13 @@ main() {
 	device=cluster
 	port=8010
 	folder=
+	files=
 	while [ $# -gt 0 ]; do
 		case $1 in
 			--device) device=$2 ;;
 			--port) port=$2 ;;
 			--folder) folder=$2 ;;
+			--files) files=$2 ;;
 			*) fail "unknown option $1" ;;
 		esac
 		shift 2
@@ -83,11 +86,15 @@ main() {
 		chown "root:$group" "$dir"
 		chown -R "$group:$group" "$data"
 	fi
-	copy_examples "$device"
-	# a cloud knows the runner by its DEFAULT_PREFIX; the first name is [general_config]'s
-	awk -v name="$name" '!is_named && /^name = / { print "name = \"" name "\""; is_named = 1; next } { print }' \
-		"$dir/runner_config.toml" >"$dir/runner_config.toml.new"
-	mv "$dir/runner_config.toml.new" "$dir/runner_config.toml"
+	if [ -n "$files" ]; then
+		copy_files
+	else
+		copy_examples "$device"
+		# a cloud knows the runner by its DEFAULT_PREFIX; the first name is [general_config]'s
+		awk -v name="$name" '!is_named && /^name = / { print "name = \"" name "\""; is_named = 1; next } { print }' \
+			"$dir/runner_config.toml" >"$dir/runner_config.toml.new"
+		mv "$dir/runner_config.toml.new" "$dir/runner_config.toml"
+	fi
 
 	key_password=$(get_secret)
 	# its progress dots kept quiet, as the LibreSSL of macOS has no -quiet
@@ -131,6 +138,11 @@ main() {
 		chgrp -R "$group" "$dir"
 	fi
 	mv "$dir/runner.env.new" "$dir/runner.env"
+	[ -z "$files" ] || cat <<-EOF
+		qrace-runner: '$name' is a digital twin. What no calibration has measured is marked as an example in
+		$dir/runner_config.toml. Calibrate the twin before you run circuits on it, as it is read out
+		in its own way.
+	EOF
 	if [ -n "$folder" ]; then
 		cat <<-EOF
 			qrace-runner: made '$name' in $dir. Start it with
@@ -199,6 +211,15 @@ register_owner() {
 		networks = ["127.0.0.1/32", "::1/128"]
 		is_pulse_allowed = true
 	EOF
+}
+
+copy_files() {
+	for file in "$files"/*; do
+		case $file in
+			*/calibration.seed.toml) install_seed "$file" ;;
+			*) install -m 0640 "$file" "$dir/" ;;
+		esac
+	done
 }
 
 copy_examples() {

@@ -28,6 +28,9 @@ pub struct Properties {
     pub number_of_qubits: u32,
     /// Whether it simulates a chip.
     pub is_simulator: bool,
+    /// The name of the real device, if it is the digital twin of one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin_of: Option<String>,
     /// The names of its qubits: a circuit's qubit 0 is the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub qubit_ids: Option<Vec<String>>,
@@ -39,6 +42,9 @@ pub struct Properties {
     pub coordinates: Vec<(i64, i64)>,
     /// Whether its jobs may have pulses of their own.
     pub open_pulse: bool,
+    /// Whether users with leave may book it for calibration.
+    #[serde(default)]
+    pub is_calibration_allowed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pulse_limits: Option<PulseLimits>,
     /// How many days its runner keeps a job that has ended.
@@ -61,11 +67,13 @@ impl Properties {
             description: None,
             number_of_qubits: 0,
             is_simulator: false,
+            twin_of: None,
             qubit_ids: None,
             basis_gates: Vec::new(),
             coupling_map: Vec::new(),
             coordinates: Vec::new(),
             open_pulse: false,
+            is_calibration_allowed: false,
             pulse_limits: None,
             job_days: None,
             past_booking_days: None,

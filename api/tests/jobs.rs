@@ -54,6 +54,7 @@ async fn start() -> (TestDatabase, Jobs, OpenProject) {
 async fn create(jobs: &Jobs, project: &OpenProject) -> Job {
     let new = NewJob {
         device: "loke",
+        twin_of: None,
         runner: None,
         project,
         user_id: "ada",

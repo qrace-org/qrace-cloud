@@ -11,6 +11,7 @@
 // that they have been altered from the originals.
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { ChipName } from "@/components/chip-name";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -40,7 +41,10 @@ export const WISH_COLUMNS: ColumnDef<Request>[] = [
     accessorFn: getChip,
     sortUndefined: "last",
     header: ({ column }) => <SortHeader label="Chip" column={column} />,
-    cell: ({ row }) => getChip(row.original) ?? "–",
+    cell: ({ row }) => {
+      const chip = getChip(row.original);
+      return chip ? <ChipName name={chip} /> : "–";
+    },
   },
   {
     id: "amount",

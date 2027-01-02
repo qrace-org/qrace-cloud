@@ -86,7 +86,7 @@ impl Shared {
         Ok(())
     }
 
-    /// Tells a user that they may calibrate a device now, or no longer.
+    /// Tells a user that they may book a device for calibration now, or no longer.
     pub async fn tell_of_leave(
         &self,
         user_id: &str,
@@ -94,10 +94,14 @@ impl Shared {
         may_calibrate: bool,
     ) -> Result<(), ApiError> {
         let (title, body, severity) = if may_calibrate {
-            let body = "You can book it for calibration.";
-            (format!("You may calibrate {device}"), body, Severity::Info)
+            let body = "Each booking needs an approval.";
+            (
+                format!("You may book {device} for calibration"),
+                body,
+                Severity::Info,
+            )
         } else {
-            let title = format!("You may no longer calibrate {device}");
+            let title = format!("You may no longer book {device} for calibration");
             let body = "Your bookings for calibration are cancelled.";
             (title, body, Severity::Warning)
         };

@@ -42,6 +42,11 @@ const SAMPLE_TIME: f64 = 1e-9;
 #[derive(Serialize, Deserialize)]
 struct Header {
     job_id: String,
+    // empty in a file of an older version
+    #[serde(default)]
+    device: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    twin_of: Option<String>,
     tuid: String,
     meas_level: MeasLevel,
     meas_return: String,
@@ -113,6 +118,8 @@ fn read_dataset(mut file: File) -> Result<QuantumJob, ResultsError> {
         meas_level: header.meas_level,
         readouts: header.circuits,
         job_id: header.job_id,
+        device: header.device,
+        twin_of: header.twin_of,
         results,
         shots: header.shots,
     })
@@ -122,6 +129,8 @@ fn read_dataset(mut file: File) -> Result<QuantumJob, ResultsError> {
 fn get_attributes(job: &QuantumJob) -> Result<Attributes, ResultsError> {
     let header = Header {
         job_id: job.job_id.clone(),
+        device: job.device.clone(),
+        twin_of: job.twin_of.clone(),
         tuid: job.tuid.clone(),
         meas_level: job.meas_level,
         meas_return: job.meas_return.get_name().to_owned(),

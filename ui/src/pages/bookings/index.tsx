@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { TwinBadge } from "@/components/ui/twin-badge";
 import { type Booking, getBookingRulesQuery } from "@/lib/api/bookings";
 import { getDeviceQuery, getDeviceStatus } from "@/lib/api/devices";
 import { BookingSummary } from "./components/booking-summary";
@@ -53,7 +54,10 @@ export function BookingsPage() {
 
   return (
     <main className="grid grid-cols-1 gap-6 p-4 sm:p-7">
-      <PageHeader title="Bookings">
+      <PageHeader
+        title="Bookings"
+        badge={device.twin_of ? <TwinBadge /> : undefined}
+      >
         {isOnline && rules && (
           <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
