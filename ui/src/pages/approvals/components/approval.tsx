@@ -133,6 +133,8 @@ function describeGrant(request: Request): string {
   switch (wish.kind) {
     case "time":
       return `Jobs of “${project_name}” can use ${formatAmount(request)} more on the chips.`;
+    case "storage":
+      return `“${project_name}” can keep ${formatAmount(request)} more as files.`;
     case "new-project":
       return `${email} becomes the owner of “${project_name}”, with ${formatAmount(request)} on the chips.`;
     case "membership":

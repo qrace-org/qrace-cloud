@@ -34,6 +34,7 @@ const PROJECT = {
   is_active: true,
   is_pulse_allowed: false,
   qpu_seconds: 5400,
+  extra_file_bytes: 0,
   member_count: 4,
   created_at: "2026-01-01T00:00:00Z",
 };
@@ -123,6 +124,10 @@ it("changes the time, the pulses, the name and the state of a project", async ()
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Add time" })).toHaveFocus(),
   );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Add extra storage" }),
+  );
+  await userEvent.type(screen.getByLabelText("Amount in MiB"), "{Enter}");
   await userEvent.click(screen.getByRole("switch", { name: "Pulses" }));
   await userEvent.click(screen.getByRole("button", { name: "Edit" }));
   await userEvent.type(screen.getByLabelText("Name"), " 2{Enter}");
@@ -135,6 +140,7 @@ it("changes the time, the pulses, the name and the state of a project", async ()
   await waitFor(async () =>
     expect(await findChanges()).toEqual([
       ["PATCH /projects/7", { added_qpu_seconds: -1800 }],
+      ["PATCH /projects/7", { added_file_bytes: 20 << 20 }],
       ["PATCH /projects/7", { is_pulse_allowed: true }],
       ["PATCH /projects/7", { name: "Chemistry 2", description: "Molecules" }],
       ["PATCH /projects/7", { is_active: false }],

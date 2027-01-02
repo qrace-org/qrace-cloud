@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -20,18 +20,16 @@ import { ErrorText } from "@/components/ui/error-text";
 import { Form } from "@/components/ui/form";
 import { FormRow } from "@/components/ui/form-row";
 import { NumberInput } from "@/components/ui/number-input";
-import { updateProject, type Project, projectsQuery } from "@/lib/api/projects";
-import { formatSeconds } from "@/lib/time";
 import { z } from "@/lib/zod";
 
 const SCHEMA = z.object({
-  minutes: z.coerce
+  amount: z.coerce
     .number<number>("Required")
-    .refine((minutes) => minutes !== 0, "Must not be 0"),
+    .refine((amount) => amount !== 0, "Must not be 0"),
 });
 
-/** The line that says what time a project has left, with a field to add to it. */
-export function ProjectTime({ project }: Props) {
+/** The line that says how much of something a project has, with a field to add to it. */
+export function AmountItem({ label, text, ...form }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const [isAdding, setIsAdding] = useState(false);
 
@@ -42,12 +40,12 @@ export function ProjectTime({ project }: Props) {
 
   return (
     <>
-      <DetailItem label="Time">
-        {formatSeconds(project.qpu_seconds)}
+      <DetailItem label={label}>
+        {text}
         <button
           ref={button}
           type="button"
-          aria-label="Add time"
+          aria-label={`Add ${label.toLowerCase()}`}
           aria-expanded={isAdding}
           className="ml-3 rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setIsAdding(!isAdding)}
@@ -57,30 +55,27 @@ export function ProjectTime({ project }: Props) {
       </DetailItem>
       {isAdding && (
         <div>
-          <AddTimeForm projectId={project.id} onClose={handleClose} />
+          <AddForm {...form} onClose={handleClose} />
         </div>
       )}
     </>
   );
 }
 
-interface Props {
-  project: Project;
+interface Props extends Omit<AddFormProps, "onClose"> {
+  label: string;
+  /** How much there is. */
+  text: string;
 }
 
-function AddTimeForm({ projectId, onClose }: AddTimeFormProps) {
-  const queryClient = useQueryClient();
+function AddForm({ unit, unitName, start, onAdd, onClose }: AddFormProps) {
   const form = useForm({
     resolver: zodResolver(SCHEMA),
-    defaultValues: { minutes: 60 },
+    defaultValues: { amount: start },
   });
   const { mutate, isPending, error } = useMutation({
-    mutationFn: ({ minutes }: z.output<typeof SCHEMA>) =>
-      updateProject(projectId, { added_qpu_seconds: minutes * 60 }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries(projectsQuery);
-      onClose();
-    },
+    mutationFn: ({ amount }: z.output<typeof SCHEMA>) => onAdd(amount),
+    onSuccess: onClose,
   });
 
   return (
@@ -91,15 +86,15 @@ function AddTimeForm({ projectId, onClose }: AddTimeFormProps) {
       >
         <FormRow
           control={form.control}
-          name="minutes"
+          name="amount"
           label="Amount"
-          info="A negative amount takes time away"
+          info="A negative amount is taken away"
         >
           {(field) => (
             <NumberInput
               {...field}
-              unit="min"
-              aria-label="Amount in minutes"
+              unit={unit}
+              aria-label={`Amount in ${unitName}`}
               autoFocus
             />
           )}
@@ -118,7 +113,12 @@ function AddTimeForm({ projectId, onClose }: AddTimeFormProps) {
   );
 }
 
-interface AddTimeFormProps {
-  projectId: string;
+interface AddFormProps {
+  /** As it is written beside the field, and in full. */
+  unit: string;
+  unitName: string;
+  /** What is in the field at first. */
+  start: number;
+  onAdd: (amount: number) => Promise<void>;
   onClose: () => void;
 }

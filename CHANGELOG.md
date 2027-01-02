@@ -23,6 +23,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: circuits are uploaded as files, by a button or by dropping them on the list, and files and folders downloaded.
 - **Pages**: a job's circuits are saved to files, also several at once. Before, one circuit could be put into the editor.
 - **Pages**: a job shows its raw data: the shots of each qubit in the IQ plane, coloured by their outcome, or the signal over time.
+- **Pages**: storage is requested beside what is used of it, and given to a project under Administration.
 - **Pages**: the browser remembers whether the menu is collapsed.
 - **Pages**: the editor of a circuit marks a mistake as it is typed, finishes the circuit's own names, shows what a name is under
   the pointer, and formats with Shift+Alt+F. It marked mistakes only once the circuit was run.

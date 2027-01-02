@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import type { ColumnDef } from "@tanstack/react-table";
 import { SortHeader } from "@/components/ui/data-table";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -37,8 +36,7 @@ export const WISH_COLUMNS: ColumnDef<Request>[] = [
   },
   {
     id: "amount",
-    accessorFn: ({ wish }) =>
-      "qpu_seconds" in wish ? wish.qpu_seconds : undefined,
+    accessorFn: getAmount,
     sortUndefined: "last",
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader label="Amount" column={column} />,
@@ -59,3 +57,9 @@ export const STATUS_COLUMN: ColumnDef<Request> = {
   header: ({ column }) => <SortHeader label="Status" column={column} />,
   cell: ({ row }) => <StatusBadge status={getRequestStatus(row.original)} />,
 };
+
+/** What is asked for as a number, to sort by. */
+function getAmount({ wish }: Request): number | undefined {
+  if ("qpu_seconds" in wish) return wish.qpu_seconds;
+  return "bytes" in wish ? wish.bytes : undefined;
+}

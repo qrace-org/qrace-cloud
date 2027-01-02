@@ -48,6 +48,21 @@ beforeEach(() => {
   });
 });
 
+it("asks for storage in MiB", async () => {
+  renderAt("/requests?new=storage&project=2");
+
+  const amount = await screen.findByLabelText("Amount in MiB");
+  await userEvent.clear(amount);
+  await userEvent.type(amount, "3");
+  await userEvent.type(screen.getByLabelText("Reason"), "Many circuits");
+  await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+  const wish = { kind: "storage", project_id: "2", bytes: 3 << 20 };
+  await vi.waitFor(() =>
+    expect(sent).toEqual([{ reason: "Many circuits", wish }]),
+  );
+});
+
 it("asks for time for the project in the address", async () => {
   const router = renderAt("/requests?new=time&project=2");
   expect(await screen.findByLabelText("Project")).toHaveTextContent("Chemistry");

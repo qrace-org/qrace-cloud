@@ -13,6 +13,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Download, FilePlus2, X } from "lucide-react";
 import { type DragEvent, useState } from "react";
+import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/button";
 import { Question } from "@/components/ui/confirm-dialog";
 import { ErrorText } from "@/components/ui/error-text";
@@ -30,6 +31,7 @@ import {
 import { saveAddress, saveText } from "@/lib/download";
 import { addEnding, getName, makeTree } from "@/lib/paths";
 import { formatBytes } from "@/lib/units";
+import { makeRequestAddress } from "@/lib/wishes";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
 import { type Entry, FileTree } from "./file-tree";
@@ -157,8 +159,15 @@ export function FileList({ projectId, list, activeId }: Props) {
       <div className="px-3 empty:hidden">
         <ErrorText error={downloading.error} />
       </div>
-      <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+      <p className="flex flex-wrap justify-between gap-x-2 border-t px-3 py-2 text-xs text-muted-foreground">
         {formatBytes(list.used_bytes)} of {formatBytes(list.max_bytes)}
+        <Link
+          to={makeRequestAddress("storage", projectId)}
+          aria-label="Request storage"
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          Request
+        </Link>
       </p>
 
       {asked?.action === "create" && (

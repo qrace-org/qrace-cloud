@@ -10,13 +10,14 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import type { Request, WishKind } from "@/lib/api/requests";
 import { formatSeconds } from "@/lib/time";
+import { formatBytes } from "@/lib/units";
 
 /** What people can ask for, as a type in a list. */
 export const WISHES: Record<WishKind, string> = {
   time: "Time",
+  storage: "Storage",
   "new-project": "New project",
   membership: "Project access",
   pulses: "Pulse access",
@@ -25,13 +26,15 @@ export const WISHES: Record<WishKind, string> = {
 /** What a request for it is called, where it stands alone. */
 export const REQUEST_TITLES: Record<WishKind, string> = {
   time: "Time request",
+  storage: "Storage request",
   "new-project": "Project creation request",
   membership: "Project access request",
   pulses: "Pulse access request",
 };
 
-/** Writes how much chip time is asked for, as "2 h", or nothing if it is about something else. */
+/** Writes how much chip time or storage is asked for, as "2 h", or nothing if it is about something else. */
 export function formatAmount({ wish }: Request): string | undefined {
+  if (wish.kind === "storage") return formatBytes(wish.bytes);
   return "qpu_seconds" in wish ? formatSeconds(wish.qpu_seconds) : undefined;
 }
 

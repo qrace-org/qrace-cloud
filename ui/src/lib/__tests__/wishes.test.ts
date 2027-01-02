@@ -18,6 +18,7 @@ import { formatAmount, makeRequestAddress } from "../wishes";
 it.each<[string | undefined, Request["wish"]]>([
   ["1.5 h", { kind: "time", project_id: "1", qpu_seconds: 5400 }],
   ["1 min", { kind: "new-project", name: "Chemistry", qpu_seconds: 60 }],
+  ["20 MiB", { kind: "storage", project_id: "1", bytes: 20 << 20 }],
   [undefined, { kind: "membership", project_id: "1" }],
 ])("writes the amount as %s", (text, wish) => {
   expect(formatAmount({ wish } as Request)).toBe(text);

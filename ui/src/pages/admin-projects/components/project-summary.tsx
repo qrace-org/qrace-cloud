@@ -31,9 +31,11 @@ import {
   projectsQuery,
 } from "@/lib/api/projects";
 import { EXPLANATIONS } from "@/lib/explanations";
+import { formatSeconds } from "@/lib/time";
+import { formatBytes, MEBIBYTE } from "@/lib/units";
+import { AmountItem } from "./amount-item";
 import type { ProjectRow } from "./columns";
 import { EditProjectForm } from "./edit-project-form";
-import { ProjectTime } from "./project-time";
 
 /** Shows a project to an administrator in the panel at the side, where all of it can be changed. */
 export function ProjectSummary({ project }: Props) {
@@ -71,7 +73,24 @@ export function ProjectSummary({ project }: Props) {
           <StatusBadge status={getProjectStatus(project)} />
         </DetailItem>
         <DetailItem label="Owner">{project.owner}</DetailItem>
-        <ProjectTime project={project} />
+        <AmountItem
+          label="Time"
+          text={formatSeconds(project.qpu_seconds)}
+          unit="min"
+          unitName="minutes"
+          start={60}
+          onAdd={(minutes) => update({ added_qpu_seconds: minutes * 60 })}
+        />
+        <AmountItem
+          label="Extra storage"
+          text={formatBytes(project.extra_file_bytes)}
+          unit="MiB"
+          unitName="MiB"
+          start={20}
+          onAdd={(mebibytes) =>
+            update({ added_file_bytes: Math.round(mebibytes * MEBIBYTE) })
+          }
+        />
         <DetailItem label="Pulses" info={EXPLANATIONS.pulses}>
           <Switch
             aria-label="Pulses"

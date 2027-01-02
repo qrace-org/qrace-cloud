@@ -19,6 +19,8 @@ const PREFIXES: [prefix: string, factor: number][] = [
   ["µ", 1e-6],
   ["n", 1e-9],
 ];
+/** The bytes in a mebibyte, the unit in which storage is asked for. */
+export const MEBIBYTE = 1024 ** 2;
 const BYTE_UNITS = ["B", "KiB", "MiB", "GiB"];
 const DEGREES = "°";
 // a smaller number has its power of ten, as 7.8E-10
@@ -52,7 +54,8 @@ export function formatQuantity(
 
 /** Writes how much room something takes, as "1.5 MiB". */
 export function formatBytes(bytes: number): string {
-  const power = bytes < 1 ? 0 : Math.floor(Math.log2(bytes) / 10);
+  const size = Math.max(Math.abs(bytes), 1);
+  const power = Math.floor(Math.log2(size) / 10);
   const place = Math.min(power, BYTE_UNITS.length - 1);
   const number = (bytes / 1024 ** place).toLocaleString("en", {
     maximumSignificantDigits: 3,

@@ -10,7 +10,6 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -32,6 +31,7 @@ import {
 } from "@/lib/api/requests";
 import { isMissing } from "@/lib/api/client";
 import { getProjectNameQuery } from "@/lib/api/projects";
+import { MEBIBYTE } from "@/lib/units";
 import { EXPLANATIONS } from "@/lib/explanations";
 import { WISHES } from "@/lib/wishes";
 import { z } from "@/lib/zod";
@@ -42,6 +42,10 @@ const NOT_FOUND = new Error("Project not found");
 const KINDS = Object.entries(WISHES).map(([value, text]) => ({ value, text }));
 const MINUTES = z.coerce
   .number<number>("Required")
+  .positive("Must be more than 0");
+const MEBIBYTES = z.coerce
+  .number<number>("Required")
+  .int("Must be a whole number")
   .positive("Must be more than 0");
 const TEXT = z.string().trim().min(1, "Required");
 const PROJECT = z.string().min(1, "Required");
@@ -64,6 +68,12 @@ const SCHEMA = z.discriminatedUnion("kind", [
     projectId: TEXT,
     reason: TEXT,
   }),
+  z.object({
+    kind: z.literal("storage"),
+    project: PROJECT,
+    mebibytes: MEBIBYTES,
+    reason: TEXT,
+  }),
   z.object({ kind: z.literal("pulses"), project: PROJECT, reason: TEXT }),
 ]);
 
@@ -84,6 +94,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
       name: "",
       description: "",
       minutes: 60,
+      mebibytes: 20,
       reason: "",
     },
   });
@@ -114,7 +125,7 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
         >
           {(field) => <SelectInput {...field} options={KINDS} />}
         </FormRow>
-        {(kind === "time" || kind === "pulses") && (
+        {(kind === "time" || kind === "storage" || kind === "pulses") && (
           <div className="grid gap-2">
             <FormRow control={form.control} name="project" label="Project">
               {(field) => (
@@ -184,6 +195,18 @@ export function NewRequestForm({ kind: firstKind, projectId, onSent }: Props) {
             )}
           </FormRow>
         )}
+        {kind === "storage" && (
+          <FormRow control={form.control} name="mebibytes" label="Amount">
+            {(field) => (
+              <NumberInput
+                {...field}
+                unit="MiB"
+                aria-label="Amount in MiB"
+                min={1}
+              />
+            )}
+          </FormRow>
+        )}
         <FormRow control={form.control} name="reason" label="Reason">
           {(field) => <Textarea {...field} maxLength={MAX_TEXT} />}
         </FormRow>
@@ -212,6 +235,11 @@ function makeRequest(values: Values): NewRequest {
     case "time": {
       const { project, minutes } = values;
       const wish = { kind, project_id: project, qpu_seconds: minutes * 60 };
+      return { reason, wish };
+    }
+    case "storage": {
+      const { project, mebibytes } = values;
+      const wish = { kind, project_id: project, bytes: mebibytes * MEBIBYTE };
       return { reason, wish };
     }
     case "new-project": {
