@@ -12,7 +12,12 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CloudError } from "@/lib/api/client";
-import { createFile, getFilesQuery } from "@/lib/api/files";
+import {
+  addBundle,
+  BUNDLE_ENDING,
+  createFile,
+  getFilesQuery,
+} from "@/lib/api/files";
 
 /** A file that the cloud did not take. */
 export interface Refusal {
@@ -20,7 +25,10 @@ export interface Refusal {
   reason: string;
 }
 
-/** Keeps files of one's computer in a project. Those that are no circuits are refused one by one, and the others kept. */
+/**
+ * Keeps files of one's computer in a project, also those in a git bundle. Those that are no circuits are refused one by one, and
+ * the others kept.
+ */
 export function useUpload(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -28,7 +36,14 @@ export function useUpload(projectId: string) {
       const refusals: Refusal[] = [];
       for (const file of files) {
         try {
-          await createFile(projectId, file.name, await file.text());
+          if (file.name.endsWith(BUNDLE_ENDING)) {
+            const { refused } = await addBundle(projectId, file);
+            for (const { path, detail, line } of refused) {
+              refusals.push({ name: path, reason: describe(detail, line) });
+            }
+          } else {
+            await createFile(projectId, file.name, await file.text());
+          }
         } catch (error) {
           refusals.push({ name: file.name, reason: describeError(error) });
         }
@@ -42,5 +57,9 @@ export function useUpload(projectId: string) {
 function describeError(error: unknown): string {
   const { message } = error as Error;
   const line = error instanceof CloudError ? error.line : undefined;
-  return line ? `line ${line}: ${message}` : message;
+  return describe(message, line);
+}
+
+function describe(reason: string, line?: number | null): string {
+  return line ? `line ${line}: ${reason}` : reason;
 }

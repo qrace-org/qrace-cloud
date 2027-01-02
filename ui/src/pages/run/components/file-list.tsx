@@ -11,7 +11,7 @@
 // that they have been altered from the originals.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, FilePlus2, X } from "lucide-react";
+import { FilePlus2, X } from "lucide-react";
 import { type DragEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconButton } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import { formatBytes } from "@/lib/units";
 import { makeRequestAddress } from "@/lib/wishes";
 import { cn } from "@/lib/utils";
 import { useRunPageStore } from "../run-page-state";
+import { DownloadButton } from "./download-button";
 import { type Entry, FileTree } from "./file-tree";
 import { PathPanel } from "./path-panel";
 import { UploadButton } from "./upload-button";
@@ -72,8 +73,7 @@ export function FileList({ projectId, list, activeId }: Props) {
         const { content } = await getFile({ projectId, fileId });
         saveText(content, getName(path));
       } else {
-        const name = `${getName(path) || "files"}.zip`;
-        saveAddress(getArchiveAddress(projectId, path), name);
+        saveAddress(getArchiveAddress(projectId, path), `${getName(path)}.zip`);
       }
     },
   });
@@ -129,13 +129,9 @@ export function FileList({ projectId, list, activeId }: Props) {
           onUpload={uploading.mutate}
           isUploading={uploading.isPending}
         />
-        <IconButton
-          variant="ghost"
-          className="h-7 w-7"
-          Icon={Download}
-          aria-label="Download all"
-          disabled={list.files.length === 0}
-          onClick={() => downloading.mutate({ path: "" })}
+        <DownloadButton
+          projectId={projectId}
+          isDisabled={list.files.length === 0}
         />
       </div>
       <div className="min-h-0 grow overflow-y-auto py-1">

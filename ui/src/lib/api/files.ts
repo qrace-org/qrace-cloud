@@ -25,6 +25,8 @@ export type FileChange = Schemas["FileChange"];
 export type Selection = Schemas["Selection"];
 
 export const FILE_ENDING = ".qasm";
+/** What the name of a git repository in one file ends in. */
+export const BUNDLE_ENDING = ".bundle";
 
 /** Where a file is: its project, and its own id. */
 export interface FileAddress {
@@ -57,6 +59,26 @@ export async function getFile(address: FileAddress): Promise<OpenFile> {
 export function getArchiveAddress(projectId: string, folder = ""): string {
   const query = folder && `?folder=${encodeURIComponent(folder)}`;
   return `/api/v1/projects/${projectId}/files/archive${query}`;
+}
+
+/** The address of all files of a project with their versions, as a git repository in one file. */
+export function getBundleAddress(projectId: string): string {
+  return `/api/v1/projects/${projectId}/files/bundle`;
+}
+
+/** Keeps the circuits of a git repository with their history, but for those that it says are refused. */
+export async function addBundle(
+  projectId: string,
+  bundle: Blob,
+): Promise<Schemas["BundleFiles"]> {
+  const { data } = await client.POST("/projects/{id}/files/bundle", {
+    params: { path: { id: projectId } },
+    headers: { "Content-Type": "application/octet-stream" },
+    // the types take bytes for a list of numbers
+    body: bundle as never,
+    bodySerializer: (body) => body,
+  });
+  return data!;
 }
 
 /** Keeps a new file. One with something in it has to be OpenQASM 3. */

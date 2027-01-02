@@ -13,7 +13,7 @@
 import { Upload } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
 import { IconButton } from "@/components/ui/button";
-import { FILE_ENDING } from "@/lib/api/files";
+import { BUNDLE_ENDING, FILE_ENDING } from "@/lib/api/files";
 
 /** Lets one choose files of one's computer. */
 export function UploadButton({ onUpload, isUploading }: Props) {
@@ -31,7 +31,7 @@ export function UploadButton({ onUpload, isUploading }: Props) {
         ref={inputRef}
         type="file"
         multiple
-        accept={FILE_ENDING}
+        accept={`${FILE_ENDING},${BUNDLE_ENDING}`}
         aria-label="Files to upload"
         className="hidden"
         onChange={handleChange}

@@ -217,6 +217,20 @@ it("makes one job at a time, whatever one types meanwhile", async () => {
   expect(sent).toEqual(["POST /devices/loke/check"]);
 });
 
+it("takes the files of a git repository, and says which it refused", async () => {
+  const refusal = { path: "code.qasm", detail: "expected ';'", line: 2 };
+  const answer = { files: [FILE], refused: [refusal] };
+  answers["POST /projects/1/files/bundle"] = answer;
+  renderPage();
+
+  const input = await screen.findByLabelText("Files to upload");
+  await userEvent.upload(input, new File(["# v2"], "old.bundle"));
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("code.qasm: line 2: expected ';'");
+  expect(sent).toEqual(["POST /projects/1/files/bundle"]);
+});
+
 it("opens a file, and closes it", async () => {
   useRunPageStore.setState(FIRST_STATE);
   renderPage();

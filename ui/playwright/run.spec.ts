@@ -172,7 +172,26 @@ test("uploads circuits but nothing else, and downloads them", async ({
   );
   const archiving = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download all" }).click();
+  await page.getByRole("menuitem", { name: "Files" }).click();
   expect((await archiving).suggestedFilename()).toBe("files.zip");
+  const bundling = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download all" }).click();
+  await page.getByRole("menuitem", { name: "Git repository" }).click();
+  const bundle = await (await bundling).path();
+  await page.getByRole("button", { name: "More: flip.qasm" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No files")).toBeVisible();
+
+  await page.getByLabel("Files to upload").setInputFiles({
+    name: "files.bundle",
+    mimeType: "",
+    buffer: await readFile(bundle),
+  });
+
+  await expect(
+    page.getByRole("button", { name: "flip.qasm", exact: true }),
+  ).toBeVisible();
 });
 
 test("keeps versions of a file, compares one with it, and restores it", async ({

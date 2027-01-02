@@ -799,6 +799,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{id}/files/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gets the files of a project with their versions as a git bundle, which `git clone` reads. */
+        get: operations["get_bundle"];
+        put?: never;
+        /**
+         * Adds the circuits of a git repository to a project, each with a version for every commit that changed it.
+         * @description The body is a bundle, as `git bundle create files.bundle --all` makes it. A file that is no OpenQASM 3, or whose path is
+         *     taken, is refused, and the others are kept.
+         */
+        post: operations["add_bundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{id}/files/{file_id}": {
         parameters: {
             query?: never;
@@ -1237,6 +1259,11 @@ export interface components {
              * @description In seconds.
              */
             min_length: number;
+        };
+        /** @description What became of the circuits in a bundle. */
+        BundleFiles: {
+            files: components["schemas"]["File"][];
+            refused: components["schemas"]["RefusedFile"][];
         };
         /** @description The values of a coupler, as the API describes them. They are passed on as they come. */
         CalibratedCoupler: {
@@ -2446,6 +2473,16 @@ export interface components {
             next_run_at?: string | null;
             /** @description What it calibrates, in order. */
             nodes: string[];
+        };
+        /** @description A file that was not taken. */
+        RefusedFile: {
+            detail: string;
+            /**
+             * Format: int64
+             * @description Where it is no OpenQASM 3, from 1.
+             */
+            line?: number | null;
+            path: string;
         };
         /** @description The device whose runner a computer is now. */
         Registered: {
@@ -5383,6 +5420,86 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    add_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the project */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleFiles"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -23,6 +23,7 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Pages**: a file has a history. Ctrl+S saves a version, and so does each run. One is compared with the file side by side, and
   restored.
 - **Pages**: circuits are uploaded as files, by a button or by dropping them on the list, and files and folders downloaded.
+- **Pages**: all files are downloaded as a git repository too, with their history, and one is uploaded.
 - **Pages**: a job's circuits are saved to files, also several at once. Before, one circuit could be put into the editor.
 - **Pages**: a job shows its raw data: the shots of each qubit in the IQ plane, coloured by their outcome, or the signal over time.
 - **Pages**: a file includes others of its project, by their path from its folder. They are sent with it, and a mistake in one is told
