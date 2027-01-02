@@ -12,9 +12,10 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { expect, it } from "vitest";
 import { devicesQuery } from "@/lib/api/devices";
-import { ChipName } from "../chip-name";
+import { ChipName, ChipQuestion } from "../chip-name";
 
 const BADGE = "Digital twin";
 
@@ -44,7 +45,17 @@ it("leaves a job without a badge that ran before its chip was a twin", () => {
   expect(screen.queryByText(BADGE)).not.toBeInTheDocument();
 });
 
+it("marks a twin in a question about it", () => {
+  renderAmongChips(<ChipQuestion name="loke-twin" text="Delete chip “loke-twin”?" />);
+
+  expect(screen.getByText(/^Delete chip “loke-twin”\?/)).toHaveTextContent(BADGE);
+});
+
 function renderName(props: { name: string; twinOf?: string | null }) {
+  renderAmongChips(<ChipName {...props} />);
+}
+
+function renderAmongChips(element: ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   });
@@ -54,7 +65,7 @@ function renderName(props: { name: string; twinOf?: string | null }) {
   ] as never);
   render(
     <QueryClientProvider client={queryClient}>
-      <ChipName {...props} />
+      {element}
     </QueryClientProvider>,
   );
 }

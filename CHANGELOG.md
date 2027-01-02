@@ -6,6 +6,11 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 
 ## [Unreleased]
 
+### Changed
+
+- **Cloud**, **Pages**: questions, notices and mails about a digital twin say that it is one, and its requests keep that. Before, only the
+  lists and pages did, and requests only while the chip was there.
+
 ## [2027.2.0-rc.1] - 2027-01-02
 
 ### Added
@@ -59,8 +64,6 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
   each such booking. Both are offered only for chips whose laboratories allow it, and taking it back cancels the bookings.
 - **Runner**: a simulated device with `twin_of` is the digital twin of a real one, and `qrace-runner provision --twin-of` makes it from that
   one's configs and calibration. The results files have the attributes `device` and `twin_of`.
-- **Cloud**, **Pages**: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
-  where one chooses what to run on.
 
 ### Changed
 
@@ -77,6 +80,8 @@ candidate. An entry starts with the part it is about: the cloud, the runner or t
 - **Cloud**, **Runner**: the warning about a cloud and a runner that may not work together asks for the same year and month of both.
   Before, it asked for the same minor version, which their versions do not have.
 - **Cloud**: who booked a chip is told if an administrator cancels the booking. Before, it was gone without a word.
+- **Cloud**, **Pages**: a digital twin has a badge wherever its name is shown, and its jobs keep it. Before, one could take it for a chip
+  where one chooses what to run on.
 - **Pages**: dark mode is grey, with the menu in the same navy as in light mode. Before, all of it had a blue tint.
 
 ### Fixed

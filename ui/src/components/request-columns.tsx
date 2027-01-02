@@ -43,7 +43,7 @@ export const WISH_COLUMNS: ColumnDef<Request>[] = [
     header: ({ column }) => <SortHeader label="Chip" column={column} />,
     cell: ({ row }) => {
       const chip = getChip(row.original);
-      return chip ? <ChipName name={chip} /> : "–";
+      return chip ? <ChipName name={chip} twinOf={row.original.twin_of ?? null} /> : "–";
     },
   },
   {

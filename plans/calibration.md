@@ -174,7 +174,6 @@ taken out, and the others keep their numbers.
 
 | # | Step | Where | Done when |
 | --- | --- | --- | --- |
-| 5a | [Limits in the tuner](https://qrace-org.github.io/qrace/latest/tuner/reference/session.html#limits) | qrace, ten languages, and a release | A program and a current beyond a limit fail before they are played or set |
 | 5b | Calibration as a job, with the tuner's nodes | Runner, cloud, pages | A user calibrates the twin, its own values stay, and the same job outside a booking does not run. Taking back the leave stops one that runs |
 | 5c | Jobs with one's own calibration | Runner, cloud, pages | The same circuit gives better counts with it on a twin whose own calibration is off. A gate with too large an amplitude is refused |
 | 6 | [Nodes as data](https://github.com/qrace-org/qrace/blob/main/plans/tuner.md#nodes-as-data) | qrace, ten languages, and a release | All 36 nodes are read from texts, those with algorithms by `builtin`, with the results of before |
@@ -187,11 +186,9 @@ The steps of this plan and of [encryption](encryption.md) are built in one order
 
 | Step | Needs |
 | --- | --- |
-| 4 | Nothing |
-| 5a | Nothing: it is in qrace |
-| 5b | A release of qrace with 5a |
+| 5b | Nothing |
 | 5c | 5b |
-| 6 | 5a: it is in qrace too |
+| 6 | Nothing |
 | 7 | 5b, and a release of qrace with 6 |
 | 8 | 7 |
 | Encryption 7, passkeys | 5b |

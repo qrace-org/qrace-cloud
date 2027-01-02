@@ -13,6 +13,7 @@
 //! What users ask for, and those who decide on it.
 
 use chrono::{DateTime, TimeDelta, Utc};
+use serde_json::Value;
 use sqlx::any::AnyRow;
 use sqlx::{Any, Row, Transaction};
 use uuid::Uuid;
@@ -94,6 +95,8 @@ pub struct Request {
     /// The email of the user.
     pub email: String,
     pub wish: Wish,
+    /// The name of the real device, if it is about the digital twin of one.
+    pub twin_of: Option<String>,
     /// The project it is about, or the one that was made when a new project was granted.
     pub project_id: Option<String>,
     /// The name of the project it is about. Empty if it is about none.
@@ -605,11 +608,15 @@ async fn insert(
         }
     );
     let booking = wish.booking();
+    let twin_of = match wish.device() {
+        Some(device) => find_twin_of(transaction, device).await?,
+        None => None,
+    };
     let id = Uuid::new_v4().to_string();
     sqlx::query(
         "INSERT INTO requests (id, user_id, kind, project_id, name, description, qpu_us, file_bytes, reason, status, \
-         created_at, device, booking_id, starts_at, ends_at, is_encrypted) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10, $11, $12, $13, $14, $15)",
+         created_at, device, booking_id, starts_at, ends_at, is_encrypted, twin_of) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10, $11, $12, $13, $14, $15, $16)",
     )
     .bind(&id)
     .bind(user_id)
@@ -626,9 +633,27 @@ async fn insert(
     .bind(booking.map(|booking| to_millis(booking.starts_at)))
     .bind(booking.map(|booking| to_millis(booking.ends_at)))
     .bind(i64::from(is_encrypted))
+    .bind(twin_of)
     .execute(&mut **transaction)
     .await?;
     Ok(id)
+}
+
+/// Finds the name of the real device, if a device is the digital twin of one.
+async fn find_twin_of(
+    transaction: &mut Transaction<'static, Any>,
+    device: &str,
+) -> Result<Option<String>, AccountError> {
+    let properties: Option<Option<String>> =
+        sqlx::query_scalar("SELECT properties FROM devices WHERE name = $1")
+            .bind(device)
+            .fetch_optional(&mut **transaction)
+            .await?;
+    let properties: Value = properties
+        .flatten()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    Ok(properties["twin_of"].as_str().map(str::to_owned))
 }
 
 /// Refuses a user who asked for too much today.
@@ -789,6 +814,7 @@ fn read_request(row: &AnyRow) -> Result<Request, sqlx::Error> {
         user_id: row.try_get("user_id")?,
         email: row.try_get("email")?,
         wish: read_wish(row, &kind)?,
+        twin_of: row.try_get("twin_of")?,
         project_id: row.try_get("project_id")?,
         project_name: project_name.or(name).unwrap_or_default(),
         reason: row.try_get("reason")?,

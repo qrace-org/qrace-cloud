@@ -137,6 +137,21 @@ it("shows the chip and the time of a booking, and no project if it is for none",
   expect(panel).not.toHaveTextContent("Project");
 });
 
+it("marks the digital twin of a request though the chip is gone", async () => {
+  requests = [{ ...BOOKING, twin_of: "thor" }];
+  renderAlone(<ApprovalsPage />);
+
+  const row = await screen.findByRole("row", { name: /^Booking for loke/ });
+  expect(row).toHaveTextContent("lokeDigital twin");
+  await userEvent.click(row);
+  expect(await screen.findByRole("dialog")).toHaveTextContent("ChiplokeDigital twin");
+  await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+  expect(
+    await screen.findByRole("dialog", { name: "Approve booking request? Digital twin" }),
+  ).toBeVisible();
+});
+
 it("says who resolved a request", async () => {
   renderAlone(<ApprovalsPage />);
   await userEvent.click(await screen.findByRole("tab", { name: "Resolved" }));

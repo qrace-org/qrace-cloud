@@ -91,6 +91,9 @@ pub struct Request {
     /// The email of the user.
     email: String,
     wish: Wish,
+    /// The name of the real device, if it is about the digital twin of one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    twin_of: Option<String>,
     /// The name of the project it is about. Empty if it is about none.
     project_name: String,
     reason: String,
@@ -432,6 +435,7 @@ impl From<accounts::Request> for Request {
             user_id: request.user_id,
             email: request.email,
             wish: request.wish.into(),
+            twin_of: request.twin_of,
             project_name: request.project_name,
             reason: request.reason,
             status: request.status.into(),

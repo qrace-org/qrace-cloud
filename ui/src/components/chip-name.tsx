@@ -17,10 +17,7 @@ import { devicesQuery } from "@/lib/api/devices";
 
 /** The name of a chip, with a badge if it is a digital twin. */
 export function ChipName({ name, twinOf }: Props) {
-  const { data: chips } = useQuery(devicesQuery);
-  const chip = chips?.find((chip) => chip.name === name);
-  const real = twinOf === undefined ? chip?.twin_of : twinOf;
-  if (!real) return name;
+  if (!useIsTwin({ name, twinOf })) return name;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       {name}
@@ -35,6 +32,16 @@ interface Props {
   twinOf?: string | null;
 }
 
+/** A question about a chip, as the title of a dialog, with a badge if it is a digital twin. */
+export function ChipQuestion({ text, ...chip }: Props & { text: string }) {
+  const isTwin = useIsTwin(chip);
+  return (
+    <>
+      {text} {isTwin && <TwinBadge />}
+    </>
+  );
+}
+
 /** The names of several chips, each as above. */
 export function ChipNames({ names }: { names: string[] }) {
   return names.map((name, index) => (
@@ -43,4 +50,13 @@ export function ChipNames({ names }: { names: string[] }) {
       <ChipName name={name} />
     </Fragment>
   ));
+}
+
+function useIsTwin({ name, twinOf }: Props): boolean {
+  const { data: chips } = useQuery({
+    ...devicesQuery,
+    enabled: twinOf === undefined,
+  });
+  const chip = chips?.find((chip) => chip.name === name);
+  return !!(twinOf === undefined ? chip?.twin_of : twinOf);
 }

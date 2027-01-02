@@ -13,6 +13,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { ChipQuestion } from "@/components/chip-name";
 import { RequestDetails } from "@/components/request-details";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -33,7 +34,7 @@ import { noticesQuery } from "@/lib/api/notices";
 import { projectsQuery } from "@/lib/api/projects";
 import { usersQuery } from "@/lib/api/users";
 import { formatDateTime } from "@/lib/time";
-import { formatAmount, REQUEST_TITLES } from "@/lib/wishes";
+import { formatAmount, getChip, REQUEST_TITLES } from "@/lib/wishes";
 
 const MAX_COMMENT = 2000;
 
@@ -111,7 +112,13 @@ export function Approval({ request, next, onNext }: Props) {
             </Button>
             <ConfirmDialog
               trigger={<Button disabled={isPending}>Approve</Button>}
-              title={`Approve ${REQUEST_TITLES[current.wish.kind].toLowerCase()}?`}
+              title={
+                <ChipQuestion
+                  name={getChip(current) ?? ""}
+                  twinOf={current.twin_of ?? null}
+                  text={`Approve ${REQUEST_TITLES[current.wish.kind].toLowerCase()}?`}
+                />
+              }
               description={describeGrant(current)}
               confirmText="Approve"
               onConfirm={() => mutateAsync(true)}

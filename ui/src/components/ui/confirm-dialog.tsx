@@ -12,7 +12,7 @@
 
 
 import { useMutation } from "@tanstack/react-query";
-import { type ReactElement, type RefObject, useState } from "react";
+import { type ReactElement, type ReactNode, type RefObject, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,9 +95,9 @@ interface Props {
   /** The button that asks. */
   trigger: ReactElement;
   /** The question, as "Delete this token?". */
-  title: string;
+  title: ReactNode;
   /** What happens, in one sentence. */
-  description: string;
+  description: ReactNode;
   /** What the button to do it says, as "Delete". */
   confirmText: string;
   /** What the button not to do it says, if "Cancel" could mean either. */

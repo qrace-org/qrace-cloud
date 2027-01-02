@@ -12,7 +12,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { CirclePause, CirclePlay } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Question } from "@/components/ui/confirm-dialog";
 import { ErrorText } from "@/components/ui/error-text";
@@ -57,7 +57,7 @@ export function EnableButton({
 interface Props {
   isEnabled: boolean;
   /** The question before it is disabled, as "Disable this chip?". */
-  title: string;
+  title: ReactNode;
   /** What happens when it is disabled, in one sentence. */
   description: string;
   onChange: (isEnabled: boolean) => Promise<void>;

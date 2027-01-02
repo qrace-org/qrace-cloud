@@ -2515,6 +2515,8 @@ export interface components {
                 project_name: string;
                 reason: string;
                 status: components["schemas"]["RequestStatus"];
+                /** @description The name of the real device, if it is about the digital twin of one. */
+                twin_of?: string | null;
                 user_id: string;
                 wish: components["schemas"]["Wish"];
             }[];
@@ -2926,6 +2928,8 @@ export interface components {
             project_name: string;
             reason: string;
             status: components["schemas"]["RequestStatus"];
+            /** @description The name of the real device, if it is about the digital twin of one. */
+            twin_of?: string | null;
             user_id: string;
             wish: components["schemas"]["Wish"];
         };
