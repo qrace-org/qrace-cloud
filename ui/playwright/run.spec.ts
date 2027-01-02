@@ -144,6 +144,36 @@ test("uploads circuits but nothing else, and downloads them", async ({
   expect((await archiving).suggestedFilename()).toBe("files.zip");
 });
 
+test("keeps versions of a file, compares one with it, and restores it", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await openRunPage(page, "vera@example.com");
+  await createFile(page, "flip");
+  await writeCircuit(page, FLIP_CIRCUIT);
+  await page.keyboard.press("ControlOrMeta+s");
+  await page.getByLabel("Message").fill("It flips");
+  await page.keyboard.press("Enter");
+  const version = page.getByRole("button", { name: /It flips/ });
+  await expect(version).toContainText("vera@example.com");
+  await writeCircuit(page, BROKEN_CIRCUIT);
+
+  await version.click();
+
+  const comparison = page.getByRole("group", { name: "Comparison" });
+  await expect(comparison.locator(".cm-changedLine").first()).toBeVisible();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".cm-content")).toContainText("c[0] = measure");
+  await expect(
+    page.getByRole("region", { name: "History" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
 test("lets two write in one file at once, who see each other", async ({
   browser,
 }) => {

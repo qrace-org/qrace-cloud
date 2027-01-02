@@ -66,7 +66,7 @@ another `<style>`, which `vite.config.ts` takes out. Zod would make functions fr
 which has it do without.
 
 `QasmEditor` is in a shadow root, where CodeMirror brings its styles from the script as well. `index.css` does not reach it there, so its
-look is in the file of the component.
+look is in `lib/qasm/editor-theme.ts`.
 
 `lib/qasm/language-server.ts` gives that editor [qrace's language server](https://qrace-org.github.io/qrace/sdk/reference/language-server.html),
 which marks mistakes, finishes words, shows what a name is, and formats. It runs in the page as WebAssembly. What only the chip
@@ -82,6 +82,7 @@ can say, such as that it has too few qubits, comes from the cloud once the circu
   `@codemirror/collab`. [The cloud](../cloud/design.md#files) puts the changes of all who write in one order.
 - **`lib/shared-file/cursors.ts`** shows where the others write.
 - **A file that is open keeps its editor** while another is in front, and so what can be undone. It is asked for once it is shown.
+- **Two circuits are compared** by `@codemirror/merge`, in a shadow root as well.
 - **Run** saves the file, keeps a version of it, and makes a job that names that version. Without room for one, it runs all the same.
 
 `EventCalendar` is FullCalendar 7, which brings its styles as files. `event-calendar.css` gives it the colours of the pages.

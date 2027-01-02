@@ -17,7 +17,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useSearchParams } from "react-router-dom";
 import type { Device } from "@/lib/api/devices";
@@ -28,6 +28,7 @@ import { saveContent } from "@/lib/shared-file/content";
 import { useOpenFiles, useRunPageStore } from "../run-page-state";
 import { EditorArea } from "./editor-area";
 import { FileList } from "./file-list";
+import { History } from "./history";
 import { RUN_SCHEMA, type RunSettings } from "./run-schema";
 import { Toolbar } from "./toolbar";
 import { WorkspaceLayout } from "./workspace-layout";
@@ -46,6 +47,7 @@ export function Workspace({ projectId, chips }: Props) {
     resolver: zodResolver(RUN_SCHEMA),
     defaultValues: getFirstSettings(chips),
   });
+  const [isSavingVersion, setIsSavingVersion] = useState(false);
   const views = useRef(new Map<string, EditorView>());
 
   useEffect(() => () => setRun(form.getValues()), [form, setRun]);
@@ -107,7 +109,26 @@ export function Workspace({ projectId, chips }: Props) {
         />
       }
       side={
-        <FileList projectId={projectId} list={data} activeId={activeFile?.id} />
+        <div className="flex h-full flex-col">
+          <div className="min-h-0 grow">
+            <FileList
+              projectId={projectId}
+              list={data}
+              activeId={activeFile?.id}
+            />
+          </div>
+          {activeFile && (
+            <div className="flex max-h-[50%] shrink-0 flex-col border-t">
+              <History
+                key={activeFile.id}
+                address={{ projectId, fileId: activeFile.id }}
+                getView={() => views.current.get(activeFile.id)}
+                isSaving={isSavingVersion}
+                onIsSavingChange={setIsSavingVersion}
+              />
+            </div>
+          )}
+        </div>
       }
       editor={
         <EditorArea
@@ -119,6 +140,7 @@ export function Workspace({ projectId, chips }: Props) {
             view ? views.current.set(id, view) : views.current.delete(id)
           }
           onRun={run}
+          onSave={() => setIsSavingVersion(true)}
           failure={
             running.error && {
               fileId: running.variables!.file.id,

@@ -33,6 +33,7 @@ export function EditorArea({
   chip,
   onView,
   onRun,
+  onSave,
   failure,
 }: Props) {
   const [states, setStates] = useState<Record<string, SaveState>>({});
@@ -68,6 +69,7 @@ export function EditorArea({
               setStates((states) => ({ ...states, [id]: state }))
             }
             onRun={onRun}
+            onSave={onSave}
             failure={failure?.fileId === id ? failure.error : null}
           />
         </div>
@@ -90,6 +92,8 @@ interface Props {
   /** Gets the editor of each file, and null once it is closed. */
   onView: (fileId: string, view: EditorView | null) => void;
   onRun: () => void;
+  /** Called when one wants a version of the file in front. */
+  onSave: () => void;
   /** Why a file did not run, if the last one did not. */
   failure: { fileId: string; error: Error } | null;
 }

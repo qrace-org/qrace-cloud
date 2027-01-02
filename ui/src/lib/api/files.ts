@@ -10,9 +10,10 @@
 // copyright notice, and modified files need to carry a notice indicating
 // that they have been altered from the originals.
 
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { client } from "./client";
 import type { components } from "./schema";
+import { findNextSkip, LIMIT } from "./whole-list";
 
 type Schemas = components["schemas"];
 export type ProjectFile = Schemas["File"];
@@ -144,6 +145,47 @@ export async function sendCursor(
   await client.POST("/projects/{id}/files/{file_id}/cursor", {
     params: { path: makePath(address) },
     body: { client_id: clientId, selection },
+  });
+}
+
+/** The versions of a file, the newest first, as far as they have been asked for. */
+export function getVersionsQuery(address: FileAddress) {
+  return infiniteQueryOptions({
+    queryKey: ["files", address.projectId, address.fileId, "versions"],
+    queryFn: async ({ pageParam: skip }) => {
+      const { data } = await client.GET(
+        "/projects/{id}/files/{file_id}/versions",
+        {
+          params: { path: makePath(address), query: { skip, limit: LIMIT } },
+        },
+      );
+      return data!.data as FileVersion[];
+    },
+    initialPageParam: 0,
+    getNextPageParam: findNextSkip,
+    select: ({ pages }) => pages.flat(),
+  });
+}
+
+/** A version with its content, which never changes. */
+export function getVersionQuery(address: FileAddress, versionId: string) {
+  return queryOptions({
+    queryKey: ["open-version", versionId],
+    queryFn: async () => {
+      const { data } = await client.GET(
+        "/projects/{id}/files/{file_id}/versions/{version_id}",
+        { params: { path: { ...makePath(address), version_id: versionId } } },
+      );
+      return data!;
+    },
+    staleTime: Infinity,
+  });
+}
+
+/** Deletes a version, which makes room. The file stays as it is. */
+export async function deleteVersion(address: FileAddress, versionId: string) {
+  await client.DELETE("/projects/{id}/files/{file_id}/versions/{version_id}", {
+    params: { path: { ...makePath(address), version_id: versionId } },
   });
 }
 

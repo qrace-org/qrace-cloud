@@ -41,7 +41,14 @@ const FILE = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 const FILES = { files: [FILE], used_bytes: 8, max_bytes: 20 << 20 };
-const VERSION = { id: "9", file_id: "5", content: "h q[0];" };
+const VERSION = {
+  id: "9",
+  file_id: "5",
+  content: "h q[0];",
+  message: "Half a turn",
+  author: "ada@example.com",
+  created_at: "2026-01-01T00:00:00Z",
+};
 const JOB = {
   job_id: "7",
   device: "loke",
@@ -81,7 +88,10 @@ const ANSWERS: Record<string, unknown> = {
   "POST /devices/loke/check": { faults: [] },
   "GET /projects/1/files": FILES,
   "GET /projects/1/files/5": { ...FILE, content: "h q[0];" },
+  "GET /projects/1/files/5/changes": [],
   "POST /projects/1/files/5/cursor": {},
+  "GET /projects/1/files/5/versions": { data: [VERSION] },
+  "GET /projects/1/files/5/versions/9": VERSION,
   "POST /projects/1/files/5/versions": VERSION,
   "POST /jobs": { job_id: "7", access_token: "secret" },
   "POST /uploads": {},
@@ -264,6 +274,36 @@ it("uploads files, and says why one is refused", async () => {
   );
 });
 
+it("saves a version with a message", async () => {
+  renderPage();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Save version" }),
+  );
+  await userEvent.type(screen.getByLabelText("Message"), "Flip{Enter}");
+
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent).toEqual(["POST /projects/1/files/5/versions"]);
+});
+
+it("restores a version, after one of what is there", async () => {
+  const older = { ...VERSION, content: "x q[0];" };
+  answers["GET /projects/1/files/5/versions/9"] = older;
+  answers["POST /projects/1/files/5/changes"] = FILE;
+  renderPage();
+  await waitForEditor();
+
+  await userEvent.click(screen.getByRole("button", { name: /Half a turn/ }));
+  await userEvent.click(await screen.findByRole("button", { name: "Restore" }));
+
+  await vi.waitFor(() =>
+    expect(sent).toEqual([
+      "POST /projects/1/files/5/versions",
+      "POST /projects/1/files/5/changes",
+    ]),
+  );
+});
+
 it("shows nothing without a project", async () => {
   answers["GET /projects"] = { data: [] };
   renderPage();
@@ -336,12 +376,16 @@ it("writes the same run in Python", async () => {
 
 /** Runs the file in front, once its editor is there. */
 async function runFile() {
+  await waitForEditor();
+  await userEvent.click(screen.getByRole("button", { name: "Run" }));
+}
+
+async function waitForEditor() {
   await vi.waitFor(() =>
     expect(
       document.querySelector("[role=tabpanel] div")?.shadowRoot,
     ).toBeTruthy(),
   );
-  await userEvent.click(screen.getByRole("button", { name: "Run" }));
 }
 
 async function chooseInMenu(item: string) {

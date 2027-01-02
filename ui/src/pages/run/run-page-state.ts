@@ -34,6 +34,8 @@ interface RunPageState {
   setRun: (run: { chip: string; shots: number }) => void;
   isSideShown: boolean;
   toggleSide: () => void;
+  isHistoryShown: boolean;
+  toggleHistory: () => void;
   isPanelShown: boolean;
   togglePanel: () => void;
   isPanelRight: boolean;
@@ -79,6 +81,9 @@ export const useRunPageStore = create<RunPageState>()(
       setRun: (run) => set(run),
       isSideShown: true,
       toggleSide: () => set((state) => ({ isSideShown: !state.isSideShown })),
+      isHistoryShown: true,
+      toggleHistory: () =>
+        set((state) => ({ isHistoryShown: !state.isHistoryShown })),
       isPanelShown: true,
       togglePanel: () =>
         set((state) => ({

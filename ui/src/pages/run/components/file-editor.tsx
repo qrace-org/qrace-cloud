@@ -69,6 +69,7 @@ interface EditorProps {
   onView: (view: EditorView | null) => void;
   onState: (state: SaveState) => void;
   onRun: () => void;
+  onSave: () => void;
   /** Why the file did not run. */
   failure: Error | null;
 }
@@ -80,6 +81,7 @@ function LoadedEditor({
   onView,
   onState,
   onRun,
+  onSave,
   failure,
   file,
 }: EditorProps & { file: OpenFile }) {
@@ -97,6 +99,7 @@ function LoadedEditor({
       extension={extension}
       onView={onView}
       onRun={onRun}
+      onSave={onSave}
       numberOfQubits={chip?.number_of_qubits}
       errors={errors}
       label={path}
